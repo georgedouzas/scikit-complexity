@@ -9,10 +9,12 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.problems import AgentSnapshotSpec
+from skcomplex.core.engine.problems import AgentSnapshotResult
 from skcomplex.core.engine.viz import AgentsVisual
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.social.organizations import ObesitySystem
+from skcomplex.systems.social.segregation import SchellingSystem
 
 from .conftest import Logs, _frames, _radius
 
@@ -38,8 +40,8 @@ def test_agents_visual_widens_color_range_of_equal_start(log_agents):
     """Test that agents that all start with one value get different colors once their values spread."""
     visual, logs = AgentsVisual(color_by='rank'), Logs()
     space = ContinuousSpace(extent=(10.0, 10.0)).prepare()
-    first = AgentSnapshotSpec(np.arange(3), {'rank': np.zeros(3)}, np.zeros((3, 2)))
-    later = AgentSnapshotSpec(np.arange(3), {'rank': np.array([0.0, 1.0, 2.0])}, np.zeros((3, 2)))
+    first = AgentSnapshotResult(np.arange(3), {'rank': np.zeros(3)}, np.zeros((3, 2)))
+    later = AgentSnapshotResult(np.arange(3), {'rank': np.array([0.0, 1.0, 2.0])}, np.zeros((3, 2)))
     log_agents(visual, logs, 'animals', [first, later], space)
     colors = logs.of('animals')[-1].colors.as_arrow_array().to_pylist()
     assert len(set(colors)) == 3
@@ -49,7 +51,7 @@ def test_agents_visual_widens_color_range_of_equal_start(log_agents):
 def test_agents_visual_draws_continuous_spaces_with_vertical_axis_up(log_agents):
     """Test that agents in a continuous space are logged with y negated and the view covers the whole space."""
     space = ContinuousSpace(extent=(10.0, 20.0)).prepare()
-    snapshot = AgentSnapshotSpec(np.arange(1), {'rank': np.zeros(1)}, np.array([[3.0, 4.0]]))
+    snapshot = AgentSnapshotResult(np.arange(1), {'rank': np.zeros(1)}, np.array([[3.0, 4.0]]))
     logs = Logs()
     log_agents(AgentsVisual(), logs, 'birds', [snapshot], space)
     assert logs.of('birds')[0].positions.as_arrow_array().to_pylist() == [[3.0, -4.0]]
@@ -60,10 +62,12 @@ def test_agents_visual_draws_continuous_spaces_with_vertical_axis_up(log_agents)
 
 
 def test_agents_visual_draws_boids_in_three_dimensions(log_agents):
-    """Test that agents in a three-dimensional space are logged as one `Points3D` batch per frame at their positions."""
+    """Test that agents in a three-dimensional space are logged as one `Points3D` batch per frame at their
+    positions.
+    """
     space = ContinuousSpace(extent=(10.0, 20.0, 30.0)).prepare()
     locations = [np.array([[3.0, 4.0, 5.0], [6.0, 7.0, 8.0]]), np.array([[3.5, 4.5, 5.5], [6.5, 7.5, 8.5]])]
-    snapshots = [AgentSnapshotSpec(np.arange(2), {'rank': np.zeros(2)}, points) for points in locations]
+    snapshots = [AgentSnapshotResult(np.arange(2), {'rank': np.zeros(2)}, points) for points in locations]
     logs = Logs()
     log_agents(AgentsVisual(), logs, 'birds', snapshots, space)
     batches = logs.of('birds')
@@ -79,7 +83,7 @@ def test_agents_visual_has_a_three_dimensional_view():
     """Test that the view of agents in a three-dimensional space is a 3D spatial view with their path as origin."""
     resting = Interaction('resting', roles={'target': 'flock'}, laws=lambda s: [UpdateLaw(s.target, _rest)])
     system = System(
-        elements=[Element('flock', size=2)],
+        elements=[Element('flock', n_members=2)],
         interactions=[resting],
         space=ContinuousSpace(extent=(5.0, 5.0, 5.0)),
     )
@@ -93,7 +97,7 @@ def test_agents_visual_draws_regions_once_under_the_agents(log_agents):
     hole = [(2.5, 0.5), (3.5, 0.5), (3.5, 1.5)]
     island = Polygon([(0.0, 0.0), (4.0, 0.0), (4.0, 4.0)], holes=[hole])
     space = ContinuousSpace(extent=(5.0, 5.0), regions={'boundary': [island]}).prepare()
-    snapshots = [AgentSnapshotSpec(np.arange(1), {'rank': np.zeros(1)}, np.array([[3.0, 1.0]]))] * 3
+    snapshots = [AgentSnapshotResult(np.arange(1), {'rank': np.zeros(1)}, np.array([[3.0, 1.0]]))] * 3
     logs = Logs()
     log_agents(AgentsVisual(), logs, 'people', snapshots, space)
     assert logs.static == ['people/regions/boundary']
@@ -107,3 +111,26 @@ def test_agents_visual_draws_regions_once_under_the_agents(log_agents):
     stream = recording.memory_recording()
     log_agents(AgentsVisual(), recording, 'people', snapshots, space)
     assert len(stream.drain_as_bytes()) > 0
+
+
+def test_agents_visual_colors_agents_by_a_parameter_per_member():
+    """Test that agents colored by a parameter per member take the value of their starting place, by either name."""
+    system = SchellingSystem(shape=(6, 6), random_state=0)
+    kinds = np.asarray(system.prepare().system_.get_params()['relocation__kind'])
+    problem, frames = _frames(system, steps=2, dt=1.0)
+    shown = kinds[frames[-1].agents['residents'].members].tolist()
+    for name in ('relocation.kind', 'kind'):
+        logs = Logs()
+        visual = AgentsVisual(color_by=name, color_range=(0.0, 1.0), path='residents', recording=logs)
+        visual.prepare(problem).apply(frames[-1])
+        colors = logs.of('residents')[0].colors.as_arrow_array().to_pylist()
+        low, high = colors[shown.index(0.0)], colors[shown.index(1.0)]
+        assert low != high
+        assert colors == [high if kind else low for kind in shown]
+
+
+def test_agents_visual_rejects_an_unknown_value_to_color_by():
+    """Test that a value to color by that is neither a state nor a parameter raises."""
+    problem = SchellingSystem(shape=(6, 6), random_state=0).prepare().system_._problem
+    with pytest.raises(ValidationError, match=r"colors by 'relocation\.size', which is neither a state"):
+        AgentsVisual(color_by='relocation.size', path='residents').prepare(problem)

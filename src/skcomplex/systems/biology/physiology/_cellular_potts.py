@@ -10,10 +10,9 @@ import functools
 import inspect
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from functools import partial
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, cast
 
 import networkx as nx
 import numba
@@ -23,24 +22,16 @@ from sage.all__sagemath_symbolics import NN, RR, SR, ConditionSet, Expression, o
 from sage.sets.real_set import RealSet
 from scipy.spatial import Voronoi
 
-from ....core.base import BaseSpec
-from ....core.components import Observable, Tags
+from ....core import Tags
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseNeighborhood,
-    BaseSpace,
-    LatticeSpace,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Indices, Role
+from ....core.types import Array, Indices, Observable, Role, check_random_state
 
 MATRIX_AXES = 2
 LATTICES = ('square', 'triangular', 'disordered')
@@ -131,72 +122,6 @@ def _copy_labels(
             totals[1, new] += new_surface
 
 
-@dataclass(frozen=True)
-class RegionScoreSpec(BaseSpec):
-    """Spec of an objective of a state of integer labels.
-
-    The sites of one label form a region. The objective is `sum_<i,j> w_ij c(l_i, l_j) [l_i != l_j] + sum_l a_l (V_l -
-    A_l)^2 + b_l (S_l - B_l)^2`, a cost of the boundaries between labelled regions and a quadratic penalty on the
-    volume and the surface of every region. The first sum runs over the pairs of neighbouring sites `i` and `j` with
-    the weight `w_ij` of their contact, `l_i` is the label of site `i`, `V_l` the volume of region `l`, the sum of the
-    volumes of its sites, and `S_l` its surface, the sum of the weights of the contacts of its sites with sites of other
-    labels. A label copy changes the volumes and the surfaces of only the two regions it moves a site between, so a
-    sampler keeps them as totals per label that every accepted move updates.
-
-    Args:
-        contact:
-            The function `contact(first, second, **parameters)` of two arrays of labels, which broadcast, and the
-            parameters of the system that it names, which returns the cost per unit of boundary between regions of the
-            labels, symmetric in the labels.
-
-        volume:
-            The function `volume(labels, **parameters)` of an array of labels, which returns the strength `a_l` and the
-            target `A_l` of the volume constraint of every label, or `None` for no volume constraint.
-
-        surface:
-            The function `surface(labels, **parameters)` of an array of labels, which returns the strength `b_l` and
-            the target `B_l` of the surface constraint of every label, or `None` for no surface constraint.
-
-        hits:
-            The number of copies proposed per site and sweep.
-
-    Raises:
-        ValidationError:
-            The contact or a given constraint is not callable, or the number of hits is not positive.
-
-    Examples:
-        >>> import numpy as np
-        >>> from skcomplex.systems.biology.physiology import RegionScoreSpec
-        >>> contact = lambda first, second: np.ones(np.broadcast(first, second).shape)
-        >>> area = lambda labels: (np.ones(labels.shape), np.full(labels.shape, 16.0))
-        >>> RegionScoreSpec(contact, volume=area, hits=2).hits
-        2
-    """
-
-    contact: Callable[..., object]
-    volume: Callable[..., object] | None = None
-    surface: Callable[..., object] | None = None
-    hits: int = 1
-
-    def _check(self) -> None:
-        """Raise an error for a contact or a constraint not callable, or a bad hit count.
-
-        The number of hits must be at least 1.
-
-        Raises:
-            ValidationError:
-                The contact or a given constraint is not callable, or the number of hits is not positive.
-        """
-        for name in ('contact', 'volume', 'surface'):
-            function = getattr(self, name)
-            if not callable(function) and (name == 'contact' or function is not None):
-                error_msg = f'The {name} of a region score must be callable, but it is {function!r}.'
-                raise ValidationError(error_msg)
-        if not isinstance(self.hits, int) or self.hits < 1:
-            error_msg = f'A region score proposes at least one copy per site, but it has hits={self.hits!r}.'
-            raise ValidationError(error_msg)
-
-
 class TissueSiteElement(Element):
     """Site of a lattice tissue, holding the label of the cell that covers it.
 
@@ -215,7 +140,7 @@ class TissueSiteElement(Element):
 
     Attributes:
         default_visual_:
-            How the site is drawn by default, the `visual` of its class.
+            How the site is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import TissueSiteElement
@@ -237,8 +162,13 @@ class TissueSiteElement(Element):
 class RegionSamplingInteraction(Interaction):
     """Monte Carlo sampling of regions of integer labels by copies of the labels of neighbours.
 
-    The objective is a `RegionScoreSpec`, and the state holds integer labels from 0 on the sites of a `LatticeSpace` or
-    the nodes of a `NetworkSpace`, whose sites of one label form a region. Every sweep proposes `hits` copies per site,
+    The state holds integer labels from 0 on the sites of a `LatticeSpace` or the nodes of a `NetworkSpace`, whose
+    sites of one label form a region. The objective is `sum_<i,j> w_ij c(l_i, l_j) [l_i != l_j] + sum_l a_l (V_l -
+    A_l)^2 + b_l (S_l - B_l)^2`, a cost of the boundaries between labelled regions and a quadratic penalty on the
+    volume and the surface of every region. The first sum runs over the pairs of neighbouring sites `i` and `j` with
+    the weight `w_ij` of their contact, `l_i` is the label of site `i`, `V_l` the volume of region `l`, the sum of the
+    volumes of its sites, and `S_l` its surface, the sum of the weights of the contacts of its sites with sites of other
+    labels. Every sweep proposes `hits` copies per site,
     each at a random site, of the label of one of its neighbours drawn at random, and accepts it from the change of the
     contact energy between regions and of the volume and surface constraints of the two regions it changes. The sampler
     keeps the volume and the surface of every region and updates them on every accepted copy. The neighbourhood is that
@@ -257,8 +187,21 @@ class RegionSamplingInteraction(Interaction):
         state:
             The name of the state that holds the label of a site.
 
-        objective:
-            The score of the regions.
+        contact:
+            The function `contact(first, second, **parameters)` of two arrays of labels, which broadcast, and the
+            parameters of the system that it names, which returns the cost `c` per unit of boundary between regions of
+            the labels, symmetric in the labels.
+
+        volume:
+            The function `volume(labels, **parameters)` of an array of labels, which returns the strength `a_l` and the
+            target `A_l` of the volume constraint of every label, or `None` for no volume constraint.
+
+        surface:
+            The function `surface(labels, **parameters)` of an array of labels, which returns the strength `b_l` and
+            the target `B_l` of the surface constraint of every label, or `None` for no surface constraint.
+
+        hits:
+            The number of copies proposed per site and sweep.
 
         move:
             `'copy'`, the copy of the label of a neighbour, the one move of regions.
@@ -278,28 +221,29 @@ class RegionSamplingInteraction(Interaction):
 
     Raises:
         ValidationError:
-            The move is not a copy, the rule is unknown, or the objective is not a region score, raised by `prepare`.
+            The move is not a copy, the rule is unknown, the contact or a given constraint is not callable, or the
+            number of hits is not positive, raised by `prepare`.
 
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.physiology import RegionSamplingInteraction, RegionScoreSpec
+        >>> from skcomplex.systems.biology.physiology import RegionSamplingInteraction
         >>> contact = lambda first, second: np.ones(np.broadcast(first, second).shape)
         >>> area = lambda labels: (1.0, 16.0)
         >>> copies = RegionSamplingInteraction(
-        ...     'copies', target='sites', state='region', objective=RegionScoreSpec(contact, area), move='copy'
+        ...     'copies', target='sites', state='region', contact=contact, volume=area, move='copy'
         ... )
         >>> regions = np.kron(np.arange(4).reshape(2, 2), np.ones((4, 4)))
         >>> sites = Element('sites', values={'region': regions}, space=LatticeSpace((8, 8)))
-        >>> system = System(elements=[sites], interactions=[copies]).prepare()
-        >>> final = system.simulate(20, random_state=0).states[-1]
+        >>> system = System(elements=[sites], interactions=[copies], random_state=0, until=20).prepare()
+        >>> final = system.simulate().states[-1]
         >>> sorted(np.unique(final).tolist())
         [0.0, 1.0, 2.0, 3.0]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def __init__(
         self,
@@ -307,7 +251,10 @@ class RegionSamplingInteraction(Interaction):
         *,
         target: Role,
         state: str,
-        objective: RegionScoreSpec,
+        contact: Callable[..., object],
+        volume: Callable[..., object] | None = None,
+        surface: Callable[..., object] | None = None,
+        hits: int = 1,
         move: str = 'copy',
         intensity: Annotated[float, POSITIVE_VALUES] = 1.0,
         rule: str = 'metropolis',
@@ -317,7 +264,10 @@ class RegionSamplingInteraction(Interaction):
         super().__init__(label)
         self.target = target
         self.state = state
-        self.objective = objective
+        self.contact = contact
+        self.volume = volume
+        self.surface = surface
+        self.hits = hits
         self.move = move
         self.intensity = intensity
         self.rule = rule
@@ -340,15 +290,15 @@ class RegionSamplingInteraction(Interaction):
             return {}
         return {name: value for name, value in parameters.items() if name in names}
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a sampling it cannot run.
 
         Raises:
             ValidationError:
-                The move is not a copy, the rule is unknown, the objective is not a region score, or the cooling is not
-                callable.
+                The move is not a copy, the rule is unknown, the contact, a given constraint, or the cooling is not
+                callable, or the number of hits is not positive.
         """
-        super()._check_arguments()
+        super()._check()
         if self.move != 'copy':
             error_msg = f"The region sampling {self.label!r} moves labels by the move 'copy', not {self.move!r}."
             raise ValidationError(error_msg)
@@ -358,10 +308,15 @@ class RegionSamplingInteraction(Interaction):
         if self.cooling is not None and not callable(self.cooling):
             error_msg = f'The cooling of sampling {self.label!r} must be a function of the time.'
             raise ValidationError(error_msg)
-        if not isinstance(self.objective, RegionScoreSpec):
-            error_msg = f'The objective of region sampling {self.label!r} must be a RegionScoreSpec.'
+        for name, function in (('contact', self.contact), ('volume', self.volume), ('surface', self.surface)):
+            if not callable(function) and (name == 'contact' or function is not None):
+                error_msg = f'The {name} of region sampling {self.label!r} must be callable, but it is {function!r}.'
+                raise ValidationError(error_msg)
+        if not isinstance(self.hits, int) or self.hits < 1:
+            error_msg = (
+                f'The hits of region sampling {self.label!r} are {self.hits!r}. Give at least one copy per site.'
+            )
             raise ValidationError(error_msg)
-        self.objective._check()
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the law that samples the labels.
@@ -410,7 +365,11 @@ class RegionSamplingInteraction(Interaction):
         size = space.size_
         sizes = np.ones(size)
         if isinstance(space, NetworkSpace):
-            layer = over.layer if isinstance(over, AdjacencyNeighborhood) else None
+            layer = (
+                cast(str | None, over._get_setting('layer'))
+                if isinstance(over, Neighborhood) and over.kind == 'adjacency'
+                else None
+            )
             graph = space.graphs_[layer]
             indptr, others, edges = space.adjacency_[layer]
             rows = np.repeat(np.arange(size), np.diff(indptr))
@@ -464,7 +423,6 @@ class RegionSamplingInteraction(Interaction):
         The sweep makes as many copies as `hits` times the sites.
         """
         rng = random
-        score = self.objective
         if not isinstance(space, (LatticeSpace, NetworkSpace)) or values.size != space.size_:
             error_msg = f'The region score of sampling {self.label!r} reads a label per site of a lattice or a network.'
             raise ValidationError(error_msg)
@@ -477,12 +435,12 @@ class RegionSamplingInteraction(Interaction):
             intensity /= float(SR(self.cooling(time)))
         neighbors, counts, weights, sizes = self._get_contacts(space, self.neighborhood)
         ids = np.arange(int(labels.max(initial=-1)) + 1)
-        contact = score.contact(ids[:, None], ids[None, :], **self._get_keywords(score.contact, parameters))
+        contact = self.contact(ids[:, None], ids[None, :], **self._get_keywords(self.contact, parameters))
         contact = np.ascontiguousarray(np.broadcast_to(np.asarray(contact, dtype=float), (ids.size, ids.size)))
         constraints = np.stack(
             [
-                *self._get_constraint(score.volume, ids, parameters),
-                *self._get_constraint(score.surface, ids, parameters),
+                *self._get_constraint(self.volume, ids, parameters),
+                *self._get_constraint(self.surface, ids, parameters),
             ],
         )
         foreign = (weights * (labels[neighbors] != labels[:, None])).sum(axis=1)
@@ -492,7 +450,7 @@ class RegionSamplingInteraction(Interaction):
                 np.bincount(labels, weights=foreign, minlength=ids.size),
             ],
         )
-        attempts = score.hits * labels.size
+        attempts = self.hits * labels.size
         _copy_labels(
             labels,
             (neighbors, counts, weights, sizes),
@@ -562,7 +520,7 @@ class CellAdhesionInteraction(RegionSamplingInteraction):
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellAdhesionInteraction
         >>> adhesion = CellAdhesionInteraction('adhesion', target='tissue', kinds=(0, 1), adhesion=((1, 2), (2, 1)))
-        >>> adhesion.objective.contact(np.array([0, 0]), np.array([0, 1])).tolist()
+        >>> adhesion.contact(np.array([0, 0]), np.array([0, 1])).tolist()
         [1.0, 2.0]
     """
 
@@ -587,7 +545,10 @@ class CellAdhesionInteraction(RegionSamplingInteraction):
             label,
             target=target,
             state=state,
-            objective=RegionScoreSpec(self._get_contact, self._get_area, self._get_perimeter, hits),
+            contact=self._get_contact,
+            volume=self._get_area,
+            surface=self._get_perimeter,
+            hits=hits,
             move='copy',
             rule=rule,
             neighborhood=neighborhood,
@@ -599,7 +560,6 @@ class CellAdhesionInteraction(RegionSamplingInteraction):
         self.target_area = target_area
         self.perimeter_strength = perimeter_strength
         self.target_perimeter = target_perimeter
-        self.hits = hits
 
     def _get_intensity(self, namespace: SimpleNamespace) -> object:
         """Return the intensity of the acceptance, one over the temperature."""
@@ -634,14 +594,14 @@ class CellAdhesionInteraction(RegionSamplingInteraction):
         del labels
         return perimeter_strength, target_perimeter
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an invalid adhesion or kind.
 
         Raises:
             ValidationError:
                 The adhesion is not a symmetric square matrix, or a kind is not one of its rows.
         """
-        super()._check_arguments()
+        super()._check()
         adhesion = np.asarray(self.adhesion, dtype=float)
         if (
             adhesion.ndim != MATRIX_AXES
@@ -676,7 +636,7 @@ class CellularPottsSystem(BaseSystem):
             The number of rows and columns of the lattice, or of points of the disordered lattice, multiples of the
             cell shape.
 
-        lattice:
+        geometry:
             `'square'`, `'triangular'`, or `'disordered'`.
 
         cell_shape:
@@ -700,37 +660,57 @@ class CellularPottsSystem(BaseSystem):
         hits:
             The number of copies proposed per site and sweep.
 
-        random_state:
-            The seed or generator of the kinds of the cells and of the disordered lattice.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the kinds of the cells and of the disordered lattice.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The lattice is unknown, or the shape is not a multiple of the cell shape.
 
+    References:
+        - Nemati and de Graaf 2024, arXiv 2404.09055
+        - Graner and Glazier 1992
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellularPottsSystem
-        >>> system = CellularPottsSystem((10, 16)).prepare().system_
+        >>> system = CellularPottsSystem(shape=(10, 16), random_state=0).prepare().system_
         >>> system.interactions[0].kinds
         (0, 0, 1, 1)
-        >>> system = CellularPottsSystem((10, 16), lattice='disordered').prepare().system_
+        >>> system = CellularPottsSystem(shape=(10, 16), geometry='disordered', random_state=0).prepare().system_
         >>> system.elements[0].space.graph.number_of_nodes()
         160
     """
 
-    field = 'biology/physiology'
-    topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
-    references = ('Nemati and de Graaf 2024, arXiv 2404.09055', 'Graner and Glazier 1992')
-    until = 2000
-    dt = 1
+    _topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
 
     @staticmethod
     def _get_contact_pairs(space: LatticeSpace | NetworkSpace) -> tuple[Indices, Indices, Array]:
@@ -743,7 +723,10 @@ class CellularPottsSystem(BaseSystem):
             first, second = space.edges_[None]
             weights = np.asarray([weight for *_, weight in space.graph.edges(data='weight', default=1.0)], dtype=float)
             return np.concatenate([first, second]), np.concatenate([second, first]), np.concatenate([weights, weights])
-        neighborhood = RadiusNeighborhood(1, metric='hexagonal' if space.geometry == 'triangular' else 'chebyshev')
+        neighborhood = Neighborhood(
+            'radius',
+            {'radius': 1, 'metric': 'hexagonal' if space.geometry == 'triangular' else 'chebyshev'},
+        )
         coordinates = np.indices(space.shape_).reshape(2, -1)
         sites = np.arange(space.size_)
         pairs = [
@@ -812,9 +795,9 @@ class CellularPottsSystem(BaseSystem):
 
     def __init__(
         self,
-        shape: Sequence[int] = (40, 40),
         *,
-        lattice: str = 'square',
+        shape: Sequence[int] = (40, 40),
+        geometry: str = 'square',
         cell_shape: Sequence[int] = (5, 8),
         adhesion: npt.ArrayLike = DEFAULT_ADHESION,
         temperature: float = 2.0,
@@ -822,14 +805,31 @@ class CellularPottsSystem(BaseSystem):
         perimeter_strength: float = 0.0,
         target_perimeter: float = 0.0,
         hits: int = 1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
-        self.lattice = lattice
+        self.geometry = geometry
         self.cell_shape = cell_shape
         self.adhesion = adhesion
         self.temperature = temperature
@@ -837,7 +837,29 @@ class CellularPottsSystem(BaseSystem):
         self.perimeter_strength = perimeter_strength
         self.target_perimeter = target_perimeter
         self.hits = hits
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.geometry not in LATTICES:
+            error_msg = (
+                f'CellularPottsSystem {self.label!r}: the lattice of the cellular Potts model is one of '
+                f'{", ".join(LATTICES)}, but got {self.geometry!r}.'
+            )
+            raise ValidationError(error_msg)
+        rows, columns = (int(size) for size in self.shape)
+        height, width = (int(size) for size in self.cell_shape)
+        if rows % height or columns % width:
+            error_msg = (
+                f'CellularPottsSystem {self.label!r}: the shape {(rows, columns)} of the tissue is not a multiple of '
+                f'the cell_shape {(height, width)}.'
+            )
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _get_disordered_lattice(shape: tuple[int, int], rng: np.random.Generator) -> nx.Graph:
@@ -870,37 +892,21 @@ class CellularPottsSystem(BaseSystem):
             data['weight'] = data.pop('length') / mean
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the cellular Potts model of a confluent tissue.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cellular Potts model of a confluent tissue."""
         rows, columns = (int(size) for size in self.shape)
         height, width = (int(size) for size in self.cell_shape)
-        if self.lattice not in LATTICES:
-            error_msg = (
-                f'The lattice of the cellular Potts model is one of {", ".join(LATTICES)}, but got {self.lattice!r}.'
-            )
-            raise ValidationError(error_msg)
-        if rows % height or columns % width:
-            error_msg = (
-                f'The shape {(rows, columns)} of the tissue is not a multiple of the cell shape {(height, width)}.'
-            )
-            raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         count = (rows // height) * (columns // width)
         kinds = np.asarray(self.adhesion, dtype=float).shape[0]
         kind_of = tuple(int(kind) for kind in rng.permutation(np.arange(count) % kinds))
-        if self.lattice == 'disordered':
+        if self.geometry == 'disordered':
             graph = self._get_disordered_lattice((rows, columns), rng)
             x, y = np.asarray([point for _, point in graph.nodes(data='pos')]).T
             space: LatticeSpace | NetworkSpace = NetworkSpace(graph)
         else:
             y, x = np.indices((rows, columns)).reshape(2, -1).astype(float)
-            space = LatticeSpace((rows, columns), geometry=self.lattice)
+            space = LatticeSpace((rows, columns), geometry=self.geometry)
         cells = (y // height).astype(int) * (columns // width) + (x // width).astype(int)
         tissue = TissueSiteElement('tissue', cell=cells.astype(float), space=space)
         sampling = CellAdhesionInteraction(
@@ -915,5 +921,5 @@ class CellularPottsSystem(BaseSystem):
             target_perimeter=self.target_perimeter,
             hits=self.hits,
         )
-        self.system_ = System(self.label, elements=[tissue], interactions=[sampling])
-        self.observables_ = tuple(CellularPottsSystem._get_cellular_potts_observables(self.system_))
+        system = System(self.label, elements=[tissue], interactions=[sampling])
+        return system.set_params(observables=tuple(CellularPottsSystem._get_cellular_potts_observables(system)))

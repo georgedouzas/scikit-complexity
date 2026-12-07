@@ -2,10 +2,12 @@
 
 from collections.abc import Callable, Mapping, Sequence
 
-from skcomplex.core.components import Observable
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.core.systems import BaseSystem
+from skcomplex.core.types import Observable
+
+from ..conftest import _configured
 
 TOLERANCE = 0.1
 PRECISE = ScipyODESolver(rtol=1e-10, atol=1e-12)
@@ -22,21 +24,15 @@ def _simulate(
     schedule: Mapping[str, Callable[[float], float]] | None = None,
     invariants: Mapping[str, float] | None = None,
     random_state: int | None = None,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     if solver is not None:
         system.set_params(solver=solver)
-    return system.prepare().simulate(
-        until,
-        dt=dt,
-        observables=observables,
-        schedule=schedule,
-        invariants=invariants,
-        random_state=random_state,
-    )
+    configured = _configured(system, observables=observables, invariants=invariants, random_state=random_state)
+    return configured.prepare().simulate(until, dt=dt, schedule=schedule)
 
 
-def _run(system: BaseSystem, until: float, dt: float) -> Trajectory:
+def _run(system: BaseSystem, until: float, dt: float) -> TrajectoryResult:
     """Return the trajectory of a system run with its tuned solver and a fixed seed."""
     return _simulate(system, until=until, dt=dt, random_state=1)
 
@@ -48,12 +44,12 @@ def _run_until(
     dt: float | None = None,
     solver: BaseSolver | None = None,
     random_state: int | None = None,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a system run until a time, with its tuned settings unless others are given."""
     return _simulate(system, solver, until=until, dt=dt, random_state=random_state)
 
 
-def _run_precise(system: BaseSystem, until: float, dt: float) -> Trajectory:
+def _run_precise(system: BaseSystem, until: float, dt: float) -> TrajectoryResult:
     """Return the trajectory of a system integrated tightly."""
     return _simulate(system, PRECISE, until=until, dt=dt)
 
@@ -63,7 +59,7 @@ def _run_seeded(
     until: float,
     dt: float,
     solver: BaseSolver = PRECISE,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a system integrated tightly with a fixed seed."""
     return _simulate(system, solver, until=until, dt=dt, random_state=0)
 
@@ -73,6 +69,6 @@ def _run_with_solver(
     until: float,
     dt: float,
     solver: BaseSolver | None = None,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a system, with its tuned solver unless one is given."""
     return _simulate(system, solver, until=until, dt=dt, random_state=0)

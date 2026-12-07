@@ -6,7 +6,7 @@ They live on a network and in the mean-field flows between them.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
@@ -16,8 +16,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import NetworkSpace
@@ -25,6 +24,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, Quantity, check_random_state
 
 
 @runtime_checkable
@@ -35,13 +35,13 @@ class UndecidedView(AgentViewProtocol, Protocol):
     """
 
     opinion: float
-    sensitivity: float
 
 
 class UndecidedElement(Element):
     """Voter who is against, undecided, or for, at -1, 0, or 1.
 
-    It redraws its opinion from its neighbours.
+    It redraws its opinion from its neighbours, with the sensitivity that the redraw of `ThreeStateOpinionSystem`
+    holds.
 
     Args:
         label:
@@ -50,31 +50,26 @@ class UndecidedElement(Element):
         opinion:
             The opinion, -1, 0, or 1.
 
-        sensitivity:
-            The sensitivity `beta` of the opinion to the sum of the opinions of the neighbours.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import UndecidedElement
-        >>> UndecidedElement('voter').sensitivity
-        2.0
+        >>> UndecidedElement('voter', opinion=1.0).opinion
+        1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
         opinion: Annotated[object, FiniteEnumeratedSet([-1, 0, 1])] = 0.0,
-        sensitivity: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.sensitivity = sensitivity
 
 
 class UndecidedFlowsElement(Element):
@@ -93,23 +88,10 @@ class UndecidedFlowsElement(Element):
         support:
             The number `B` of agents for.
 
-        omega:
-            The rate `omega` at which an undecided agent joins either side.
-
-        gamma:
-            The rate `gamma` at which an agent against becomes undecided.
-
-        eta:
-            The rate `eta` at which an agent for becomes undecided.
-
-        drive:
-            The exponent of `C` in the flows into the undecided group, 0 for constant rates and 1 for rates in
-            proportion to the undecided.
-
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import UndecidedFlowsElement
-        >>> UndecidedFlowsElement('population').omega
-        1.0
+        >>> UndecidedFlowsElement('population').undecided
+        100.0
     """
 
     def __init__(
@@ -119,19 +101,11 @@ class UndecidedFlowsElement(Element):
         against: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 0.0,
         undecided: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 100.0,
         support: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 0.0,
-        omega: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        gamma: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        eta: Annotated[object, RealSet.closed_open(0, oo)] = 0.02,
-        drive: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
     ) -> None:
         super().__init__(label)
         self.against = against
         self.undecided = undecided
         self.support = support
-        self.omega = omega
-        self.gamma = gamma
-        self.eta = eta
-        self.drive = drive
 
 
 class ThreeStateOpinionSystem(BaseSystem):
@@ -156,28 +130,48 @@ class ThreeStateOpinionSystem(BaseSystem):
         sensitivity:
             The sensitivity `beta` of the opinion to the sum of the opinions of the neighbours.
 
-        random_state:
-            The seed or generator of the network and of the initial opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThreeStateOpinionSystem
-        >>> ThreeStateOpinionSystem(20).prepare().system_.elements[0].size
+        >>> ThreeStateOpinionSystem(n_agents=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'network', 'undecided')
-    references = ('Jensen 2023',)
-    until = 50
+    _topics = ('opinion', 'agents', 'network', 'undecided')
 
     @staticmethod
     def _get_logistic_half(argument: float) -> float:
@@ -189,28 +183,45 @@ class ThreeStateOpinionSystem(BaseSystem):
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         degree: int = 4,
         sensitivity: float = 2.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.degree = degree
         self.sensitivity = sensitivity
-        self.random_state = random_state
 
     @staticmethod
     def _redraw(voter: UndecidedView, system: SystemViewProtocol) -> float:
         """Return the opinion a voter draws from the sum of the opinions of its neighbours."""
         total = sum(neighbor.opinion for neighbor in voter.get_neighbors() if isinstance(neighbor, UndecidedView))
-        against = ThreeStateOpinionSystem._get_logistic_half(-voter.sensitivity * total)
-        support = ThreeStateOpinionSystem._get_logistic_half(voter.sensitivity * total)
-        draw = float(system.rng.random())
+        sensitivity = system.get_parameter('sensitivity')
+        against = ThreeStateOpinionSystem._get_logistic_half(-sensitivity * total)
+        support = ThreeStateOpinionSystem._get_logistic_half(sensitivity * total)
+        draw = float(system.random_state.random())
         if draw < against:
             return -1.0
         return 1.0 if draw < against + support else 0.0
@@ -219,32 +230,36 @@ class ThreeStateOpinionSystem(BaseSystem):
     def _vote(system: SystemViewProtocol) -> None:
         """Let every voter redraw its opinion, one after the other in a new random order."""
         voters = list(system.get_agents('target'))
-        for index in system.rng.permutation(len(voters)):
+        for index in system.random_state.permutation(len(voters)):
             voter = voters[int(index)]
             if voter.alive and isinstance(voter, UndecidedView):
                 voter.opinion = ThreeStateOpinionSystem._redraw(voter, system)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_agents, seed=int(rng.integers(2**31)))
         voters = UndecidedElement(
             'voters',
             opinion=rng.choice([-1.0, 0.0, 1.0], self.n_agents),
-            sensitivity=self.sensitivity,
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
-        redraw = Interaction('redraw', roles={'target': 'voters'}, laws=lambda s: [UpdateLaw(s, self._vote)])
-        self.system_ = System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
+        redraw = Interaction(
+            'redraw',
+            roles={'target': 'voters'},
+            params={'sensitivity': self.sensitivity},
+            laws=lambda s: [UpdateLaw(s, self._vote)],
+        )
+        return System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
 
 
 def _get_critical_size(s: SimpleNamespace) -> Expression:
-    """Return the critical size `N_c = omega (1 / gamma + 1 / eta)`.
+    """Return the critical size `N_c = omega (1 / gamma + 1 / eta)`, with the rates of the flows of the system.
 
     It is the critical size of the flows driven by the undecided.
     """
-    return s.omega * (1 / s.gamma + 1 / s.eta)
+    flows = s.flows
+    return flows.omega * (1 / flows.gamma + 1 / flows.eta)
 
 
 class UndecidedFlowsSystem(BaseSystem):
@@ -281,38 +296,78 @@ class UndecidedFlowsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import UndecidedFlowsSystem
-        >>> UndecidedFlowsSystem(driven=False).prepare().system_.elements[0].drive
+        >>> UndecidedFlowsSystem(driven=False).prepare().system_.get_params()['flows__drive']
         0.0
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
-    references = ('Jensen 2023',)
-    until = 20.0
-    dt = 0.1
-    observables = (Observable('critical_size', _get_critical_size, element='population'),)
+    _topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
+    _observables = (Observable('population.critical_size', _get_critical_size),)
 
     def __init__(
         self,
-        n_agents: float = 100.0,
         *,
+        n_agents: float = 100.0,
         omega: float = 1.0,
         gamma: float = 0.05,
         eta: float = 0.02,
         driven: bool = True,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.omega = omega
         self.gamma = gamma
@@ -322,22 +377,22 @@ class UndecidedFlowsSystem(BaseSystem):
     @staticmethod
     def _get_joining_against(s: SimpleNamespace) -> Expression:
         """Return the flow of undecided agents against, `omega C`."""
-        return s.target.omega * s.target.undecided
+        return s.omega * s.target.undecided
 
     @staticmethod
     def _get_joining_support(s: SimpleNamespace) -> Expression:
         """Return the flow of undecided agents for, `omega C`."""
-        return s.target.omega * s.target.undecided
+        return s.omega * s.target.undecided
 
     @staticmethod
     def _get_doubting_against(s: SimpleNamespace) -> Expression:
         """Return the flow of agents against into the undecided, `gamma A C^drive`."""
-        return s.target.gamma * s.target.against * s.target.undecided**s.target.drive
+        return s.gamma * s.target.against * s.target.undecided**s.drive
 
     @staticmethod
     def _get_doubting_support(s: SimpleNamespace) -> Expression:
         """Return the flow of agents for into the undecided, `eta B C^drive`."""
-        return s.target.eta * s.target.support * s.target.undecided**s.target.drive
+        return s.eta * s.target.support * s.target.undecided**s.drive
 
     @staticmethod
     def _get_flows(s: SimpleNamespace) -> list[BaseLaw]:
@@ -366,16 +421,16 @@ class UndecidedFlowsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         population = UndecidedFlowsElement(
             'population',
             undecided=self.n_agents,
-            omega=self.omega,
-            gamma=self.gamma,
-            eta=self.eta,
-            drive=1.0 if self.driven else 0.0,
         )
-        flows = Interaction('flows', roles={'target': 'population'}, laws=self._get_flows)
-        self.system_ = System(self.label, elements=[population], interactions=[flows])
+        flows = Interaction(
+            'flows',
+            roles={'target': 'population'},
+            params={'omega': self.omega, 'gamma': self.gamma, 'eta': self.eta, 'drive': 1.0 if self.driven else 0.0},
+            laws=self._get_flows,
+        )
+        return System(self.label, elements=[population], interactions=[flows])

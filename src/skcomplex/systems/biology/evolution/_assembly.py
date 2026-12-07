@@ -6,14 +6,14 @@ Assembly theory is the discovery of new objects by recursive joining of existing
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 MODES = ('undirected', 'directed')
 
@@ -45,18 +45,12 @@ class AssemblyLevelElement(Element):
         N:
             The initial number of objects.
 
-        k:
-            The rate of discovery.
-
-        alpha:
-            The selectivity of reuse.
-
-        size:
+        n_members:
             The number of levels, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyLevelElement
-        >>> AssemblyLevelElement('levels', alpha=0.5).alpha
+        >>> AssemblyLevelElement('levels', N=0.5).N
         0.5
     """
 
@@ -65,21 +59,17 @@ class AssemblyLevelElement(Element):
         label: str,
         *,
         N: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        k: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        alpha: Annotated[float | Array, RealSet.closed(0, 1)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.N = N
-        self.k = k
-        self.alpha = alpha
 
 
 class AssemblyDiscoveryInteraction(Interaction):
     """Discovery of the objects of every assembly level from the level below, `dN_{a+1}/dt = k (N_a)^alpha`.
 
-    The rate `k` and the selectivity `alpha` are values of the levels, an `AssemblyLevelElement`, and the first level
-    is discovered from the pool of building blocks `N0`.
+    The rate `k` and the selectivity `alpha` are the same for every level, an `AssemblyLevelElement`, and the first
+    level is discovered from the pool of building blocks `N0`.
 
     Args:
         label:
@@ -91,18 +81,34 @@ class AssemblyDiscoveryInteraction(Interaction):
         N0:
             The number of building blocks below the first level.
 
+        k:
+            The rate of discovery.
+
+        alpha:
+            The selectivity of reuse.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyDiscoveryInteraction
         >>> AssemblyDiscoveryInteraction('discovery', target='levels').N0
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role, N0: float = 1.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        N0: float = 1.0,
+        k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        alpha: Annotated[float, RealSet.closed(0, 1)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.N0 = N0
+        self.k = k
+        self.alpha = alpha
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the discovery of the objects of every level from the level below.
@@ -112,9 +118,9 @@ class AssemblyDiscoveryInteraction(Interaction):
                 The namespace of the group of levels.
         """
         super()._prepare(context)
-        s = context.target
-        below = shift_member(s.N, -1, boundary='fixed', fill=self.N0)
-        self.laws_: list[BaseLaw] = [RateLaw(s.N, s.k * below**s.alpha)]
+        levels = context.target
+        below = shift_member(levels.N, -1, boundary='fixed', fill=self.N0)
+        self.laws_: list[BaseLaw] = [RateLaw(levels.N, context.k * below**context.alpha)]
 
 
 class PolymerView(AgentViewProtocol, Protocol):
@@ -140,7 +146,7 @@ class PolymerElement(Element):
         born:
             The step at which the polymer was made.
 
-        size:
+        n_members:
             The number of polymers, or `None` for one.
 
     Examples:
@@ -155,9 +161,9 @@ class PolymerElement(Element):
         *,
         length: Annotated[float | Array, NN] = 1.0,
         born: Annotated[float | Array, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.length = length
         self.born = born
 
@@ -191,23 +197,23 @@ class PolymerJoiningInteraction(Interaction):
         'directed'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, polymers: Role, mode: str = 'undirected') -> None:
         super().__init__(label)
         self.polymers = polymers
         self.mode = mode
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The mode is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.mode not in MODES:
             error_msg = f'The mode must be one of {", ".join(MODES)}, not {self.mode!r}.'
             raise ValidationError(error_msg)
@@ -220,9 +226,9 @@ class PolymerJoiningInteraction(Interaction):
                 The namespace of the system.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.join)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._join)]
 
-    def join(self, system: SystemView) -> None:
+    def _join(self, system: SystemView) -> None:
         """Join two polymers and add the product to the pool.
 
         Args:
@@ -230,11 +236,11 @@ class PolymerJoiningInteraction(Interaction):
                 The system.
         """
         pool = cast(list[PolymerView], system.get_agents(self.polymers))
-        partner = pool[int(system.rng.integers(len(pool)))]
+        partner = pool[int(system.random_state.integers(len(pool)))]
         if self.mode == 'directed':
             first = max(pool, key=lambda polymer: polymer.born)
         else:
-            first = pool[int(system.rng.integers(len(pool)))]
+            first = pool[int(system.random_state.integers(len(pool)))]
         born = max(polymer.born for polymer in pool) + 1
         system.create(self.polymers, length=first.length + partner.length, born=born)
 
@@ -263,50 +269,84 @@ class AssemblyGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sharma et al. 2023
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyGrowthSystem
-        >>> AssemblyGrowthSystem(5).prepare().system_.elements[0].size
+        >>> AssemblyGrowthSystem(levels=5).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'biology/evolution'
-    topics = ('assembly theory', 'selection', 'open-ended evolution', 'ode')
-    references = ('Sharma et al. 2023',)
-    until = 10.0
-    dt = 0.1
+    _topics = ('assembly theory', 'selection', 'open-ended evolution', 'ode')
 
     def __init__(
         self,
-        levels: int = 10,
         *,
+        levels: int = 10,
         k: float = 1.0,
         alpha: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.levels = levels
         self.k = k
         self.alpha = alpha
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the numbers of objects at successive assembly indices.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        group = AssemblyLevelElement('levels', k=self.k, alpha=self.alpha, size=self.levels)
-        discovery = AssemblyDiscoveryInteraction('discovery', target='levels')
-        self.system_ = System(self.label, elements=[group], interactions=[discovery])
+    def _build_system(self) -> System:
+        """Return the system of the numbers of objects at successive assembly indices."""
+        group = AssemblyLevelElement('levels', n_members=self.levels)
+        discovery = AssemblyDiscoveryInteraction('discovery', target='levels', k=self.k, alpha=self.alpha)
+        return System(self.label, elements=[group], interactions=[discovery])
 
 
 class PolymerAssemblyPoolSystem(BaseSystem):
@@ -326,44 +366,79 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sharma et al. 2023
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import PolymerAssemblyPoolSystem
-        >>> PolymerAssemblyPoolSystem('directed').prepare().system_.interactions[0].mode
+        >>> PolymerAssemblyPoolSystem(mode='directed').prepare().system_.interactions[0].mode
         'directed'
     """
 
-    field = 'biology/evolution'
-    topics = ('assembly theory', 'selection', 'polymers', 'agents')
-    references = ('Sharma et al. 2023',)
-    until = 200
+    _topics = ('assembly theory', 'selection', 'polymers', 'agents')
 
     def __init__(
         self,
-        mode: str = 'undirected',
         *,
+        mode: str = 'undirected',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set an assembly pool of linear polymers grown from one monomer.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        pool = PolymerElement('pool', size=1)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return an assembly pool of linear polymers grown from one monomer."""
+        pool = PolymerElement('pool', n_members=1)
+        return System(
             self.label,
             elements=[pool],
             interactions=[PolymerJoiningInteraction('joining', polymers='pool', mode=self.mode)],

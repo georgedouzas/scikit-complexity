@@ -1,5 +1,6 @@
 """Test the `LammpsSolver` class."""
 
+import dataclasses
 import os
 import time
 from types import SimpleNamespace
@@ -15,23 +16,24 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
 from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, StepSpec, VelocityVerletSolver
+from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, SymplecticSolver
 from skcomplex.core.errors import BackendError, SolverError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, Step
 from skcomplex.systems.biology.common.populations import (
     LogisticGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import PredationInteraction
 from skcomplex.systems.physics.common.particles import (
     LAMMPS_FIXES,
     ConstantForceInteraction,
     DampingInteraction,
+    InertiaInteraction,
     LangevinThermostatInteraction,
 )
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
@@ -61,7 +63,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=RadiusNeighborhood(cutoff))
+        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -107,8 +109,12 @@ def _lennard_jones_gas(n=100, interactions=(), space=None):
     """Return a Lennard-Jones gas on a lattice with random velocities, in an open plane or a given space."""
     velocities = np.random.default_rng(0).normal(0, 0.5, (n, 2))
     return System(
-        elements=[BodyElement('gas', x=_lattice(n), size=n, values={"x'": velocities})],
-        interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF), *interactions],
+        elements=[BodyElement('gas', x=_lattice(n), n_members=n, values={"x'": velocities})],
+        interactions=[
+            InertiaInteraction('inertia', target='gas'),
+            LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
+            *interactions,
+        ],
         space=space or ContinuousSpace(n_dim=2),
     )
 
@@ -131,7 +137,7 @@ def test_lammps_loads():
 
 def test_lammps_trajectory_has_native_names_and_shapes():
     """Test that a LAMMPS run returns the same state names and shapes as a native run."""
-    native = _run(_lennard_jones_gas(), VelocityVerletSolver(dt=0.005), 0.2)
+    native = _run(_lennard_jones_gas(), SymplecticSolver(dt=0.005), 0.2)
     external = _run(_lennard_jones_gas(), LammpsSolver(dt=0.005), 0.2)
     for name in ('gas.x', "gas.x'"):
         assert external.get_values(name).shape == native.get_values(name).shape
@@ -157,8 +163,10 @@ def test_lammps_rejects_population_system():
 def test_lammps_rejects_pair_energy_without_lepton_form():
     """Test that a pair energy with a function Lepton does not know is reported as unsupported."""
     system = System(
-        elements=[BodyElement('gas', x=_lattice(4), size=4)],
-        interactions=[Interaction('hyperbolic', among='gas', within=RadiusNeighborhood(1.0), laws=_hyperbolic)],
+        elements=[BodyElement('gas', x=_lattice(4), n_members=4)],
+        interactions=[
+            Interaction('hyperbolic', among='gas', within=Neighborhood('radius', {'radius': 1.0}), laws=_hyperbolic),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
     with pytest.raises(BackendError, match='arcsinh has no Lepton'):
@@ -168,11 +176,14 @@ def test_lammps_rejects_pair_energy_without_lepton_form():
 def test_lammps_rejects_groups_with_different_masses():
     """Test that a group whose members have different masses is reported as unsupported."""
     system = System(
-        elements=[BodyElement('gas', x=_lattice(2), m=[1.0, 2.0], size=2)],
-        interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
+        elements=[BodyElement('gas', x=_lattice(2), n_members=2)],
+        interactions=[
+            InertiaInteraction('inertia', target='gas', mass=[1.0, 2.0]),
+            LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
-    with pytest.raises(BackendError, match='different values of m'):
+    with pytest.raises(BackendError, match='different masses'):
         system.set_params(solver=LammpsSolver()).prepare().simulate(until=0.1)
 
 
@@ -183,15 +194,20 @@ def test_lammps_custom_pair_energy_matches_native_forces():
             BodyElement(
                 'gas',
                 x=_lattice(100) + np.random.default_rng(1).normal(0, 0.05, (100, 2)),
-                size=100,
+                n_members=100,
             ),
         ],
         interactions=[
-            Interaction('exp', among='gas', within=RadiusNeighborhood(CUTOFF), laws=_exponential(eps=2.0)),
+            Interaction(
+                'exp',
+                among='gas',
+                within=Neighborhood('radius', {'radius': CUTOFF}),
+                laws=_exponential(eps=2.0),
+            ),
         ],
         space=ContinuousSpace(n_dim=2),
     )
-    native = _run(system, VelocityVerletSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
+    native = _run(system, SymplecticSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     external = _run(system, LammpsSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     assert np.allclose(external, native, rtol=1e-8, atol=1e-8 * np.abs(native).max())
 
@@ -203,13 +219,15 @@ def test_lammps_conditional_pair_energy_matches_native_forces():
             BodyElement(
                 'gas',
                 x=_lattice(100) + np.random.default_rng(1).normal(0, 0.1, (100, 2)),
-                size=100,
+                n_members=100,
             ),
         ],
-        interactions=[Interaction('contact', among='gas', within=RadiusNeighborhood(CUTOFF), laws=_stepwise())],
+        interactions=[
+            Interaction('contact', among='gas', within=Neighborhood('radius', {'radius': CUTOFF}), laws=_stepwise()),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
-    native = _run(system, VelocityVerletSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
+    native = _run(system, SymplecticSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     external = _run(system, LammpsSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     assert np.abs(native).max() > 0
     assert np.allclose(external, native, rtol=1e-10, atol=1e-10 * np.abs(native).max())
@@ -217,7 +235,7 @@ def test_lammps_conditional_pair_energy_matches_native_forces():
 
 def test_lammps_short_run_matches_native():
     """Test that 100 Lennard-Jones atoms agree with the native velocity Verlet run within 1e-6 after 0.1."""
-    native = _run(_lennard_jones_gas(), VelocityVerletSolver(dt=0.005), 0.1).get_values('gas.x')
+    native = _run(_lennard_jones_gas(), SymplecticSolver(dt=0.005), 0.1).get_values('gas.x')
     external = _run(_lennard_jones_gas(), LammpsSolver(dt=0.005), 0.1).get_values('gas.x')
     assert np.allclose(external, native, atol=1e-6)
 
@@ -226,7 +244,7 @@ def test_lammps_periodic_box_matches_native():
     """Test that a periodic Lennard-Jones gas agrees with the native run and stays in the box."""
     size = 12.0
     system = _lennard_jones_gas(space=ContinuousSpace(extent=(size, size), boundary='periodic'))
-    native = _run(system, VelocityVerletSolver(dt=0.002), 0.2).get_values('gas.x')
+    native = _run(system, SymplecticSolver(dt=0.002), 0.2).get_values('gas.x')
     external = _run(system, LammpsSolver(dt=0.002), 0.2).get_values('gas.x')
     assert np.allclose(external, native, atol=1e-6)
     assert np.all((external >= 0) & (external < size))
@@ -235,13 +253,16 @@ def test_lammps_periodic_box_matches_native():
 def test_lammps_walls_confine_atoms_on_their_own():
     """Test that LAMMPS walls keep atoms inside a reflecting box without the framework's boundary step."""
     problem = (
-        PassCompiler().prepare(IdealGasSystem(500, kT=4.0, size=10.0, random_state=0).prepare().system_).run().problem_
+        PassCompiler()
+        .prepare(IdealGasSystem(n_molecules=500, kT=4.0, size=10.0, random_state=0).prepare().system_)
+        .apply()
+        .problem_
     )
     backend = LammpsSolver(dt=0.01)
-    backend.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    backend.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = problem.initial_state
     for step in range(20):
-        state = backend.run(StepSpec(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
+        state = backend.apply(Step(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
         positions = problem.states.read(state, 'gas.x')
         assert np.all((positions >= 0) & (positions <= 10))
 
@@ -258,14 +279,14 @@ def test_lammps_walls_confine_atoms_on_their_own():
 def test_lammps_forces_match_native(interaction):
     """Test that external forces, constant forces, and drag agree with the native run."""
     system = _lennard_jones_gas(interactions=[interaction])
-    native = _run(system, VelocityVerletSolver(dt=0.005), 0.2).get_values('gas.x')
+    native = _run(system, SymplecticSolver(dt=0.005), 0.2).get_values('gas.x')
     external = _run(system, LammpsSolver(dt=0.005), 0.2).get_values('gas.x')
     assert np.allclose(external, native, atol=1e-6)
 
 
 def test_lammps_thermostat_temperature_changes_live():
     """Test that raising the thermostat temperature during a LAMMPS run heats the gas towards it."""
-    gas = IdealGasSystem(1000, kT=1.0, size=30.0, random_state=0).prepare().system_
+    gas = IdealGasSystem(n_molecules=1000, kT=1.0, size=30.0, random_state=0).prepare().system_
     system = System(
         elements=gas.elements,
         interactions=[
@@ -274,17 +295,34 @@ def test_lammps_thermostat_temperature_changes_live():
         ],
         space=gas.space,
         solver=LammpsSolver(dt=0.01, fixes=LAMMPS_FIXES),
+        random_state=0,
     )
     trajectory = system.prepare().simulate(
         until=20,
         dt=0.5,
-        random_state=0,
         schedule={'bath.temperature': lambda t: 1.0 if t < 10 else 3.0},
     )
     temperature = (trajectory.get_values("gas.x'") ** 2).sum(axis=2).mean(axis=1) / 2
     changed = int(np.argmax(trajectory.get_values('bath.temperature') == 3.0))
     assert temperature[:changed].mean() == pytest.approx(1.0, rel=0.1)
     assert temperature[-10:].mean() == pytest.approx(3.0, rel=0.1)
+
+
+def test_lammps_calls_a_fix_with_keyword_arguments():
+    """Test that the function of a fix is called with the name, group, value, mass, and seed as keyword arguments."""
+    calls = []
+
+    def command(**kwargs):
+        calls.append(kwargs)
+        return f'fix {kwargs["name"]} {kwargs["group"]} viscous {float(kwargs["value"]("gamma")[0])}'
+
+    system = _lennard_jones_gas(interactions=[DampingInteraction('air', target='gas', gamma=0.3)])
+    native = _run(system, SymplecticSolver(dt=0.005), 0.2).get_values('gas.x')
+    external = _run(system, LammpsSolver(dt=0.005, fixes={DampingInteraction: command}), 0.2).get_values('gas.x')
+    assert np.allclose(external, native, atol=1e-6)
+    assert set(calls[0]) == {'name', 'group', 'value', 'mass', 'seed'}
+    assert calls[0]['mass']() > 0
+    assert isinstance(calls[0]['seed'](), int)
 
 
 @pytest.mark.benchmark
@@ -296,7 +334,7 @@ def test_lammps_runs_10000_atoms_in_real_time():
             BodyElement(
                 'gas',
                 x=_lattice(n),
-                size=n,
+                n_members=n,
                 values={"x'": np.random.default_rng(0).normal(0, 1, (n, 2))},
             ),
         ],
@@ -305,13 +343,13 @@ def test_lammps_runs_10000_atoms_in_real_time():
         ],
         space=ContinuousSpace(extent=(121.0, 121.0), boundary='reflecting'),
     )
-    problem = PassCompiler().prepare(system).run().problem_
-    solver = LammpsSolver(dt=0.005, until=5.0).prepare(problem)
+    problem = PassCompiler().prepare(system).apply().problem_
+    solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=5.0))
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
     for frame in range(100):
-        step = StepSpec(frame * 0.05, state, problem.initial_parameters, (frame + 1) * 0.05)
-        state = solver.run(step, final=frame == 99).state_
+        step = Step(frame * 0.05, state, problem.initial_parameters, (frame + 1) * 0.05)
+        state = solver.apply(step, final=frame == 99).state_
         lags.append(time.perf_counter() - start - (frame + 1) * 0.05)
     assert max(lags) <= 0.2
 
@@ -324,14 +362,14 @@ def test_lammps_solver_is_an_external_solver():
 
 def test_lammps_final_run_closes_the_instance():
     """Test that the last frame of a run closes the LAMMPS instance, which runs again only once refitted."""
-    problem = PassCompiler().prepare(_lennard_jones_gas()).run().problem_
-    solver = LammpsSolver(dt=0.005, until=0.1).prepare(problem)
-    step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 0.1)
-    state = solver.run(step, final=True).state_
+    problem = PassCompiler().prepare(_lennard_jones_gas()).apply().problem_
+    solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=0.1))
+    step = Step(0.0, problem.initial_state, problem.initial_parameters, 0.1)
+    state = solver.apply(step, final=True).state_
     assert solver.released_
     with pytest.raises(SolverError, match='closed its LAMMPS instance'):
-        solver.run(StepSpec(0.1, state, problem.initial_parameters, 0.2))
-    solver = solver.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+        solver.apply(Step(0.1, state, problem.initial_parameters, 0.2))
+    solver = solver.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     assert not solver.released_
 
 
@@ -345,7 +383,7 @@ class CrowdsLennardJonesInteraction(Interaction):
     """Lennard-Jones force between every pair of members of two crowds closer than the cutoff."""
 
     def __init__(self, label: str, *, first: Role, second: Role, epsilon: float = 1.0, sigma: float = 1.0) -> None:
-        super().__init__(label, within=RadiusNeighborhood(CUTOFF))
+        super().__init__(label, within=Neighborhood('radius', {'radius': CUTOFF}))
         self.first = first
         self.second = second
         self.epsilon = epsilon
@@ -371,8 +409,13 @@ def _lennard_jones_coefficients(value):
 def _crowds(solver):
     """Return the positions of two crowds of four atoms that a Lennard-Jones force within the cutoff couples."""
     space = ContinuousSpace(n_dim=2)
-    left = Element('left', values={'x': _lattice(4, spacing=2.4), "x'": np.zeros((4, 2))}, size=4, space=space)
-    right = Element('right', values={'x': _lattice(4, spacing=2.4) + 1.2, "x'": np.zeros((4, 2))}, size=4, space=space)
+    left = Element('left', values={'x': _lattice(4, spacing=2.4), "x'": np.zeros((4, 2))}, n_members=4, space=space)
+    right = Element(
+        'right',
+        values={'x': _lattice(4, spacing=2.4) + 1.2, "x'": np.zeros((4, 2))},
+        n_members=4,
+        space=space,
+    )
     forces = CrowdsLennardJonesInteraction('lj', first='left', second='right')
     system = System(elements=[left, right], interactions=[forces], space=space, solver=solver)
     return system.prepare().simulate(until=0.1, dt=0.05).get_values('right.x')
@@ -381,7 +424,7 @@ def _crowds(solver):
 def test_lammps_runs_a_pair_force_within_a_radius_as_its_native_pair_style():
     """Test that a force on the pairs of two crowds within a radius runs as `lj/cut` and agrees with the native run."""
     pairs = {CrowdsLennardJonesInteraction: ('lj/cut', _lennard_jones_coefficients)}
-    native = _crowds(VelocityVerletSolver(dt=0.005))
+    native = _crowds(SymplecticSolver(dt=0.005))
     external = _crowds(LammpsSolver(dt=0.005, pairs=pairs))
     assert np.abs(native[-1] - native[0]).max() > 1e-4
     assert np.allclose(external, native, atol=1e-6)
@@ -389,7 +432,7 @@ def test_lammps_runs_a_pair_force_within_a_radius_as_its_native_pair_style():
 
 def test_lammps_runs_a_pair_energy_as_a_lepton_pair_style():
     """Test that the energy of the pairs of a gas becomes a Lepton pair style of the distance."""
-    problem = PassCompiler().prepare(_lennard_jones_gas()).run().problem_
+    problem = PassCompiler().prepare(_lennard_jones_gas()).apply().problem_
     solver = LammpsSolver(dt=0.005).prepare(problem)
     commands = solver._get_pair_commands(problem, problem.initial_parameters)
     assert f'pair_coeff 1 1 lepton "4.0/r^12 - 4.0/r^6" {CUTOFF}' in commands

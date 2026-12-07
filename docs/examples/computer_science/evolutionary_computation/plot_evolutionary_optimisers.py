@@ -10,6 +10,7 @@ step, and the best value it has seen falls with time.
 # The default system runs differential evolution with 40 candidates.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.experiments import sweep
@@ -20,7 +21,7 @@ from skcomplex.systems.computer_science.evolutionary_computation import (
 SYSTEM = 'evolutionary_optimisers'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = EvolutionaryOptimisersSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = EvolutionaryOptimisersSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The best value against the generation
@@ -38,10 +39,10 @@ def best(trajectory):
 
 algorithms = ['differential-evolution', 'particle-swarm', 'annealing']
 optimisers = EvolutionaryOptimisersSystem(random_state=1)
-runs = sweep(optimisers, {'algorithm': algorithms}, until=100, outputs=[best], random_state=1)
+runs = sweep(optimisers, {'algorithm': algorithms}, until=100, scoring={'best': best}, random_state=1)
 fig, ax = plt.subplots(figsize=(7, 4))
-for row in runs.rows:
-    ax.semilogy(row['best'] + 1e-12, label=row['algorithm'])
+for algorithm, values in zip(runs['param_algorithm'], runs['score_best'], strict=True):
+    ax.semilogy(np.asarray(values) + 1e-12, label=algorithm)
 ax.set_xlabel('generation')
 ax.set_ylabel('best value')
 ax.set_title('Search on the Rastrigin function')

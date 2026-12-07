@@ -20,8 +20,8 @@ from skcomplex.systems.economics.econophysics import ElFarolCoalitionsSystem
 SYSTEM = 'el_farol_coalitions'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-grouped = ElFarolCoalitionsSystem().prepare().simulate(observers=[observer])
-alone = ElFarolCoalitionsSystem(coalitions=False).prepare().simulate()
+grouped = ElFarolCoalitionsSystem(random_state=0).prepare().simulate(observers=[observer])
+alone = ElFarolCoalitionsSystem(coalitions=False, random_state=0).prepare().simulate()
 
 # %%
 # Lone patrons and coalitions

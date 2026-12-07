@@ -15,7 +15,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._members import MemberLowering
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -73,7 +73,7 @@ class RingInteraction(Interaction):
 def _ahead(backend, **settings):
     """Return the read positions of a group of four cars after one update."""
     system = System(
-        elements=[Element('cars', values={'x': [10.0, 11.0, 12.0, 13.0], 'ahead': 0.0}, size=4)],
+        elements=[Element('cars', values={'x': [10.0, 11.0, 12.0, 13.0], 'ahead': 0.0}, n_members=4)],
         interactions=[LookAheadInteraction('look', cars='cars', **settings)],
         backend=backend,
     )
@@ -103,9 +103,9 @@ def test_shift_member_runs_the_same_on_both_backends():
     trajectories = []
     for backend in (NumpyBackend(), NumbaBackend()):
         system = System(
-            elements=[Element('cars', values={'x': x}, size=1000)],
+            elements=[Element('cars', values={'x': x}, n_members=1000)],
             interactions=[RingInteraction('ring', cars='cars')],
-            solver=RK4Solver(dt=0.01),
+            solver=RungeKuttaSolver(dt=0.01),
             backend=backend,
         )
         trajectory = system.prepare().simulate(until=2.0, dt=0.5)
@@ -148,7 +148,7 @@ class ShiftedGapInteraction(Interaction):
 def test_shift_member_reads_a_parameter_of_an_interaction_as_it_is():
     """Test that a parameter of an interaction read at a member offset is the same at every member."""
     system = System(
-        elements=[Element('cars', values={'x': [1.0, 2.0, 3.0], 'ahead': 0.0}, size=3)],
+        elements=[Element('cars', values={'x': [1.0, 2.0, 3.0], 'ahead': 0.0}, n_members=3)],
         interactions=[ShiftedGapInteraction('gap', cars='cars', gap=0.5)],
     )
     problem = system.prepare()._problem
@@ -185,7 +185,7 @@ class HopInteraction(Interaction):
 
 def _hopping(occupations, boundary='periodic'):
     """Return a group of sites whose particles hop to the next site."""
-    sites = Element('sites', values={'n': np.asarray(occupations, dtype=float)}, size=len(occupations))
+    sites = Element('sites', values={'n': np.asarray(occupations, dtype=float)}, n_members=len(occupations))
     return System(elements=[sites], interactions=[HopInteraction('hop', sites='sites', boundary=boundary)])
 
 
@@ -197,7 +197,7 @@ def test_jump_at_member_offset_conserves_particles_on_a_ring(backend):
     assert problem.jumps[0].size == 50
     np.testing.assert_array_equal(problem.stoichiometry, np.roll(np.eye(50), 1, axis=1) - np.eye(50))
     for seed in range(3):
-        trajectory = system.simulate(until=20, dt=1.0, random_state=seed)
+        trajectory = system.set_params(random_state=seed).prepare().simulate(until=20, dt=1.0)
         totals = np.asarray(trajectory.get_values('sites.n')).sum(axis=1)
         assert (totals == 150).all()
 
@@ -208,7 +208,7 @@ def test_jump_at_member_offset_leaves_past_a_fixed_end(backend):
     system = _hopping([0.0, 0.0, 0.0, 0.0, 1.0], boundary='fixed').set_params(backend=backend()).prepare()
     problem = system._problem
     assert problem.stoichiometry[4].tolist() == [0.0, 0.0, 0.0, 0.0, -1.0]
-    trajectory = system.simulate(until=100, dt=10.0, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=100, dt=10.0)
     assert np.asarray(trajectory.get_values('sites.n'))[-1].tolist() == [0.0] * 5
 
 
@@ -228,9 +228,11 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
     ]
     profiles = []
     for system in systems:
-        prepared = system.set_params(backend=backend()).prepare()
+        prepared = system.set_params(backend=backend(), random_state=np.random.default_rng(0)).prepare()
         finals = [
-            np.asarray(prepared.simulate(until=2, dt=2.0, random_state=seed).get_values('sites.n'))[-1]
+            np.asarray(
+                prepared.simulate(until=2, dt=2.0).get_values('sites.n'),
+            )[-1]
             for seed in range(200)
         ]
         profiles.append((np.mean(finals, axis=0), np.std(finals, axis=0) / np.sqrt(200)))
@@ -242,7 +244,9 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
 def test_jump_at_member_offset_compiles_many_sites_fast():
     """Test that a zero-range process of 1000 sites compiles one group law and runs until 5 within 10 seconds."""
     start = time.perf_counter()
-    trajectory = ZeroRangeProcessSystem(1000, backend=NumbaBackend()).prepare().simulate(until=5, random_state=0)
+    trajectory = (
+        ZeroRangeProcessSystem(n_sites=1000, backend=NumbaBackend(), random_state=0).prepare().simulate(until=5)
+    )
     assert time.perf_counter() - start < 10
     assert len(trajectory.problem.interactions) == 1
     assert [channels.size for channels in trajectory.problem.jumps] == [1000, 1000]

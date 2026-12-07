@@ -9,7 +9,6 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.analysis import coarse_grain, spectrum
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -17,7 +16,9 @@ from skcomplex.core.components.laws.utils import moment
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.active_matter import RunAndTumbleSystem
+from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 CLASSES = np.arange(9.0)
 
@@ -65,7 +66,7 @@ def test_coarse_grain_density():
 
 def test_coarse_grain_agents_of_a_trajectory():
     """Test that the walkers of a trajectory give one grid per frame in the box of their space."""
-    trajectory = RunAndTumbleSystem(n_agents=50).prepare().simulate(until=3, random_state=0)
+    trajectory = RunAndTumbleSystem(n_agents=50, random_state=0).prepare().simulate(until=3)
     field = _coarse_grain(trajectory, [5, 5])
     assert field.shape == (4, 5, 5)
     assert np.all(field.sum(axis=(1, 2)) == 50)
@@ -99,7 +100,7 @@ def test_density_over_a_state_starts_a_distribution():
         Observable('density', density, group='wealth'),
         Observable('mean', mean_class, group='wealth'),
     ]
-    trajectory = system.prepare(observables).simulate(until=0, observables=observables, dt=1.0)
+    trajectory = system.set_params(observables=observables).prepare().simulate(until=0, dt=1.0)
     assert trajectory.get_values('density')[0] == pytest.approx(1.0)
     assert trajectory.get_values('mean')[0] == pytest.approx(wealth.mean())
 
@@ -107,7 +108,7 @@ def test_density_over_a_state_starts_a_distribution():
 def test_density_over_a_state_of_a_trajectory():
     """Test that the members of a group of a trajectory give one density per frame over the values of a state."""
     wealth = np.random.default_rng(1).integers(0, 9, size=50).astype(float)
-    traders = Element('traders', values={'wealth': wealth}, size=50)
+    traders = Element('traders', values={'wealth': wealth}, n_members=50)
     hold = Interaction('hold', roles={'target': 'traders'}, laws=lambda s: [RateLaw(s.target.wealth.diff(s.t), 0)])
     trajectory = System(elements=[traders], interactions=[hold]).prepare().simulate(until=2, dt=1.0)
     analysis = coarse_grain(trajectory, over=CLASSES, state='traders.wealth')
@@ -127,3 +128,40 @@ def test_density_over_a_state_rejects_bad_settings(settings, message):
     """Test that the analysis rejects values that are not increasing, weights, and a state without values."""
     with pytest.raises(AnalysisError, match=message):
         coarse_grain(np.zeros((3, 2)), **settings)
+
+
+def test_coarse_grain_takes_the_majority_of_every_block():
+    """Test that 3 by 3 blocks of a 9 by 9 spin lattice hold the sign of the sum of their spins."""
+    spins = np.random.default_rng(0).choice([-1.0, 1.0], size=(9, 9))
+    field = coarse_grain(spins, blocks=3).field
+    expected = np.sign(spins.reshape(3, 3, 3, 3).sum(axis=(1, 3)))
+    assert field.shape == (3, 3)
+    np.testing.assert_array_equal(field, expected)
+
+
+def test_coarse_grain_takes_the_mean_of_every_block():
+    """Test that the mean method gives the mean of every block, one side per axis."""
+    lattice = np.arange(24.0).reshape(4, 6)
+    field = coarse_grain(lattice, blocks=(2, 3), method='mean').field
+    np.testing.assert_allclose(field, [[4.0, 7.0], [16.0, 19.0]])
+
+
+def test_coarse_grain_breaks_ties_of_blocks_by_its_tie_rule():
+    """Test that a block of two up and two down spins takes the tie value, or one of both spins at random."""
+    spins = np.array([[1.0, -1.0], [-1.0, 1.0]])
+    assert coarse_grain(spins, blocks=2, tie=0.0).field.tolist() == [[0.0]]
+    assert coarse_grain(spins, blocks=2, random_state=0).field.item() in {-1.0, 1.0}
+
+
+def test_coarse_grain_needs_blocks_that_divide_the_lattice():
+    """Test that blocks that do not divide a side raise an error naming the sides and the blocks."""
+    with pytest.raises(AnalysisError, match=r'blocks=3 for a lattice of sides \(10, 10\)'):
+        coarse_grain(np.ones((10, 10)), blocks=3)
+
+
+def test_coarse_grain_gives_the_blocks_of_every_frame_of_a_trajectory():
+    """Test that a trajectory of an Ising lattice gives one lattice of block spins per frame."""
+    trajectory = IsingSystem(shape=8, temperature=2.0, random_state=0).prepare().simulate(until=2)
+    field = coarse_grain(trajectory, blocks=2).field
+    assert field.shape == (3, 4, 4)
+    assert set(np.unique(field)) <= {-1.0, 1.0}

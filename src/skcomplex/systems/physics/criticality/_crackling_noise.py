@@ -27,12 +27,6 @@ class CracklingNoiseResult:
     The avalanches are those of an activity series or the relaxations of a lattice.
 
     Args:
-        times:
-            The time of every value, or `None` for records.
-
-        values:
-            The series, as one column, or `None` for records.
-
         labels:
             The label of the series.
 
@@ -43,7 +37,7 @@ class CracklingNoiseResult:
             The number of samples of every avalanche.
 
         shapes:
-            The profile of every avalanche of a series, empty for records.
+            The profile of every avalanche, of a series or of records.
 
         exponent:
             The exponent `gamma` of the mean size against the duration.
@@ -59,8 +53,6 @@ class CracklingNoiseResult:
             the smallest mean shape of the chosen durations, `nan` with fewer than 2 of them.
     """
 
-    times: Array | None
-    values: Array | None
     labels: list[str]
     sizes: Array
     durations: Array
@@ -88,7 +80,7 @@ def crackling_noise(
 
     It finds the avalanches as the events of kind `'excursions'`, then fits the exponent `gamma` of the mean size
     against the duration, `<S>(T) ~ T^gamma`, predicts it as `(tau_T - 1) / (tau_S - 1)` from the exponents of the
-    size and duration laws, such as those `fit_law(..., law='power')` fits, and collapses the mean shapes of the chosen
+    size and duration laws, such as those `fit_law(..., kind='power')` fits, and collapses the mean shapes of the chosen
     `durations`, which agree after scaling at a critical point.
 
     Args:
@@ -133,7 +125,7 @@ def crackling_noise(
     if min_count < 1:
         error_msg = f'crackling_noise has min_count={min_count!r}. Use a positive value.'
         raise AnalysisError(error_msg)
-    found = events(source, kind='excursions', variables=variables, threshold=threshold)
+    found = events(source, kind='excursions', kind_params={'threshold': threshold}, variables=variables)
     sizes = np.asarray(found.sizes, dtype=float)
     lasting = np.asarray(found.durations, dtype=float)
     shapes = list(found.shapes or [])
@@ -161,8 +153,6 @@ def crackling_noise(
         spread = (stacked.max(axis=0) - stacked.min(axis=0))[inner] / stacked.mean(axis=0)[inner]
         shape_spread = float(np.mean(spread))
     return CracklingNoiseResult(
-        found.times,
-        found.values,
         found.labels,
         sizes,
         lasting,

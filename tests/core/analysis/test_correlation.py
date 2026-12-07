@@ -15,9 +15,14 @@ RUNS = 20_000
 STEP = 0.1
 
 
-def _correlation(kind: str, source: object, **settings: object) -> CorrelationResult:
-    """Return the correlation analysis of a source for one kind, run."""
-    return correlation(source, kind=kind, **settings)
+def _correlation(
+    kind: str,
+    source: object,
+    variables: list[str] | None = None,
+    **settings: object,
+) -> CorrelationResult:
+    """Return the correlation analysis of a source for one kind."""
+    return correlation(source, kind=kind, kind_params=settings, variables=variables)
 
 
 def _autoregression(coefficient: float, size: int, seed: int) -> np.ndarray:
@@ -119,26 +124,29 @@ def test_correlation_function_of_smoothed_noise():
 def test_correlation_length_ising_lattice_above_its_critical_temperature():
     """Test that 128 by 128 Ising lattices at temperatures 2.5 and 3 give the exact length within 15 percent."""
     for temperature in (2.5, 3.0):
-        system = IsingSystem(size=128, temperature=temperature, random_state=0).prepare()
-        trajectory = system.simulate(until=1500, dt=1, random_state=0)
+        system = IsingSystem(shape=128, temperature=temperature, random_state=0).prepare()
+        trajectory = system.simulate(until=1500, dt=1)
         frames = np.asarray(trajectory.get_lattice('spins.spin'), dtype=float)[500::5]
-        length = _correlation('length', frames, frames=True).length
+        length = _correlation('length', frames, per_frame=True).length
         assert length == pytest.approx(_exact_correlation_length(temperature), rel=0.15)
 
 
 def test_correlation_length_reaction_diffusion_field():
     """Test that the stationary noisy linear reaction-diffusion field gives sqrt(D / k) = 2 within 10 percent."""
     frames = _reaction_diffusion_frames(np.random.default_rng(0), 50, 128)
-    assert _correlation('length', frames, frames=True).length == pytest.approx(2, rel=0.1)
-    assert 1 < _correlation('length', frames, frames=True, method='fit').length < 4
+    assert _correlation('length', frames, per_frame=True).length == pytest.approx(2, rel=0.1)
+    assert 1 < _correlation('length', frames, per_frame=True, method='fit').length < 4
 
 
 def test_correlation_length_of_a_trajectory_reads_the_last_frame():
     """Test that a field trajectory gives the length of its last frame, or of every frame."""
-    trajectory = IsingSystem(size=32, temperature=3.0).prepare().simulate(until=20, dt=1, random_state=0)
+    trajectory = IsingSystem(shape=32, temperature=3.0, random_state=0).prepare().simulate(until=20, dt=1)
     frames = np.asarray(trajectory.get_lattice('spins.spin'), dtype=float)
     assert _correlation('length', trajectory).length == _correlation('length', frames[-1]).length
-    assert _correlation('length', trajectory, frames=True).length == _correlation('length', frames, frames=True).length
+    assert (
+        _correlation('length', trajectory, per_frame=True).length
+        == _correlation('length', frames, per_frame=True).length
+    )
 
 
 def test_overlap_of_ising_replicas():
@@ -146,12 +154,11 @@ def test_overlap_of_ising_replicas():
     overlaps = {}
     for temperature in (1.5, 5.0):
         replicas = [
-            IsingSystem(size=32, temperature=temperature, initial='up')
+            IsingSystem(shape=32, temperature=temperature, initial='up', random_state=seed)
             .prepare()
             .simulate(
                 until=500,
                 dt=1,
-                random_state=seed,
             )
             for seed in (0, 1)
         ]
@@ -171,9 +178,9 @@ def test_unknown_kind_method_and_ignored_setting():
     with pytest.raises(AnalysisError, match='auto, two-time, function, length'):
         correlation(np.zeros(10), kind='unknown')
     with pytest.raises(AnalysisError, match='moment, fit'):
-        correlation(np.zeros(10), kind='length', method='guess')
-    with pytest.raises(AnalysisError, match='does not read max_lag'):
-        correlation(np.zeros(10), kind='function', max_lag=3)
+        correlation(np.zeros(10), kind='length', kind_params={'method': 'guess'})
+    with pytest.raises(AnalysisError, match="does not read 'max_lag'"):
+        correlation(np.zeros(10), kind='function', kind_params={'max_lag': 3})
     with pytest.raises(AnalysisError, match='waiting times and lags'):
         correlation(np.zeros(10), kind='two-time')
 

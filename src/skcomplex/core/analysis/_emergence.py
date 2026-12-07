@@ -6,7 +6,7 @@
 import itertools
 import math
 import warnings
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 
@@ -14,35 +14,28 @@ import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError, UnobservedStatesWarning
 from ..types import AnyArray, Array, IntArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_series
+from ._base import _check_choice, _get_kind_params, _read_series, _validate_source
 from ._information import _knn_chain, _log_determinant, _row_codes
 from ._markov import _stationary_distribution
 from .types import DataSource, Partition
 
 MATRIX_DIMENSIONS = 2
-KINDS = ('effective-information', 'causal', 'criteria', 'closure')
+KINDS: dict[str, dict[str, object]] = {
+    'effective-information': {},
+    'causal': {'partition': None, 'weighting': 'uniform', 'method': 'greedy'},
+    'criteria': {'partition': None, 'lag': 1, 'method': 'plugin', 'n_neighbors': 3, 'base': 2.0},
+    'closure': {'partition': None, 'history': 1, 'base': 2.0},
+}
 MATRIX_KINDS = ('effective-information', 'causal')
 WEIGHTINGS = ('uniform', 'stationary')
 SEARCHES = ('greedy', 'exhaustive')
 ESTIMATORS = ('plugin', 'gaussian', 'knn')
-SETTINGS = {
-    'effective-information': set(),
-    'causal': {'partition', 'weighting', 'search'},
-    'criteria': {'partition', 'lag', 'estimator', 'k', 'base'},
-    'closure': {'partition', 'history', 'base'},
-}
 MAX_EXHAUSTIVE_STATES = 10
 TOLERANCE = 1e-12
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'effective-information': AnalysisTags(DataKind.PATH),
-    'causal': AnalysisTags(DataKind.PATH),
-}
 
 
 @dataclass(frozen=True)
@@ -57,61 +50,56 @@ class EmergenceResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        matrix:
-            The micro transition matrix, for `'effective-information'` and `'causal'`.
-
-        values:
-            The micro series, one column per micro variable, for `'criteria'` and `'closure'`.
-
         labels:
-            The label of every micro series.
+            The label of every micro series, for `'criteria'` and `'closure'`.
 
         information:
-            The effective information in bits, for `'effective-information'`.
+            The effective information in bits of the micro matrix, for `'effective-information'` and `'causal'`.
 
         determinism:
-            `log2 n` minus the mean entropy of the rows, high when every state has one successor.
+            `log2 n` minus the mean entropy of the rows of the micro matrix, high when every state has one successor,
+            for `'effective-information'` and `'causal'`.
 
         degeneracy:
-            `log2 n` minus the entropy of the mean row, high when many states share a successor.
+            `log2 n` minus the entropy of the mean row of the micro matrix, high when many states share a successor,
+            for `'effective-information'` and `'causal'`.
 
         states:
-            The states with observed transitions, the rows the effective information uses.
+            The states with observed transitions, the rows the effective information uses, for
+            `'effective-information'` and `'causal'`.
 
         partition:
             The macro label of every micro state, for `'causal'`.
 
         macro_matrix:
-            The macro transition matrix of the partition, every row summing to one.
-
-        micro_information:
-            The effective information of the micro matrix.
+            The macro transition matrix of the partition, every row summing to one, for `'causal'`.
 
         macro_information:
-            The effective information of the macro matrix.
+            The effective information of the macro matrix, for `'causal'`.
 
         gain:
-            The macro minus the micro effective information in bits.
+            The macro minus the micro effective information in bits, for `'causal'`.
 
         psi:
             `I(V_t ; V_t') - Σ_j I(X_t^j ; V_t')`, positive when the macro feature predicts its own future beyond what
-            every micro variable does, a sufficient condition for causal emergence.
+            every micro variable does, a sufficient condition for causal emergence, for `'criteria'`.
 
         delta:
             `max_j [I(V_t ; X_t'^j) - Σ_i I(X_t^i ; X_t'^j)]`, positive when the macro feature predicts a micro
-            variable beyond the micro variables, a sufficient condition for downward causation.
+            variable beyond the micro variables, a sufficient condition for downward causation, for `'criteria'`.
 
         gamma:
-            `max_j I(V_t ; X_t'^j)`, zero for a causally decoupled feature when `psi` is positive.
+            `max_j I(V_t ; X_t'^j)`, zero for a causally decoupled feature when `psi` is positive, for `'criteria'`.
 
         macro_uncertainty:
-            `H(V_t | V_past)`, the entropy of the macro future given the macro past.
+            `H(V_t | V_past)`, the entropy of the macro future given the macro past, for `'closure'`.
 
         micro_uncertainty:
-            `H(V_t | X_past)`, the entropy of the macro future given the micro past.
+            `H(V_t | X_past)`, the entropy of the macro future given the micro past, for `'closure'`.
 
         gap:
-            The information the micro past adds about the macro future, zero for a closed coarse-graining.
+            The information the micro past adds about the macro future, zero for a closed coarse-graining, for
+            `'closure'`.
 
     See Also:
         emergence: Returns this result.
@@ -123,8 +111,6 @@ class EmergenceResult:
         2.0
     """
 
-    matrix: Array | None = None
-    values: AnyArray | None = None
     labels: list[str] | None = None
     information: float | None = None
     determinism: float | None = None
@@ -132,7 +118,6 @@ class EmergenceResult:
     states: npt.NDArray[np.int64] | None = None
     partition: IntArray | None = None
     macro_matrix: Array | None = None
-    micro_information: float | None = None
     macro_information: float | None = None
     gain: float | None = None
     psi: float | None = None
@@ -143,19 +128,15 @@ class EmergenceResult:
     gap: float | None = None
 
 
+@carry_tags(
+    Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'effective-information': 'path', 'causal': 'path'})),
+)
 def emergence(
     source: DataSource,
     *,
     kind: str = 'causal',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    partition: Partition | None = None,
-    weighting: str = 'uniform',
-    search: str = 'greedy',
-    lag: int = 1,
-    history: int = 1,
-    estimator: str = 'plugin',
-    k: int = 3,
-    base: float = 2.0,
 ) -> EmergenceResult:
     """Return how much a coarse scale adds over a fine scale, of one kind.
 
@@ -179,43 +160,28 @@ def emergence(
             `partition` gives, `lag` steps ahead. `'closure'` gives how much better the fine past predicts the coarse
             future than the coarse past does, 0 for a closed view.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `partition` is
+            the macro label of every integer micro state, numbered 0, 1, and so on, or a function from an array of
+            micro states, or from the micro series with one column per variable, to their macro labels, and `None` for
+            `'causal'` searches a partition of the matrix. `weighting` is `'uniform'` or `'stationary'`, the weight of
+            the micro states within a block. `method` is the search, `'greedy'` or `'exhaustive'`, for `'causal'`, and
+            the estimate of the information for `'criteria'`: `'plugin'` for the frequencies of symbols, `'gaussian'`
+            for the closed form of a fitted Gaussian, or `'knn'` for nearest-neighbour conditional mutual informations
+            of `n_neighbors` neighbours. `lag` is the number of steps between the present and the future of the
+            criteria, `history` the number of past steps the closure conditions on, and `base` the base of the
+            logarithm, 2 for bits.
+
         variables:
             The micro variables of a trajectory to read, or `None` for every scalar series.
 
-        partition:
-            The macro label of every integer micro state, numbered 0, 1, and so on, or a function from an array of
-            micro states, or from the micro series with one column per variable, to their macro labels. `None` to
-            search a partition of the matrix.
-
-        weighting:
-            `'uniform'` or `'stationary'`, the weight of the micro states within a block.
-
-        search:
-            `'greedy'` or `'exhaustive'`, the search when no partition is given.
-
-        lag:
-            The number of steps between the present and the future of the criteria.
-
-        history:
-            The number of past steps the closure conditions on.
-
-        estimator:
-            `'plugin'` for the frequencies of symbols, `'gaussian'` for the closed form of a fitted Gaussian, or
-            `'knn'` for nearest-neighbour conditional mutual informations.
-
-        k:
-            The number of neighbours of the `'knn'` estimator.
-
-        base:
-            The base of the logarithm, 2 for bits.
-
     Returns:
         result:
-            The matrix or the micro series read, and the measures of the kind.
+            The measures of the kind.
 
     Raises:
         AnalysisError:
-            A choice is unknown, a setting the kind does not read is changed, a setting is out of range, the macro
+            A choice is unknown, a setting the kind does not read is given, a setting is out of range, the macro
             feature is missing, the matrix is not square or has no observed transition, the partition is not valid, or
             the exhaustive search gets more than 10 states.
 
@@ -233,47 +199,41 @@ def emergence(
         >>> emergence(np.eye(4), kind='effective-information').information
         2.0
     """
-    for name, value, choices in (
-        ('kind', kind, KINDS),
-        ('weighting', weighting, WEIGHTINGS),
-        ('search', search, SEARCHES),
-        ('estimator', estimator, ESTIMATORS),
-    ):
-        _check_choice('emergence', name, value, choices)
-    _check_settings(
-        emergence,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        partition=partition,
-        weighting=weighting,
-        search=search,
-        lag=lag,
-        history=history,
-        estimator=estimator,
-        k=k,
-        base=base,
-    )
-    if kind in {'criteria', 'closure'} and partition is None:
+    _validate_source(emergence, source)
+    params = _get_kind_params('emergence', kind, kind_params, KINDS)
+    if kind == 'causal':
+        _check_choice('emergence', 'weighting', params['weighting'], WEIGHTINGS)
+        _check_choice('emergence', 'method', params['method'], SEARCHES)
+    if kind == 'criteria':
+        _check_choice('emergence', 'method', params['method'], ESTIMATORS)
+    if kind in {'criteria', 'closure'} and params['partition'] is None:
         error_msg = (
             f'emergence of kind {kind!r} needs the macro feature. Pass the macro label of every micro state, or a '
-            'function of the micro series, as `partition`.'
+            "function of the micro series, as kind_params={'partition': ...}."
         )
         raise AnalysisError(error_msg)
-    if lag < 1 or history < 1 or k < 1 or base <= 0:
+    counts = {name: params[name] for name in ('lag', 'history', 'n_neighbors') if name in params}
+    if any(value < 1 for value in counts.values()) or params.get('base', 2.0) <= 0:
         error_msg = (
-            f'emergence has lag={lag!r}, history={history!r}, k={k!r}, and base={base!r}. Use a lag, a history, and '
-            'neighbours of 1 or more and a positive base.'
+            f'emergence has the settings {params!r}. Use a lag, a history, and neighbours of 1 or more and a positive '
+            'base.'
         )
         raise AnalysisError(error_msg)
     if kind not in MATRIX_KINDS:
         series = _read_series(source, variables)
-        macro = _macro_series(series.values, _get_partition(partition, kind))
+        macro = _macro_series(series.values, params['partition'])
         if kind == 'criteria':
-            return _criteria(series.values, series.labels, macro, lag=lag, estimator=estimator, k=k, base=base)
-        return _closure(series.values, series.labels, macro, history, base)
-    if isinstance(source, Trajectory):
+            return _criteria(
+                series.values,
+                series.labels,
+                macro,
+                lag=params['lag'],
+                estimator=params['method'],
+                k=params['n_neighbors'],
+                base=params['base'],
+            )
+        return _closure(series.values, series.labels, macro, params['history'], params['base'])
+    if isinstance(source, TrajectoryResult):
         error_msg = (
             f'emergence of kind {kind!r} reads a transition matrix. Pass the matrix or the transition counts as an '
             'array.'
@@ -283,13 +243,12 @@ def emergence(
     if kind == 'effective-information':
         information, determinism, degeneracy, states = _effective_information(matrix)
         return EmergenceResult(
-            matrix=matrix,
             information=information,
             determinism=determinism,
             degeneracy=degeneracy,
             states=states,
         )
-    return _causal(matrix, partition, weighting, search)
+    return _causal(matrix, params['partition'], params['weighting'], params['method'])
 
 
 def _causal(micro: Array, partition: Partition | None, weighting: str, search: str) -> EmergenceResult:
@@ -300,26 +259,20 @@ def _causal(micro: Array, partition: Partition | None, weighting: str, search: s
     else:
         labels = _greedy(micro, weights) if search == 'greedy' else _exhaustive(micro, weights)
     macro_matrix = _coarse_matrix(micro, labels, weights)
-    micro_information = _effective_information(micro)[0]
+    micro_information, determinism, degeneracy, states = _effective_information(micro)
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', UnobservedStatesWarning)
         macro_information = _effective_information(macro_matrix)[0]
     return EmergenceResult(
-        matrix=micro,
+        information=micro_information,
+        determinism=determinism,
+        degeneracy=degeneracy,
+        states=states,
         partition=labels,
         macro_matrix=macro_matrix,
-        micro_information=micro_information,
         macro_information=macro_information,
         gain=macro_information - micro_information,
     )
-
-
-def _get_partition(partition: Partition | None, kind: str) -> Partition:
-    """Return the partition of the micro series, raising an error when none is given."""
-    if partition is None:
-        error_msg = f'emergence of kind {kind!r} needs the partition of the macro feature.'
-        raise AnalysisError(error_msg)
-    return partition
 
 
 def _criteria(
@@ -341,7 +294,6 @@ def _criteria(
     delta = max(gains[j] - sum(information(present_x[:, [i]], future_x[:, [j]]) for i in variables) for j in variables)
     scale = math.log(base)
     return EmergenceResult(
-        values=x,
         labels=labels,
         psi=psi / scale,
         delta=delta / scale,
@@ -362,7 +314,6 @@ def _closure(
     macro_uncertainty = _conditional_entropy(future, _lagged(v, history)) / scale
     micro_uncertainty = _conditional_entropy(future, _lagged(x, history)) / scale
     return EmergenceResult(
-        values=x,
         labels=labels,
         macro_uncertainty=macro_uncertainty,
         micro_uncertainty=micro_uncertainty,

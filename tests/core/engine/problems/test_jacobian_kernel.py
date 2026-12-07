@@ -10,24 +10,19 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import (
     convolve,
-    count,
     displacement,
     inverse_helmholtz,
     laplacian,
-    maximum,
-    mean,
-    minimum,
     neighbors,
     partial,
-    total,
-    variance,
+    reduction,
     where,
 )
-from skcomplex.core.components.spaces import CellComplexSpace, ContinuousSpace, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import CellComplexSpace, ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.compile._field_lowering import FieldLowering
-from skcomplex.core.engine.problems import RunStateSpec
-from skcomplex.core.engine.solvers import IMEXEulerSolver, ScipyODESolver
+from skcomplex.core.engine.problems import RunState
+from skcomplex.core.engine.solvers import ScipyODESolver, SplitSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
@@ -40,7 +35,7 @@ PAYOFF = RNG.normal(size=(20, 20))
 
 def _system(label, laws, values, size=None, space=None, **settings):
     """Return one element of values, of a size or on a space, whose interaction `laws` sets its laws."""
-    element = Element(label, values=values, size=size, space=space)
+    element = Element(label, values=values, n_members=size, space=space)
     return System(
         elements=[element],
         interactions=[Interaction('laws', roles={'target': label}, laws=laws)],
@@ -66,25 +61,27 @@ def _finite_differences(problem, x, p, step=1e-6):
 @pytest.mark.parametrize(
     'laws',
     [
-        lambda x, y: [RateLaw(x, -x + tanh(total(x)) + mean(x**2))],
+        lambda x, y: [RateLaw(x, -x + tanh(reduction(x)) + reduction(x**2, kind='mean'))],
         lambda x, y: [
-            RateLaw(x, x * (total(x, weights=PAYOFF) - total(x * total(x, weights=PAYOFF)))),
+            RateLaw(x, x * (reduction(x, weights=PAYOFF) - reduction(x * reduction(x, weights=PAYOFF)))),
             RateLaw(
                 y,
-                maximum(x * y) + variance(y) - minimum(sin(x)) + mean(y, where=x > 0) * count(where=y > 0),
+                reduction(x * y, kind='max')
+                + reduction(y, kind='var')
+                - reduction(sin(x), kind='min')
+                + reduction(y, kind='mean', where=x > 0) * reduction(y > 0, kind='count'),
             ),
         ],
-        lambda x, y: [RateLaw(x, where(x > 0, total(y**2), -x)), RateLaw(y, -y)],
+        lambda x, y: [RateLaw(x, where(x > 0, reduction(y**2), -x)), RateLaw(y, -y)],
     ],
     ids=['tanh of total', 'every kind', 'condition'],
 )
 def test_jacobian_against_finite_differences(laws):
     """Test that the exact Jacobian equals central finite differences and that its pattern covers every entry."""
-
     values = {'x': RNG.normal(size=20), 'y': RNG.normal(size=20)}
     problem = _problem(_system('group', lambda s: laws(s.target.x, s.target.y), values, size=20))
     x, p = problem.initial_state, problem.initial_parameters
-    exact = problem.jacobian.prepare(problem).run(RunStateSpec(0.0, x, p)).values_.toarray()
+    exact = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     estimate = _finite_differences(problem, x, p)
     np.testing.assert_allclose(exact, estimate, atol=1e-6)
     pattern = problem.jacobian.get_pattern().toarray()
@@ -94,12 +91,18 @@ def test_jacobian_against_finite_differences(laws):
 def _pair_ring(size):
     """Return phase oscillators on a periodic ring, coupled by the sine of their phase differences within two sites."""
     values = {'theta': RNG.uniform(0, 2 * np.pi, size), 'x': np.arange(size, dtype=float)}
-    ring = Element('ring', values=values, size=size)
+    ring = Element('ring', values=values, n_members=size)
     coupling = Interaction(
         'coupling',
         roles={'target': 'ring'},
         laws=lambda s: [
-            RateLaw(s.target.theta, neighbors(sin(s.target.other.theta - s.target.theta), RadiusNeighborhood(2.5))),
+            RateLaw(
+                s.target.theta,
+                neighbors(
+                    sin(s.target.other.theta - s.target.theta),
+                    neighborhood=Neighborhood('radius', {'radius': 2.5}),
+                ),
+            ),
         ],
     )
     space = ContinuousSpace(extent=(float(size),), boundary='periodic')
@@ -110,13 +113,12 @@ def test_jacobian_of_pair_sums_is_not_derived():
     """Test that the exact Jacobian of pairs within a radius raises an error that suggests finite differences."""
     problem = _problem(_pair_ring(10))
     with pytest.raises(ValidationError, match=r'reduce over neighbourhoods.*finite differences'):
-        problem.jacobian.prepare(problem).run(RunStateSpec(0.0, problem.initial_state, problem.initial_parameters))
+        problem.jacobian.prepare(problem).apply(RunState(0.0, problem.initial_state, problem.initial_parameters))
 
 
 def test_pattern_is_omitted_above_the_limit():
     """Test that the pattern of a dense block above the size limit is omitted."""
-
-    problem = _problem(_system('group', lambda s: [RateLaw(s.target.x, total(s.target.x))], {'x': 0.0}, size=3000))
+    problem = _problem(_system('group', lambda s: [RateLaw(s.target.x, reduction(s.target.x))], {'x': 0.0}, size=3000))
     assert problem.jacobian.get_pattern() is None
 
 
@@ -169,13 +171,13 @@ def test_mesh_pattern():
 
 @pytest.mark.parametrize(
     'system',
-    [HeatDiffusionSystem((12, 12)), HeatLShapeSystem(2)],
+    [HeatDiffusionSystem(shape=(12, 12)), HeatLShapeSystem(refine=2)],
     ids=['lattice', 'mesh'],
 )
 def test_pattern_agrees_with_split_solver(system):
     """Test that the pattern holds every entry of the sparse linear part of linear lattice and mesh fields."""
     problem = _problem(system)
-    solver = IMEXEulerSolver().prepare(problem)
+    solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     operator = solver.sparse_
     pattern = problem.jacobian.get_pattern().toarray()
@@ -186,7 +188,7 @@ def test_pattern_agrees_with_split_solver(system):
     ('system', 'block'),
     [
         (_pair_ring(12), 12),
-        (KuramotoSivashinskySystem(16), 16),
+        (KuramotoSivashinskySystem(n_modes=16), 16),
     ],
     ids=['pairs', 'spectral'],
 )
@@ -200,14 +202,14 @@ def _relative_error(problem, rng):
     """Return the relative Frobenius error of the exact Jacobian against central finite differences."""
     x = problem.initial_state + 0.1 * rng.random(problem.initial_state.size)
     p = problem.initial_parameters
-    exact = problem.jacobian.prepare(problem).run(RunStateSpec(0.0, x, p)).values_.toarray()
+    exact = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     estimate = _finite_differences(problem, x, p)
     return np.linalg.norm(exact - estimate) / np.linalg.norm(estimate)
 
 
 def test_exact_jacobian_of_gray_scott():
     """Test that the exact Jacobian of Gray-Scott on a 64 by 64 lattice agrees with central finite differences."""
-    problem = _problem(GrayScottSystem((64, 64), backend=NumpyBackend()))
+    problem = _problem(GrayScottSystem(shape=(64, 64), backend=NumpyBackend()))
     assert _relative_error(problem, np.random.default_rng(0)) < 1e-6
 
 
@@ -217,7 +219,7 @@ def test_exact_jacobian_of_mesh_with_reaction():
     assert _relative_error(problem, np.random.default_rng(0)) < 1e-6
     jacobian = (
         problem.jacobian.prepare(problem)
-        .run(RunStateSpec(0.0, problem.initial_state, problem.initial_parameters))
+        .apply(RunState(0.0, problem.initial_state, problem.initial_parameters))
         .values_
     )
     assert not jacobian[problem.constrained].nnz
@@ -227,9 +229,9 @@ def test_exact_jacobian_reads_the_parameters_it_receives():
     """Test that the exact Jacobian is evaluated at the parameters of the call."""
     problem = _problem(_fisher_line(20, 'zero-flux'))
     x, p = problem.initial_state, problem.initial_parameters.copy()
-    first = problem.jacobian.prepare(problem).run(RunStateSpec(0.0, x, p)).values_.toarray()
+    first = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     p[problem.parameters.get_entry('line.D').indices] *= 2
-    second = problem.jacobian.prepare(problem).run(RunStateSpec(0.0, x, p)).values_.toarray()
+    second = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     off = ~np.eye(20, dtype=bool)
     np.testing.assert_allclose(second[off], 2 * first[off])
 
@@ -241,7 +243,6 @@ def _callable_rate(t, values):
 
 def test_exact_jacobian_of_callable_law_raises():
     """Test that the exact Jacobian of a callable law raises an error naming the law and the automatic option."""
-
     system = _system('line', lambda s: [RateLaw(s.target.u, _callable_rate)], {'u': 0.0}, space=LatticeSpace(10))
     problem = _problem(system)
     with pytest.raises(ValidationError, match=r"rate laws of laws hold callables.*jacobian='auto'"):

@@ -6,7 +6,7 @@ The module covers the size-biased random walk across hyperedges, and the simplic
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,16 +16,15 @@ import xgi
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, RateLaw, TopologyRequestSpec, UpdateLaw
-from ....core.components.laws.utils import neighbors, total
+from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
+from ....core.components.laws.utils import neighbors, reduction
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.networks import VertexElement
 
 
@@ -44,7 +43,7 @@ class SimplexElement(Element):
 
     Attributes:
         default_visual_:
-            How the triangle is drawn by default, the `visual` of its class.
+            How the triangle is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SimplexElement
@@ -83,7 +82,7 @@ class WalkerDensityElement(Element):
 
     Attributes:
         default_visual_:
-            How the node is drawn by default, the `visual` of its class.
+            How the node is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import WalkerDensityElement
@@ -91,7 +90,7 @@ class WalkerDensityElement(Element):
         4.0
     """
 
-    visual = VisualSpec('sites', {'states': ['p'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['p'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -122,7 +121,7 @@ class SimplexAgeingInteraction(Interaction):
         'triangles'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'triangles') -> None:
         super().__init__(label)
@@ -159,16 +158,26 @@ class SizeBiasedMoveInteraction(Interaction):
         along:
             `'hyperedges'`, the hyperedges the walker moves across.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SizeBiasedMoveInteraction
         >>> SizeBiasedMoveInteraction('moves', among='nodes').among
         'nodes'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: str = 'hyperedges') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow into and out of the focal member across one hyperedge.
@@ -181,7 +190,7 @@ class SizeBiasedMoveInteraction(Interaction):
         s = context
         weight = len(s.others)
         member = s.member
-        inflow = total(s.members.p / s.members.D, over=s.members) - member.p / member.D
+        inflow = reduction(s.members.p / s.members.D, over=s.members) - member.p / member.D
         self.laws_: list[BaseLaw] = [
             RateLaw(member.p.diff(s.t), weight * inflow - weight**2 * member.p / member.D),
         ]
@@ -205,53 +214,90 @@ class HypergraphRandomWalkSystem(BaseSystem):
         source:
             The node the walker starts at.
 
-        seed:
-            The seed of the random hypergraph.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Carletti et al. 2020
+        - Majhi et al. 2022
 
     Examples:
         >>> import xgi
         >>> from skcomplex.systems.mathematics.networks import HypergraphRandomWalkSystem
-        >>> system = HypergraphRandomWalkSystem(xgi.Hypergraph([[0, 1, 2], [2, 3]])).prepare().system_
+        >>> system = HypergraphRandomWalkSystem(
+        ...     hypergraph=xgi.Hypergraph([[0, 1, 2], [2, 3]]), random_state=0
+        ... ).prepare().system_
         >>> system.elements[0].D.tolist()
         [4.0, 4.0, 5.0, 1.0]
     """
 
-    field = 'mathematics/networks'
-    topics = ('hypergraph', 'random walk', 'master equation', 'ode')
-    references = ('Carletti et al. 2020', 'Majhi et al. 2022')
-    until = 20.0
-    dt = 0.1
+    _topics = ('hypergraph', 'random walk', 'master equation', 'ode')
 
     def __init__(
         self,
-        hypergraph: xgi.Hypergraph | None = None,
         *,
+        hypergraph: xgi.Hypergraph | None = None,
         source: int = 0,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.hypergraph = hypergraph
         self.source = source
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the size-biased random walk `p_j' = sum_i p_i T_ij - p_j` from one node."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the size-biased random walk `p_j' = sum_i p_i T_ij - p_j` from one node."""
         hypergraph = self.hypergraph
         if hypergraph is None:
-            hypergraph = xgi.fast_random_hypergraph(30, [0.1, 0.01, 0.001, 0.0005], seed=self.seed)
+            hypergraph = xgi.fast_random_hypergraph(30, [0.1, 0.01, 0.001, 0.0005], seed=self.random_state)
         space = NetworkSpace(nx.empty_graph(sorted(hypergraph.nodes)), hyperedges=hypergraph)
         prepared = space.prepare()
         weights = np.zeros(prepared.size_)
@@ -260,7 +306,7 @@ class HypergraphRandomWalkSystem(BaseSystem):
         probabilities = np.zeros(prepared.size_)
         probabilities[self.source] = 1.0
         nodes = WalkerDensityElement('nodes', p=probabilities, D=np.maximum(weights, 1.0), space=space)
-        self.system_ = System(self.label, elements=[nodes], interactions=[SizeBiasedMoveInteraction('moves')])
+        return System(self.label, elements=[nodes], interactions=[SizeBiasedMoveInteraction('moves')])
 
 
 class GrowingSimplicialComplexSystem(BaseSystem):
@@ -278,32 +324,74 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bianconi and Rahmede 2016
+        - Majhi et al. 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GrowingSimplicialComplexSystem
-        >>> trajectory = GrowingSimplicialComplexSystem().prepare().simulate(until=10, random_state=0)
+        >>> trajectory = GrowingSimplicialComplexSystem(random_state=0, until=10).prepare().simulate()
         >>> trajectory.get_network(-1).hyperedges.shape
         (11, 3)
     """
 
-    field = 'mathematics/networks'
-    topics = ('simplicial complex', 'hypergraph', 'growth', 'network geometry', 'scale-free')
-    references = ('Bianconi and Rahmede 2016', 'Majhi et al. 2022')
-    until = 300
+    _topics = ('simplicial complex', 'hypergraph', 'growth', 'network geometry', 'scale-free')
 
     def __init__(
         self,
         *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
 
     @staticmethod
     def _get_bookkeeping() -> list[Interaction]:
@@ -324,17 +412,16 @@ class GrowingSimplicialComplexSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to a simplicial complex that grows by gluing one triangle per step along an edge."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return a simplicial complex that grows by gluing one triangle per step along an edge."""
         space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
         nodes = VertexElement('nodes', age=1.0, space=space)
         links = Element('links', space=space, on='edges')
         triangles = SimplexElement('triangles', space=space)
-        request = TopologyRequestSpec('add-node', hyperedge=3, values=(('age', 0.0),))
-        growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
+        request = {'hyperedge': 3, 'values': (('age', 0.0),)}
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
         ageing = SimplexAgeingInteraction('triangle_ageing')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, links, triangles],
             interactions=[growth, ageing, *self._get_bookkeeping()],

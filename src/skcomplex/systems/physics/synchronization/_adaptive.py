@@ -7,22 +7,21 @@ Their coupling weights evolve with the phases they couple.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import sin
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 
 
@@ -79,7 +78,10 @@ class AdaptiveCouplingInteraction(Interaction):
             The path of the group of phase oscillators on the nodes, whose edges hold the adaptive links.
 
         along:
-            `True` for the edges of the network of the oscillators, or the name of a layer.
+            `'edges'` for the edges of the network of the oscillators, of the layer of `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         K:
             The coupling strength, `1 / N` for the mean coupling of `N` oscillators.
@@ -99,20 +101,21 @@ class AdaptiveCouplingInteraction(Interaction):
         0.01
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         among: Role,
-        along: bool | str | None = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
         K: float = 1.0,
         alpha: float = 0.0,
         beta: float = 0.0,
         epsilon: float = 0.01,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.K = K
         self.alpha = alpha
         self.beta = beta
@@ -137,7 +140,7 @@ class AdaptiveCouplingInteraction(Interaction):
 class NodeOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a node, drawn with its phase."""
 
-    visual = VisualSpec('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
+    _visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
 
 
 class AdaptiveKuramotoSystem(BaseSystem):
@@ -169,66 +172,96 @@ class AdaptiveKuramotoSystem(BaseSystem):
         omega:
             The natural frequency of every oscillator.
 
-        seed:
-            The seed of the random initial phases and weights.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random initial phases and weights.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Berner et al. 2023
+        - Berner et al. 2019
+        - Kasatkin et al. 2017
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import AdaptiveKuramotoSystem
-        >>> AdaptiveKuramotoSystem(5).prepare().system_.elements[1].space.graph.number_of_edges()
+        >>> AdaptiveKuramotoSystem(n_oscillators=5).prepare().system_.elements[1].space.graph.number_of_edges()
         20
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'adaptive network', 'frequency clusters', 'phase', 'ode')
-    references = ('Berner et al. 2023', 'Berner et al. 2019', 'Kasatkin et al. 2017')
-    until = 2000.0
-    dt = 1.0
+    _topics = ('synchronization', 'adaptive network', 'frequency clusters', 'phase', 'ode')
 
     def __init__(
         self,
-        n_oscillators: int = 50,
         *,
+        n_oscillators: int = 50,
         alpha: float = 0.3 * math.pi,
         beta: float = 0.23 * math.pi,
         epsilon: float = 0.01,
         omega: float = 0.0,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_oscillators = n_oscillators
         self.alpha = alpha
         self.beta = beta
         self.epsilon = epsilon
         self.omega = omega
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of globally coupled phase oscillators whose weights adapt to the phase differences.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the system of globally coupled phase oscillators whose weights adapt to the phase differences."""
+        rng = check_random_state(self.random_state)
         graph = nx.complete_graph(self.n_oscillators, create_using=nx.DiGraph)
         space = NetworkSpace(graph)
         nodes = NodeOscillatorElement(
             'nodes',
             theta=rng.uniform(0.0, 2 * math.pi, self.n_oscillators),
-            omega=self.omega,
             space=space,
         )
         links = AdaptiveLinkElement(
@@ -238,7 +271,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
             on='edges',
         )
         interactions = [
-            PhaseRotationInteraction('rotation', target='nodes'),
+            PhaseRotationInteraction('rotation', target='nodes', omega=self.omega),
             AdaptiveCouplingInteraction(
                 'adaptation',
                 among='nodes',
@@ -248,4 +281,4 @@ class AdaptiveKuramotoSystem(BaseSystem):
                 epsilon=self.epsilon,
             ),
         ]
-        self.system_ = System(self.label, elements=[nodes, links], interactions=interactions)
+        return System(self.label, elements=[nodes, links], interactions=interactions)

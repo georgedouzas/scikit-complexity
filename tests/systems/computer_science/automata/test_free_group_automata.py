@@ -21,13 +21,13 @@ def _pairs(system):
 
 def test_muller_automaton_has_its_image_in_the_first_factor():
     """Test that the second coordinate of every image is 0, so the automaton is not surjective."""
-    _, second = _pairs(MullerAutomatonSystem(radius=3, modulus=3))
+    _, second = _pairs(MullerAutomatonSystem(radius=3, modulus=3, random_state=0))
     np.testing.assert_array_equal(second, 0)
 
 
 def test_muller_automaton_reads_the_projections_at_the_generators():
     """Test that a cell becomes `h(ga) + k(gb) + h(ga^-1) + k(gb^-1)`, read through the generator table."""
-    system = MullerAutomatonSystem(radius=3, modulus=5).prepare().system_
+    system = MullerAutomatonSystem(radius=3, modulus=5, random_state=0).prepare().system_
     space = system.elements[0].space.prepare()
     trajectory = _run(system, 1)
     first, second = trajectory.get_values('cells.first')[0], trajectory.get_values('cells.second')[0]
@@ -40,7 +40,7 @@ def test_muller_automaton_reads_the_projections_at_the_generators():
 
 def test_muller_automaton_sends_no_finite_nonzero_configuration_to_zero():
     """Test that nonzero configurations supported well inside the ball have nonzero images, the pre-injectivity."""
-    system = MullerAutomatonSystem(radius=4).prepare().system_
+    system = MullerAutomatonSystem(radius=4, random_state=0).prepare().system_
     space = system.elements[0].space.prepare()
     interior = np.flatnonzero(space.lengths_ <= 2)
     rng = np.random.default_rng(0)
@@ -49,7 +49,7 @@ def test_muller_automaton_sends_no_finite_nonzero_configuration_to_zero():
         pairs[interior] = rng.integers(0, 2, (interior.size, 2))
         if not pairs.any():
             continue
-        first, _ = _pairs(MullerAutomatonSystem(radius=4, initial=pairs))
+        first, _ = _pairs(MullerAutomatonSystem(radius=4, initial=pairs, random_state=0))
         assert first.any()
 
 
@@ -57,14 +57,14 @@ def test_surjective_linear_automaton_kills_a_vector_at_the_identity():
     """Test that `(0, 1)` at the identity and 0 elsewhere maps to 0, so the automaton is not pre-injective."""
     pairs = np.zeros((161, 2))
     pairs[0, 1] = 1
-    first, second = _pairs(SurjectiveLinearAutomatonSystem(radius=4, initial=pairs))
+    first, second = _pairs(SurjectiveLinearAutomatonSystem(radius=4, initial=pairs, random_state=0))
     assert not first.any()
     assert not second.any()
 
 
 def test_surjective_linear_automaton_sums_the_first_coordinates():
     """Test that the image is `(h(ga) + h(ga^-1), h(gb) + h(gb^-1))` modulo the field size."""
-    system = SurjectiveLinearAutomatonSystem(radius=3, modulus=3).prepare().system_
+    system = SurjectiveLinearAutomatonSystem(radius=3, modulus=3, random_state=0).prepare().system_
     space = system.elements[0].space.prepare()
     trajectory = _run(system, 1)
     first = np.append(trajectory.get_values('cells.first')[0], 0)
@@ -82,12 +82,12 @@ def test_surjective_linear_automaton_sums_the_first_coordinates():
 def test_pair_automata_reject_a_trivial_group():
     """Test that a modulus below 2 raises a parameter error."""
     with pytest.raises(ParameterError, match='at least 2'):
-        MullerAutomatonSystem(modulus=1).prepare()
+        MullerAutomatonSystem(modulus=1, random_state=0).prepare()
 
 
 def test_life_in_a_tree_follows_the_rule_of_the_exercise():
     """Test that a cell lives when the sum over itself and its eight neighbours is 3, or 4 with the cell alive."""
-    system = LifeInATreeSystem(radius=3, density=0.4).prepare().system_
+    system = LifeInATreeSystem(radius=3, density=0.4, random_state=0).prepare().system_
     space = system.elements[0].space.prepare()
     trajectory = _run(system, 1)
     cells = np.append(trajectory.get_values('cells.alive')[0], 0)

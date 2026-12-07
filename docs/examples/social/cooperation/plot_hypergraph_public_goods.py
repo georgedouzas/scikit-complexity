@@ -20,8 +20,8 @@ SYSTEM = 'hypergraph_public_goods'
 ROUNDS = 100
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = HypergraphPublicGoodsSystem()
-trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer], random_state=0)
+system = HypergraphPublicGoodsSystem(random_state=0)
+trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
 
 # %%
 # Cooperation against the synergy
@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer], rando
 
 def cooperators(synergy):
     """Return the share of cooperators at the end of a run."""
-    run = HypergraphPublicGoodsSystem(synergy=synergy).prepare().simulate(until=ROUNDS, random_state=0)
+    run = HypergraphPublicGoodsSystem(synergy=synergy, random_state=0).prepare().simulate(until=ROUNDS)
     return np.asarray(run.get_values('players.strategy'))[-1].mean()
 
 

@@ -23,7 +23,7 @@ SYSTEM = 'obesity'
 
 system = ObesitySystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=364, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=364, dt=1, observers=[observer])
 
 # %%
 # Body mass index by habit
@@ -37,7 +37,7 @@ trajectory = system.prepare().simulate(until=364, dt=1, observers=[observer], ra
 
 frames = range(0, len(trajectory.times), 7)
 days = trajectory.times[list(frames)]
-habits = np.asarray(trajectory.get_agents('people', 0).values['habit'])
+habits = np.asarray(system.system_.get_params()['meals__habit'])
 bmi = np.array([np.asarray(trajectory.get_agents('people', frame).values['bmi']) for frame in frames])
 fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4.5))
 for habit, name in enumerate(('low', 'medium', 'high')):

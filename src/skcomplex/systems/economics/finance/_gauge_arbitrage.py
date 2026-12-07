@@ -17,18 +17,18 @@ import scipy.sparse.linalg
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 SOLVER_TOLERANCE = 1e-15
+SOLVER = RungeKuttaSolver(dt=0.02)
 
 
 class GoodSiteElement(Element):
@@ -46,7 +46,7 @@ class GoodSiteElement(Element):
 
     Attributes:
         default_visual_:
-            How the site is drawn by default, the `visual` of its class.
+            How the site is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GoodSiteElement
@@ -88,7 +88,7 @@ class ExchangeLinkElement(Element):
 
     Attributes:
         default_visual_:
-            How the link is drawn by default, the `visual` of its class.
+            How the link is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import ExchangeLinkElement
@@ -96,7 +96,7 @@ class ExchangeLinkElement(Element):
         0.5
     """
 
-    visual = VisualSpec('cell', {'state': 'A'})
+    _visual = ('cell', {'state': 'A'})
 
     def __init__(
         self,
@@ -137,7 +137,10 @@ class TraderCurrentInteraction(Interaction):
             The charge of the good.
 
         along:
-            The edges the laws run on, `True` for the links of the space of the sites.
+            The edges the laws run on, `'edges'` for the links of the space of the sites.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import TraderCurrentInteraction
@@ -145,7 +148,7 @@ class TraderCurrentInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -154,9 +157,10 @@ class TraderCurrentInteraction(Interaction):
         among: Role,
         D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         q: float = 0.2,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.D = D
         self.q = q
 
@@ -194,8 +198,8 @@ class GaugeArbitrageMarketSystem(BaseSystem):
     `q`, and `mu_0 = 1` are choices of this system.
 
     Args:
-        size:
-            The number of sites along both axes.
+        shape:
+            The number of sites along the two axes.
 
         D:
             The diffusivity of the good.
@@ -206,29 +210,48 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         bump:
             The height of the random part of the initial density above a density of 1.
 
-        seed:
-            The seed of the initial density.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Schwichtenberg 2020
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GaugeArbitrageMarketSystem
-        >>> [element.label for element in GaugeArbitrageMarketSystem(4).prepare().system_.elements]
+        >>> [element.label for element in GaugeArbitrageMarketSystem(shape=(4, 4)).prepare().system_.elements]
         ['sites', 'links']
     """
 
-    field = 'economics/finance'
-    topics = ('gauge', 'arbitrage', 'exchange rates', 'lattice', 'maxwell', 'cell complex')
-    references = ('Schwichtenberg 2020',)
-    until = 20.0
-    dt = 0.5
+    _topics = ('gauge', 'arbitrage', 'exchange rates', 'lattice', 'maxwell', 'cell complex')
 
     @staticmethod
     def _get_total_good(t: float, values: Mapping[str, object]) -> float:
@@ -263,22 +286,38 @@ class GaugeArbitrageMarketSystem(BaseSystem):
 
     def __init__(
         self,
-        size: int = 16,
         *,
+        shape: Sequence[int] = (16, 16),
         D: float = 0.5,
         q: float = 0.2,
         bump: float = 1.0,
-        seed: int = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.D = D
         self.q = q
         self.bump = bump
-        self.seed = seed
 
     @staticmethod
     def _get_potential_rate(namespace: SimpleNamespace) -> Expression:
@@ -309,11 +348,10 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         )[0]
         return np.asarray(field, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        space = CellComplexSpace(LatticeSpace((self.size, self.size))).prepare()
-        density = 1.0 + self.bump * np.random.default_rng(self.seed).random(self.size * self.size)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        space = CellComplexSpace(LatticeSpace(tuple(self.shape))).prepare()
+        density = 1.0 + self.bump * check_random_state(self.random_state).random(int(np.prod(self.shape)))
         field = self._get_initial_field(space.incidences_[0], density - density.mean())
         sites = GoodSiteElement('sites', rho=density, space=space)
         links = ExchangeLinkElement('links', E=field, space=space, on='edges')
@@ -330,5 +368,9 @@ class GaugeArbitrageMarketSystem(BaseSystem):
             ),
             TraderCurrentInteraction('current', among='sites', D=self.D, q=self.q),
         ]
-        self.system_ = System(self.label, elements=[sites, links], interactions=interactions, solver=RK4Solver(dt=0.02))
-        self.observables_ = tuple(GaugeArbitrageMarketSystem._get_market_observables(self.system_))
+        system = System(
+            self.label,
+            elements=[sites, links],
+            interactions=interactions,
+        )
+        return system.set_params(observables=tuple(GaugeArbitrageMarketSystem._get_market_observables(system)))

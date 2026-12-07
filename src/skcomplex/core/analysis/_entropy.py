@@ -5,57 +5,38 @@
 
 import math
 from collections import Counter
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
 import ordpy
 from scipy import stats
 
-from ..base import BaseSpec
-from ..enums import DataKind, TieKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..enums import TieKind
 from ..errors import AnalysisError
-from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import SNAPSHOT_DIMENSIONS, _check_choice, _check_settings, _read_fields, _read_series
+from ..types import Array, check_random_state
+from ._base import SNAPSHOT_DIMENSIONS, _check_choice, _get_kind_params, _read_fields, _read_series, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
-KINDS = (
-    'shannon',
-    'renyi',
-    'tsallis',
-    'block',
-    'rate',
-    'excess',
-    'lempel-ziv',
-    'permutation',
-    'sample',
-    'approximate',
-    'multiscale',
-    'spectral',
-    'ensemble',
-)
 MEASURES = ('shannon', 'renyi', 'tsallis')
-SETTINGS = {
-    'shannon': {'base', 'probabilities'},
-    'renyi': {'order', 'base', 'probabilities'},
-    'tsallis': {'order', 'probabilities'},
-    'block': {'dimension', 'base'},
-    'rate': {'dimension', 'base'},
-    'excess': {'dimension', 'base'},
-    'lempel-ziv': {'normalize'},
-    'permutation': {'dimension', 'delay', 'normalize', 'measure', 'order', 'ties', 'random_state'},
-    'sample': {'dimension', 'tolerance'},
-    'approximate': {'dimension', 'tolerance'},
-    'multiscale': {'dimension', 'tolerance', 'scales'},
-    'spectral': {'dt', 'normalize'},
-    'ensemble': {'reference'},
-}
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'ensemble': AnalysisTags(DataKind.ENSEMBLE),
+KINDS: dict[str, dict[str, object]] = {
+    'shannon': {'base': 2.0, 'probabilities': False},
+    'renyi': {'order': 2.0, 'base': 2.0, 'probabilities': False},
+    'tsallis': {'order': 2.0, 'probabilities': False},
+    'block': {'dimension': 3, 'base': 2.0},
+    'rate': {'dimension': 3, 'base': 2.0},
+    'excess': {'dimension': 3, 'base': 2.0},
+    'lempel-ziv': {'normalize': True},
+    'permutation': {'dimension': 3, 'delay': 1, 'normalize': True, 'measure': 'shannon', 'order': 2.0, 'ties': 'first'},
+    'sample': {'dimension': 3, 'tolerance': 0.2},
+    'approximate': {'dimension': 3, 'tolerance': 0.2},
+    'multiscale': {'dimension': 3, 'tolerance': 0.2, 'scales': tuple(range(1, 11))},
+    'spectral': {'dt': 1.0, 'normalize': True},
+    'ensemble': {'reference': None},
 }
 
 
@@ -63,16 +44,13 @@ KIND_TAGS = {
 class EntropyResult:
     """A result of `entropy`, the entropy of series or of the frames of a field.
 
-    It holds the values read and one entropy per series or frame, with the divergence from a reference law for an
-    ensemble, such as 1 bit for a series that takes two values equally often. It reports the disorder of a heart rate,
-    a written text, and the configurations of a lattice.
+    It holds one entropy per series or frame, with the divergence from a reference law for an ensemble, such as 1 bit
+    for a series that takes two values equally often. It reports the disorder of a heart rate, a written text, and the
+    configurations of a lattice.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, one per column, or the frames of the field, or the runs of the ensemble.
-
         labels:
             The label of every series, or of the field.
 
@@ -94,35 +72,24 @@ class EntropyResult:
 
     Examples:
         >>> from skcomplex.core.analysis import entropy
-        >>> entropy([0, 0, 1, 1] * 100, kind='excess', dimension=4).entropy.round(3).tolist()
+        >>> entropy([0, 0, 1, 1] * 100, kind='excess', kind_params={'dimension': 4}).entropy.round(3).tolist()
         [2.0]
     """
 
-    values: npt.NDArray[np.int64] | Array
     labels: list[str]
     entropy: Array
     divergence: Array | None = None
     error: float | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'ensemble': 'ensemble'})))
 def entropy(
     source: DataSource,
     *,
     kind: str = 'shannon',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    order: float = 2.0,
-    base: float = 2.0,
-    probabilities: bool = False,
-    dimension: int | tuple[int, int] = 3,
-    delay: int = 1,
-    tolerance: float = 0.2,
-    scales: Sequence[int] = tuple(range(1, 11)),
-    normalize: bool = True,
-    dt: float = 1.0,
-    measure: str = 'shannon',
-    ties: str = 'order',
-    random_state: int | None = None,
-    reference: npt.ArrayLike | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> EntropyResult:
     """Return the entropy of every series of a source, or of every frame of a field.
 
@@ -139,68 +106,43 @@ def entropy(
 
         kind:
             What to return. `'shannon'`, `'renyi'`, and `'tsallis'` give the entropy of the distribution of the
-            symbols, or of a probability vector with `probabilities=True`, the Rényi order and the Tsallis index given
-            by `order`. `'block'`, `'rate'`, and `'excess'` give the block entropies `S_0` to `S_m`, the entropy rate,
-            and the excess entropy of the blocks of up to `dimension` symbols, or of square patches of a field.
+            symbols. `'block'`, `'rate'`, and `'excess'` give the block entropies `S_0` to `S_m`, the entropy rate, and
+            the excess entropy of the blocks of up to `dimension` symbols, or of square patches of a field.
             `'lempel-ziv'` gives the number of new phrases of the LZ76 parsing. `'permutation'` gives the entropy of the
-            ordinal patterns of length `dimension`, or of the windows `(columns, rows)` of a field, measured with
-            `measure`. `'sample'` and `'approximate'` give the regularity of patterns of length `dimension`, close
-            within `tolerance` standard deviations. `'multiscale'` gives the sample entropy of the means of windows
-            that do not overlap, of every scale of `scales`. `'spectral'` gives the Shannon entropy of the normalized
-            periodogram. `'ensemble'` gives the Shannon entropy in bits of the outcomes of an ensemble at every frame,
-            and their Kullback-Leibler divergence from the `reference` law, as in the H theorem. The ensemble has one
-            row per run and one column per frame of integer outcomes, such as `ExperimentResult.get_ensemble` returns.
+            ordinal patterns of length `dimension`, or of the windows `(columns, rows)` of a field. `'sample'` and
+            `'approximate'` give the regularity of patterns of length `dimension`, close within `tolerance` standard
+            deviations. `'multiscale'` gives the sample entropy of the means of windows that do not overlap, of every
+            scale of `scales`. `'spectral'` gives the Shannon entropy of the normalized periodogram. `'ensemble'` gives
+            the Shannon entropy in bits of the outcomes of an ensemble at every frame, and their Kullback-Leibler
+            divergence from the `reference` law, as in the H theorem. The ensemble has one row per run and one column
+            per frame of integer outcomes, such as a scorer of `ensemble` gives.
+
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `order` is the
+            Rényi order or the Tsallis index, `base` the base of the logarithm, and `probabilities` whether every
+            series is already a probability vector. `dimension` is the length of patterns, the largest block length,
+            or the window `(columns, rows)` of a field, and `delay` the steps between the values of an ordinal
+            pattern. `measure` is the entropy of the ordinal patterns, `'shannon'`, `'renyi'`, or `'tsallis'`, and
+            `ties` is `'first'` to rank equal values by position or `'random'` to rank them at random. `tolerance` is
+            the largest distance of close patterns as a fraction of the standard deviation, `scales` the window lengths
+            of the multiscale entropy, `normalize` whether to divide by the largest value, `dt` the time between
+            samples of the spectral entropy, and `reference` the probability of every outcome under the reference law
+            of an ensemble, such as the stationary law.
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series, or the first field for a field.
 
-        order:
-            The order of the Rényi entropy or the index of the Tsallis entropy.
-
-        base:
-            The base of the logarithm, 2 for bits.
-
-        probabilities:
-            Whether every series is already a probability vector.
-
-        dimension:
-            The length of patterns or the largest block length, or the window `(columns, rows)` of a field.
-
-        delay:
-            The number of steps between the values of an ordinal pattern.
-
-        tolerance:
-            The largest distance of close patterns, as a fraction of the standard deviation.
-
-        scales:
-            The window lengths of the multiscale entropy.
-
-        normalize:
-            Whether to divide by the largest value, so the entropy lies between 0 and 1.
-
-        dt:
-            The time between samples of the spectral entropy.
-
-        measure:
-            The entropy of the ordinal patterns: `'shannon'`, `'renyi'`, or `'tsallis'`.
-
-        ties:
-            `'order'` to rank equal values by position, or `'random'` to rank them at random.
-
         random_state:
-            The seed of the random ranks of equal values.
-
-        reference:
-            The probability of every outcome under the reference law of an ensemble, such as the stationary law.
+            The seed or the generator of the random ranks of equal values.
 
     Returns:
         result:
-            The values read, their entropy, and the divergence of an ensemble.
+            The entropy of every series or frame, and the divergence of an ensemble.
 
     Raises:
         AnalysisError:
-            A choice is unknown, a setting the kind does not read is changed, a setting is out of range, or the
-            outcomes of an ensemble lie outside the reference law.
+            The kind is unknown, a setting the kind does not read is given, a setting is out of range, or the outcomes
+            of an ensemble lie outside the reference law.
 
     See Also:
         information: Gives the information among series.
@@ -211,46 +153,29 @@ def entropy(
         >>> entropy([0, 1, 0, 1]).entropy.tolist()
         [1.0]
     """
-    _check_choice('entropy', 'kind', kind, KINDS)
-    _check_choice('entropy', 'measure', measure, MEASURES)
-    _check_choice('entropy', 'ties', ties, TieKind)
-    _check_settings(
-        entropy,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        order=order,
-        base=base,
-        probabilities=probabilities,
-        dimension=dimension,
-        delay=delay,
-        tolerance=tolerance,
-        scales=scales,
-        normalize=normalize,
-        dt=dt,
-        measure=measure,
-        ties=ties,
-        random_state=random_state,
-        reference=reference,
-    )
+    _validate_source(entropy, source)
+    params = _get_kind_params('entropy', kind, kind_params, KINDS)
+    if kind == 'permutation':
+        _check_choice('entropy', 'measure', params['measure'], MEASURES)
+        _check_choice('entropy', 'ties', params['ties'], TieKind)
+    dimension = params.get('dimension', 1)
     if isinstance(dimension, tuple) and kind != 'permutation':
         error_msg = (
             f'entropy has the window dimension={dimension!r}, which only the permutation kind reads. Use one length.'
         )
         raise AnalysisError(error_msg)
     sizes = dimension if isinstance(dimension, tuple) else (dimension,)
-    if any(int(size) < 1 for size in sizes) or delay < 1:
-        error_msg = f'entropy has dimension={dimension!r} and delay={delay!r}. Use 1 or more.'
+    if any(int(size) < 1 for size in sizes) or params.get('delay', 1) < 1:
+        error_msg = f'entropy has dimension={dimension!r} and delay={params.get("delay", 1)!r}. Use 1 or more.'
         raise AnalysisError(error_msg)
-    if kind == 'ensemble' and reference is None:
-        error_msg = 'entropy of kind ensemble needs the reference law. Set `reference`.'
+    if kind == 'ensemble' and params['reference'] is None:
+        error_msg = "entropy of kind ensemble needs the reference law. Set kind_params={'reference': ...}."
         raise AnalysisError(error_msg)
-    if tolerance <= 0 or base <= 0 or dt <= 0:
-        error_msg = f'entropy has tolerance={tolerance!r}, base={base!r}, and dt={dt!r}. Use positive values.'
+    if any(params.get(name, 1.0) <= 0 for name in ('tolerance', 'base', 'dt')):
+        error_msg = f'entropy has the settings {params!r}. Use a positive tolerance, base, and dt.'
         raise AnalysisError(error_msg)
     if kind == 'ensemble':
-        return _ensemble_entropy(source, np.asarray(reference, dtype=float))
+        return _ensemble_entropy(source, np.asarray(params['reference'], dtype=float))
     if isinstance(dimension, tuple):
         name = variables[0] if variables else None
         frames = _read_fields(source, name)
@@ -259,47 +184,10 @@ def entropy(
         items = list(values)
     else:
         series = _read_series(source, variables)
-        values, labels = series.values, series.labels
-        items = list(values.T)
-    settings = _EntropySpec(
-        kind,
-        order,
-        base,
-        probabilities,
-        dimension,
-        delay,
-        tolerance,
-        scales,
-        normalize,
-        dt,
-        measure,
-        ties,
-        random_state,
-    )
-    result = np.asarray([_compute(item, settings) for item in items], dtype=float)
-    return EntropyResult(values, labels, result)
-
-
-@dataclass(frozen=True)
-class _EntropySpec(BaseSpec):
-    """Settings of one call of `entropy`.
-
-    The computation of one series or frame reads them.
-    """
-
-    kind: str
-    order: float
-    base: float
-    probabilities: bool
-    dimension: int | tuple[int, int]
-    delay: int
-    tolerance: float
-    scales: Sequence[int]
-    normalize: bool
-    dt: float
-    measure: str
-    ties: str
-    random_state: int | None
+        labels = series.labels
+        items = list(series.values.T)
+    result = np.asarray([_compute(item, kind, params, random_state) for item in items], dtype=float)
+    return EntropyResult(labels, result)
 
 
 def _ensemble_entropy(source: DataSource, law: Array) -> EntropyResult:
@@ -313,7 +201,6 @@ def _ensemble_entropy(source: DataSource, law: Array) -> EntropyResult:
         raise AnalysisError(error_msg)
     histograms = [np.bincount(frame, minlength=law.size) / frame.size for frame in values.T]
     return EntropyResult(
-        values,
         ['ensemble'],
         np.asarray([_shannon(histogram, probabilities=True) for histogram in histograms]),
         np.asarray([stats.entropy(histogram, law, base=2) for histogram in histograms]),
@@ -321,86 +208,80 @@ def _ensemble_entropy(source: DataSource, law: Array) -> EntropyResult:
     )
 
 
-def _compute(values: npt.NDArray[np.generic], settings: _EntropySpec) -> float | Array:
+def _compute(
+    values: npt.NDArray[np.generic],
+    kind: str,
+    params: dict[str, Any],
+    random_state: int | np.random.Generator | None,
+) -> float | Array:
     """Return the entropy of one series or one frame."""
-    kind = settings.kind
     if kind in MEASURES:
-        return _compute_distribution(values, settings)
+        return _compute_distribution(values, kind, params)
     if kind in {'block', 'rate', 'excess'}:
-        return _compute_blocks(values, settings)
+        return _compute_blocks(values, kind, params)
     if kind == 'lempel-ziv':
         _, codes = np.unique(np.asarray(values).ravel(), return_inverse=True)
-        return float(load_module('antropy').lziv_complexity(codes.astype(np.int64), normalize=settings.normalize))
+        return float(load_module('antropy').lziv_complexity(codes.astype(np.int64), normalize=params['normalize']))
     if kind == 'permutation':
-        return _compute_permutation(values, settings)
-    return _compute_regularity(np.ascontiguousarray(values, dtype=float), settings)
+        return _compute_permutation(values, params, random_state)
+    return _compute_regularity(np.ascontiguousarray(values, dtype=float), kind, params)
 
 
-def _compute_distribution(values: npt.NDArray[np.generic], settings: _EntropySpec) -> float:
-    """Return the Shannon, Rényi, or Tsallis entropy of symbols or of probabilities.
-
-    The probabilities come as a probability vector.
-    """
-    if settings.kind == 'renyi':
-        return _renyi(values, settings.order, base=settings.base, probabilities=settings.probabilities)
-    if settings.kind == 'tsallis':
-        return _tsallis(values, settings.order, probabilities=settings.probabilities)
-    return _shannon(values, base=settings.base, probabilities=settings.probabilities)
+def _compute_distribution(values: npt.NDArray[np.generic], kind: str, params: dict[str, Any]) -> float:
+    """Return the Shannon, Rényi, or Tsallis entropy of symbols or probabilities."""
+    if kind == 'renyi':
+        return _renyi(values, params['order'], base=params['base'], probabilities=params['probabilities'])
+    if kind == 'tsallis':
+        return _tsallis(values, params['order'], probabilities=params['probabilities'])
+    return _shannon(values, base=params['base'], probabilities=params['probabilities'])
 
 
-def _get_length(settings: _EntropySpec) -> int:
-    """Return the length of patterns or the largest block length.
-
-    An error is raised for the window of a field.
-    """
-    if not isinstance(settings.dimension, int):
-        error_msg = f'entropy of kind {settings.kind!r} takes one length as dimension, not a window.'
-        raise AnalysisError(error_msg)
-    return settings.dimension
-
-
-def _compute_blocks(symbols: npt.NDArray[np.generic], settings: _EntropySpec) -> float | Array:
+def _compute_blocks(symbols: npt.NDArray[np.generic], kind: str, params: dict[str, Any]) -> float | Array:
     """Return the block entropies, the entropy rate, or the excess entropy of symbols."""
-    max_m = _get_length(settings)
-    if settings.kind == 'block':
-        return _block_entropies(symbols, max_m, base=settings.base)
-    if settings.kind == 'rate':
-        return _entropy_rate(symbols, max_m, base=settings.base)
-    return _excess_entropy(symbols, max_m, base=settings.base)
+    max_m = int(params['dimension'])
+    if kind == 'block':
+        return _block_entropies(symbols, max_m, base=params['base'])
+    if kind == 'rate':
+        return _entropy_rate(symbols, max_m, base=params['base'])
+    return _excess_entropy(symbols, max_m, base=params['base'])
 
 
-def _compute_permutation(values: npt.NDArray[np.generic], settings: _EntropySpec) -> float:
+def _compute_permutation(
+    values: npt.NDArray[np.generic],
+    params: dict[str, Any],
+    random_state: int | np.random.Generator | None,
+) -> float:
     """Return the entropy of the ordinal patterns of a series or of a field's windows."""
-    dx, dy = (settings.dimension, 1) if isinstance(settings.dimension, int) else settings.dimension
-    array = _break_ties(values, settings.ties, settings.random_state)
-    _, probabilities = ordpy.ordinal_distribution(array, dx=dx, dy=dy, taux=settings.delay, tauy=settings.delay)
-    value = _measure_of(probabilities, settings.measure, settings.order)
-    if settings.normalize:
-        value /= _largest_measure(math.factorial(dx * dy), settings.measure, settings.order)
+    dimension, delay = params['dimension'], params['delay']
+    dx, dy = (dimension, 1) if isinstance(dimension, int) else dimension
+    array = _break_ties(values, params['ties'], random_state)
+    _, probabilities = ordpy.ordinal_distribution(array, dx=dx, dy=dy, taux=delay, tauy=delay)
+    value = _measure_of(probabilities, params['measure'], params['order'])
+    if params['normalize']:
+        value /= _largest_measure(math.factorial(dx * dy), params['measure'], params['order'])
     return float(abs(value))
 
 
-def _compute_regularity(array: Array, settings: _EntropySpec) -> float | Array:
+def _compute_regularity(array: Array, kind: str, params: dict[str, Any]) -> float | Array:
     """Return the sample, approximate, multiscale, or spectral entropy of a series.
 
     The series is real.
     """
     antropy = load_module('antropy')
-    dimension = _get_length(settings)
-    if settings.kind == 'sample':
-        return _sample(array, dimension, settings.tolerance)
-    if settings.kind == 'approximate':
-        radius = _tolerance(array, settings.tolerance)
+    if kind == 'spectral':
+        return float(antropy.spectral_entropy(array, sf=1 / params['dt'], method='fft', normalize=params['normalize']))
+    dimension = int(params['dimension'])
+    if kind == 'sample':
+        return _sample(array, dimension, params['tolerance'])
+    radius = _tolerance(array, params['tolerance'])
+    if kind == 'approximate':
         return float(antropy.app_entropy(array, order=dimension, tolerance=radius))
-    if settings.kind == 'multiscale':
-        radius = _tolerance(array, settings.tolerance)
-        entropies = []
-        for scale in settings.scales:
-            count = array.size // scale
-            coarse = np.ascontiguousarray(array[: count * scale].reshape(count, scale).mean(axis=1))
-            entropies.append(antropy.sample_entropy(coarse, order=dimension, tolerance=radius))
-        return np.asarray(entropies, dtype=float)
-    return float(antropy.spectral_entropy(array, sf=1 / settings.dt, method='fft', normalize=settings.normalize))
+    entropies = []
+    for scale in params['scales']:
+        count = array.size // scale
+        coarse = np.ascontiguousarray(array[: count * scale].reshape(count, scale).mean(axis=1))
+        entropies.append(antropy.sample_entropy(coarse, order=dimension, tolerance=radius))
+    return np.asarray(entropies, dtype=float)
 
 
 def _probabilities(items: Sequence[Hashable]) -> Array:
@@ -481,17 +362,17 @@ def _excess_entropy(symbols: npt.ArrayLike, max_m: int, *, base: float = 2.0) ->
     return float(entropies[-1] - max_m * max(entropies[-1] - entropies[-2], 0.0))
 
 
-def _break_ties(values: npt.ArrayLike, ties: str, random_state: int | None) -> Array:
+def _break_ties(values: npt.ArrayLike, ties: str, random_state: int | np.random.Generator | None) -> Array:
     """Return values with ties kept in order, or broken by random offsets.
 
     The offsets stay below a quarter of the smallest gap.
     """
     array = np.asarray(values, dtype=float)
-    if ties == 'order':
+    if ties == 'first':
         return array
     gaps = np.diff(np.unique(array))
     scale = gaps.min() / 4 if gaps.size else 1.0
-    return array + np.random.default_rng(random_state).uniform(0, scale, array.shape)
+    return array + check_random_state(random_state).uniform(0, scale, array.shape)
 
 
 def _measure_of(probabilities: Array, measure: str, order: float) -> float:

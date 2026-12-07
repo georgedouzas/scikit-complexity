@@ -8,21 +8,14 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import (
-    AxisSpec,
-    ContinuousSpace,
-    LatticeSpace,
-    LayerSpec,
-    NetworkSpace,
-    PhaseSpace,
-)
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.errors import LabelError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable, Quantity
 
 
 class TallyElement(Element):
@@ -155,11 +148,11 @@ def test_expression_of_states_is_an_observable_of_the_laws():
     """Test that a law computes the leverage as an expression and the run records an observable of the same one."""
     system = _system(FirmElement('firm'), _debt)
     assert (
-        str(PassCompiler().prepare(system).run().problem_.equations['firm.debt'])
+        str(PassCompiler().prepare(system).apply().problem_.equations['firm.debt'])
         == '-debt_firm*r_firm*(debt_firm/equity_firm - 1)'
     )
     leverage = Observable('leverage', _firm_leverage)
-    trajectory = system.prepare().simulate(until=2, dt=0.5, observables=[leverage])
+    trajectory = system.set_params(observables=[leverage]).prepare().simulate(until=2, dt=0.5)
     debt, equity = trajectory.get_values('firm.debt'), trajectory.get_values('firm.equity')
     np.testing.assert_allclose(trajectory.get_values('leverage'), debt / equity)
 
@@ -171,7 +164,7 @@ def test_agent_state_named_like_view_raises_error():
         """Set the value the rule changes, so that it is a state."""
         agent.alive = agent.alive
 
-    settlers = Element('settlers', values={'alive': 0.0}, size=2)
+    settlers = Element('settlers', values={'alive': 0.0}, n_members=2)
     with pytest.raises(LabelError, match=r'settlers declare the variables alive,.*reserved'):
         _system(settlers, lambda s: [UpdateLaw(s.target, stay)]).prepare()
 
@@ -214,32 +207,34 @@ def test_jump_increment_symbol_is_rejected():
 
 
 class _TableElement(Element):
-    """Billiard table that wrongly stores its half side under the reserved name `size`."""
+    """Billiard table that wrongly stores its half side under the reserved name `n_members`."""
 
-    def __init__(self, label: str, size: float = 1.5) -> None:
+    def __init__(self, label: str, n_members: float = 1.5) -> None:
         super().__init__(label)
-        self.size = size
+        self.n_members = n_members
 
 
 @pytest.mark.parametrize(
     ('element', 'name'),
     [
-        (_TableElement('table'), 'size'),
-        (Element('gas', values={'x': 1.0}, size=0), 'size'),
+        (_TableElement('table'), 'n_members'),
+        (Element('gas', values={'x': 1.0}, n_members=0), 'n_members'),
         (Element('ball', values=[('x', 1.0)]), 'values'),
         (Element('plate', values={'u': 0.0}, space='lattice'), 'space'),
     ],
 )
 def test_prepare_rejects_a_reserved_name_used_for_a_value(element, name):
     """Test that a reserved name holding something else than its setting raises an error naming the reserved names."""
-    with pytest.raises(ValidationError, match=rf"has {name} = .*label, size, space, values, on are reserved"):
+    with pytest.raises(ValidationError, match=rf"has {name} = .*label, n_members, space, values, on are reserved"):
         element.prepare()
 
 
-def test_prepare_accepts_a_size_counted_by_numpy():
-    """Test that a number of members computed with NumPy, such as the side of a grid squared, is a size."""
+def test_prepare_accepts_a_number_of_members_counted_by_numpy():
+    """Test that a number of members computed with NumPy, such as the side of a grid squared, is a number of
+    members.
+    """
     side = np.int64(5)
-    assert Element('namers', values={'words': 0.0}, size=side**2).prepare().size == 25
+    assert Element('namers', values={'words': 0.0}, n_members=side**2).prepare().n_members == 25
 
 
 @pytest.mark.parametrize(
@@ -254,7 +249,7 @@ def test_prepare_rejects_an_on_that_names_no_links_of_a_network(on, space):
 
 def test_prepare_accepts_an_on_that_names_a_layer_of_a_network():
     """Test that `on` may name a layer of a network space, whose edges hold one member each."""
-    space = NetworkSpace(nx.path_graph(3), layers=[LayerSpec('roads', nx.complete_graph(3))])
+    space = NetworkSpace(nx.path_graph(3), layers={'roads': nx.complete_graph(3)})
     assert Element('links', values={'sign': 1}, space=space, on='roads').prepare().on == 'roads'
 
 
@@ -273,15 +268,15 @@ def test_prepare_rejects_a_value_of_its_own_named_on():
             super().__init__(label)
             self.on = on
 
-    with pytest.raises(ValidationError, match=r'label, size, space, values, on are reserved, so rename a value'):
+    with pytest.raises(ValidationError, match=r'label, n_members, space, values, on are reserved, so rename a value'):
         SwitchElement('switch', on=0.0).prepare()
 
 
 def test_element_on_a_space_has_the_tags_of_its_space():
     """Test that an element on a phase space asks for a solver of phase spaces, and one without a space for none."""
-    space = PhaseSpace(LatticeSpace(4), [AxisSpec('v', 2, -1.0, 1.0)])
-    assert Element('gas', values={'x': 1.0}, space=space).get_tags().space == frozenset({'phase space'})
-    assert not Element('ball', values={'x': 1.0}).get_tags().space
+    space = PhaseSpace(LatticeSpace(4), [('v', 2, -1.0, 1.0, False)])
+    assert Element('gas', values={'x': 1.0}, space=space).get_tags().system_tags.space == frozenset({'phase space'})
+    assert not Element('ball', values={'x': 1.0}).get_tags().system_tags.space
 
 
 class VoterElement(Element):
@@ -295,8 +290,8 @@ class VoterElement(Element):
 
 def test_plain_element_has_the_domains_of_all_its_values_before_prepare():
     """Test that a plain element, whose laws decide its states, has the domain tags of every numeric value."""
-    assert VoterElement('voter').get_tags().domains == {'boolean', 'real'}
-    assert Element('counter', values={'n': 3}).get_tags().domains == {'integer'}
+    assert VoterElement('voter').get_tags().system_tags.domains == {'boolean', 'real'}
+    assert Element('counter', values={'n': 3}).get_tags().system_tags.domains == {'integer'}
 
 
 class HeatedElement(Element):

@@ -40,18 +40,21 @@ class PeriodicForceInteraction(Interaction):
         coordinates:
             The names of the coordinates of the target that the force drives.
 
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
-        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.particles import PeriodicForceInteraction
-        >>> ball = Element('ball', values={'x': 0.0, 'm': 2.0})
+        >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, PeriodicForceInteraction
+        >>> ball, inertia = PointElement('ball'), InertiaInteraction('inertia', target='ball', mass=2.0)
         >>> force = PeriodicForceInteraction('drive', target='ball', F=2.0, omega=1.0)
-        >>> trajectory = System(elements=[ball], interactions=[force]).prepare().simulate(until=1.0, dt=1.0)
+        >>> trajectory = System(elements=[ball], interactions=[inertia, force], until=1.0, dt=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('ball.x')[-1]), 3)
         0.46
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -61,12 +64,14 @@ class PeriodicForceInteraction(Interaction):
         F: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         coordinates: Sequence[str] = ('x',),
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.F = F
         self.omega = omega
         self.coordinates = coordinates
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of every coordinate of the target.
@@ -76,6 +81,6 @@ class PeriodicForceInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target = context.t, context.target
+        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         force = context.F * cos(context.omega * t)
-        self.laws_ = [RateLaw(getattr(target, name).diff(t, 2), force / target.m) for name in self.coordinates]
+        self.laws_ = [RateLaw(getattr(target, name).diff(t, 2), force / mass) for name in self.coordinates]

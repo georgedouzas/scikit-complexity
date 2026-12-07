@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from skcomplex.core.analysis import distribution, events
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.stochastic_processes import OnOffIntermittencySystem
 
@@ -22,8 +22,8 @@ SYSTEM = 'on_off_intermittency'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = OnOffIntermittencySystem(n_realizations=2, epsilon=0.0, D=0.5).prepare().system_
-system.set_params(solver=EulerMaruyamaSolver(dt=0.01)).prepare()
-trajectory = system.simulate(598, dt=2.0, observers=[observer], random_state=0)
+system.set_params(solver=SDESolver(dt=0.01)).prepare()
+trajectory = system.set_params(random_state=0).prepare().simulate(until=598, dt=2.0, observers=[observer])
 
 # %%
 # Durations of the laminar phases
@@ -35,13 +35,15 @@ trajectory = system.simulate(598, dt=2.0, observers=[observer], random_state=0)
 # run above should wander far below 0 and never far above it.
 
 ensemble = OnOffIntermittencySystem(n_realizations=50).prepare().system_
-ensemble = ensemble.set_params(solver=EulerMaruyamaSolver(dt=0.02)).prepare().simulate(500, dt=0.1, random_state=1)
+ensemble = (
+    ensemble.set_params(solver=SDESolver(dt=0.02)).set_params(random_state=1).prepare().simulate(until=500, dt=0.1)
+)
 values = ensemble.get_values('variables.x')
 step = float(np.median(np.diff(ensemble.times)))
 durations = step * np.concatenate(
-    [events(-values[:, index], threshold=-0.05).durations[1:-1] for index in range(values.shape[1])],
+    [events(-values[:, index], kind_params={'threshold': -0.05}).durations[1:-1] for index in range(values.shape[1])],
 )
-histogram = distribution(durations[durations >= 0.5], kind='histogram', bins=12, log=True)
+histogram = distribution(durations[durations >= 0.5], kind='histogram', kind_params={'bins': 12, 'log': True})
 edges, density = histogram.edges, histogram.density
 centers = np.sqrt(edges[1:] * edges[:-1])
 

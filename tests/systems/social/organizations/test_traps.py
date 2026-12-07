@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import loops
+from skcomplex.core.errors import ValidationError
 from skcomplex.systems.social.organizations import (
     DriftToLowPerformanceSystem,
     EscalationSystem,
@@ -21,7 +22,9 @@ def _polarities(system):
 
 
 def test_success_to_the_successful_gives_everything_to_the_initially_larger():
-    """Test that the initially larger competitor takes the whole budget, through the reinforcing loops of the budget."""
+    """Test that the initially larger competitor takes the whole budget, through the reinforcing loops of the
+    budget.
+    """
     for a, b in ((55.0, 45.0), (45.0, 55.0)):
         trajectory = _run_seeded(SuccessToTheSuccessfulSystem(a=a, b=b).prepare().system_, 100.0, 5.0)
         winner, loser = ('contest.a', 'contest.b') if a > b else ('contest.b', 'contest.a')
@@ -75,3 +78,40 @@ def test_drift_to_low_performance_erodes_the_goal_unless_it_is_absolute():
     upbeat = _run_seeded(DriftToLowPerformanceSystem(bias=-0.1).prepare().system_, 100.0, 5.0)
     assert upbeat.get_values('performance.performance')[-1] > 2.0
     assert 'reinforcing' in _polarities(DriftToLowPerformanceSystem().prepare().system_)
+
+
+def test_traps_hold_their_rates_and_times_on_the_flows():
+    """Test that the rates and times of every trap are parameters of its interaction, set by nested name."""
+    assert SuccessToTheSuccessfulSystem().prepare().system_.get_params()['allocation__budget'] == 10.0
+    assert ShiftingTheBurdenSystem(erosion=0.2).prepare().system_.get_params()['flows__erosion'] == 0.2
+    assert EscalationSystem().prepare().system_.get_params()['build__adjustment_time'] == 2.0
+    assert PolicyResistanceSystem().prepare().system_.get_params()['actions__intensification_time'] == 10.0
+    drift = DriftToLowPerformanceSystem(bias=0.2).prepare().system_.get_params()
+    assert (drift['flows__bias'], drift['flows__erosion']) == (0.2, 1.0)
+
+
+def test_traps_hold_the_goals_margins_and_perceptions_on_their_interactions():
+    """Test that the goals, margins, and delays the elements held are parameters the observables follow."""
+    escalation = EscalationSystem().prepare().system_
+    assert escalation.get_params()['build__perception_delay'] == 1.0
+    wider = escalation.set_params(build__margin=0.5).prepare().simulate(until=5.0, dt=5.0)
+    assert wider.get_values('race.desired_a')[0] == pytest.approx(1.5 * 10.5)
+    policy = PolicyResistanceSystem(goals=(60.0, 20.0, 40.0)).prepare().system_
+    assert policy.get_params()['actions__goal_a'] == 60.0
+    assert policy.prepare().simulate(until=1.0, dt=1.0).get_values('standoff.compromise')[0] == pytest.approx(40.0)
+
+
+@pytest.mark.parametrize(
+    ('system', 'name', 'value'),
+    [
+        (SuccessToTheSuccessfulSystem, 'lifetime', 0.0),
+        (ShiftingTheBurdenSystem, 'build_time', 0.0),
+        (EscalationSystem, 'margin', -0.1),
+        (PolicyResistanceSystem, 'strengths', (0.1, -0.1, 0.1)),
+        (DriftToLowPerformanceSystem, 'bias', 1.0),
+    ],
+)
+def test_traps_reject_parameters_out_of_their_bounds(system, name, value):
+    """Test that `prepare` rejects a parameter of a trap outside the bounds it had on the element."""
+    with pytest.raises(ValidationError, match=name):
+        system(**{name: value}).prepare()

@@ -6,32 +6,32 @@ Two Brownian spheres in blinking optical traps share one fluid.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.laws.utils import pulse_train
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 from ..common.particles import StokesianMobilityInteraction
 
-SPHERES = VisualSpec('points', {'position': 'x', 'radius': 1.0})
+SPHERES = ('points', {'position': 'x', 'radius': 1.0})
 
 
 class TrappedSphereElement(Element):
     """Colloidal sphere at the position `x`, held by an optical trap.
 
-    The trap is centred at `center`.
+    The traps hold the centre of every trap.
 
     The sphere has no friction of its own. A mobility interaction moves it through the fluid it shares with the other
     spheres, and its trap is one of the forces the mobility turns into velocities.
@@ -43,10 +43,7 @@ class TrappedSphereElement(Element):
         x:
             The initial position.
 
-        center:
-            The centre of the trap of the sphere.
-
-        size:
+        n_members:
             The number of spheres, or `None` for one.
 
         space:
@@ -54,24 +51,22 @@ class TrappedSphereElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TrappedSphereElement
-        >>> TrappedSphereElement('bead', center=[3.0, 0.0]).center
+        >>> TrappedSphereElement('bead', x=[3.0, 0.0]).x
         [3.0, 0.0]
     """
 
-    visual = SPHERES
+    _visual = SPHERES
 
     def __init__(
         self,
         label: str,
         *,
         x: npt.ArrayLike = 0.0,
-        center: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
-        self.center = center
 
 
 class BlinkingTrapsInteraction(StokesianMobilityInteraction):
@@ -119,6 +114,9 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         dt:
             The length of a step.
 
+        center:
+            The centre of the trap of every sphere, one row per sphere.
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BlinkingTrapsInteraction
         >>> BlinkingTrapsInteraction('tweezers', target='beads', off_time=0.2).form
@@ -139,6 +137,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         viscosity: Annotated[float, RealSet.open(0, oo)] = 1.0,
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         dt: Annotated[float, RealSet.open(0, oo)] = 0.01,
+        center: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(
             label,
@@ -155,6 +154,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         self.k = k
         self.on_time = on_time
         self.off_time = off_time
+        self.center = center
 
     def _get_trap_force(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the force of the trap of a sphere.
@@ -163,7 +163,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         """
         s = namespace
         on = 1 if self.off_time == 0 else pulse_train(s.t * s.dt, self.on_time + self.off_time, self.on_time)
-        return -s.k * on * (s.target.x - s.target.center)
+        return -s.k * on * (s.target.x - s.center)
 
 
 class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
@@ -176,7 +176,7 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
     so their displacements correlate as `M_12 / M_11`. That is about `3 a / (2 r)` along the line of centres and `3 a /
     (4 r)` across it. The units are micrometres, seconds, and piconewtons, so the defaults are spheres of radius 1 um in
     water at room temperature, and each step of the system lasts `step` seconds. The system has the positions
-    `spheres.x`.
+    `spheres.x`, while the traps `tweezers` hold the centre `center` of every trap.
 
     Args:
         separation:
@@ -212,42 +212,85 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Batchelor 1976
+        - Rotne and Prager 1969
+        - Magazzù et al. 2019
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import HydrodynamicallyCoupledTrapsSystem
-        >>> HydrodynamicallyCoupledTrapsSystem(4.0).prepare().system_.elements[0].center
+        >>> HydrodynamicallyCoupledTrapsSystem(separation=4.0).prepare().system_.get_params()['tweezers__center']
         [[-2.0, 0.0], [2.0, 0.0]]
     """
 
-    field = 'physics/soft_matter'
-    topics = ('brownian motion', 'hydrodynamics', 'optical tweezers', 'blinking traps', 'correlated noise')
-    references = ('Argun et al. 2021', 'Batchelor 1976', 'Rotne and Prager 1969', 'Magazzù et al. 2019')
-    until = 20000
-    dt = 1
+    _topics = ('brownian motion', 'hydrodynamics', 'optical tweezers', 'blinking traps', 'correlated noise')
 
     def __init__(
         self,
-        separation: float = 3.0,
         *,
+        separation: float = 3.0,
         tensor: str = 'rotne-prager-yamakawa',
         root: str = 'cholesky',
         radius: float = 1.0,
-        viscosity: float = 1e-3,
-        kT: float = 4.1e-3,
+        viscosity: float = 0.001,
+        kT: float = 0.0041,
         k: float = 0.2,
         on_time: float = 0.3,
         off_time: float = 0.1,
-        step: float = 5e-3,
+        step: float = 0.005,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.separation = separation
         self.tensor = tensor
         self.root = root
@@ -259,17 +302,11 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         self.off_time = off_time
         self.step = step
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to two spheres in blinking traps that share one fluid.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return two spheres in blinking traps that share one fluid."""
         centers = [[-self.separation / 2, 0.0], [self.separation / 2, 0.0]]
         plane = ContinuousSpace(n_dim=2)
-        spheres = TrappedSphereElement('spheres', x=centers, center=centers, size=2, space=plane)
+        spheres = TrappedSphereElement('spheres', x=centers, n_members=2, space=plane)
         traps = BlinkingTrapsInteraction(
             'tweezers',
             target='spheres',
@@ -282,5 +319,6 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
             viscosity=self.viscosity,
             temperature=self.kT,
             dt=self.step,
+            center=centers,
         )
-        self.system_ = System(self.label, elements=[spheres], interactions=[traps], space=plane)
+        return System(self.label, elements=[spheres], interactions=[traps], space=plane)

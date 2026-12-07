@@ -17,9 +17,9 @@ vanishes, and returns as a sound wave.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.components import Observable
-from skcomplex.core.engine.solvers import RK4Solver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
 
 SYSTEM = 'boltzmann_equation'
@@ -35,7 +35,7 @@ def density_wave(_, values):
 
 def solver_of(step):
     """Return the Strang splitting of a gas, with a collision step short enough for its Knudsen number."""
-    return StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(step), 0.1)
+    return StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=step), 0.1)
 
 
 observables = [Observable('density_wave', function=density_wave)]
@@ -43,8 +43,9 @@ system = BoltzmannEquationSystem(positions=POSITIONS, velocities=VELOCITIES, knu
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
 trajectory = (
     system.set_params(solver=solver_of(0.02))
+    .set_params(observables=observables)
     .prepare()
-    .simulate(until=5.5, observers=[observer], observables=observables)
+    .simulate(until=5.5, observers=[observer])
 )
 
 # %%
@@ -60,7 +61,7 @@ times = np.linspace(0, 5.5, 100)
 fig, axis = plt.subplots(figsize=(7, 4))
 for knudsen, step in ((1000.0, 0.05), (1.0, 0.05), (0.2, 0.05), (0.02, 0.02)):
     gas = BoltzmannEquationSystem(positions=POSITIONS, velocities=VELOCITIES, knudsen=knudsen)
-    run = gas.set_params(solver=solver_of(step)).prepare().simulate(until=5.5, observables=observables)
+    run = gas.set_params(solver=solver_of(step)).set_params(observables=observables).prepare().simulate(until=5.5)
     wave = run.get_values('density_wave')
     axis.plot(run.times, wave / wave[0], label=f'Knudsen {knudsen:g}')
 axis.plot(times, np.exp(-(times**2) / 2), 'k--', label='free streaming')

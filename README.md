@@ -1,7 +1,7 @@
 [black badge]: <https://img.shields.io/badge/%20style-black-000000.svg>
 [black]: <https://github.com/psf/black>
-[docformatter badge]: <https://img.shields.io/badge/%20formatter-docformatter-fedcba.svg>
-[docformatter]: <https://github.com/PyCQA/docformatter>
+[pydocstringformatter badge]: <https://img.shields.io/badge/%20formatter-pydocstringformatter-fedcba.svg>
+[pydocstringformatter]: <https://github.com/DanielNoord/pydocstringformatter>
 [ruff badge]: <https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/charliermarsh/ruff/main/assets/badge/v1.json>
 [ruff]: <https://github.com/charliermarsh/ruff>
 [mypy badge]: <http://www.mypy-lang.org/static/mypy_badge.svg>
@@ -36,7 +36,7 @@
 
 | Category          | Tools    |
 | ------------------| -------- |
-| **Development**   | [![black][black badge]][black] [![ruff][ruff badge]][ruff] [![mypy][mypy badge]][mypy] [![docformatter][docformatter badge]][docformatter] |
+| **Development**   | [![black][black badge]][black] [![ruff][ruff badge]][ruff] [![mypy][mypy badge]][mypy] [![pydocstringformatter][pydocstringformatter badge]][pydocstringformatter] |
 | **Testing**       | [![pytest][pytest badge]][pytest] [![coverage][coverage badge]][coverage] [![interrogate][interrogate badge]][interrogate] |
 | **Security**      | [![pip-audit][pip-audit badge]][pip-audit] [![bandit][bandit badge]][bandit] |
 | **Automation**    | [![nox][nox badge]][nox] [![pre-commit][pre-commit badge]][pre-commit] |
@@ -109,7 +109,8 @@ states, interactions change them through laws, and systems nest and compose.
   ordinary differential equations for rates, a jump process for random events, a map for next values, or a
   minimisation for an objective. It then picks a default solver and compiles the system for NumPy, Numba, or JAX.
 - **Solvers are settings.** The same reaction network runs as random jumps or as rate equations by changing only
-  `solver=`, as `LogisticRegression` changes `solver` beside `C`.
+  `solver=`, as `LogisticRegression` changes `solver` beside `C`. A solver or a backend is a name, such as
+  `solver='scipy_ode'` with `solver_params={'method': 'LSODA'}`, or an object.
 - **Symbolic or numeric laws.** A law is a Sage symbolic expression, which you can inspect and solve exactly, or a
   Python function.
 - **Live runs.** A simulation streams to Rerun as it runs, and a schedule changes its parameters during the run.
@@ -132,7 +133,8 @@ pip install scikit-complexity
 The installation includes Sage through the [passagemath](https://github.com/passagemath/passagemath) distributions,
 LAMMPS, Mesa, Numba, JAX, and Rerun. Windows has no passagemath wheels, so on Windows the package runs in WSL.
 
-For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm).
+For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm),
+which installs through [uv](https://github.com/astral-sh/uv), so both must be installed:
 
 ```bash
 git clone https://github.com/georgedouzas/scikit-complexity.git
@@ -146,7 +148,8 @@ The library follows the conventions of scikit-learn. A system is built from comp
 prepared once, as a model is fitted, and simulated many times, as a fitted model predicts:
 
 - `prepare()` checks every component, works out the equations, chooses a solver, and returns the system.
-- `simulate(until=...)` runs the prepared system and returns a trajectory, the values at every recorded time.
+- `simulate()` runs the prepared system up to its end time `until` and returns a trajectory, the values at every
+  recorded time.
 - `get_params`, `set_params`, and `clone` read, change, and copy the parameters, with nested names such as
   `gravity__g`.
 
@@ -175,16 +178,16 @@ The class you choose says what it models and where it comes from.
 ```python continuation
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-LotkaVolterraSystem.topics, LotkaVolterraSystem.references, LotkaVolterraSystem().get_params()
+LotkaVolterraSystem.__doc__.splitlines()[0], LotkaVolterraSystem().get_params()
 ```
 
-The topics of `LotkaVolterraSystem` are `predator-prey`, `ode`, and `oscillation`, its references are Lotka (1925) and
+The docstring of `LotkaVolterraSystem` describes it and lists its references, Lotka (1925) and
 Volterra (1926), and its parameters start from 40 prey and 9 predators. `prepare().simulate()` runs it with its tuned
-settings, or with parameters and settings of your own.
+settings, or with parameters and settings of your own, such as the end time `until` and the time between frames `dt`.
 
 ```python continuation
 trajectory = LotkaVolterraSystem().prepare().simulate()
-fast_prey = LotkaVolterraSystem(r=1.5).prepare().simulate(until=50, dt=0.1)
+fast_prey = LotkaVolterraSystem(r=1.5, until=50, dt=0.1).prepare().simulate()
 round(float(fast_prey.get_values('prey.x').max()))
 ```
 
@@ -253,8 +256,8 @@ class Gravity(Interaction):
 
 
 ball = Element('ball', values={'x': 10.0, 'm': 1.0})
-system = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
-earth = system.simulate(until=1.4, dt=0.7)
+system = System(elements=[ball], interactions=[Gravity('gravity', target='ball')], until=1.4, dt=0.7).prepare()
+earth = system.simulate()
 system.states_, system.parameters_, system.equations_
 ```
 
@@ -264,8 +267,8 @@ at rest. One prepared system runs many times, here also thrown up at 3 metres pe
 the Moon.
 
 ```python continuation
-thrown = system.simulate(until=1.4, dt=0.7, initial_state={"ball.x'": 3.0})
-moon = system.set_params(gravity__g=1.62).prepare().simulate(until=1.4, dt=0.7)
+thrown = system.simulate(initial_state={"ball.x'": 3.0})
+moon = system.set_params(gravity__g=1.62).prepare().simulate()
 earth.get_values('ball.x').round(2), thrown.get_values('ball.x').round(2), moon.get_values('ball.x').round(2)
 ```
 
@@ -274,21 +277,20 @@ Moon. The same gravity written once, without a class, gives the same run.
 
 ```python continuation
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
-System(elements=[ball], interactions=[gravity]).prepare().simulate(until=1.4, dt=0.7).get_values('ball.x').round(2)
+System(elements=[ball], interactions=[gravity], until=1.4, dt=0.7).prepare().simulate().get_values('ball.x').round(2)
 ```
 
 #### A reaction network with two solvers
 
 In the reaction `A + B -> C`, each meeting of one molecule of `A` and one of `B` makes one molecule of `C`. A `JumpLaw`
 fires at the rate `k a b` and changes the counts by whole molecules. Its system is a jump process, run by the exact
-algorithm of Gillespie. The same system given an ODE solver runs the mean of the jumps instead, as the rate equations
-of chemistry.
+algorithm of Gillespie. The same system given an ODE solver by name, `solver='scipy_ode'`, runs the mean of the jumps
+instead, as the rate equations of chemistry.
 
 ```python continuation
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -309,8 +311,8 @@ class Reaction(Interaction):
 
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
 reaction = Reaction('bind', a='A', b='B', c='C')
-jumps = System(elements=molecules, interactions=[reaction]).prepare()
-mean = System(elements=molecules, interactions=[reaction], solver=ScipyODESolver()).prepare()
+jumps = System(elements=molecules, interactions=[reaction], random_state=0, until=5, dt=1).prepare()
+mean = System(elements=molecules, interactions=[reaction], until=5, dt=1, solver='scipy_ode').prepare()
 jumps.form_, mean.form_
 ```
 
@@ -318,8 +320,8 @@ The first system is a jump process and the second ordinary differential equation
 in five time units.
 
 ```python continuation
-counted = jumps.simulate(until=5, dt=1, random_state=0).get_values('C.n')
-averaged = mean.simulate(until=5, dt=1).get_values('C.n')
+counted = jumps.simulate().get_values('C.n')
+averaged = mean.simulate().get_values('C.n')
 counted.tolist(), averaged.round(1).tolist()
 ```
 
@@ -360,14 +362,14 @@ class Conduction(Interaction):
 start = np.zeros(21)
 start[10] = 1.0
 rod = Element('rod', values={'u': start}, space=LatticeSpace(21, boundary={'u': ('fixed', 0.0)}))
-heat = System(elements=[rod], interactions=[Conduction('conduction', target='rod')]).prepare()
+heat = System(elements=[rod], interactions=[Conduction('conduction', target='rod')], until=2, dt=1).prepare()
 heat.equations_
 ```
 
 The prepared system has one equation for every cell `i`, `conduction.D*laplacian(rod.u[i])`.
 
 ```python continuation
-heat.simulate(until=2, dt=1).get_values('rod.u').max(axis=1).round(3).tolist()
+heat.simulate().get_values('rod.u').max(axis=1).round(3).tolist()
 ```
 
 The hottest cell cools from 1 to 0.309 after one time unit and to 0.207 after two, as the heat spreads to its
@@ -387,12 +389,12 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import Neighborhood, LatticeSpace
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
-NEAREST = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
 
 class Ising(Interaction):
@@ -405,7 +407,7 @@ class Ising(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         spin = s.target.spin
-        energy = -s.J * spin * sum(neighbors(spin, NEAREST, reduce='each'))
+        energy = -s.J * spin * sum(neighbors(spin, kind='each', neighborhood=NEAREST))
         self.laws_ = [ObjectiveLaw(energy / s.T, spin)]
 
 
@@ -414,10 +416,12 @@ magnet = System(
     elements=[spins],
     interactions=[Ising('ising', target='spins', T=1.5)],
     solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST),
+    random_state=0,
+    until=200,
 )
 order = []
 for temperature in (1.5, 3.5):
-    run = magnet.set_params(ising__T=temperature).prepare().simulate(until=200, random_state=0)
+    run = magnet.set_params(ising__T=temperature).prepare().simulate()
     order.append(float(np.abs(run.get_values('spins.spin')[50:].mean(axis=1)).mean().round(2)))
 order
 ```
@@ -439,10 +443,8 @@ from pathlib import Path
 from skcomplex.core.engine.viz import RerunObserver
 
 recording = Path(tempfile.mkdtemp()) / 'ball.rrd'
-falling = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
+falling = System(elements=[ball], interactions=[Gravity('gravity', target='ball')], until=1.4, dt=0.7).prepare()
 trajectory = falling.simulate(
-    until=1.4,
-    dt=0.7,
     observers=[RerunObserver('ball', save_path=recording)],
     schedule={'gravity.g': lambda t: 9.81 if t < 0.7 else 0.981},
 )
@@ -472,7 +474,7 @@ The message says that the role `target` reads `x` but the element `tank` carries
 bind the role to an element that carries the value, give the element that value, or read another value.
 
 The [component pages](https://georgedouzas.github.io/scikit-complexity/components/elements/) list every element,
-interaction, law, solver, and backend with the tags they accept, and the
+interaction, law, solver, and backend with the tags that `get_tags` reads and `check_compatible` compares, and the
 [user guide](https://georgedouzas.github.io/scikit-complexity/overview/user_guide/) walks through the whole workflow
 with these four systems.
 

@@ -6,7 +6,7 @@ The mutations keep or approach a secondary structure.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import lru_cache, partial
 from typing import Annotated
 
@@ -14,16 +14,15 @@ import numpy as np
 import numpy.typing as npt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import IntArray
+from ....core.types import IntArray, Observable, check_random_state
 from ..._extras import import_extra
-from ..common.sequences import RowScoreSpec, SequenceSamplingInteraction
+from ..common.sequences import SequenceSamplingInteraction
 
 SYSTEM = 'rna_neutral_networks'
 EXTRA = 'rna'
@@ -54,7 +53,7 @@ class NucleotideElement(Element):
         'A'
     """
 
-    visual = VisualSpec('image', {'low': 0.0, 'high': float(LAST_BASE)})
+    _visual = ('image', {'low': 0.0, 'high': float(LAST_BASE)})
 
     def __init__(
         self,
@@ -223,17 +222,37 @@ class RNANeutralNetworksSystem(BaseSystem):
         regime:
             `'neutral'` or `'adaptive'`.
 
-        seed:
-            The seed of the random starting sequences.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random starting sequences.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         MissingExtraError:
@@ -242,37 +261,77 @@ class RNANeutralNetworksSystem(BaseSystem):
         ValidationError:
             The regime is unknown, or the start or the target does not have the length of the sequences.
 
+    References:
+        - Raman 2021
+        - Wagner 2008
+        - Lorenz et al. 2011
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import RNANeutralNetworksSystem
-        >>> RNANeutralNetworksSystem(walkers=2).prepare().system_.elements[0].space.shape
+        >>> RNANeutralNetworksSystem(walkers=2, random_state=0).prepare().system_.elements[0].space.shape
         (2, 30)
     """
 
-    field = 'biology/evolution'
-    topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
-    references = ('Raman 2021', 'Wagner 2008', 'Lorenz et al. 2011')
-    until = 300
+    _topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
 
     def __init__(
         self,
+        *,
         walkers: int = 8,
         length: int = 30,
-        *,
         start: str | None = START,
         target: str = TARGET,
         regime: str = 'neutral',
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.walkers = walkers
         self.length = length
         self.start = start
         self.target = target
         self.regime = regime
-        self.seed = seed
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.regime not in REGIMES:
+            error_msg = (
+                f'RNANeutralNetworksSystem {self.label!r}: unknown regime {self.regime!r}. Use one of '
+                f'{", ".join(REGIMES)}.'
+            )
+            raise ValidationError(error_msg)
+        if len(self.target) != self.length or (self.start is not None and len(self.start) != self.length):
+            error_msg = (
+                f'RNANeutralNetworksSystem {self.label!r}: the start {self.start!r} and the target {self.target!r} '
+                f'must have the length {self.length} of the '
+                'sequences.'
+            )
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _score_row(target: str, regime: str, row: np.ndarray) -> float:
@@ -283,29 +342,14 @@ class RNANeutralNetworksSystem(BaseSystem):
         fold = fold_sequence(read_sequence(row))[0]
         return float(fold != target) if regime == 'neutral' else float(read_base_pair_distance(fold, target))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of walkers of RNA sequences.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of walkers of RNA sequences."""
         import_extra('RNA', 'rna_neutral_networks', 'rna')
-        if self.regime not in REGIMES:
-            error_msg = f'Unknown regime {self.regime!r}. Use one of {", ".join(REGIMES)}.'
-            raise ValidationError(error_msg)
-        if len(self.target) != self.length or (self.start is not None and len(self.start) != self.length):
-            error_msg = (
-                f'The start {self.start!r} and the target {self.target!r} must have the length {self.length} of the '
-                'sequences.'
-            )
-            raise ValidationError(error_msg)
         if self.start is None:
-            bases = np.random.default_rng(self.seed).integers(0, len(BASES), size=(self.walkers, self.length))
+            bases = check_random_state(self.random_state).integers(0, len(BASES), size=(self.walkers, self.length))
         else:
             bases = np.tile([BASES.index(letter) for letter in self.start], (self.walkers, 1))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 NucleotideElement(
@@ -319,7 +363,7 @@ class RNANeutralNetworksSystem(BaseSystem):
                     'walk',
                     target='walkers',
                     state='base',
-                    objective=RowScoreSpec(partial(self._score_row, self.target, self.regime)),
+                    objective=partial(self._score_row, self.target, self.regime),
                     move=mutate_point,
                     intensity=float('inf'),
                 ),

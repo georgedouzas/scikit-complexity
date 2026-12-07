@@ -3,22 +3,12 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.systems.physics.synchronization import (
     AggregateAveragingSynchronizationSystem,
-    CoupledRosslerSystem,
     RosslerDrivenLorenzSystem,
 )
 
-from ..conftest import _run, _series
-
-
-@pytest.mark.parametrize(('k', 'synchronized'), [(0.5, True), (0.0, False)])
-def test_identical_rossler_oscillators_synchronize_with_strong_coupling(k, synchronized):
-    """Test that identical Rössler oscillators coupled strongly through their second variable synchronize completely."""
-    trajectory = _run(CoupledRosslerSystem(k=k, mismatch=0.0), 80.0, 0.5, solver=ScipyODESolver(rtol=1e-8))
-    first, second = _series(trajectory, 'oscillator_0.x1', 'oscillator_1.x1')
-    assert (np.abs(first - second)[-20:].max() < 1e-4) == synchronized
+from ..conftest import _series
 
 
 @pytest.mark.parametrize(('kappa', 'synchronized'), [(0.45, True), (0.1, False)])
@@ -34,7 +24,9 @@ def test_aggregate_averaging_synchronizes_chaotic_maps(kappa, synchronized):
     [(0.4, 0, True), (0.4, 1, True), (0.1, 1, False), (0.7, 1, False), (0.3, 2, True), (0.5, 2, False)],
 )
 def test_delay_coupled_bernoulli_maps_synchronize_inside_the_linear_window(kappa, delay, synchronized):
-    """Test that the Bernoulli maps synchronize when every root of `z^(T+1) - r (1 - kappa) z^T + r kappa` is stable."""
+    """Test that the Bernoulli maps synchronize when every root of `z^(T+1) - r (1 - kappa) z^T + r kappa` is
+    stable.
+    """
     coefficients = np.zeros(delay + 2)
     coefficients[0], coefficients[1] = 1.0, -1.5 * (1 - kappa)
     coefficients[-1] += 1.5 * kappa
@@ -51,7 +43,7 @@ def test_rossler_driven_lorenz_synchronizes_generally_above_the_critical_couplin
     """Test that the two Lorenz copies driven by the Rössler system converge for `k = 8` and not for `k = 2`."""
     errors = []
     for k in (2.0, 8.0):
-        trajectory = RosslerDrivenLorenzSystem(k=k).prepare().simulate(random_state=0)
+        trajectory = RosslerDrivenLorenzSystem(k=k).prepare().simulate()
         squares = [
             (np.ravel(trajectory.get_values(f'response.{name}')) - np.ravel(trajectory.get_values(f'auxiliary.{name}')))
             ** 2

@@ -34,10 +34,9 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = VicsekSystem(n_particles=400, eta=0.1, seed=0)
-observables = VicsekSystem.observables
+system = VicsekSystem(n_particles=400, eta=0.1, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(until=150, observers=[observer], random_state=0, observables=observables)
+trajectory = system.set_params(random_state=0).prepare().simulate(until=150, observers=[observer])
 
 # %%
 # Order against noise
@@ -49,12 +48,14 @@ trajectory = system.prepare().simulate(until=150, observers=[observer], random_s
 noises = np.linspace(0.05, 0.95, 10)
 orders = []
 for noise in noises:
-    system_system = VicsekSystem(n_particles=400, eta=noise, seed=1)
-    run = system_system.prepare().simulate(
-        until=150,
-        dt=5.0,
-        random_state=1,
-        observables=VicsekSystem.observables,
+    system_system = VicsekSystem(n_particles=400, eta=noise, random_state=1)
+    run = (
+        system_system.set_params(random_state=1)
+        .prepare()
+        .simulate(
+            until=150,
+            dt=5.0,
+        )
     )
     orders.append(np.mean(np.asarray(run.get_values('polarization'), dtype=float)[-10:]))
 fig, (series, transition) = plt.subplots(1, 2, figsize=(10, 4))
@@ -92,20 +93,22 @@ def neighbours(positions, size):
 ks = [1, 2, 4, 8]
 topological = []
 for k in ks:
-    system_system = VicsekSystem(n_particles=100, size=100.0, v0=1.0, neighbors=k, seed=0)
-    run = system_system.prepare().simulate(
-        until=300,
-        dt=10.0,
-        random_state=0,
-        observables=VicsekSystem.observables,
+    system_system = VicsekSystem(n_particles=100, size=100.0, v0=1.0, neighbors=k, random_state=0)
+    run = (
+        system_system.set_params(random_state=0)
+        .prepare()
+        .simulate(
+            until=300,
+            dt=10.0,
+        )
     )
     topological.append(np.mean(np.asarray(run.get_values('polarization'))[-5:]))
 delays = [-4, -2, 0, 2, 5, 10, 25]
 clustering = []
 for delay in delays:
-    system_system = VicsekSystem(n_particles=100, size=50.0, v0=0.15, eta=0.2 / np.pi, delay=delay, seed=0)
+    system_system = VicsekSystem(n_particles=100, size=50.0, v0=0.15, eta=0.2 / np.pi, delay=delay, random_state=0)
     positions = np.asarray(
-        system_system.prepare().simulate(until=2000, dt=100.0, random_state=0).get_values('flock.x'),
+        system_system.prepare().simulate(until=2000, dt=100.0).get_values('flock.x'),
     )
     clustering.append(np.mean([neighbours(frame, 50.0) for frame in positions[-5:]]))
 fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))

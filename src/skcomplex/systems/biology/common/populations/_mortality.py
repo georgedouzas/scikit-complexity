@@ -37,13 +37,15 @@ class MortalityInteraction(Interaction):
         >>> system = System(
         ...     elements=[CompartmentElement('foxes', x=8.0)],
         ...     interactions=[MortalityInteraction('death', target='foxes', d=0.5)],
+        ...     until=2.0,
+        ...     dt=0.01,
         ... )
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('foxes.x')[-1]), 3)
         2.943
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

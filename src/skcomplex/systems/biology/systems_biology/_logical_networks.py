@@ -11,9 +11,9 @@ from itertools import product
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
@@ -21,7 +21,7 @@ from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.elements import NonnegativeElement
 from ...general.reactions import ReactionInteraction
 
@@ -115,7 +115,7 @@ class LogicalRegulationInteraction(Interaction):
         0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -188,11 +188,38 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thomas 1991
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GeneralizedLogicalNetworkSystem
@@ -200,36 +227,44 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         ['x', 'y']
     """
 
-    field = 'biology/systems_biology'
-    topics = ('logical network', 'multi-valued', 'asynchronous', 'thomas', 'jumps')
-    references = ('Thomas 1991', 'Raman 2021')
-    until = 50.0
-    dt = 0.25
+    _topics = ('logical network', 'multi-valued', 'asynchronous', 'thomas', 'jumps')
 
     def __init__(
         self,
+        *,
         regulations: Regulations | None = None,
         levels: Mapping[str, int] | None = None,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.regulations = regulations
         self.levels = levels
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a generalised logical network of Thomas.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a generalised logical network of Thomas."""
         network = NEGATIVE_CIRCUIT if self.regulations is None else self.regulations
         start = self.levels or {}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[LogicalVariableElement(name, level=float(start.get(name, 0))) for name in network],
             interactions=[
@@ -264,17 +299,46 @@ class PetriNetSystem(BaseSystem):
         transitions:
             For every transition, its label, input arcs, output arcs, and rate, or `None` for the gene expression net.
 
-        stochastic:
-            Whether the transitions fire at random times.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Petri 1962
+        - Reddy et al. 1993
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PetriNetSystem
@@ -282,39 +346,47 @@ class PetriNetSystem(BaseSystem):
         ['gene_off', 'gene_on', 'mRNA', 'protein']
     """
 
-    field = 'biology/systems_biology'
-    topics = ('petri net', 'stochastic simulation', 'gene expression', 'invariants', 'jumps')
-    references = ('Petri 1962', 'Reddy et al. 1993', 'Raman 2021')
-    until = 100.0
-    dt = 0.5
+    _topics = ('petri net', 'stochastic simulation', 'gene expression', 'invariants', 'jumps')
 
     def __init__(
         self,
+        *,
         places: Mapping[str, int] | None = None,
         transitions: Transitions | None = None,
-        *,
-        stochastic: bool = True,
+        mode: str = 'jump',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.places = places
         self.transitions = transitions
-        self.stochastic = stochastic
+        self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a Petri net.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a Petri net."""
         marking = GENE_EXPRESSION_PLACES if self.places is None else self.places
         arcs = GENE_EXPRESSION_TRANSITIONS if self.transitions is None else self.transitions
-        mode = 'jump' if self.stochastic else 'rate'
-        self.system_ = System(
+        mode = self.mode
+        return System(
             self.label,
             elements=[NonnegativeElement(name, x=float(tokens)) for name, tokens in marking.items()],
             interactions=[

@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import ScipyODESolver, Yoshida4Solver
+from skcomplex.core.engine.solvers import ScipyODESolver, SymplecticSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.celestial_mechanics import (
@@ -17,6 +17,7 @@ from skcomplex.systems.physics.celestial_mechanics import (
     TwoBodyOrbitSystem,
 )
 from skcomplex.systems.physics.celestial_mechanics._orbits import GravityInteraction
+from skcomplex.systems.physics.common.particles import InertiaInteraction
 
 from ..conftest import _relative_spread, _run, _series, _upward_crossings
 
@@ -25,10 +26,20 @@ def test_gravity_keeps_circular_orbit():
     """Test that a light body on a circular orbit keeps its radius."""
     system = System(
         elements=[
-            Element('sun', values={'x': [0.0, 0.0], 'm': 1000.0}),
-            Element('planet', values={'x': [10.0, 0.0], "x'": [0.0, 10.0], 'm': 1e-6}),
+            Element('sun', values={'x': [0.0, 0.0]}),
+            Element('planet', values={'x': [10.0, 0.0], "x'": [0.0, 10.0]}),
         ],
-        interactions=[GravityInteraction('gravity', first='sun', second='planet', G=1.0)],
+        interactions=[
+            InertiaInteraction('sun_inertia', target='sun', mass=1000.0),
+            InertiaInteraction('planet_inertia', target='planet', mass=1e-6),
+            GravityInteraction(
+                'gravity',
+                first='sun',
+                second='planet',
+                G=1.0,
+                inertia=('sun_inertia', 'planet_inertia'),
+            ),
+        ],
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
@@ -42,8 +53,8 @@ def test_kepler_orbit_conserves_energy_and_momentum_and_follows_the_third_law():
     eccentricity, G_, mass, radius = 0.5, 1.0, 1000.0, 10.0
     axis = radius / (1 - eccentricity)
     period = 2 * math.pi * math.sqrt(axis**3 / (G_ * mass))
-    system = TwoBodyOrbitSystem(eccentricity, G=G_, mass=mass, radius=radius)
-    trajectory = _run(system, 10 * period, period / 100, solver=Yoshida4Solver(dt=period / 4000))
+    system = TwoBodyOrbitSystem(eccentricity=eccentricity, G=G_, mass=mass, radius=radius)
+    trajectory = _run(system, 10 * period, period / 100, solver=SymplecticSolver(order=4, dt=period / 4000))
     x, y, px, py = _series(trajectory, 'planet.x', 'planet.y', 'planet.px', 'planet.py')
     energy = (px**2 + py**2) / 2 - G_ * mass / np.hypot(x, y)
     momentum = x * py - y * px
@@ -57,7 +68,7 @@ def test_kepler_orbit_conserves_energy_and_momentum_and_follows_the_third_law():
 
 def test_kepler_orbit_records_its_energy_within_its_invariant_tolerance():
     """Test that the default run of the Kepler problem records its energy and passes its invariant check."""
-    trajectory = TwoBodyOrbitSystem().prepare().simulate(random_state=0)
+    trajectory = TwoBodyOrbitSystem().prepare().simulate()
     energy = np.asarray(trajectory.get_values('planet.energy'), dtype=float)
     assert np.ptp(energy) < 1e-6
 
@@ -74,7 +85,7 @@ def test_figure_eight_returns_after_its_period():
 
 def test_inner_solar_system_keeps_the_earth_on_its_orbit():
     """Test that the Earth of the inner solar system preset goes around the Sun once a year."""
-    trajectory = _run(NBodySystem('inner_solar_system'), 1.0, 0.01)
+    trajectory = _run(NBodySystem(preset='inner_solar_system'), 1.0, 0.01)
     sun, earth = _series(trajectory, 'body_0.x', 'body_3.x')
     assert np.linalg.norm(earth - sun, axis=1) == pytest.approx(1.0, rel=1e-3)
     assert np.allclose(earth[-1] - sun[-1], [1.0, 0.0], atol=0.01)
@@ -92,14 +103,14 @@ def test_restricted_three_body_conserves_the_jacobi_constant():
 
 def test_restricted_three_body_records_its_hamiltonian_within_its_invariant_tolerance():
     """Test that the default run of the restricted three-body problem passes its invariant check."""
-    trajectory = RestrictedThreeBodySystem().prepare().simulate(random_state=0)
+    trajectory = RestrictedThreeBodySystem().prepare().simulate()
     assert np.ptp(np.asarray(trajectory.get_values('body.energy'), dtype=float)) < 1e-6
 
 
 def test_restricted_three_body_admits_no_split_of_the_yoshida_solver():
-    """Test that the Coriolis terms of the rotating frame make the Yoshida solver name a momentum and RK4Solver."""
-    with pytest.raises(SolverError, match=r'rate of body\.p[xy] reads .*body\.p[xy].*RK4Solver'):
-        RestrictedThreeBodySystem(solver=Yoshida4Solver()).prepare().simulate(until=0.1)
+    """Test that the Coriolis terms of the rotating frame make the Yoshida solver name a momentum and the fallback."""
+    with pytest.raises(SolverError, match=r'rate of body\.p[xy] reads .*body\.p[xy].*RungeKuttaSolver'):
+        RestrictedThreeBodySystem(solver=SymplecticSolver(order=4)).prepare().simulate(until=0.1)
 
 
 def test_restricted_three_body_defaults_are_chaotic():
@@ -115,7 +126,7 @@ def test_restricted_three_body_defaults_are_chaotic():
 
 def test_sitnikov_conserves_energy_with_circular_primaries_and_stays_symmetric():
     """Test that the Sitnikov body conserves its energy above circular primaries and oscillates symmetrically."""
-    trajectory = _run(SitnikovSystem(0.5), 30.0, 0.05)
+    trajectory = _run(SitnikovSystem(z=0.5), 30.0, 0.05)
     z, speed = _series(trajectory, 'body.z', "body.z'")
     energy = speed**2 / 2 - 1 / np.sqrt(z**2 + 0.25)
     assert np.abs(energy - energy[0]).max() < 1e-6

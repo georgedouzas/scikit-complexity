@@ -24,8 +24,8 @@ term, never by the term of one field.
 - **THEN** each module has importers in at least two fields
 
 #### Scenario: Core features return plain composites
-- **WHEN** a data-driven function of the core, such as `sparse_identification`, returns a fitted system
-- **THEN** it is a `CompositeSystem` of core components, and the core imports nothing from `skcomplex.systems.general`
+- **WHEN** a data-driven experiment of the core, such as `identify`, returns a fitted system
+- **THEN** it is a `System` of core components, and the core imports nothing from `skcomplex.systems.general`
 
 #### Scenario: No engine support in the package
 - **WHEN** a reviewer searches the engine for the classes of `skcomplex.systems.general`
@@ -34,7 +34,7 @@ term, never by the term of one field.
 ### Requirement: Agents move, give birth, and die
 `skcomplex.systems.general.agents` SHALL provide `MovementInteraction`, which moves agents by a neighbour, Gaussian,
 Lévy, best, or custom step, and `BirthDeathInteraction`, which creates and removes members. Both SHALL be agent rules
-built on `RuleLaw`, with the arguments, checks, and reports they had in the core.
+built on an `UpdateLaw` of the group, with the arguments, checks, and reports they had in the core.
 
 #### Scenario: Diffusion of walkers
 - **WHEN** 10,000 agents step by Gaussian steps of variance `2 D dt` from the origin of a plane
@@ -85,25 +85,25 @@ period, and reads the fitness from a state or evaluates it from the strategies.
 
 ### Requirement: Requesters are matched with providers
 `skcomplex.systems.general.matching` SHALL provide `MatchingInteraction`, which pairs requesters with providers
-through the core `MatchLaw` by a rule spec, reading the states that `reserve`, `quantity`, and `cap` name. It SHALL
-provide the rule specs of random search, partners, partner switching, queues, iterative, continuous, batch, and stable
-matching, and the record `MatchSpec`. `PartnerMatchingSpec` SHALL subclass the core `PartnerSpec` and add the clearing
-`value`.
+through `pairs` of the core by a rule, reading the states that `reserve`, `quantity`, and `cap` name. It SHALL
+take the rule by name, such as `'partner'`, `'queue'`, or `'stable'`, with its settings in `rule_params`, and
+SHALL call `on_match` with keyword arguments. The rule `'partner'` SHALL add the clearing `value` to the
+settings of the core `pairs`.
 
 #### Scenario: Matching outside markets
-- **WHEN** a ride-sharing system matches riders with idle cars by `StableMatchingSpec`
+- **WHEN** a ride-sharing system matches riders with idle cars by `rule='stable'`
 - **THEN** it uses `MatchingInteraction` of `skcomplex.systems.general.matching`, and no rider and car prefer each other
   to their matches
 
 #### Scenario: Neutral matching names
-- **WHEN** a matching binds `reserve=('bid', 'ask')` with `StableMatchingSpec(value='requester')`
-- **THEN** every pair settles at the reserve of its requester, and no argument of the matching or its specs is named
+- **WHEN** a matching binds `reserve=('bid', 'ask')` with `rule='stable'` and `rule_params={'value': 'requester'}`
+- **THEN** every pair settles at the reserve of its requester, and no argument or setting of the matching is named
   `limit`, `allowance`, or `clearing`
 
 #### Scenario: Partners with a clearing value
-- **WHEN** a commons system pairs cows with patches by `PartnerMatchingSpec('local', 'score', score=...,
-           value='provider')`
-- **THEN** every match settles at the reserve of its provider, as it did with the former `PartnerSpec` value
+- **WHEN** a commons system pairs cows with patches by `rule='partner'` and `rule_params={'candidates': 'local',
+  'choice': 'score', 'score': ..., 'value': 'provider'}`
+- **THEN** every match settles at the reserve of its provider, as it did with the former partner value
 
 ### Requirement: Densities meet in binary encounters
 `skcomplex.systems.general.kinetics` SHALL provide `EncounterInteraction`, the binary kinetic collision operator of a
@@ -120,7 +120,7 @@ over the class axes through the core `collision_integral`.
 - **THEN** it describes the binary kinetic collision operator over the class axes
 
 ### Requirement: Reactions and reaction networks
-`skcomplex.systems.general.reactions` SHALL provide `ReactionInteraction`, a `JumpInteraction` that moves units
+`skcomplex.systems.general.reactions` SHALL provide `ReactionInteraction`, an `Interaction` that moves units
 between species, as rates, jumps, Langevin noise, or agent rules, with real or parametric stoichiometry and modifiers,
 and `ReactionNetworkSystem`, which builds one `NonnegativeElement` per species and one reaction per entry. Without a
 given propensity, a reaction SHALL have `k` times the product of its reactant and modifier amounts, each raised to its

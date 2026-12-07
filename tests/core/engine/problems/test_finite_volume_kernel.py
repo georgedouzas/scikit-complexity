@@ -1,5 +1,6 @@
 """Test the `FiniteVolumeKernel` class."""
 
+import dataclasses
 import math
 import time
 from typing import Annotated
@@ -13,10 +14,11 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence
-from skcomplex.core.components.spaces import AxisSpec, BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import SSPRKSolver, StepSpec
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 from skcomplex.systems.physics.fluids import BurgersSystem, ShallowWaterSystem
 from skcomplex.systems.social.cooperation import SimplexSpace
 
@@ -55,7 +57,7 @@ def _volume(system):
 
 def test_max_speed_matches_numerical_eigenvalues():
     """Test that the closed-form speeds of the dam break agree with the numerical eigenvalues."""
-    problem, volume = _volume(ShallowWaterSystem(200))
+    problem, volume = _volume(ShallowWaterSystem(n_cells=200))
     rng = np.random.default_rng(0)
     depth, discharge = volume.starts
     x = problem.initial_state.copy()
@@ -70,13 +72,15 @@ def test_max_speed_matches_numerical_eigenvalues():
 
 def _timed_dam_break(closed):
     """Return the time and the final state of the dam break on 1600 cells, with closed-form or numerical speeds."""
-    problem = ShallowWaterSystem(1600, solver=SSPRKSolver()).prepare().system_._problem
+    problem = (
+        ShallowWaterSystem(n_cells=1600, solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare().system_._problem
+    )
     if not closed:
         problem.volumes[0].set_params(speeds=())
-    solver = SSPRKSolver().set_params(until=0.5).prepare(problem)
-    step = StepSpec(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
+    solver = RungeKuttaSolver(method='ssprk', dt=0.01).prepare(dataclasses.replace(problem, until=0.5))
+    step = Step(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
     start = time.perf_counter()
-    state = solver.run(step, final=True).state_
+    state = solver.apply(step, final=True).state_
     return time.perf_counter() - start, state
 
 
@@ -92,7 +96,7 @@ def test_run_is_faster_with_closed_form_speeds():
 
 def test_run_keeps_burgers_shock_conservative_and_monotone():
     """Test that the Burgers shock keeps its total and forms no new extrema with the closed-form speeds."""
-    system = BurgersSystem(400).prepare()
+    system = BurgersSystem(n_cells=400).prepare()
     initial = np.asarray(system.system_.elements[0].u)
     _, volume = _volume(system)
     values = system.simulate(until=2.0, dt=2.0).states[-1]
@@ -109,7 +113,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     space = LatticeSpace(n, spacing=2 * math.pi / n, discretization='finite-volume')
     field = Element('line', values=values, space=space)
     flux = Interaction('flux', roles={'target': 'line'}, laws=_cyclic_laws)
-    system = System(elements=[field], interactions=[flux], solver=SSPRKSolver())
+    system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     _, volume = _volume(system)
     trajectory = system.simulate(until=0.5, dt=0.5)
     assert volume.closed_form is False
@@ -120,7 +124,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
 
 def test_max_speed_rejects_states_outside_the_hyperbolic_region():
     """Test that non-real closed-form speeds raise a solver error naming the field."""
-    problem, volume = _volume(ShallowWaterSystem(20))
+    problem, volume = _volume(ShallowWaterSystem(n_cells=20))
     x = problem.initial_state.copy()
     x[volume.starts[0] : volume.starts[0] + 20] = -1.0
     with pytest.raises(SolverError, match='channel'):
@@ -131,7 +135,7 @@ def test_max_speed_rejects_states_outside_the_hyperbolic_region():
 def test_max_speed_divides_by_the_smallest_cell_volume(space_type):
     """Test that the wave speed of a field on a simplex is doubled by its half cells, and kept on a phase space."""
     position = LatticeSpace((1,), discretization='finite-volume')
-    space = space_type(position, [AxisSpec('x', 8, 0.0, 1.0), AxisSpec('y', 8, 0.0, 1.0)])
+    space = space_type(position, [('x', 8, 0.0, 1.0, False), ('y', 8, 0.0, 1.0, False)])
     groups = AmountElement('groups', space=space)
     flow = Interaction(
         'flow',

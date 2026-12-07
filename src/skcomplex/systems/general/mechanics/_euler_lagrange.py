@@ -57,6 +57,15 @@ class EulerLagrangeInteraction(Interaction):
         forcing:
             A function of the namespace that returns the generalized forces, or `None` for none.
 
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
+            `s.<name>`.
+
     Raises:
         ValidationError:
             A state is not a name, or a function is not callable.
@@ -72,13 +81,13 @@ class EulerLagrangeInteraction(Interaction):
         ...     states='q',
         ...     lagrangian=lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q),
         ... )
-        >>> system = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing])
-        >>> trajectory = system.prepare().simulate(until=3.2, dt=0.01)
+        >>> system = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing], until=3.2, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('bob.q')[-1]), 2)
         -0.1
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -89,8 +98,10 @@ class EulerLagrangeInteraction(Interaction):
         lagrangian: Callable[[SimpleNamespace], object] | None = None,
         dissipation: Callable[[SimpleNamespace], object] | None = None,
         forcing: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.states = states
         self.lagrangian = lagrangian
@@ -101,20 +112,23 @@ class EulerLagrangeInteraction(Interaction):
         """Return the names of the states that are coordinates."""
         return (self.states,) if isinstance(self.states, str) else tuple(self.states)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state that is not a name, or an uncallable function.
 
         Raises:
             ValidationError:
                 The type declares states, a state is not a name, or a function is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} reads the states {self.states!r}. Give names of states.'
             raise ValidationError(error_msg)
-        for name in ('lagrangian', 'dissipation', 'forcing'):
-            value = getattr(self, name)
+        for name, value in {
+            'lagrangian': self.lagrangian,
+            'dissipation': self.dissipation,
+            'forcing': self.forcing,
+        }.items():
             if value is not None and not callable(value):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace.'
                 raise ValidationError(error_msg)
@@ -208,8 +222,8 @@ class EulerLagrangeInteraction(Interaction):
         """Return the Euler-Lagrange equation of every coordinate.
 
         The coordinates, their velocities `q.diff(t)`, and their accelerations `q.diff(t, 2)` take symbols while the
-        Lagrangian is differentiated, and the equations are written back in them. The other values of the roles are
-        held fixed while a momentum changes in time.
+        Lagrangian is differentiated, and the equations are written back in them. The other values of the roles are held
+        fixed while a momentum changes in time.
         """
         time = SR(namespace.t)
         coordinates = self._get_coordinates(namespace)

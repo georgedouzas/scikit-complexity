@@ -14,42 +14,33 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 from scipy.spatial import cKDTree
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 BINARY = FiniteEnumeratedSet([0, 1])
 HOURS_PER_DAY = 24.0
 HEXAGON_AREA = math.sqrt(3.0) / 2.0
 ROW_SPACING = math.sqrt(3.0) / 2.0
-DELAUNAY = DelaunayNeighborhood()
+DELAUNAY = Neighborhood('delaunay')
 DAUGHTER_DISTANCE = 0.8
 SPRING_CUTOFF = 1.5
 
 
 class SpringCellView(AgentViewProtocol, Protocol):
-    """View of a cell of the off-lattice tumour, with its states and parameters as attributes.
+    """View of a cell of the off-lattice tumour, with its states as attributes.
 
     The rules of `SpringCellElement` read them with checked types.
     """
 
     cancer: float
     age: float
-    p0: float
-    dmax: float
-    g_age1: float
-    g_age2: float
-    tau: float
-    p_psc: float
-    lam: float
-    s: float
 
 
 class SpringCellElement(Element):
@@ -64,6 +55,56 @@ class SpringCellElement(Element):
 
         age:
             The hours since the cell was born or last divided.
+
+        values:
+            Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
+
+        n_members:
+            The number of cells, or `None` for one.
+
+        space:
+            The tissue the cells lie in, whose axes `x` and `y` place them, or `None`.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import SpringCellElement
+        >>> SpringCellElement('cell', cancer=1).cancer
+        1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        cancer: Annotated[float | Array, BINARY] = 0,
+        age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
+        values: Mapping[str, object] | None = None,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, values=values, n_members=n_members, space=space)
+        self.cancer = cancer
+        self.age = age
+
+
+class TumourGrowthInteraction(Interaction):
+    """Springs, divisions, and invasions of the cells of an off-lattice tumour, every hour.
+
+    Every cell in turn ages by one hour and moves by Eq. 2.2 of Wang et al. (2024, arXiv 2409.19675), `r_i + lam sum_j
+    r_ij / |r_ij| (s - |r_ij|)` over its neighbours `j` of the Delaunay triangulation, with `r_ij = r_i - r_j`, and a
+    cell pushed out of the square leaves the tissue it observes. Springs longer than one and a half natural lengths,
+    such as the long edges of the hull, are cut, as in Meineke et al. (2001). A cancer cell older than `g_age1` before
+    the day `tau` and `g_age2` after it divides with the probability `p0 (1 - d / dmax)`, where `d` is its distance to
+    the nearest healthy cell, the edge of the tumour, and splits into two cancer cells 0.8 natural spring lengths apart
+    along a drawn direction. A cancer cell then invades a drawn healthy neighbour with the probability `p_psc`, which a
+    young cancer cell replaces in its position. The division, the direction, the invasion, and the invaded neighbour
+    are named draws, so runs record and replay them.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the variable group of cells.
 
         p0:
             The probability per hour that a cancer cell on the edge of the tumour divides.
@@ -89,27 +130,20 @@ class SpringCellElement(Element):
         s:
             The natural length of the springs, the diameter of a cell.
 
-        values:
-            Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
-
-        size:
-            The number of cells, or `None` for one.
-
-        space:
-            The tissue the cells lie in, whose axes `x` and `y` place them, or `None`.
-
     Examples:
-        >>> from skcomplex.systems.biology.oncology import SpringCellElement
-        >>> SpringCellElement('cell', cancer=1).cancer
-        1
+        >>> from skcomplex.systems.biology.oncology import TumourGrowthInteraction
+        >>> TumourGrowthInteraction('growth', target='cells').target
+        'cells'
     """
+
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
         label: str,
         *,
-        cancer: Annotated[float | Array, BINARY] = 0,
-        age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
+        target: Role,
         p0: Annotated[float, RealSet.closed(0, 1)] = 0.03,
         dmax: Annotated[float, RealSet.open(0, oo)] = 2.0,
         g_age1: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
@@ -117,14 +151,10 @@ class SpringCellElement(Element):
         tau: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         p_psc: Annotated[float, RealSet.closed(0, 1)] = 0.001,
         lam: Annotated[float, RealSet.closed(0, 1)] = 0.2,
-        s: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
-        size: int | None = None,
-        space: BaseSpace | None = None,
+        s: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.cancer = cancer
-        self.age = age
+        super().__init__(label)
+        self.target = target
         self.p0 = p0
         self.dmax = dmax
         self.g_age1 = g_age1
@@ -133,40 +163,6 @@ class SpringCellElement(Element):
         self.p_psc = p_psc
         self.lam = lam
         self.s = s
-
-
-class TumourGrowthInteraction(Interaction):
-    """Springs, divisions, and invasions of the cells of an off-lattice tumour, every hour.
-
-    Every cell in turn ages by one hour and moves by Eq. 2.2 of Wang et al. (2024, arXiv 2409.19675), `r_i + lam sum_j
-    r_ij / |r_ij| (s - |r_ij|)` over its neighbours `j` of the Delaunay triangulation, with `r_ij = r_i - r_j`, and a
-    cell pushed out of the square leaves the tissue it observes. Springs longer than one and a half natural lengths,
-    such as the long edges of the hull, are cut, as in Meineke et al. (2001). A cancer cell older than `g_age1` before
-    the day `tau` and `g_age2` after it divides with the probability `p0 (1 - d / dmax)`, where `d` is its distance to
-    the nearest healthy cell, the edge of the tumour, and splits into two cancer cells 0.8 natural spring lengths apart
-    along a drawn direction. A cancer cell then invades a drawn healthy neighbour with the probability `p_psc`, which a
-    young cancer cell replaces in its position. The division, the direction, the invasion, and the invaded neighbour
-    are named draws, so runs record and replay them.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the variable group of cells.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import TumourGrowthInteraction
-        >>> TumourGrowthInteraction('growth', target='cells').target
-        'cells'
-    """
-
-    law_classes = (UpdateLaw,)
-    draws = True
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that every cell runs.
@@ -204,14 +200,15 @@ class TumourGrowthInteraction(Interaction):
 
     def _divide(self, cell: SpringCellView, system: SystemViewProtocol) -> None:
         """Divide a cancer cell old enough with the probability of its distance to the edge of the tumour."""
-        needed = cell.g_age1 if system.time < cell.tau * HOURS_PER_DAY else cell.g_age2
-        if cell.age < needed:
+        switched = system.time >= system.get_parameter('tau') * HOURS_PER_DAY
+        if cell.age < system.get_parameter('g_age2' if switched else 'g_age1'):
             return
-        probability = max(0.0, cell.p0 * (1.0 - self._get_edge_distance(cell, system) / cell.dmax))
+        distance = self._get_edge_distance(cell, system) / system.get_parameter('dmax')
+        probability = max(0.0, system.get_parameter('p0') * (1.0 - distance))
         if not system.draw('divide', 'bernoulli', p=probability):
             return
-        angle = system.draw('direction', 'uniform', low=0.0, high=2.0 * math.pi)
-        offset = DAUGHTER_DISTANCE / 2 * cell.s * np.array([math.cos(angle), math.sin(angle)])
+        angle = system.draw('direction', 'uniform', scale=2.0 * math.pi)
+        offset = DAUGHTER_DISTANCE / 2 * system.get_parameter('s') * np.array([math.cos(angle), math.sin(angle)])
         centre = np.asarray(cell.location, dtype=float)
         cell.age = 0.0
         cell.move_to(self._get_inside(centre - offset, system))
@@ -221,9 +218,9 @@ class TumourGrowthInteraction(Interaction):
     def _invade(cell: SpringCellView, neighbours: list[SpringCellView], system: SystemViewProtocol) -> None:
         """Turn a drawn healthy neighbour into a young cancer cell with the probability `p_psc`."""
         healthy = [item for item in neighbours if not item.cancer]
-        if not healthy or not system.draw('invade', 'bernoulli', p=cell.p_psc):
+        if not healthy or not system.draw('invade', 'bernoulli', p=system.get_parameter('p_psc')):
             return
-        chosen = healthy[min(int(system.draw('invaded', 'uniform', low=0.0, high=len(healthy))), len(healthy) - 1)]
+        chosen = healthy[min(int(system.draw('invaded', 'uniform', scale=len(healthy))), len(healthy) - 1)]
         chosen.cancer = 1
         chosen.age = 0.0
 
@@ -234,9 +231,10 @@ class TumourGrowthInteraction(Interaction):
         position = np.asarray(cell.location, dtype=float)
         differences = position - np.asarray([item.location for item in neighbours], dtype=float)
         lengths = np.maximum(np.linalg.norm(differences, axis=1), 1e-9)
-        pulls = np.where(lengths < SPRING_CUTOFF * cell.s, cell.s - lengths, 0.0)
+        length = system.get_parameter('s')
+        pulls = np.where(lengths < SPRING_CUTOFF * length, length - lengths, 0.0)
         force = (differences / lengths[:, None] * pulls[:, None]).sum(axis=0)
-        moved = position + cell.lam * force
+        moved = position + system.get_parameter('lam') * force
         if np.any(moved < 0) or np.any(moved > np.asarray(system.dimensions, dtype=float)):
             cell.remove()
             return
@@ -296,11 +294,39 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Wang et al. 2024
+        - Jenner et al. 2020
+        - Meineke et al. 2001
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
@@ -308,29 +334,45 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         (6.0, 6.0)
     """
 
-    field = 'biology/oncology'
-    topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')
-    references = ('Wang et al. 2024', 'Jenner et al. 2020', 'Meineke et al. 2001')
-    until = 240.0
-    observables = (Observable('tumour_area', group='cells', variable='cancer', reduce=_get_tumour_area),)
+    _topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')
 
     def __init__(
         self,
-        side: float = 12.0,
         *,
-        g_age1: float = 20.0,
-        g_age2: float = 5.0,
-        tau: float = 10.0,
-        p0: float = 0.03,
-        dmax: float = 2.0,
-        p_psc: float = 0.001,
-        lam: float = 0.2,
+        side: float = 12.0,
+        g_age1: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+        g_age2: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        tau: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
+        p0: Annotated[float, RealSet.closed(0, 1)] = 0.03,
+        dmax: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        p_psc: Annotated[float, RealSet.closed(0, 1)] = 0.001,
+        lam: Annotated[float, RealSet.closed(0, 1)] = 0.2,
         initial_radius: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 240.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('tumour_area', group='cells', variable='cancer', kind=_get_tumour_area),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.side = side
         self.g_age1 = g_age1
         self.g_age2 = g_age2
@@ -341,14 +383,8 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         self.lam = lam
         self.initial_radius = initial_radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the cells on a hexagonal layout with a cancer cluster at the centre.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the cells on a hexagonal layout with a cancer cluster at the centre."""
         side = float(self.side)
         rows, columns = np.arange(0.5, side, ROW_SPACING), np.arange(0.5, side - 0.5)
         positions = np.asarray(
@@ -368,14 +404,13 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         cells = SpringCellElement(
             'cells',
             cancer=cancer,
-            **parameters,
             values={'x': positions[:, 0], 'y': positions[:, 1]},
-            size=len(positions),
+            n_members=len(positions),
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
-            interactions=[TumourGrowthInteraction('growth', target='cells')],
+            interactions=[TumourGrowthInteraction('growth', target='cells', **parameters)],
             space=space,
         )

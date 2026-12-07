@@ -6,7 +6,9 @@
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from types import SimpleNamespace
+from typing import Self
 
 import numpy as np
 import numpy.typing as npt
@@ -14,36 +16,228 @@ from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.structure.element import Matrix
 from scipy import optimize
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.interactions import BaseInteraction
 from ..components.laws import RateLaw
 from ..components.spaces import LatticeSpace
 from ..engine._utils import binding_of, bound_labels, components_of, declarations_of, default_of, symbol
+from ..engine.compile import BasePass
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec, ProblemSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._dynamics_spec import _DynamicsSpec
-from ..engine.problems._field_element import _FieldElement
-from ..enums import DataKind, FormKind, VariableKind
+from ..engine.problems import BaseProblem, CompositeSystem, FieldElement, Problem
+from ..enums import FormKind, VariableKind
 from ..errors import AnalysisError
 from ..systems import System
-from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _get_system, _read_system
+from ..types import Array, ComplexArray
+from ._base import _composite, _get_kind_params, _get_system, _read_system, _validate_source
 from ._groups import _Expansion
 from ._symbolic import _declare_domains
-from ._utils import compile_problem
+from ._utils import get_general_problem
 from .types import DataSource, Point
 
-KINDS = ('fixed-points', 'dispersion')
-SETTINGS = {
-    'fixed-points': {'parameters', 'points'},
-    'dispersion': {'at'},
+KINDS: dict[str, dict[str, object]] = {
+    'fixed-points': {'parameters': None, 'points': None},
+    'dispersion': {'at': None},
 }
 OPERATOR_NAMES = ('laplacian', 'partial', 'upwind', 'inverse_helmholtz', 'convolve', 'shifted')
 EIGENVALUE = symbol('_eigenvalue_')
+DERIVATIVE = '_derivative_{}_'
 ZERO = 1e-9
 MEMBER_LIMIT = 64
-TAGS = AnalysisTags(DataKind.SYSTEM)
+
+
+@dataclass(frozen=True)
+class _Dynamics:
+    """First-order equations of a system.
+
+    They hold its state symbols, their right sides, and its parameter values.
+    """
+
+    problem: Problem
+    names: list[str]
+    symbols: list[Expression]
+    rates: list[Expression]
+    parameters: dict[Expression, float]
+    discrete: bool
+
+    @property
+    def time(self) -> Expression:
+        """Time symbol of the equations."""
+        return self.problem.time
+
+    @staticmethod
+    def _check_groups(problem: Problem) -> None:
+        """Raise an error for a group above the member limit or a weighted reduction.
+
+        The weighted reduction is one read by an element set.
+        """
+        for element in problem.elements:
+            if element.members is not None and element.members > MEMBER_LIMIT:
+                error_msg = (
+                    f'The group {element.path} has {element.members} members, above the limit of {MEMBER_LIMIT} '
+                    'members that symbolic analysis expands into one equation each. Analyse a smaller group.'
+                )
+                raise AnalysisError(error_msg)
+        for reduction in problem.reductions:
+            if reduction.weights is not None and reduction.entry.members is None and reduction.weights.shape[0] > 1:
+                error_msg = (
+                    f'A weighted reduction over {reduction.group} is read by an element set, which symbolic analysis '
+                    'does not expand. Build the readers as a group.'
+                )
+                raise AnalysisError(error_msg)
+
+    @staticmethod
+    def _expand_groups(
+        problem: Problem,
+        parameter_values: npt.NDArray[np.float64],
+    ) -> tuple[list[str], list[Expression], list[Expression], dict[Expression, float]]:
+        """Return the equations of a problem with group members and reductions expanded.
+
+        Every member and every reduction is written out.
+
+        Args:
+            problem:
+                The compiled problem.
+
+            parameter_values:
+                The parameter vector whose values the member parameters take.
+
+        Returns:
+            expansion:
+                The state component names, their symbols, their right sides, and the values of the member parameters.
+
+        Raises:
+            AnalysisError:
+                A group has more members than the limit, or an element set reads a weighted reduction.
+        """
+        _Dynamics._check_groups(problem)
+        expansion = _Expansion(parameter_values).prepare(problem)
+        names: list[str] = []
+        symbols: list[Expression] = []
+        rates: list[Expression] = []
+        for name, item in problem.equation_symbols.items():
+            rate = SR(problem.equations[name])
+            entry_name = name.partition('[')[0]
+            entry = problem.states.get_entry(entry_name)
+            if entry.members is None:
+                placeholders = expansion.apply((set(), 0)).expansion_
+                names.append(name)
+                symbols.append(item)
+                rates.append(rate.subs(placeholders) if placeholders else rate)
+                continue
+            column = components_of(problem.symbols[entry_name]).index(item)
+            owner = entry_name.rpartition('.')[0]
+            own = {
+                other.name
+                for layout in (problem.states, problem.parameters)
+                for other in layout.entries
+                if other.name.rpartition('.')[0] == owner
+            }
+            for member in range(entry.rows):
+                mapping = expansion.apply((own, member)).expansion_
+                names.append(entry.component_names[member * entry.columns + column])
+                symbols.append(mapping[item])
+                rates.append(rate.subs(mapping))
+        return names, symbols, rates, expansion.values_
+
+    @staticmethod
+    def _get_problem_of(
+        system: CompositeSystem | BaseProblem,
+        parameters: Mapping[str, float] | None = None,
+    ) -> tuple[Problem, npt.NDArray[np.float64]]:
+        """Return the compiled problem of an ODE system or a map, and its parameters.
+
+        Args:
+            system:
+                The system, or the problem compiled from one.
+
+            parameters:
+                The values of parameters by name that replace their initial values, or `None` for none.
+
+        Returns:
+            problem:
+                The compiled problem, and its parameter vector with the given values.
+
+        Raises:
+            AnalysisError:
+                The system is not an ODE or a discrete map, reads delayed states, or a parameter is unknown.
+        """
+        problem = get_general_problem(system, 'Linear stability')
+        if problem.form not in {FormKind.ODE, FormKind.DISCRETE}:
+            error_msg = f'Only ODE systems and maps have a vector field to analyse, but the system is a {problem.form}.'
+            raise AnalysisError(error_msg)
+        if problem.delays:
+            error_msg = (
+                'The system reads delayed states, so its state space is infinite-dimensional and it has no vector '
+                'field of finitely many states. Analyse its trajectories instead.'
+            )
+            raise AnalysisError(error_msg)
+        values = problem.initial_parameters.copy()
+        for name, value in (parameters or {}).items():
+            if not problem.parameters.has(name):
+                error_msg = (
+                    f'{name} is not a parameter. Available parameters are: {", ".join(problem.parameters.names)}.'
+                )
+                raise AnalysisError(error_msg)
+            values[problem.parameters.get_entry(name).indices] = value
+        return problem, values
+
+    @staticmethod
+    def _is_expandable(problem: Problem) -> bool:
+        """Check whether symbolic analysis can write out every equation of a problem.
+
+        It cannot for a group above the member limit, or for laws that apply the operators of fields.
+        """
+        names = '|'.join(OPERATOR_NAMES)
+        operators = any(re.search(rf'\b({names})\(', str(item)) for item in problem.equations.values())
+        large = any(element.members is not None and element.members > MEMBER_LIMIT for element in problem.elements)
+        return not operators and not large
+
+    @classmethod
+    def _get_dynamics_of(
+        cls,
+        system: CompositeSystem | BaseProblem,
+        parameters: Mapping[str, float] | None = None,
+    ) -> Self:
+        """Return the first-order equations of a system.
+
+        The parameters are at their current values.
+
+        Args:
+            system:
+                The system, or the problem compiled from one.
+
+            parameters:
+                The values of parameters by name that replace their initial values, or `None` for none.
+
+        Returns:
+            dynamics:
+                The names, symbols, and right sides of the first-order equations, with the values of the parameters.
+
+        Raises:
+            AnalysisError:
+                The system is not an ODE or a discrete map, has callable laws or sums over members into single elements,
+                or has a group of more than 64 members.
+        """
+        problem, values = cls._get_problem_of(system, parameters)
+        if problem.has_callables or problem.has_group_sums:
+            error_msg = (
+                'The system has callable laws or sums over group members into single elements, which have no symbolic '
+                'vector field. Write the sums as reductions, or analyse one member.'
+            )
+            raise AnalysisError(error_msg)
+        current = {}
+        for entry in problem.parameters.entries:
+            for column, item in enumerate(components_of(problem.symbols[entry.name])):
+                current[item] = float(values[entry.start + column])
+        names, symbols, rates, members = cls._expand_groups(problem, values)
+        return cls(
+            problem=problem,
+            names=names,
+            symbols=symbols,
+            rates=rates,
+            parameters={**current, **members},
+            discrete=problem.form == FormKind.DISCRETE,
+        )
 
 
 @dataclass(frozen=True)
@@ -57,9 +251,6 @@ class StabilityResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem, set for `'fixed-points'`.
-
         names:
             The state component names, in the order of the rows of the Jacobian, set for `'fixed-points'`.
 
@@ -84,9 +275,6 @@ class StabilityResult:
             The class of every point: `stable node`, `stable focus`, `unstable node`, `unstable focus`, `saddle`,
             `centre`, or `marginal` for flows, and `stable`, `unstable`, `saddle`, or `marginal` for maps, set for
             `'fixed-points'`.
-
-        system:
-            The `System` of one field, the one a ready-made system builds, set for `'dispersion'`.
 
         wavenumbers:
             The wave vector of every mode, one row per mode, set for `'dispersion'`.
@@ -113,11 +301,10 @@ class StabilityResult:
     Examples:
         >>> from skcomplex.core.analysis import stability
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> stability(LogisticGrowthSystem(), points=[{'population.x': 100.0}]).classifications
+        >>> stability(LogisticGrowthSystem(), kind_params={'points': [{'population.x': 100.0}]}).classifications
         ['stable node']
     """
 
-    problem: ProblemSpec | None = None
     names: list[str] | None = None
     jacobian: Matrix | None = None
     divergence: Expression | None = None
@@ -125,7 +312,6 @@ class StabilityResult:
     fixed_points: list[dict[str, Expression | float]] | None = None
     eigenvalues: list[npt.NDArray[np.complex128]] | None = None
     classifications: list[str] | None = None
-    system: System | None = None
     wavenumbers: Array | None = None
     magnitudes: Array | None = None
     growth_rates: Array | None = None
@@ -133,152 +319,13 @@ class StabilityResult:
     uniform: dict[str, float] | None = None
     band: Array | None = None
 
-    @staticmethod
-    def _check_groups(problem: ProblemSpec) -> None:
-        """Raise an error for a group above the member limit or a weighted reduction.
 
-        The weighted reduction is one read by an element set.
-        """
-        for element in problem.elements:
-            if element.members is not None and element.members > MEMBER_LIMIT:
-                error_msg = (
-                    f'The group {element.path} has {element.members} members, above the limit of {MEMBER_LIMIT} '
-                    'members that symbolic analysis expands into one equation each. Analyse a smaller group.'
-                )
-                raise AnalysisError(error_msg)
-        for reduction in problem.reductions:
-            if reduction.weights is not None and reduction.entry.members is None and reduction.weights.shape[0] > 1:
-                error_msg = (
-                    f'A weighted reduction over {reduction.group} is read by an element set, which symbolic analysis '
-                    'does not expand. Build the readers as a group.'
-                )
-                raise AnalysisError(error_msg)
-
-    @staticmethod
-    def _expand_groups(
-        problem: ProblemSpec,
-        parameter_values: npt.NDArray[np.float64],
-    ) -> tuple[list[str], list[Expression], list[Expression], dict[Expression, float]]:
-        """Return the equations of a problem with group members and reductions expanded.
-
-        Every member and every reduction is written out.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            parameter_values:
-                The parameter vector whose values the member parameters take.
-
-        Returns:
-            expansion:
-                The state component names, their symbols, their right sides, and the values of the member parameters.
-
-        Raises:
-            AnalysisError:
-                A group has more members than the limit, or an element set reads a weighted reduction.
-        """
-        StabilityResult._check_groups(problem)
-        expansion = _Expansion(parameter_values).prepare(problem)
-        names: list[str] = []
-        symbols: list[Expression] = []
-        rates: list[Expression] = []
-        for name, item in problem.equation_symbols.items():
-            rate = SR(problem.equations[name])
-            entry_name = name.partition('[')[0]
-            entry = problem.states.get_entry(entry_name)
-            if entry.members is None:
-                placeholders = expansion.run((set(), 0)).expansion_
-                names.append(name)
-                symbols.append(item)
-                rates.append(rate.subs(placeholders) if placeholders else rate)
-                continue
-            column = components_of(problem.symbols[entry_name]).index(item)
-            owner = entry_name.rpartition('.')[0]
-            own = {
-                other.name
-                for layout in (problem.states, problem.parameters)
-                for other in layout.entries
-                if other.name.rpartition('.')[0] == owner
-            }
-            for member in range(entry.rows):
-                mapping = expansion.run((own, member)).expansion_
-                names.append(entry.component_names[member * entry.columns + column])
-                symbols.append(mapping[item])
-                rates.append(rate.subs(mapping))
-        return names, symbols, rates, expansion.values_
-
-    @staticmethod
-    def _get_dynamics_of(
-        system: _CompositeSystem | BaseProblemSpec,
-        parameters: Mapping[str, float] | None = None,
-    ) -> _DynamicsSpec:
-        """Return the first-order equations of a system.
-
-        The parameters are at their current values.
-
-        Args:
-            system:
-                The system, or the problem compiled from one.
-
-            parameters:
-                The values of parameters by name that replace their initial values, or `None` for none.
-
-        Returns:
-            dynamics:
-                The names, symbols, and right sides of the first-order equations, with the values of the parameters.
-
-        Raises:
-            AnalysisError:
-                The system is not an ODE or a discrete map, has callable laws or sums over members into single elements,
-                or has a group of more than 64 members.
-        """
-        problem = compile_problem(system, 'Linear stability')
-        if problem.form not in {FormKind.ODE, FormKind.DISCRETE}:
-            error_msg = f'Only ODE systems and maps have a vector field to analyse, but the system is a {problem.form}.'
-            raise AnalysisError(error_msg)
-        if problem.has_callables or problem.has_group_sums:
-            error_msg = (
-                'The system has callable laws or sums over group members into single elements, which have no symbolic '
-                'vector field. Write the sums as reductions, or analyse one member.'
-            )
-            raise AnalysisError(error_msg)
-        if problem.delays:
-            error_msg = (
-                'The system reads delayed states, so its state space is infinite-dimensional and it has no vector '
-                'field of finitely many states. Analyse its trajectories instead.'
-            )
-            raise AnalysisError(error_msg)
-        values = problem.initial_parameters.copy()
-        for name, value in (parameters or {}).items():
-            if not problem.parameters.has(name):
-                error_msg = (
-                    f'{name} is not a parameter. Available parameters are: {", ".join(problem.parameters.names)}.'
-                )
-                raise AnalysisError(error_msg)
-            values[problem.parameters.get_entry(name).indices] = value
-        current = {}
-        for entry in problem.parameters.entries:
-            for column, item in enumerate(components_of(problem.symbols[entry.name])):
-                current[item] = float(values[entry.start + column])
-        names, symbols, rates, members = StabilityResult._expand_groups(problem, values)
-        return _DynamicsSpec(
-            problem=problem,
-            names=names,
-            symbols=symbols,
-            rates=rates,
-            parameters={**current, **members},
-            discrete=problem.form == FormKind.DISCRETE,
-        )
-
-
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def stability(
     source: DataSource,
     *,
     kind: str = 'fixed-points',
-    parameters: Mapping[str, float] | None = None,
-    points: Sequence[Point] | None = None,
-    at: Mapping[str, float] | None = None,
+    kind_params: Mapping[str, object] | None = None,
 ) -> StabilityResult:
     """Return the linear stability of a system, of one kind.
 
@@ -301,19 +348,18 @@ def stability(
             `'dispersion'` gives the growth rate of every Fourier mode of a system of one field, a site group on a
             periodic lattice whose laws are rate laws. The laws are linearised symbolically around a uniform state,
             and every Laplacian, nested ones included, becomes its eigenvalue on a Fourier mode of the lattice,
-            `Σ (2 cos(k h) - 2) / h²` for finite differences and `-|k|²` for a spectral field. Without `at`, the
-            uniform state is the fixed point of the laws nearest the mean initial values.
+            `Σ (2 cos(k h) - 2) / h²` for finite differences and `-|k|²` for a spectral field. A `partial` along an
+            axis becomes `i sin(k h) / h` for central differences and `i k` for a spectral field, so a derivative of
+            order `n` is `(i k)^n`. Without `at`, the uniform state is the fixed point of the laws nearest the mean
+            initial values.
 
-        parameters:
-            Values of parameters by dotted path that replace the system's values. They are substituted before solving,
-            and without them the symbolic fixed points keep the parameters as symbols.
-
-        points:
-            The points whose stability to analyse, each a mapping from state component name to its value, symbolic
-            or numeric, or `None` for every fixed point found.
-
-        at:
-            The uniform state of the dispersion relation by state name, or `None` for the nearest fixed point.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. The fixed points
+            read `parameters`, values of parameters by dotted path that replace the system's values, substituted
+            before solving, without which the symbolic fixed points keep the parameters as symbols, and `points`, the
+            points whose stability to analyse, each a mapping from state component name to its value, symbolic or
+            numeric, or `None` for every fixed point found. The dispersion relation reads `at`, its uniform state by
+            state name, or `None` for the nearest fixed point.
 
     Returns:
         result:
@@ -321,7 +367,7 @@ def stability(
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, or the system has no form of the kind.
+            The kind is unknown, a setting the kind does not read is given, or the system has no form of the kind.
 
     See Also:
         linearization: Gives the linear state space system of a system near an operating point.
@@ -331,21 +377,20 @@ def stability(
         >>> from skcomplex.core.analysis import stability
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> result = stability(LogisticGrowthSystem())
-        >>> sorted(str(point['population.x']) for point in result.fixed_points)
+        >>> [str(point['population.x']) for point in result.fixed_points]
         ['0', 'K_growth']
     """
+    _validate_source(stability, source)
     system = _get_system(source)
     source = _composite(system)
-    _check_choice('stability', 'kind', kind, KINDS)
-    _check_settings(stability, 'kind', SETTINGS[kind], kind=kind, parameters=parameters, points=points, at=at)
+    params = _get_kind_params('stability', kind, kind_params, KINDS)
     if kind == 'dispersion':
-        if not isinstance(system, System) or not isinstance(source, _CompositeSystem):
+        if not isinstance(system, System) or not isinstance(source, CompositeSystem):
             error_msg = f'A dispersion relation is computed from a system, not from {type(system).__name__}.'
             raise AnalysisError(error_msg)
-        declared = PassCompiler()._get_declared_system(source)
-        waves, magnitudes, growth_rates, frequencies, uniform = _dispersion_relation(declared, at)
+        declared = PassCompiler().prepare(source).system_
+        waves, magnitudes, growth_rates, frequencies, uniform = _dispersion_relation(declared, params['at'])
         return StabilityResult(
-            system=system,
             wavenumbers=waves,
             magnitudes=magnitudes,
             growth_rates=growth_rates,
@@ -353,19 +398,20 @@ def stability(
             uniform=uniform,
             band=np.unique(np.round(magnitudes[growth_rates > 0], 12)),
         )
-    problem = StabilityResult._get_dynamics_of(_read_system(source), parameters).problem
-    dynamics = StabilityResult._get_dynamics_of(problem, parameters)
+    parameters, points = params['parameters'], params['points']
+    dynamics = _Dynamics._get_dynamics_of(_read_system(source), parameters)
     jacobian = matrix(SR, [[rate.diff(item) for item in dynamics.symbols] for rate in dynamics.rates])
     nullclines = {
         name: (rate - item if dynamics.discrete else rate) == 0
         for name, item, rate in zip(dynamics.names, dynamics.symbols, dynamics.rates, strict=True)
     }
     fixed_points = (
-        _find_points(dynamics, substitute=bool(parameters)) if points is None else [dict(item) for item in points]
+        _sort_points(dynamics, _find_points(dynamics, substitute=bool(parameters)))
+        if points is None
+        else [dict(item) for item in points]
     )
     eigenvalues = [_eigenvalues_at(dynamics, jacobian, point) for point in fixed_points]
     return StabilityResult(
-        problem=problem,
         names=dynamics.names,
         jacobian=jacobian,
         divergence=jacobian.trace().simplify_full(),
@@ -376,7 +422,7 @@ def stability(
     )
 
 
-def _find_points(dynamics: _DynamicsSpec, *, substitute: bool) -> list[dict[str, Expression | float]]:
+def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Expression | float]]:
     """Return the fixed points, solved symbolically or else searched numerically.
 
     The parameters take their values before solving when `substitute` is set, and stay symbols otherwise.
@@ -399,19 +445,53 @@ def _find_points(dynamics: _DynamicsSpec, *, substitute: bool) -> list[dict[str,
     return found or _numeric_points(dynamics)
 
 
-def _eigenvalues_at(dynamics: _DynamicsSpec, jacobian: Matrix, point: Point) -> npt.NDArray[np.complex128]:
+def _sort_points(
+    dynamics: _Dynamics,
+    points: list[dict[str, Expression | float]],
+) -> list[dict[str, Expression | float]]:
+    """Return fixed points sorted by their values, in the order of the state names.
+
+    The values are those at the parameter values.
+
+    The values are rounded to 10 decimals for the order only, and a value that stays symbolic sorts by its text after
+    the numbers, so the order is the same in every process.
+    """
+
+    def get_key(point: Mapping[str, Expression | float]) -> tuple[tuple[int, float, str], ...]:
+        key = []
+        for name in dynamics.names:
+            value = SR(point[name]).subs(dynamics.parameters)
+            try:
+                key.append((0, round(float(value), 10), ''))
+            except TypeError:
+                key.append((1, 0.0, str(value)))
+        return tuple(key)
+
+    return sorted(points, key=get_key)
+
+
+def _eigenvalues_at(dynamics: _Dynamics, jacobian: Matrix, point: Point) -> npt.NDArray[np.complex128]:
     """Return the eigenvalues of the Jacobian at a point.
 
-    The parameters are at their values.
+    The parameters are at their values, a float as the exact decimal it is written as, so `2 - 3.2` is -1.2.
     """
     location = {item: SR(point[name]) for name, item in zip(dynamics.names, dynamics.symbols, strict=True)}
-    numbers = {**location, **dynamics.parameters}
+    exact = {item: _get_exact(value) for item, value in dynamics.parameters.items()}
+    numbers = {**location, **exact}
     values = jacobian.subs(location)
     numeric = np.array(
         [[complex(SR(entry).subs(numbers)) for entry in row] for row in values.rows()],
         dtype=complex,
     )
     return np.linalg.eigvals(numeric)
+
+
+def _get_exact(value: object) -> object:
+    """Return a float as the exact rational of its decimal, other values unchanged."""
+    if not isinstance(value, float):
+        return value
+    fraction = Fraction(repr(value))
+    return SR(fraction.numerator) / fraction.denominator
 
 
 def _is_point(solution: Mapping[Expression, Expression], symbols: list[Expression]) -> bool:
@@ -423,7 +503,7 @@ def _is_point(solution: Mapping[Expression, Expression], symbols: list[Expressio
     return all(item in solution for item in symbols) and not any(re.fullmatch(r'r\d+', name) for name in free)
 
 
-def _numeric_points(dynamics: _DynamicsSpec) -> list[dict[str, Expression | float]]:
+def _numeric_points(dynamics: _Dynamics) -> list[dict[str, Expression | float]]:
     """Return fixed points found numerically from a grid of starting points."""
     values = [
         rate.subs(dynamics.parameters) - (item if dynamics.discrete else 0)
@@ -466,23 +546,26 @@ def _classify(eigenvalues: npt.NDArray[np.complex128], *, discrete: bool) -> str
 
 
 def _with_eigenvalue(expression: Expression, eigenvalue: Expression) -> Expression:
-    """Return an expression with every Laplacian as a multiplication by its eigenvalue.
+    """Return an expression with every Laplacian and derivative as a multiplication.
 
-    Nested Laplacians are included.
+    A Laplacian becomes its eigenvalue, and `partial` along an axis the symbol of that axis, nested ones included.
     """
     operator = expression.operator()
     if operator is None:
         return expression
     name = getattr(operator, 'name', lambda: '')()
+    operands = expression.operands()
     if name == 'laplacian':
-        return eigenvalue * _with_eigenvalue(expression.operands()[0], eigenvalue)
+        return eigenvalue * _with_eigenvalue(operands[0], eigenvalue)
+    if name == 'partial':
+        return symbol(DERIVATIVE.format(int(operands[1]))) * _with_eigenvalue(operands[0], eigenvalue)
     if name in OPERATOR_NAMES:
-        error_msg = f'The dispersion relation linearises laplacian only, but a law applies {name}.'
+        error_msg = f'The dispersion relation linearises laplacian and partial only, but a law applies {name}.'
         raise AnalysisError(error_msg)
-    return operator(*[_with_eigenvalue(item, eigenvalue) for item in expression.operands()])
+    return operator(*[_with_eigenvalue(item, eigenvalue) for item in operands])
 
 
-def _laplacian_eigenvalues(field: _FieldElement, lattice: LatticeSpace, waves: Array) -> Array:
+def _laplacian_eigenvalues(field: FieldElement, lattice: LatticeSpace, waves: Array) -> Array:
     """Return the eigenvalue of the field's Laplacian at every wave vector.
 
     It is that of its discretization.
@@ -493,7 +576,18 @@ def _laplacian_eigenvalues(field: _FieldElement, lattice: LatticeSpace, waves: A
     return np.sum((2 * np.cos(waves * spacings) - 2) / spacings**2, axis=1)
 
 
-def _bound_interactions(system: _CompositeSystem, field: _FieldElement) -> list[BaseInteraction]:
+def _derivative_eigenvalues(field: FieldElement, lattice: LatticeSpace, waves: Array) -> ComplexArray:
+    """Return the eigenvalue of the field's derivative along every axis.
+
+    It is `i k` for a spectral field and `i sin(k h) / h` for central differences, one row per wave vector and one
+    column per axis.
+    """
+    spacings = np.asarray(lattice.spacings_, dtype=float)
+    values = waves if field.discretization == 'spectral' else np.sin(waves * spacings) / spacings
+    return np.asarray(1j * values, dtype=np.complex128)
+
+
+def _bound_interactions(system: CompositeSystem, field: FieldElement) -> list[BaseInteraction]:
     """Return the interactions of a system whose every role binds one field.
 
     An error is raised for another.
@@ -512,12 +606,12 @@ def _bound_interactions(system: _CompositeSystem, field: _FieldElement) -> list[
     return bound
 
 
-def _single_field(system: _CompositeSystem) -> tuple[_FieldElement, LatticeSpace, list[BaseInteraction]]:
+def _single_field(system: CompositeSystem) -> tuple[FieldElement, LatticeSpace, list[BaseInteraction]]:
     """Return the one field of a system, its periodic lattice, and its interactions.
 
     The interactions are those bound to the field. An error is raised when there is none.
     """
-    fields = [element for element in system.elements if isinstance(element, _FieldElement)]
+    fields = [element for element in system.elements if isinstance(element, FieldElement)]
     if len(fields) != 1 or len(system.elements) != 1 or system.systems:
         error_msg = 'The dispersion relation takes a system of one field on a lattice.'
         raise AnalysisError(error_msg)
@@ -543,12 +637,13 @@ def _add_rate(rates: dict[str, Expression], names: dict[str, Expression], law: o
 
 
 def _linearised_rates(
-    field: _FieldElement,
+    field: FieldElement,
     interactions: Sequence[BaseInteraction],
 ) -> tuple[dict[str, Expression], dict[str, Expression], dict[str, object]]:
     """Return the rate of each state, the state symbols, and the field values.
 
-    The Laplacians of the rates become eigenvalues. The rates add the laws of the interactions bound to the field.
+    The Laplacians of the rates become eigenvalues. The rates add the laws of the interactions bound to the field, which
+    read the parameters of the others as `s.<label>.<name>`, as in a run.
     """
     component = field.get_declaring_element()
     states = list(declarations_of(component, VariableKind.STATE))
@@ -563,12 +658,21 @@ def _linearised_rates(
     names = {name: symbol(f'_{name}_') for name in states}
     rates: dict[str, Expression] = {}
     time = symbol('t')
+    held = {}
     for interaction in interactions:
-        own = {name: getattr(interaction, name) for name in declarations_of(interaction, VariableKind.PARAMETER)}
+        params = interaction._get_law_params()
+        held[interaction.label] = {name: params[name] for name in declarations_of(interaction, VariableKind.PARAMETER)}
+    for interaction in interactions:
+        own = held[interaction.label]
         roles = {
             name: SimpleNamespace(**names, **parameters) for name in declarations_of(interaction, VariableKind.ROLE)
         }
-        for law in interaction._get_laws_of(SimpleNamespace(**roles, **own, t=time)):
+        others = {
+            label: SimpleNamespace(**values)
+            for label, values in held.items()
+            if label != interaction.label and label not in own and label not in roles
+        }
+        for law in BasePass.get_laws_of(interaction, SimpleNamespace(**others, **roles, **own, t=time)):
             _add_rate(rates, names, law, field.label)
     return {name: rates[name] for name in states if name in rates}, names, values
 
@@ -576,12 +680,13 @@ def _linearised_rates(
 def _uniform_point(
     rates: dict[str, Expression],
     variables: list[Expression],
+    operators: list[Expression],
 ) -> Callable[[list[float]], list[float]]:
     """Return the function that finds the uniform fixed point of the rates.
 
-    It finds the one nearest a starting point.
+    It finds the one nearest a starting point, where every operator is 0.
     """
-    local = [rate.subs({EIGENVALUE: 0}) for rate in rates.values()]
+    local = [rate.subs(dict.fromkeys(operators, 0)) for rate in rates.values()]
 
     def residual(point: Array) -> list[float]:
         substitution = dict(zip(variables, map(float, point), strict=True))
@@ -590,20 +695,31 @@ def _uniform_point(
     return lambda start: [float(item) for item in optimize.fsolve(residual, start)]
 
 
-def _eigenvalue_terms(entry: Expression, name: str) -> list[tuple[float, int]]:
-    """Return the coefficients and powers of the Laplacian eigenvalue in an entry.
+def _eigenvalue_terms(entry: Expression, name: str, variables: list[Expression]) -> list[tuple[float, list[int]]]:
+    """Return the coefficients and powers of the operator eigenvalues in an entry.
 
-    The entry is one of the linearisation.
+    The entry is one of the linearisation, and the powers follow the order of the variables.
     """
+    if not variables:
+        try:
+            return [(float(entry), [])]
+        except (TypeError, ValueError) as error:
+            error_msg = f'The linearisation of {name} is not a polynomial in its operators: {entry}.'
+            raise AnalysisError(error_msg) from error
     try:
-        return [(float(coefficient), int(power)) for coefficient, power in entry.coefficients(EIGENVALUE)]
+        pairs = [(SR(coefficient), int(power)) for coefficient, power in entry.coefficients(variables[0])]
     except (TypeError, ValueError) as error:
-        error_msg = f'The linearisation of {name} is not a polynomial in its Laplacians: {entry}.'
+        error_msg = f'The linearisation of {name} is not a polynomial in its operators: {entry}.'
         raise AnalysisError(error_msg) from error
+    return [
+        (value, [power, *powers])
+        for coefficient, power in pairs
+        for value, powers in _eigenvalue_terms(coefficient, name, variables[1:])
+    ]
 
 
 def _dispersion_relation(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     at: Mapping[str, float] | None = None,
 ) -> tuple[Array, Array, Array, Array, dict[str, float]]:
     """Return the wave vectors, lengths, growth rates, frequencies, and uniform state.
@@ -616,17 +732,20 @@ def _dispersion_relation(
     variables = [names[name] for name in order]
     given: dict[str, object] = {**values, **(at or {})}
     start = [float(np.mean(np.asarray(given.get(name, 0.0), dtype=np.float64))) for name in order]
-    uniform = start if at is not None else _uniform_point(rates, variables)(start)
+    operators = [EIGENVALUE, *(symbol(DERIVATIVE.format(axis)) for axis in range(len(lattice.shape_)))]
+    uniform = start if at is not None else _uniform_point(rates, variables, operators)(start)
     substitution = dict(zip(variables, uniform, strict=True))
     axes = [2 * np.pi * np.fft.fftfreq(n, d=h) for n, h in zip(lattice.shape_, lattice.spacings_, strict=True)]
     waves = np.stack([grid.ravel() for grid in np.meshgrid(*axes, indexing='ij')], axis=1)
-    eigenvalues = _laplacian_eigenvalues(field, lattice, waves)
-    matrices = np.zeros((len(waves), len(order), len(order)))
+    eigenvalues = np.column_stack(
+        [_laplacian_eigenvalues(field, lattice, waves), _derivative_eigenvalues(field, lattice, waves)],
+    )
+    matrices = np.zeros((len(waves), len(order), len(order)), dtype=complex)
     for row, a in enumerate(order):
         for column, b in enumerate(order):
             entry = SR(rates[a].diff(names[b]).subs(substitution)).expand()
-            for coefficient, power in _eigenvalue_terms(entry, f'{field.label}.{a}'):
-                matrices[:, row, column] += coefficient * eigenvalues**power
+            for coefficient, powers in _eigenvalue_terms(entry, f'{field.label}.{a}', operators):
+                matrices[:, row, column] += coefficient * np.prod(eigenvalues**powers, axis=1)
     spectra = np.linalg.eigvals(matrices)
     leading = spectra[np.arange(len(waves)), np.argmax(spectra.real, axis=1)]
     magnitudes = np.linalg.norm(waves, axis=1)

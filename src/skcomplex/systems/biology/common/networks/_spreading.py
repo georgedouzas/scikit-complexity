@@ -16,7 +16,7 @@ from sage.symbolic.expression import Expression
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, JumpLaw
 from .....core.components.laws.utils import neighbors, where
-from .....core.components.spaces import AdjacencyNeighborhood
+from .....core.components.spaces import Neighborhood
 from .....core.errors import ValidationError
 from .....core.types import Role
 
@@ -74,13 +74,13 @@ class SpreadingInteraction(Interaction):
             The form is unknown, or the values of the state are not distinct.
 
     Examples:
-        >>> from skcomplex.systems.biology.epidemiology import SpreadingInteraction
+        >>> from skcomplex.systems.biology.common.networks import SpreadingInteraction
         >>> spreading = SpreadingInteraction('spreading', target='sites', beta=2.0, gamma=1.0, form='fraction')
         >>> spreading.form
         'fraction'
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -109,14 +109,14 @@ class SpreadingInteraction(Interaction):
         self.form = form
         self.layer = layer
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The form is unknown, or the values of the state are not distinct.
         """
-        super()._check_arguments()
+        super()._check()
         if self.form not in FORMS:
             error_msg = f'The form of spreading is {self.form!r}. Use one of {", ".join(FORMS)}.'
             raise ValidationError(error_msg)
@@ -139,9 +139,9 @@ class SpreadingInteraction(Interaction):
         super()._prepare(context)
         member = context.target
         value = getattr(member, self.state)
-        over = None if self.layer is None else AdjacencyNeighborhood(layer=self.layer)
+        over = None if self.layer is None else Neighborhood('adjacency', {'layer': self.layer})
         reduce = 'mean' if self.form == 'fraction' else 'sum'
-        held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), over=over, reduce=reduce)
+        held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), kind=reduce, neighborhood=over)
         recovered = self.inactive if self.removed is None else self.removed
         laws: list[BaseLaw] = [
             self._get_jump(value, self.inactive, self.active, context.beta * held),

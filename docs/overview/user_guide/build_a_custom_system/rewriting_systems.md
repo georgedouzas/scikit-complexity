@@ -17,8 +17,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth]).prepare()
-trajectory = algae.simulate(until=5)
+algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], until=5).prepare()
+trajectory = algae.simulate()
 trajectory.get_values('algae.size').tolist(), trajectory.get_structure('algae', 5).text
 ```
 
@@ -34,14 +34,15 @@ There are two kinds of rewritten element.
 `prepare` compiles a system of words or patches to the rewriting form, and every step is one generation.
 `system.simulate(until=n)` records the generations `0` to `n`. The structure itself lives next to the state vector.
 The states are the count of every symbol or prototile that is a word, and the size `<element>.size`.
-`Trajectory.get_structure(path, frame)` returns the recorded structure of a frame, which later generations do not
+`TrajectoryResult.get_structure(path, frame)` returns the recorded structure of a frame, which later generations do not
 change.
 
 ## Words and productions
 
 This section writes the rules of a word as productions with parameters and conditions. A word or a patch is
 rewritten by the laws the interactions that bind it set, a `ProductionLaw` for every rule of a word. Strings are words
-of one-character symbols, and a `ModuleSpec` gives a symbol parameters, such as the length of a segment. Here an apex
+of one-character symbols, and a module, the tuple `(name, parameters)`, gives a symbol parameters, such as the length
+of a segment. A word with modules is a list of strings and modules. Here an apex
 `A(x)` lays down a segment `F(x)` and a new apex of half the length, as long as `x` exceeds 0.1. The ratio one half is
 a parameter of the interaction, which sets its production in `_prepare`.
 
@@ -51,7 +52,7 @@ from sage.all__sagemath_symbolics import var
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.general.rewriting import ModuleSpec, ProductionLaw, WordElement
+from skcomplex.systems.general.rewriting import ProductionLaw, WordElement
 
 x = var('x')
 
@@ -64,13 +65,13 @@ class Shrinking(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        successor = [ModuleSpec('F', (x,)), ModuleSpec('A', (context.ratio * x,))]
-        self.laws_ = [ProductionLaw(ModuleSpec('A', (x,)), successor, condition=x > 0.1)]
+        successor = [('F', (x,)), ('A', (context.ratio * x,))]
+        self.laws_ = [ProductionLaw(('A', (x,)), successor, condition=x > 0.1)]
 
 
-word = WordElement('plant', axiom=[ModuleSpec('A', (1.0,))], alphabet={'A': 1, 'F': 1})
-plant = System(elements=[word], interactions=[Shrinking('shrinking', target='plant')]).prepare()
-plant.simulate(until=5).get_structure('plant', 5).text
+word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
+plant = System(elements=[word], interactions=[Shrinking('shrinking', target='plant')], until=5).prepare()
+plant.simulate().get_structure('plant', 5).text
 ```
 
 After five generations the word is `F(1) F(0.5) F(0.25) F(0.125) A(0.0625)`. The apex stops at 0.0625, since the
@@ -93,27 +94,25 @@ recorded.
 
 ## Word geometries
 
-This section draws a word as a curve and measures it. A `GeometrySpec` of the rewriting package draws a word as line
-segments in two or three dimensions, as the turtle interpretation of L-systems does. The Koch curve replaces every
+This section draws a word as a curve and measures it. A `WordElement` given an `angle` is drawn as line segments in
+two or three dimensions, as the turtle interpretation of L-systems does, and its keywords `step`, `contraction`,
+`symbols`, `dimension`, and `heading` set the rest of the drawing. The Koch curve replaces every
 segment by four segments of a third of its length, turning by 60 degrees.
 
 ```python
 from skcomplex.core.analysis import scaling
 from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import (
-    AffineSpec,
-    GeometrySpec,
     PatchElement,
     ProductionLaw,
-    PrototileSpec,
     RewritingInteraction,
     SubstitutionLaw,
     WordElement,
 )
 
-word = WordElement('koch', axiom='F', geometry=GeometrySpec(angle=60.0, contraction=1 / 3))
+word = WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3)
 bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
-curve = System(elements=[word], interactions=[bend]).prepare().simulate(until=4).get_structure('koch', 4)
+curve = System(elements=[word], interactions=[bend], until=4).prepare().simulate().get_structure('koch', 4)
 len(curve.get_segments()), round(curve.get_length(), 6)
 ```
 
@@ -128,16 +127,17 @@ turtle have fixed meanings.
 ## Patches and measures
 
 This section grows a patch of tiles and measures it as a fractal. A `PatchElement` holds tiles. Each tile is a
-`PrototileSpec`, a segment or a polygon, under an affine placement. A
-[`SubstitutionLaw`](../core_components/general.md#substitutionlaw) replaces every tile of a prototile by pieces, each
-placed by an `AffineSpec` map relative to it. The Cantor set below keeps the outer thirds of every interval.
+prototile, a segment or a polygon given in the dict `prototiles` by its name and its vertices, under an affine
+placement. A [`SubstitutionLaw`](../core_components/general.md#substitutionlaw) replaces every tile of a prototile by
+pieces, each placed relative to it by an affine map, the dict of the keywords `scale`, `rotation`, `translation`, and
+`reflect`. The Cantor set below keeps the outer thirds of every interval.
 
 ```python continuation
-interval = PrototileSpec('interval', [(0, 0), (1, 0)])
-thirds = [('interval', AffineSpec(scale=1 / 3)), ('interval', AffineSpec(scale=1 / 3, translation=(2 / 3, 0)))]
+interval = {'interval': [(0, 0), (1, 0)]}
+thirds = [('interval', {'scale': 1 / 3}), ('interval', {'scale': 1 / 3, 'translation': (2 / 3, 0)})]
 removal = RewritingInteraction('removal', target='cantor', laws=[SubstitutionLaw('interval', thirds)])
-cantor = System(elements=[PatchElement('cantor', prototiles=[interval])], interactions=[removal]).prepare()
-trajectory = cantor.simulate(until=5)
+cantor = System(elements=[PatchElement('cantor', prototiles=interval)], interactions=[removal], until=5).prepare()
+trajectory = cantor.simulate()
 trajectory.get_values('cantor.size')[-1], round(trajectory.get_values('cantor.length')[-1], 6)
 ```
 
@@ -148,7 +148,7 @@ of each size that the set touches, and its slope against the size on a log scale
 
 ```python continuation
 grid = trajectory.get_structure('cantor', 5).get_raster(729)
-round(scaling(grid, kind='box-counting', scales=[3, 9, 27]).exponent, 2)
+round(scaling(grid, kind='box-counting', kind_params={'scales': [3, 9, 27]}).exponent, 2)
 ```
 
 The estimate is 0.65, close to the dimension `log 2 / log 3`, about 0.63, of the Cantor set.

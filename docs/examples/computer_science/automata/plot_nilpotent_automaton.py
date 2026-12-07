@@ -22,7 +22,7 @@ SYSTEM = 'nilpotent_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    NilpotentAutomatonSystem(n=4, size=80, density=0.7, random_state=0).prepare().simulate(observers=[observer])
+    NilpotentAutomatonSystem(n=4, n_cells=80, density=0.7, random_state=0).prepare().simulate(observers=[observer])
 )
 
 # %%
@@ -37,7 +37,7 @@ largest = []
 for n in classes:
     steps = []
     for configuration in configurations[::41]:
-        values = NilpotentAutomatonSystem(n=n, initial=configuration).prepare().simulate(until=n)
+        values = NilpotentAutomatonSystem(n=n, initial=configuration, random_state=0).prepare().simulate(until=n)
         alive = values.get_values('cells.alive').any(axis=1)
         steps.append(int(np.argmin(alive)) if not alive[-1] else n + 1)
     largest.append(max(steps))

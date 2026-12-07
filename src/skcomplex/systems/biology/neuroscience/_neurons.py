@@ -4,21 +4,21 @@
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.excitable import SpikeResetInteraction
 
 PEAK = 30.0
@@ -77,7 +77,7 @@ class IzhikevichInteraction(Interaction):
         0.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, a: float = 0.02, b: float = 0.2, I: float = 10.0) -> None:
         super().__init__(label)
@@ -151,7 +151,7 @@ class LeakyIntegrateAndFireInteraction(Interaction):
         10.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -216,29 +216,52 @@ class IntegrateAndFireSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lapicque 1907
+        - Gerstner et al. 2014
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import IntegrateAndFireSystem
-        >>> trajectory = IntegrateAndFireSystem().prepare().simulate(until=50.0, dt=0.1)
+        >>> trajectory = IntegrateAndFireSystem(until=50.0, dt=0.1).prepare().simulate()
         >>> round(trajectory.events[0].time, 2)
         13.86
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neuron', 'spiking', 'events')
-    references = ('Lapicque 1907', 'Gerstner et al. 2014')
-    until = 100.0
-    dt = 0.1
+    _topics = ('neuron', 'spiking', 'events')
 
     def __init__(
         self,
-        v: float = -65.0,
         *,
+        v: float = -65.0,
         rest: float = -65.0,
         threshold: float = -50.0,
         reset: float = -65.0,
@@ -246,10 +269,28 @@ class IntegrateAndFireSystem(BaseSystem):
         tau: float = 10.0,
         I: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.v = v
         self.rest = rest
         self.threshold = threshold
@@ -258,14 +299,8 @@ class IntegrateAndFireSystem(BaseSystem):
         self.tau = tau
         self.I = I
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the leaky integrate-and-fire neuron.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the leaky integrate-and-fire neuron."""
         neuron = LeakyIntegrateAndFireElement('neuron', v=self.v)
         membrane = LeakyIntegrateAndFireInteraction(
             'membrane',
@@ -276,7 +311,7 @@ class IntegrateAndFireSystem(BaseSystem):
             I=self.I,
         )
         spike = SpikeResetInteraction('spike', target='neuron', threshold=self.threshold, after=self.reset)
-        self.system_ = System(self.label, elements=[neuron], interactions=[membrane, spike])
+        return System(self.label, elements=[neuron], interactions=[membrane, spike])
 
 
 class IzhikevichSystem(BaseSystem):
@@ -313,11 +348,37 @@ class IzhikevichSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Izhikevich 2003
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import IzhikevichSystem
@@ -325,27 +386,41 @@ class IzhikevichSystem(BaseSystem):
         2.0
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neuron', 'spiking', 'events', 'bursting')
-    references = ('Izhikevich 2003',)
-    until = 200.0
-    dt = 0.1
+    _topics = ('neuron', 'spiking', 'events', 'bursting')
 
     def __init__(
         self,
+        *,
         v: float = -65.0,
         u: float | None = None,
-        *,
         a: float = 0.02,
         b: float = 0.2,
         c: float = -65.0,
         d: float = 8.0,
         I: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.v = v
         self.u = u
         self.a = a
@@ -354,15 +429,9 @@ class IzhikevichSystem(BaseSystem):
         self.d = d
         self.I = I
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Izhikevich neuron.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Izhikevich neuron."""
         neuron = IzhikevichElement('neuron', v=self.v, u=self.b * self.v if self.u is None else self.u)
         membrane = IzhikevichInteraction('membrane', target='neuron', a=self.a, b=self.b, I=self.I)
         spike = SpikeResetInteraction('spike', target='neuron', threshold=PEAK, after=self.c, kicked='u', kick=self.d)
-        self.system_ = System(self.label, elements=[neuron], interactions=[membrane, spike])
+        return System(self.label, elements=[neuron], interactions=[membrane, spike])

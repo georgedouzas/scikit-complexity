@@ -101,7 +101,7 @@ class PayoffLearningInteraction(Interaction):
         'shop'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def __init__(
         self,
@@ -126,16 +126,6 @@ class PayoffLearningInteraction(Interaction):
         self.phase = phase
         self.schedule = schedule
 
-    def _check_arguments(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                The rule or the schedule is unknown, there are no scores, or the payoff is not callable.
-        """
-        super()._check_arguments()
-        self._check()
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the scores, or the rule of the agents, as the laws.
 
@@ -147,7 +137,13 @@ class PayoffLearningInteraction(Interaction):
         self.laws_: list[BaseLaw] = self._get_learning_laws(context)
 
     def _check(self) -> None:
-        """Raise an error for an unknown variant, no scores, or an uncallable payoff."""
+        """Raise an error for an unknown variant, no scores, or an uncallable payoff.
+
+        Raises:
+            ValidationError:
+                The rule or the schedule is unknown, there are no scores, or the payoff is not callable.
+        """
+        super()._check()
         if self.schedule not in SCHEDULES:
             error_msg = f'Unknown schedule {self.schedule!r} of {self.label!r}. Use one of {SCHEDULES}.'
             raise ValidationError(error_msg)
@@ -199,7 +195,7 @@ class PayoffLearningInteraction(Interaction):
         if agent.alive:
             self._set_value(agent, self._get_scores(agent, system))
 
-    def update(self, system: SystemViewProtocol) -> None:
+    def _update(self, system: SystemViewProtocol) -> None:
         """Move the scores of every agent by the schedule.
 
         Under `'synchronous'` every agent reads the scores at the start of the rule, and otherwise the agents move one
@@ -215,7 +211,9 @@ class PayoffLearningInteraction(Interaction):
             for agent, value in zip(agents, values, strict=True):
                 self._set_value(agent, value)
             return
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             self._update_member(agents[int(index)], system)
 
@@ -224,7 +222,7 @@ class PayoffLearningInteraction(Interaction):
         if self.schedule == 'member':
             return [UpdateLaw(namespace.target, self._update_member, phase=self.phase)]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self.update, phase=self.phase)]
+            return [UpdateLaw(namespace, self._update, phase=self.phase)]
         laws: list[BaseLaw] = []
         for index, name in enumerate(self.scores):
             score = getattr(namespace.target, name)

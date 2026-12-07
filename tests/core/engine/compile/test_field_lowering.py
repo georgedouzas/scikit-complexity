@@ -22,12 +22,12 @@ from skcomplex.core.components.laws.utils import (
     laplacian,
     shifted,
 )
-from skcomplex.core.components.spaces import AxisSpec, CellComplexSpace, LatticeSpace, NetworkSpace, PhaseSpace
+from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.problems._collision_kernel import CollisionKernel
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -36,7 +36,7 @@ def _field(label, laws, space, *, size=None, solver=None, backend=None, **values
     """Return the system of one field of values on a space whose laws are a function of its namespace."""
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
     settings = {name: value for name, value in {'solver': solver, 'backend': backend}.items() if value is not None}
-    element = Element(label, values=values, size=size, space=space)
+    element = Element(label, values=values, n_members=size, space=space)
     return System(elements=[element], interactions=[rule], **settings)
 
 
@@ -51,7 +51,7 @@ def _heat_kernel(backend):
     positions = np.arange(n) * spacing
     initial = np.zeros(n)
     initial[n // 2] = 1 / spacing
-    rod = _heat('rod', LatticeSpace(n, spacing=spacing), u=initial, solver=RK4Solver(dt=0.001), backend=backend)
+    rod = _heat('rod', LatticeSpace(n, spacing=spacing), u=initial, solver=RungeKuttaSolver(dt=0.001), backend=backend)
     values = rod.prepare().simulate(until=0.5, dt=0.5).states[-1]
     kernel = np.exp(-((positions - positions[n // 2]) ** 2) / 2) / np.sqrt(2 * np.pi)
     return values, kernel
@@ -144,10 +144,10 @@ def test_too_large_step_warns():
     system = _heat('plate', LatticeSpace((20, 20)))
     assert system.prepare()._problem.stable_step == pytest.approx(0.25)
     with pytest.warns(UserWarning, match='stability limit 0.25'):
-        system.set_params(solver=RK4Solver(dt=1.0)).prepare().simulate(until=0, dt=1.0)
+        system.set_params(solver=RungeKuttaSolver(dt=1.0)).prepare().simulate(until=0, dt=1.0)
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        system.set_params(solver=RK4Solver(dt=0.2)).prepare().simulate(until=1, dt=1.0)
+        system.set_params(solver=RungeKuttaSolver(dt=0.2)).prepare().simulate(until=1, dt=1.0)
 
 
 def _mark(agent, system):
@@ -159,7 +159,7 @@ def _mark(agent, system):
 def test_agents_read_and_deposit_fields():
     """Test that deposits reach the field at every synchronisation point and agents read the value there."""
     space = LatticeSpace((4, 3), boundary='fixed')
-    markers = Element('markers', values={'seen': 0.0, 'x': 1, 'y': 2}, size=1, space=space)
+    markers = Element('markers', values={'seen': 0.0, 'x': 1, 'y': 2}, n_members=1, space=space)
     walkers = System(
         'walkers',
         elements=[markers],
@@ -354,7 +354,7 @@ def test_convolve_acts_along_the_positions_of_a_phase_space(boundary):
     """Test that a convolution on a phase space convolves every class slice along the positions alone."""
     field = np.random.default_rng(0).random((30, 4))
     position = LatticeSpace((30,), spacing=0.5, boundary=boundary)
-    space = PhaseSpace(position, [AxisSpec('h', 4, 0.0, 1.0)])
+    space = PhaseSpace(position, [('h', 4, 0.0, 1.0, False)])
     kernel = exp(-abs(displacement(0)))
     rate = np.reshape(_rate(lambda s: convolve(s.u, kernel), space, {'u': field}), (30, 4))
     weights = np.exp(-0.5 * np.abs(np.arange(-29, 30))) * 0.5
@@ -369,7 +369,7 @@ def test_convolve_acts_along_the_positions_of_a_phase_space(boundary):
 
 def test_convolve_on_a_phase_space_lowers_recruitment_at_fixed_edges():
     """Test that a uniform density convolved over positions with fixed zero edges is lower at the edges."""
-    space = PhaseSpace(LatticeSpace((40,), spacing=0.25, boundary='fixed'), [AxisSpec('h', 3, 0.0, 1.0)])
+    space = PhaseSpace(LatticeSpace((40,), spacing=0.25, boundary='fixed'), [('h', 3, 0.0, 1.0, False)])
     kernel = exp(-abs(displacement(0))) / 2
     rate = np.reshape(_rate(lambda s: convolve(s.u, kernel), space, {'u': np.ones((40, 3))}), (40, 3))
     assert np.allclose(rate, rate[:, :1])
@@ -422,7 +422,9 @@ def test_shifted_reads_the_fixed_value_beyond_the_edge():
 
 
 def test_inverse_helmholtz_solves_with_the_boundary_it_is_given():
-    """Test that an inversion given a fixed boundary solves its stencil with the fixed value, whatever the operand's."""
+    """Test that an inversion given a fixed boundary solves its stencil with the fixed value, whatever the
+    operand's.
+    """
     field = np.random.default_rng(0).random((12, 10))
     space = LatticeSpace((12, 10), spacing=0.5, boundary={'u': 'zero-flux'})
 
@@ -516,8 +518,7 @@ def test_identical_operators_apply_once_per_evaluation(monkeypatch):
 
 def _colliding_gas(kernel):
     """Return a system of a gas on two velocity axes whose rate is its collision integral with a kernel."""
-
-    axes = [AxisSpec('vx', 8, -4.0, 4.0), AxisSpec('vy', 8, -4.0, 4.0)]
+    axes = [('vx', 8, -4.0, 4.0, False), ('vy', 8, -4.0, 4.0, False)]
     space = PhaseSpace(LatticeSpace((1,)), axes).prepare()
     vx, vy = np.meshgrid(space.coordinates_['vx'], space.coordinates_['vy'], indexing='ij')
     start = np.exp(-((vx - 1) ** 2 + vy**2) / 2) + np.exp(-((vx + 1) ** 2 + vy**2) / 2)
@@ -531,17 +532,17 @@ def _colliding_gas(kernel):
 def test_collision_integral_of_maxwell_molecules_matches_the_fast_spectral_integral():
     """Test that the kernel 1 / (2 pi) gives the fast spectral integral of the same constant within 1e-12."""
     system, start = _colliding_gas(lambda speed, cosine, nu: 1 / (2 * pi))
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     kernel = CollisionKernel((1, 8, 8), (1.0, 1.0), lambda speed, cosine: 1 / (2 * np.pi)).prepare()
-    expected = kernel.run(RunStateSpec(0.0, start.ravel(), np.zeros(0))).values_
+    expected = kernel.apply(RunState(0.0, start.ravel(), np.zeros(0))).values_
     np.testing.assert_allclose(rates, expected, rtol=1e-12, atol=1e-12)
 
 
 def test_collision_integral_takes_a_kernel_of_the_speed():
     """Test that a kernel of the speed lowers and keeps the total density within 1e-12."""
     system, _ = _colliding_gas(lambda speed, cosine, nu: speed / (2 * pi))
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     assert np.abs(rates).max() > 0
     assert abs(rates.sum()) < 1e-12
@@ -551,4 +552,4 @@ def test_collision_integral_rejects_a_kernel_that_reads_a_parameter():
     """Test that a kernel that reads a parameter raises an error that names the law and the parameter."""
     system, _ = _colliding_gas(lambda speed, cosine, nu: nu / (2 * pi))
     with pytest.raises(ValidationError, match=r'law of rule has a kernel that reads gas\.nu'):
-        PassCompiler(backend=NumpyBackend()).prepare(system).run()
+        PassCompiler(backend=NumpyBackend()).prepare(system).apply()

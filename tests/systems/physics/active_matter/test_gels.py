@@ -18,7 +18,7 @@ def _force_balance_residual(density, displacement, velocity, spacing):
 
 def test_active_viscoelastic_gel_concentrates_above_the_contractile_threshold():
     """Test that the cells concentrate into peaks while the velocity solves the force balance at every step."""
-    trajectory = ActiveViscoelasticGelSystem().prepare().simulate(random_state=0)
+    trajectory = ActiveViscoelasticGelSystem(random_state=0).prepare().simulate()
     density = np.asarray(trajectory.get_values('gel.c'))
     displacement = np.asarray(trajectory.get_values('gel.u'))
     velocity = np.asarray(trajectory.get_values('v'))
@@ -32,6 +32,26 @@ def test_active_viscoelastic_gel_concentrates_above_the_contractile_threshold():
 def test_active_viscoelastic_gel_stays_uniform_below_the_contractile_threshold():
     """Test that a perturbation decays when `c Ta'(c)` is below `gamma D`."""
     density = np.asarray(
-        ActiveViscoelasticGelSystem(T0=0.2).prepare().simulate(random_state=0).get_values('gel.c'),
+        ActiveViscoelasticGelSystem(T0=0.2, random_state=0).prepare().simulate().get_values('gel.c'),
     )
     assert np.ptp(density[-1]) < np.ptp(density[0])
+
+
+def test_active_viscoelastic_gel_velocity_follows_the_stress_after_set_params():
+    """Test that the recorded velocity of the gel reads the stiffness of the interaction `stress` after
+    `set_params`.
+    """
+    system = ActiveViscoelasticGelSystem(n_sites=32, until=0.2, random_state=0).prepare()
+    built = system.system_.set_params(stress__E=0.5).prepare()
+    trajectory = built.simulate(until=0.2)
+    density = np.asarray(trajectory.get_values('gel.c'))
+    displacement = np.asarray(trajectory.get_values('gel.u'))
+    velocity = np.asarray(trajectory.get_values('v'))
+    spacing = 10.0 / 32
+
+    def central(field):
+        return (np.roll(field, -1, axis=-1) - np.roll(field, 1, axis=-1)) / (2 * spacing)
+
+    stress = 0.5 * central(displacement) + 4.0 * density / (density + 1.0)
+    second = (np.roll(velocity, -1, axis=-1) - 2 * velocity + np.roll(velocity, 1, axis=-1)) / spacing**2
+    assert np.abs(velocity - second - central(stress)).max() < 1e-10

@@ -32,8 +32,8 @@ class SwingObserver(RerunObserver):
         series = rr.SeriesLines(colors=[250, 150, 60], names='chain angle', widths=2)
         self.recording_.log('chairs/chain_angle', series, static=True)
 
-    def _run(self, frame=None):
-        super()._run(frame)
+    def _apply(self, frame=None):
+        super()._apply(frame)
         if frame is not None and frame.step % self.interval == 0:
             self.recording_.log('chairs/chain_angle', rr.Scalars(frame.get_value('swing.theta')))
 

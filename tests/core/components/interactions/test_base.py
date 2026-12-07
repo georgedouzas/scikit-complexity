@@ -10,31 +10,17 @@ import pytest
 from sage.all__sagemath_symbolics import I, function, oo, sqrt, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.base import BaseSpec
-from skcomplex.core.components import RoleSpec, interactions
+from skcomplex.core.components import interactions
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction, WienerProcessSpec
-from skcomplex.core.components.laws import (
-    BaseLaw,
-    CallSpec,
-    NoiseLaw,
-    ObjectiveLaw,
-    PartnerSpec,
-    RateLaw,
-    TotalisticSpec,
-    UpdateLaw,
-)
+from skcomplex.core.components.interactions import BaseInteraction, Interaction
+from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import clip
-from skcomplex.core.components.spaces import (
-    ContinuousSpace,
-    LatticeSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import RK4Solver, VelocityVerletSolver
-from skcomplex.core.errors import ParameterShapeError, SpaceError, ValidationError
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
+from skcomplex.core.errors import LabelError, ParameterShapeError, SpaceError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Call, Role, WienerProcess
 from skcomplex.systems.general.agents import (
     BirthDeathInteraction,
     ChoiceInteraction,
@@ -78,24 +64,31 @@ GRID_ONLY = {
             'market',
             requesters='agents',
             providers='agents',
-            rule=PartnerSpec('neighbors'),
+            rule='partner',
+            rule_params={'candidates': 'neighbors'},
         ),
         'candidates',
     ),
 }
-SPEC_VARIANTS = {
-    'choice rule': lambda spec: ChoiceInteraction(
+CUSTOM_VARIANTS = {
+    'choice rule': lambda variant: ChoiceInteraction(
         'choice',
         target='members',
         state='s',
         options=(0, 1),
         utility=lambda s, o: o,
-        rule=spec,
+        rule=variant,
     ),
-    'imitation rule': lambda spec: ImitationInteraction('imitation', target='players', rule=spec),
-    'evolution selection': lambda spec: EvolutionInteraction('evolution', target='agents', selection=spec),
-    'evolution replacement': lambda spec: EvolutionInteraction('evolution', target='agents', replacement=spec),
-    'cascade mode': lambda spec: TopplingInteraction('cascade', target='sites', state='h', threshold=4, mode=spec),
+    'imitation rule': lambda variant: ImitationInteraction('imitation', target='players', rule=variant),
+    'evolution selection': lambda variant: EvolutionInteraction('evolution', target='agents', selection=variant),
+    'evolution replacement': lambda variant: EvolutionInteraction('evolution', target='agents', replacement=variant),
+    'cascade relaxation': lambda variant: TopplingInteraction(
+        'cascade',
+        target='sites',
+        state='h',
+        threshold=4,
+        relaxation=variant,
+    ),
 }
 
 
@@ -154,9 +147,9 @@ def _get_aliased(interaction):
 def _run_agents(interaction):
     """Return the final values of the state `s` of four agents on a lattice driven by an agent form."""
     values = {'s': np.array([0.0, 1.0, 0.0, 1.0]), 'x': [0, 0, 1, 1], 'y': [0, 1, 0, 1]}
-    agents = Element('nodes', values=values, size=4, space=LatticeSpace((2, 2)))
-    system = System(elements=[agents], interactions=[interaction]).prepare()
-    return system.simulate(until=5, random_state=0).get_agents('nodes', 5).values['s']
+    agents = Element('nodes', values=values, n_members=4, space=LatticeSpace((2, 2)))
+    system = System(elements=[agents], interactions=[interaction], random_state=0).prepare()
+    return system.simulate(until=5).get_agents('nodes', 5).values['s']
 
 
 def _get_renamed(interaction):
@@ -179,8 +172,8 @@ def _get_renamed(interaction):
 def _run_nodes(interaction):
     """Return the trajectory of the state `s` of four lattice nodes driven by an interaction in discrete time."""
     nodes = Element('nodes', values={'s': np.array([0.0, 1.0, 0.0, 1.0])}, space=LatticeSpace((2, 2)))
-    system = System(elements=[nodes], interactions=[interaction]).prepare()
-    return system.simulate(until=5, dt=1, random_state=0).get_values('nodes.s')
+    system = System(elements=[nodes], interactions=[interaction], random_state=0).prepare()
+    return system.simulate(until=5, dt=1).get_values('nodes.s')
 
 
 def test_interaction_stores_its_roles_and_parameters():
@@ -200,9 +193,9 @@ class CheckedDecayInteraction(Interaction):
         self.target = target
         self.k = k
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a negative rate."""
-        super()._check_arguments()
+        super()._check()
         if self.k < 0:
             error_msg = f'The rate of {self.label!r} is negative.'
             raise ValidationError(error_msg)
@@ -286,57 +279,56 @@ def test_prepare_rejects_grid_variants_in_a_continuous_space(case):
 
 
 @dataclass(frozen=True)
-class FixedSpec(BaseSpec):
+class FixedVariant:
     """Variant a subclass defines, holding the value its dispatch method returns."""
 
     value: float = 1.0
 
 
-@pytest.mark.parametrize('case', list(SPEC_VARIANTS))
-def test_check_accepts_a_spec_for_a_variant_and_rejects_an_unknown_name(case):
-    """Test that a variant argument takes a spec a subclass defines, and an unknown name lists the named values."""
-    assert SPEC_VARIANTS[case](FixedSpec()).prepare() is not None
-    match = r'Unknown .* Use one of .*, or a spec that the component handles\.'
-    with pytest.raises(ValidationError, match=match) as error:
-        SPEC_VARIANTS[case]('unknown').prepare()
-    assert 'BaseSpec' not in str(error.value)
+@pytest.mark.parametrize('case', list(CUSTOM_VARIANTS))
+def test_check_accepts_a_dataclass_for_a_variant_and_rejects_an_unknown_name(case):
+    """Test that a variant takes a frozen dataclass a subclass defines, and an unknown name lists the named values."""
+    assert CUSTOM_VARIANTS[case](FixedVariant()).prepare() is not None
+    match = r'Unknown .* Use one of .*, or a frozen dataclass that a subclass handles\.'
+    with pytest.raises(ValidationError, match=match):
+        CUSTOM_VARIANTS[case]('unknown').prepare()
 
 
 class FixedChoiceInteraction(ChoiceInteraction):
-    """Choice that takes the value of a `FixedSpec` rule, a variant its dispatch method adds."""
+    """Choice that takes the value of a `FixedVariant` rule, a variant its dispatch method adds."""
 
     def _draw_agent(self, agent, system, intensity):
-        """Return the value of a `FixedSpec` rule, or the option the parent draws by its named rule."""
-        if isinstance(self.rule, FixedSpec):
+        """Return the value of a `FixedVariant` rule, or the option the parent draws by its named rule."""
+        if isinstance(self.rule, FixedVariant):
             return self.rule.value
         return super()._draw_agent(agent, system, intensity)
 
 
-def test_dispatch_method_of_a_subclass_runs_its_spec_variant():
-    """Test that a choice subclass whose dispatch method handles a spec rule sets every agent to its value."""
-    group = Element('members', values={'s': np.zeros(3)}, size=3)
+def test_dispatch_method_of_a_subclass_runs_its_dataclass_variant():
+    """Test that a choice subclass whose dispatch method handles a dataclass rule sets every agent to its value."""
+    group = Element('members', values={'s': np.zeros(3)}, n_members=3)
     choice = FixedChoiceInteraction(
         'choice',
         target='members',
         state='s',
         options=(0, 1, 2),
         utility=print,
-        rule=FixedSpec(2.0),
+        rule=FixedVariant(2.0),
         schedule='synchronous',
     )
-    trajectory = System(elements=[group], interactions=[choice]).prepare().simulate(until=1, random_state=0)
+    trajectory = System(elements=[group], interactions=[choice], random_state=0).prepare().simulate(until=1)
     assert trajectory.get_agents('members', 1).values['s'].tolist() == [2.0, 2.0, 2.0]
 
 
 def _run_variant(*interactions):
     """Run three members under interactions, on a lattice of three sites."""
-    group = Element('nodes', values={'s': np.zeros(3)}, size=3)
-    system = System(elements=[group], interactions=list(interactions), space=LatticeSpace((3,)))
-    system.prepare().simulate(until=2, random_state=0)
+    group = Element('nodes', values={'s': np.zeros(3)}, n_members=3)
+    system = System(elements=[group], interactions=list(interactions), space=LatticeSpace((3,)), random_state=0)
+    system.prepare().simulate(until=2)
 
 
 def _choice(schedule):
-    """Return a choice with an unhandled spec rule."""
+    """Return a choice with an unhandled dataclass rule."""
     utility = (lambda namespace, option: option) if schedule is None else (lambda agent, system, option: option)
     return ChoiceInteraction(
         'choice',
@@ -344,13 +336,13 @@ def _choice(schedule):
         state='s',
         options=(0, 1),
         utility=utility,
-        rule=FixedSpec(),
+        rule=FixedVariant(),
         schedule=schedule,
     )
 
 
 def _imitation(schedule, probability):
-    """Return an imitation with an unhandled spec rule."""
+    """Return an imitation with an unhandled dataclass rule."""
     return ImitationInteraction(
         'imitation',
         target='nodes',
@@ -358,7 +350,7 @@ def _imitation(schedule, probability):
         options=(0, 1),
         payoff='s',
         probability=probability,
-        rule=FixedSpec(),
+        rule=FixedVariant(),
         schedule=schedule,
     )
 
@@ -371,26 +363,28 @@ UNHANDLED_VARIANTS = {
     'imitation probability': (lambda: _run_variant(_imitation(None, 1.0)), '_get_update'),
     'evolution selection': (
         lambda: _run_variant(
-            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, selection=FixedSpec()),
+            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, selection=FixedVariant()),
         ),
         '_select',
     ),
     'evolution replacement': (
         lambda: _run_variant(
-            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, replacement=FixedSpec()),
+            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, replacement=FixedVariant()),
         ),
         '_breed',
     ),
     'cascade': (
-        lambda: _run_variant(TopplingInteraction('cascade', target='nodes', state='s', threshold=4, mode=FixedSpec())),
+        lambda: _run_variant(
+            TopplingInteraction('cascade', target='nodes', state='s', threshold=4, relaxation=FixedVariant()),
+        ),
         '_relax',
     ),
 }
 
 
 @pytest.mark.parametrize('case', list(UNHANDLED_VARIANTS))
-def test_dispatch_raises_for_a_spec_variant_without_an_override(case):
-    """Test that a spec variant no subclass handles raises an error naming the method to override."""
+def test_dispatch_raises_for_a_dataclass_variant_without_an_override(case):
+    """Test that a dataclass variant no subclass handles raises an error naming the method to override."""
     run, method = UNHANDLED_VARIANTS[case]
     with pytest.raises(ValidationError, match=f'method `{method}` runs it'):
         run()
@@ -405,21 +399,21 @@ def _interaction_classes() -> list[type[BaseInteraction]]:
 def test_get_requirements_reads_the_names_of_a_tuple_of_states():
     """Test that an argument typed `tuple[str, ...]` names the states its role reads, and a mapping names none."""
     gradient = GradientInteraction('flow', target='a', states=('x', 'y'), potential=lambda s: 0.0)
-    assert gradient.get_requirements().roles['target'].states == ('x', 'y')
+    assert gradient.get_requirements().roles['target']['states'] == ('x', 'y')
     reaction = ReactionInteraction('r', target='a', reactants={'S': 1, ('b', 'n'): 1}, products={'P': 1})
-    assert reaction.get_requirements().roles['target'].states == ()
+    assert reaction.get_requirements().roles['target']['states'] == ()
 
 
 def test_get_requirements_leaves_unknown_the_laws_a_subclass_sets():
     """Test that a subclass that sets its laws in `_prepare` without listing them lists none."""
     needs = PullInteraction('pull').get_requirements()
     assert needs.laws == ()
-    assert needs.time == ()
+    assert PullInteraction('pull').get_tags().system_tags.time == frozenset()
 
 
-def test_get_requirements_accepts_any_space_when_a_law_does():
-    """Test that laws that include one running in any space state no space."""
-    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_requirements().space == ()
+def test_get_tags_accepts_any_space_when_a_law_does():
+    """Test that an interaction whose laws run in any space states no space."""
+    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.space == frozenset()
 
 
 def test_every_core_interaction_declares_its_roles():
@@ -427,19 +421,16 @@ def test_every_core_interaction_declares_its_roles():
     found = _interaction_classes()
     assert {kind.__name__ for kind in found} == {name for name in interactions.__all__ if name.endswith('Interaction')}
     for kind in found:
-        for name, spec in kind._get_specs().items():
-            if isinstance(spec, RoleSpec) and not spec.noise:
-                assert spec.elements, f'{kind.__name__}.{name}'
+        for name, declaration in kind('interaction').get_declarations().items():
+            if declaration['kind'] == 'role' and not declaration['noise']:
+                assert declaration['elements'], f'{kind.__name__}.{name}'
 
 
 def test_every_core_interaction_with_laws_lists_them():
-    """Test that every interaction of the core lists its laws.
-
-    The bases a subclass writes laws for and the training, whose solver reads its settings, state none.
-    """
+    """Test that every interaction of the core lists its laws, except the bases a subclass writes laws for."""
     bases = {BaseInteraction, Interaction}
-    for kind in set(_interaction_classes()) - bases - {TrainingInteraction}:
-        assert kind.law_classes, kind.__name__
+    for kind in set(_interaction_classes()) - bases:
+        assert kind._law_classes, kind.__name__
 
 
 @pytest.mark.parametrize(
@@ -456,21 +447,23 @@ def test_every_core_interaction_with_laws_lists_them():
 )
 def test_interaction_tags_follow_its_arguments(interaction, laws, randomness):
     """Test that the law kinds and the randomness of an interaction follow the arguments that choose its laws."""
-    tags = interaction.get_tags()
+    tags = interaction.get_tags().system_tags
     assert (tags.laws, tags.randomness) == (laws, randomness)
 
 
 def test_interaction_tags_give_the_times_and_structure_of_the_chosen_laws():
     """Test that an interaction gives the times its chosen laws run in, and how they change the structure."""
-    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().time == {'continuous'}
-    assert TopplingInteraction('cascade', target='a', state='h', threshold=4).get_tags().time == {'discrete'}
+    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.time == {'continuous'}
+    assert TopplingInteraction('cascade', target='a', state='h', threshold=4).get_tags().system_tags.time == {
+        'discrete',
+    }
 
 
 def test_interaction_that_sets_unlisted_laws_has_unknown_law_kinds():
     """Test that a subclass that sets its laws without listing them leaves its law kinds and randomness unknown."""
-    tags = PullInteraction('pull').get_tags()
+    tags = PullInteraction('pull').get_tags().system_tags
     assert (tags.laws, tags.randomness) == (None, None)
-    assert Interaction('free').get_tags().laws is None
+    assert Interaction('free').get_tags().system_tags.laws is None
 
 
 class PullInteraction(Interaction):
@@ -511,7 +504,7 @@ def test_prepare_keeps_parameters_symbolic_in_a_system():
 def test_prepare_leaves_the_user_interaction_unchanged():
     """The engine prepares a clone of an interaction for every binding, so the object the user gave has no laws."""
     pull = PullInteraction('pull', target='bodies')
-    bodies = Element('bodies', values={'x': [1.0, 2.0]}, size=2)
+    bodies = Element('bodies', values={'x': [1.0, 2.0]}, n_members=2)
     System(elements=[bodies], interactions=[pull]).prepare().simulate(until=1.0, dt=0.5)
     assert not hasattr(pull, 'laws_')
 
@@ -537,50 +530,12 @@ def _shift(agent, system):
     agent.x += 1
 
 
-def test_update_of_a_group_with_a_function_is_an_agent_rule():
-    """Test that an update law whose target is a bound group runs its function for every member of the role."""
-    walkers = SimpleNamespace(x=var('x'))
-    laws = RuleInteraction('shift', target='walkers', rule=_shift)._get_laws_of(SimpleNamespace(target=walkers))
-    assert [(law.function, law.members, law.phase) for law in laws] == [(_shift, 'target', 'move')]
-
-
 @pytest.mark.parametrize('rule', [3.0, 'move'])
 def test_rule_that_is_no_function_of_an_agent_and_the_system_raises(rule):
     """Test that the value of an update law of a group must be a function, whose signature goes unread."""
     interaction = RuleInteraction('shift', target='walkers', rule=rule)
     with pytest.raises(ValidationError, match='A rule is a function of one agent and the system'):
         interaction._get_laws_of(SimpleNamespace(target=SimpleNamespace(x=var('x'))))
-
-
-class ParityInteraction(Interaction):
-    """Interaction whose law sets every cell to the parity of its neighbourhood."""
-
-    def __init__(self, label, *, target: Role = 'cells', phase=None):
-        super().__init__(label)
-        self.target = target
-        self.phase = phase
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the parity of the cells as a local rule."""
-        super()._prepare(context)
-        parity = TotalisticSpec(lambda total: total % 2)
-        neighborhood = RadiusNeighborhood(1, center=True)
-        self.laws_ = [UpdateLaw(context.target.alive, parity, neighborhood=neighborhood, phase=self.phase)]
-
-
-def test_update_with_a_neighborhood_is_a_local_rule():
-    """Test that an update law with a neighbourhood runs as a local rule of the states of the cells."""
-    alive = var('alive')
-    laws = ParityInteraction('parity')._get_laws_of(SimpleNamespace(target=SimpleNamespace(alive=alive)))
-    assert [(law.targets, law.label) for law in laws] == [(alive, '')]
-    assert isinstance(laws[0].rule, TotalisticSpec)
-
-
-def test_local_rule_with_a_setting_of_one_member_raises():
-    """Test that a local rule rejects a phase, which only an update of one member takes."""
-    interaction = ParityInteraction('parity', phase='move')
-    with pytest.raises(ValidationError, match='neighbourhood and phase'):
-        interaction._get_laws_of(SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))
 
 
 def test_rule_on_a_namespace_no_role_binds_raises():
@@ -606,7 +561,7 @@ class DecayInteraction(Interaction):
 
 def test_allowed_values_of_an_argument_come_from_annotated():
     """Test that `Annotated[float, RealSet.open(0, oo)]` gives the rate its domain, which a system checks."""
-    assert DecayInteraction('decay')._get_declared()['k'].spec.domain == RealSet.open(0, oo)
+    assert DecayInteraction('decay').get_declarations()['k']['domain'] == RealSet.open(0, oo)
     system = System(elements=[Element('p', values={'x': 1.0})], interactions=[DecayInteraction('decay', k=-1.0)])
     with pytest.raises(ValidationError, match=r'decay\.k'):
         system.prepare()
@@ -622,7 +577,7 @@ class HalvingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [UpdateLaw(x, CallSpec(_halve, (x,)))]
+        self.laws_ = [UpdateLaw(x, Call(_halve, (x,)))]
 
 
 def _halve(t, x):
@@ -631,7 +586,7 @@ def _halve(t, x):
 
 
 def test_call_of_a_function_reads_the_states_of_its_arguments():
-    """Test that the arguments of a `CallSpec` in a law read the states, as the rest of the law does."""
+    """Test that the arguments of a `Call` in a law read the states, as the rest of the law does."""
     system = System(elements=[Element('p', values={'x': 8.0})], interactions=[HalvingInteraction('halve')]).prepare()
     assert system.simulate(until=2, dt=1).get_values('p.x').tolist() == [8.0, 4.0, 2.0]
 
@@ -654,10 +609,10 @@ class TrapInteraction(Interaction):
 
 def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
     """Test that a list of numbers is a vector parameter of its length, which a schedule changes during a run."""
-    declared = TrapInteraction('trap')._get_declared()
-    assert list(declared) == ['k']
-    assert declared['k'].spec.vector
-    assert declared['k'].spec.n_dim == 2
+    declaration = TrapInteraction('trap').get_declarations()['k']
+    assert declaration['kind'] == 'parameter'
+    assert declaration['vector']
+    assert declaration['n_dim'] == 2
     bead = Element('bead', values={'x': [1.0, 1.0]})
     system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
     assert system.parameters_ == ('trap.k[0]', 'trap.k[1]')
@@ -670,9 +625,9 @@ def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
 def test_matrix_argument_is_a_matrix_parameter():
     """Test that a square matrix of numbers is a parameter that laws read as a matrix."""
     rotation = np.array([[0.0, -1.0], [1.0, 0.0]])
-    declared = TrapInteraction('trap', k=rotation)._get_declared()['k']
-    assert declared.spec.tensor == 'full'
-    assert np.asarray(declared.value).tolist() == [0.0, -1.0, 1.0, 0.0]
+    trap = TrapInteraction('trap', k=rotation)
+    assert trap.get_declarations()['k']['tensor'] == 'full'
+    assert trap.get_params()['k'] is rotation
 
 
 class SpringInteraction(Interaction):
@@ -709,15 +664,20 @@ def langevin(noise):
 
 def test_noise_on_a_derivative_is_written_in_sage():
     """Test that `NoiseLaw(x.diff(t, 2), g)` drives the velocity `x'` as a noise on a velocity state `v` does."""
-    sage = langevin(lambda x, t: NoiseLaw(x.diff(t, 2), 0.5)).simulate(until=1.0, dt=0.1, random_state=0)
+    sage = (
+        langevin(lambda x, t: NoiseLaw(x.diff(t, 2), 0.5))
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(until=1.0, dt=0.1)
+    )
 
     def laws(s):
         x, v, t = s.target.x, s.target.v, s.t
         return [RateLaw(x.diff(t), v), RateLaw(v.diff(t), -v), NoiseLaw(v.diff(t), 0.5)]
 
     kick = Interaction('kick', roles={'target': 'p'}, laws=laws)
-    first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick]).prepare()
-    explicit = first.simulate(until=1.0, dt=0.1, random_state=0)
+    first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick], random_state=0).prepare()
+    explicit = first.simulate(until=1.0, dt=0.1)
     assert np.ptp(sage.get_values("p.x'")) > 0
     assert sage.get_values("p.x'") == pytest.approx(explicit.get_values('p.v'))
 
@@ -731,7 +691,7 @@ def test_noise_of_a_lower_order_names_the_derivative_to_write():
 class _SharedNoiseInteraction(Interaction):
     """Noise of one value driven by the Wiener processes it is given."""
 
-    def __init__(self, label, *, target: Role, process=None):
+    def __init__(self, label, *, target: Role, process: WienerProcess | None = None):
         super().__init__(label)
         self.target = target
         self.process = process
@@ -742,16 +702,17 @@ class _SharedNoiseInteraction(Interaction):
 
 
 def test_an_argument_holding_wiener_processes_binds_them():
-    """Two interactions given the same processes, with no annotation, share their increments."""
-    market = WienerProcessSpec('market')
+    """Two interactions given the same processes share their increments."""
+    market = ('market', 1, None)
     system = System(
         elements=[Element('a', values={'x': 0.0}), Element('b', values={'x': 0.0})],
         interactions=[
             _SharedNoiseInteraction('first', target='a', process=market),
             _SharedNoiseInteraction('second', target='b', process=market),
         ],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=0.1, random_state=0)
+    trajectory = system.prepare().simulate(until=1.0, dt=0.1)
     assert np.ptp(trajectory.get_values('a.x')) > 0
     np.testing.assert_allclose(trajectory.get_values('a.x'), trajectory.get_values('b.x'))
 
@@ -767,7 +728,7 @@ def _get_delayed_decay(shift):
         ],
     )
     neuron = Element('n', values={'x': 1.0, 'tau': 0.5})
-    system = System(elements=[neuron], interactions=[decay], solver=RK4Solver(dt=0.01)).prepare()
+    system = System(elements=[neuron], interactions=[decay], solver=RungeKuttaSolver(dt=0.01)).prepare()
     return system, system.simulate(until=2.0).get_values('n.x')
 
 
@@ -872,9 +833,14 @@ def _lennard_jones_gas(laws, backend, masses=None):
     grid = np.stack(np.meshgrid(np.arange(4), np.arange(4)), axis=-1).reshape(-1, 2) * 1.2
     space = ContinuousSpace(n_dim=2)
     values = {'x': grid + rng.normal(0, 0.05, (16, 2)), "x'": rng.normal(0, 0.5, (16, 2))} | (masses or {})
-    gas = Element('gas', values=values, size=16, space=space)
-    pairs = Interaction('lj', roles={'first': 'gas', 'second': 'gas'}, within=RadiusNeighborhood(2.5), laws=laws)
-    solver = VelocityVerletSolver(dt=0.005)
+    gas = Element('gas', values=values, n_members=16, space=space)
+    pairs = Interaction(
+        'lj',
+        roles={'first': 'gas', 'second': 'gas'},
+        within=Neighborhood('radius', {'radius': 2.5}),
+        laws=laws,
+    )
+    solver = SymplecticSolver(dt=0.005)
     system = System(elements=[gas], interactions=[pairs], space=space, solver=solver, backend=backend())
     return system.prepare().simulate(until=0.5, dt=0.05).get_values('gas.x')
 
@@ -898,12 +864,50 @@ def test_pair_energy_divides_the_forces_by_the_mass():
 def test_pair_energy_with_targets_is_rejected():
     """Test that a pair energy naming targets raises an error, since it acts on the positions of both members."""
     space = ContinuousSpace(n_dim=1)
-    gas = Element('gas', values={'x': np.array([[0.0], [1.0]])}, size=2, space=space)
+    gas = Element('gas', values={'x': np.array([[0.0], [1.0]])}, n_members=2, space=space)
     pairs = Interaction(
         'soft',
         roles={'first': 'gas', 'second': 'gas'},
-        within=RadiusNeighborhood(2.0),
+        within=Neighborhood('radius', {'radius': 2.0}),
         laws=lambda s: [ObjectiveLaw(_distance(s)[1] ** 2, s.first.x[0])],
     )
     with pytest.raises(ValidationError, match='names targets or controls'):
         System(elements=[gas], interactions=[pairs], space=space).prepare()
+
+
+class FallInteraction(BaseInteraction):
+    """Fall of a ball whose gravity another interaction holds, named by a path."""
+
+    def __init__(self, label: str, *, target: Role, gravity: str = 'field.g') -> None:
+        super().__init__(label)
+        self.target = target
+        self.gravity = gravity
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the acceleration of the ball to minus the gravity the path names."""
+        super()._prepare(context)
+        x = context.target.x
+        self.laws_ = [RateLaw(x.diff(context.t, 2), -self._read_parameter(context, self.gravity))]
+
+
+def _falling(gravity: str = 'field.g') -> System:
+    """Return a ball that falls by the gravity of a lawless interaction `field`."""
+    ball = Element('ball', values={'x': 10.0, "x'": 0.0})
+    field = Interaction('field', params={'g': 9.81})
+    return System(elements=[ball], interactions=[field, FallInteraction('fall', target='ball', gravity=gravity)])
+
+
+def test_read_parameter_reads_the_parameter_a_path_names():
+    """Test that an interaction reads the parameter of another interaction by its path, also after `set_params`."""
+    system = _falling()
+    fallen = system.prepare().simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]
+    assert fallen == pytest.approx(10.0 - 9.81 / 2, rel=1e-3)
+    moon = system.set_params(field__g=1.62).prepare().simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]
+    assert moon == pytest.approx(10.0 - 1.62 / 2, rel=1e-3)
+
+
+@pytest.mark.parametrize(('gravity', 'message'), [('g', "'<interaction>.<name>'"), ('field.h', "no parameter 'h'")])
+def test_read_parameter_raises_label_error_at_prepare(gravity, message):
+    """Test that a path that is no `<interaction>.<name>`, or names no parameter, raises a `LabelError`."""
+    with pytest.raises(LabelError, match=message):
+        _falling(gravity).prepare()

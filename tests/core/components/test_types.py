@@ -1,19 +1,19 @@
 """Test the `types` module of `skcomplex.core.components`."""
 
+import dataclasses
 import typing
 from types import SimpleNamespace
 
-from sage.all__sagemath_symbolics import Expression
+import pytest
+from sage.all__sagemath_symbolics import Expression, var
 from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, Process, SystemViewProtocol, Target
+from skcomplex.core.components.types import AgentViewProtocol, Process, RequirementsResult, SystemViewProtocol, Target
 from skcomplex.core.systems import System
-from skcomplex.systems.general.matching import RandomSearchSpec
-from skcomplex.systems.general.matching.types import MatchingRule
 
 
 def test_targets_are_symbolic_expressions_or_vectors():
@@ -45,6 +45,7 @@ def test_agent_views_have_an_id_a_location_and_a_life():
     )
     view = SimpleNamespace(
         id=1,
+        member=0,
         group='walkers',
         group_label='walkers',
         location=(0, 0),
@@ -54,14 +55,6 @@ def test_agent_views_have_an_id_a_location_and_a_life():
     )
     assert isinstance(view, AgentViewProtocol)
     assert not isinstance(SimpleNamespace(id=1), AgentViewProtocol)
-
-
-def test_matching_rules_are_the_matching_specs():
-    """Test that a matching rule is one of the specs of the matching algorithms."""
-    rules = typing.get_args(MatchingRule.__value__)
-    assert RandomSearchSpec in rules
-    assert PartnerSpec in rules
-    assert len(rules) == 8
 
 
 def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> None:
@@ -85,8 +78,28 @@ def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> Non
             ),
         )
 
-    walkers = Element('walkers', values={'x': [0, 1], 'y': [0, 1]}, size=2)
+    walkers = Element('walkers', values={'x': [0, 1], 'y': [0, 1]}, n_members=2)
     census = Interaction('census', roles={'walkers': 'walkers'}, laws=lambda s: [UpdateLaw(s, read)])
-    system = System(elements=[walkers], interactions=[census], space=LatticeSpace((3, 3)))
-    system.prepare().simulate(until=1, random_state=0)
+    system = System(elements=[walkers], interactions=[census], space=LatticeSpace((3, 3)), random_state=0)
+    system.prepare().simulate(until=1)
     assert readings == [(True, True, 0, 2, 'walkers', [0.0, 0.0], {}, {}, True)]
+
+
+def test_empty_requirements_accept_any_time_and_space():
+    """Test that an empty result accepts any time and space, and holds no roles and no laws."""
+    assert RequirementsResult() == RequirementsResult(roles={}, laws=())
+
+
+def test_requirements_are_frozen():
+    """Test that a result cannot be changed."""
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        RequirementsResult().laws = ()
+
+
+def test_law_and_interaction_return_requirements():
+    """Test that an interaction returns a result, and a law gives its times in its tags instead."""
+    growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(var('n'), 1.0)])
+    interaction = growth.get_requirements()
+    assert isinstance(interaction, RequirementsResult)
+    assert UpdateLaw.get_tags().law_tags.time == {'discrete'}
+    assert list(interaction.roles) == ['target']

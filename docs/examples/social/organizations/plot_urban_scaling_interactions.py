@@ -21,10 +21,9 @@ from skcomplex.systems.social.organizations import UrbanScalingInteractionsSyste
 
 SYSTEM = 'urban_scaling_interactions'
 
-system = UrbanScalingInteractionsSystem()
+system = UrbanScalingInteractionsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-observables = system.observables
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Meetings against the population
@@ -42,16 +41,15 @@ fig, ax = plt.subplots(figsize=(7, 4))
 for rate in rates:
     bounds = {'population': sizes, 'internal': [rate], 'random_state': seeds}
     result = sweep(
-        UrbanScalingInteractionsSystem(),
+        UrbanScalingInteractionsSystem(random_state=0),
         bounds,
         until=float(max(sizes)),
-        outputs=['total_meetings'],
-        observables=observables,
+        scoring={'meetings': 'total_meetings'},
         random_state=0,
     )
-    meetings = result.get_series('total_meetings')[:, -1]
+    meetings = result['score_meetings']
     samples = dict(zip(sizes, meetings.reshape(len(sizes), len(seeds)), strict=True))
-    fit = scaling(samples, kind='allometric', resamples=500)
+    fit = scaling(samples, kind='allometric', kind_params={'n_resamples': 500}, random_state=0)
     label = f'internal {rate}: exponent {fit.exponent:.2f} [{fit.interval[0]:.2f}, {fit.interval[1]:.2f}]'
     ax.loglog(sizes, [np.mean(samples[size]) for size in sizes], 'o-', label=label)
 ax.set_xlabel('population N')

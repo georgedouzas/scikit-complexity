@@ -4,9 +4,11 @@
 # License: MIT
 
 import copy
+import dataclasses
 import inspect
 import math
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from typing import Self, cast
 
 import numpy as np
@@ -15,47 +17,38 @@ from sage.all__sagemath_symbolics import ZZ, oo
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
+from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import EntrySpec, Observable
-from ...components.laws import JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from ...enums import FormKind
-from ...errors import CapacityError, ParameterError, SimulationError, SolverError, ValidationError
-from ...types import Array
+from ...enums import FormKind, NoiseKind
+from ...errors import CapacityError, ParameterError, SimulationError, TagError, ValidationError
+from ...types import Array, Observable, Step, StructureState
 from .. import solvers
 from ..backends import BaseBackend
 from ..compile import BaseCompiler
+from ..compile._compilation import Compilation
 from ..compile._observables import ObservableEvaluator
 from ..compile._pass_compiler import PassCompiler
-from ..problems import BaseProblemSpec, FrameSpec, LayoutSpec, ProblemSpec
-from ..problems._composite_system import _CompositeSystem
+from ..problems import BaseProblem, Entry, Frame, Layout, Problem
+from ..problems._composite_system import CompositeSystem
 from ..problems._draw_recorder import DrawRecorder
-from ..problems._group_element import _GroupElement
+from ..problems._group_element import GroupElement
 from ..solvers import (
     BaseSolver,
-    CollocationSolver,
     CoSimulationSolver,
     FractionalEulerMaruyamaSolver,
     MinimizeSolver,
+    OptimalControlSolver,
     RootSolver,
-    StepSpec,
-    StructureStateSpec,
 )
-from ..solvers._agent_state_spec import _AgentStateSpec
 from ..solvers._defaults import DEFAULT_SOLVERS
+from ..solvers._mesa import _AgentState
 from ._as_fast_as_possible import AsFastAsPossibleClock
 from ._base import BaseClock, BaseObserver
 from ._invariants import InvariantObserver
 from ._recorder import RecorderObserver
-from ._trajectories import Trajectory
+from ._trajectories import TrajectoryResult
 
 DEFAULT_DT = 0.01
-PROBLEMS = (
-    (UpdateLaw, 'a discrete map'),
-    (JumpLaw, 'a jump process'),
-    (NoiseLaw, 'stochastic differential equations'),
-    (ObjectiveLaw, 'a static or optimal control problem'),
-    (RateLaw, 'ordinary differential equations'),
-)
 SOLVERS = tuple(
     item
     for item in vars(solvers).values()
@@ -64,19 +57,16 @@ SOLVERS = tuple(
 MAX_FRAMES = 1000
 FRAME_MANTISSAS = (1, 2, 5)
 TIME_TOLERANCE = 1e-9
-STEPWISE_FORMS = frozenset(
-    {FormKind.DISCRETE, FormKind.AGENT, FormKind.LATTICE, FormKind.MONTE_CARLO, FormKind.LEARNING},
-)
 
 
 class Simulation(BaseConfig[None, float]):
     """A simulation of a system with the solver of its form, run frame by frame.
 
-    `prepare()` checks the system, compiles it, and chooses the solver, and `run(until)` runs from time 0 until a time,
-    such as the frames of times 0, 1, and 2 of a run until 2 with `dt=1.0`. Each frame moves time on by `dt` and is
-    handed to every observer, and parameters change between frames only through the schedule. `extend` goes on from the
-    last frame. `System.simulate` builds one for every run, so it runs the growth of a population, the spread of a fire,
-    and the trades of a market alike.
+    `prepare()` checks the system, compiles it, and chooses the solver, and `apply(until)` runs from time 0 until a
+    time, such as the frames of times 0, 1, and 2 of a run until 2 with `dt=1.0`. Each frame moves time on by `dt` and
+    is handed to every observer, and parameters change between frames only through the schedule. `extend` goes on from
+    the last frame. `System.simulate` builds one for every run, so it runs the growth of a population, the spread of a
+    fire, and the trades of a market alike.
 
     Read more in the user guide, under Simulate.
 
@@ -92,10 +82,11 @@ class Simulation(BaseConfig[None, float]):
             can bring the compiler of a form of its own, which names the solver of its problems.
 
         solver:
-            The solver, or `None` for the solver the compiler names, or else the default solver of the system's form,
-            `CoSimulationSolver` for a system that runs as partitions, and `FractionalEulerMaruyamaSolver` for a
-            stochastic system driven by fractional noise. The default ODE solver is `ScipyODESolver` with
-            `LSODA`, which switches to BDF methods while the system is stiff.
+            The solver, which the simulation copies and never changes, or `None` for the solver the compiler names,
+            or else the default solver of the system's form, `CoSimulationSolver` for a system that runs as
+            partitions, and `FractionalEulerMaruyamaSolver` for a stochastic system driven by fractional noise. The
+            default ODE solver is `ScipyODESolver` with `LSODA`, which switches to BDF methods while the system is
+            stiff.
 
         backend:
             The backend that compiles the system, or `None` for `NumbaBackend` on systems with at least 1000 members and
@@ -116,9 +107,10 @@ class Simulation(BaseConfig[None, float]):
             Whether to record the frames as the trajectory `trajectory_`.
 
         random_state:
-            The seed or generator of stochastic solvers. A seed starts a stream spawned from
-            `np.random.SeedSequence(random_state)`, independent of `np.random.default_rng(random_state)`, so a system
-            can draw its initial state from the same seed. A generator is used as it is.
+            The seed or generator of the random numbers of the run, which every run hands its solver through the
+            problem. A seed starts a stream spawned from `np.random.SeedSequence(random_state)`, independent of
+            `check_random_state(random_state)`, so a system can draw its initial state from the same seed. A
+            generator is used as it is.
 
         checked:
             Whether to check after every frame that every state lies in its domain, such as an alphabet of labels,
@@ -146,7 +138,7 @@ class Simulation(BaseConfig[None, float]):
             `'ground'` for the ground state.
 
         until:
-            The simulated time `run` stops at when it is given none, or `None` to require one at every run.
+            The simulated time `apply` stops at when it is given none, or `None` to require one at every run.
 
         record_draws:
             Whether to record every named draw and every jump firing of the run in the trajectory.
@@ -162,6 +154,9 @@ class Simulation(BaseConfig[None, float]):
         stepper_:
             The stepper that advances the problem.
 
+        tags_:
+            The tags of the system with what its laws and its compiled form show, which choose the default solver.
+
         time_:
             The simulated time of the last frame.
 
@@ -176,20 +171,19 @@ class Simulation(BaseConfig[None, float]):
 
     See Also:
         System: Builds a simulation for every call of `simulate`.
-        run_problem: Runs a system from a problem compiled once.
 
     Examples:
         >>> from skcomplex.core.engine.runtime._simulations import Simulation
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem().prepare().simulate(until=0).problem
-        >>> simulation = Simulation(problem, dt=1.0).prepare().run(2.0)
+        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
+        >>> simulation = Simulation(problem, dt=1.0).prepare().apply(2.0)
         >>> simulation.trajectory_.times.tolist()
         [0.0, 1.0, 2.0]
     """
 
     def __init__(
         self,
-        system: _CompositeSystem | BaseProblemSpec,
+        system: CompositeSystem | BaseProblem,
         *,
         compiler: BaseCompiler | None = None,
         solver: BaseSolver | None = None,
@@ -206,7 +200,7 @@ class Simulation(BaseConfig[None, float]):
         initial_state: Mapping[str, object] | None = None,
         until: float | None = None,
         record_draws: bool = False,
-        replay: Trajectory | None = None,
+        replay: TrajectoryResult | None = None,
     ) -> None:
         self.system = system
         self.compiler = compiler
@@ -226,26 +220,28 @@ class Simulation(BaseConfig[None, float]):
         self.record_draws = record_draws
         self.replay = replay
 
-    def _check_dt(self, problem: BaseProblemSpec, until: float) -> float:
+    def _check_dt(self, problem: BaseProblem, until: float) -> float:
         """Return the time between frames of a run until a time.
 
         It is validated for the problem's form first.
         """
-        partitions = [item for item in self._partition_problems(problem) if not getattr(item, 'programs', ())]
+        partitions = [
+            item for item in self._partition_problems(problem) if not (isinstance(item, Problem) and item.programs)
+        ]
         forms = {problem.form, *(item.form for item in partitions)}
-        stepwise = bool(forms & STEPWISE_FORMS) or self.stepper_._is_stepwise()
+        stepwise = any(self._is_stepwise_form(form) for form in forms) or self._is_stepwise(self.stepper_)
         default = 1.0 if stepwise else self._get_default_dt(until)
         dt = default if self.dt is None else self.dt
-        if not EntrySpec._contains(RealSet.open(0, oo), dt):
+        if not Entry._contains(RealSet.open(0, oo), dt):
             error_msg = f'dt = {dt!r} must be a positive number.'
             raise ValidationError(error_msg)
-        if problem.form == FormKind.LEARNING and not EntrySpec._contains(ZZ, dt):
+        if problem.form == FormKind.LEARNING and not Entry._contains(ZZ, dt):
             error_msg = (
                 f'dt = {dt!r} is not a whole number. The time between frames of a system that trains is a positive '
                 'whole number of epochs.'
             )
             raise ValidationError(error_msg)
-        if stepwise and not EntrySpec._contains(ZZ, dt):
+        if stepwise and not Entry._contains(ZZ, dt):
             error_msg = f'dt = {dt!r} must be a positive integer for a {problem.form}.'
             raise ValidationError(error_msg)
         return float(dt)
@@ -269,29 +265,33 @@ class Simulation(BaseConfig[None, float]):
                 The system is not a system or a compiled problem, such as a system name, or it cannot be compiled or
                 run, with every problem found.
         """
-        if not isinstance(self.system, _CompositeSystem | BaseProblemSpec):
+        if not isinstance(self.system, CompositeSystem | BaseProblem):
             error_msg = (
                 f'A simulation takes a system or a compiled problem, not {self.system!r}. Create a system of the '
                 'library from its class, such as `SIRSystem()`.'
             )
             raise ValidationError(error_msg)
-        initial = {LayoutSpec._get_internal_name(name): value for name, value in (self.initial_state or {}).items()}
+        initial = {Layout.get_internal_name(name): value for name, value in (self.initial_state or {}).items()}
         named: object = None
-        if isinstance(self.system, BaseProblemSpec):
+        compiler: BaseCompiler | None = None
+        if isinstance(self.system, BaseProblem):
             self.problem_ = PassCompiler._copy_with_initial_state(self.system, initial)
         else:
             compiler = self._get_compiler().prepare(self.system)
             self._check_report(compiler)
-            self.problem_ = compiler.run(initial).problem_
+            self.problem_ = compiler.apply(initial).problem_
             named = compiler.solver_
+        self.tags_ = self._get_learned_tags(compiler)
+        if self.solver is not None:
+            check_compatible(self.solver, self.tags_)
         if named is not None and not isinstance(named, BaseSolver):
             error_msg = f'A compiler names a solver, not a {type(named).__name__}.'
             raise TypeError(error_msg)
         self._adaptive = self.problem_.adaptive_parameters
         if self.solver is not None:
-            self.stepper_ = self.solver
+            self.stepper_ = clone(self.solver)
         else:
-            self.stepper_ = named if named is not None else self._get_default_solver(self.problem_)
+            self.stepper_ = clone(named) if named is not None else self._get_default_solver(self.tags_)
         self.observables_ = ObservableEvaluator(self.problem_).prepare()
         self.clock_ = self.clock if self.clock is not None else AsFastAsPossibleClock()
         self.recorder_ = RecorderObserver() if self.record else None
@@ -307,7 +307,8 @@ class Simulation(BaseConfig[None, float]):
                 The simulated time the run stops at.
         """
         self.dt_ = self._check_dt(self.problem_, until)
-        self.stepper_.set_params(random_state=self.random_state, until=until).prepare(self.problem_)
+        self.problem_ = dataclasses.replace(self.problem_, random_state=self.random_state, until=until)
+        self.stepper_.prepare(self.problem_)
         self.draw_recorder_ = self._draw_recorder()
         self.stepper_.draw_recorder_ = self.draw_recorder_
         self.time_ = 0.0
@@ -350,7 +351,7 @@ class Simulation(BaseConfig[None, float]):
 
         It is the current state with its algebraic states solved at the current time.
         """
-        algebraic = self.problem_.algebraic if isinstance(self.problem_, ProblemSpec) else None
+        algebraic = self.problem_.algebraic if isinstance(self.problem_, Problem) else None
         return self.state_ if algebraic is None else algebraic(self.time_, self.state_, self.parameters_)
 
     def _emit(self, step: int) -> None:
@@ -359,15 +360,15 @@ class Simulation(BaseConfig[None, float]):
         The events since the previous frame go with it.
         """
         external = self.stepper_.snapshot_
-        agents, reporters = (external.groups, external.reporters) if isinstance(external, _AgentStateSpec) else ({}, {})
-        structures = external.structures if isinstance(external, StructureStateSpec) else {}
-        reporters = external.reporters if isinstance(external, StructureStateSpec) else reporters
+        agents, reporters = (external.groups, external.reporters) if isinstance(external, _AgentState) else ({}, {})
+        structures = external.structures if isinstance(external, StructureState) else {}
+        reporters = external.reporters if isinstance(external, StructureState) else reporters
         state = self._get_frame_state()
         observables = cast(
             dict[str, npt.ArrayLike],
             self.observables_.evaluate(self.time_, state, self.parameters_, self.stepper_.agents_.get),
         )
-        frame = FrameSpec(
+        frame = Frame(
             step,
             self.time_,
             state.copy(),
@@ -380,7 +381,7 @@ class Simulation(BaseConfig[None, float]):
             structures,
         )
         for observer in self.observers_:
-            observer.run(frame)
+            observer.apply(frame)
 
     def _advance_frames(self, until: float) -> None:
         """Advance frame by frame from the current time until `until`.
@@ -399,9 +400,9 @@ class Simulation(BaseConfig[None, float]):
                 self._step += 1
                 target = min(self._step * self.dt_, until)
                 released = target >= until - TIME_TOLERANCE
-                step = StepSpec(self.time_, self.state_, self.parameters_, target)
+                step = Step(self.time_, self.state_, self.parameters_, target)
                 if self.draw_recorder_ is not None:
-                    self.draw_recorder_.run(self._step)
+                    self.draw_recorder_.apply(self._step)
                 self.state_ = self._run_stepper(step, released)
                 stopped_at = self.stepper_.stopped_at_
                 if stopped_at is not None:
@@ -413,14 +414,14 @@ class Simulation(BaseConfig[None, float]):
                 self._emit(self._step)
                 if stopped_at is not None:
                     break
-                self.clock_.run(self.time_ - origin)
+                self.clock_.apply(self.time_ - origin)
         finally:
             if not released:
-                self.stepper_.run(StepSpec(self.time_, self.state_, self.parameters_, self.time_), final=True)
+                self.stepper_.apply(Step(self.time_, self.state_, self.parameters_, self.time_), final=True)
             for observer in self.observers_:
-                observer.run(final=True)
+                observer.apply(final=True)
 
-    def _run_stepper(self, step: StepSpec, final: bool) -> Array:
+    def _run_stepper(self, step: Step, final: bool) -> Array:
         """Run the stepper for one frame and return the state it reaches.
 
         A group without a `capacity` that fills during the frame grows as a Python list does: the run goes back to the
@@ -428,14 +429,14 @@ class Simulation(BaseConfig[None, float]):
         and runs the frame again from there, so the frames already emitted stay as they are.
         """
         if self.problem_.topology is None:
-            return self.stepper_.run(step, final=final).state_
-        parameters, stream = self.parameters_.copy(), self.stepper_.rng_.bit_generator.state
+            return self.stepper_.apply(step, final=final).state_
+        parameters, stream = self.parameters_.copy(), self.stepper_.random_state_.bit_generator.state
         try:
-            return self.stepper_.run(step, final=final).state_
+            return self.stepper_.apply(step, final=final).state_
         except CapacityError as error:
             self.parameters_ = parameters
             self._grow(error, stream)
-        return self._run_stepper(StepSpec(self.time_, self.state_, self.parameters_, step.until), final)
+        return self._run_stepper(Step(self.time_, self.state_, self.parameters_, step.until), final)
 
     def _grow(self, error: CapacityError, stream: Mapping[str, object]) -> None:
         """Compile the system with twice the rows of a full group and carry the run on.
@@ -455,14 +456,18 @@ class Simulation(BaseConfig[None, float]):
                 The group has a capacity of its own, so it does not grow.
         """
         system = self.problem_.system
-        tree = None if system is None else self._get_grown(PassCompiler()._get_declared_system(system), error)
+        tree = None if system is None else self._get_grown(PassCompiler().prepare(system).system_, error)
         if tree is None:
             raise error
         observables = self.observables or tuple(item for path, item in self.problem_.observables if not path)
-        attached = {item.label for item in getattr(tree, 'observables', ())}
+        attached = {item.label for item in tree.observables}
         observables = tuple(item for item in observables if item.label not in attached)
         compiler = self._get_compiler().set_params(observables=observables).prepare(tree)
-        problem = compiler.run({}).problem_
+        problem = dataclasses.replace(
+            compiler.apply({}).problem_,
+            random_state=self.problem_.random_state,
+            until=self.problem_.until,
+        )
         self.state_ = problem.states.get_relaid(self.state_, self.problem_.states, problem.initial_state)
         self.parameters_ = problem.parameters.get_relaid(
             self.parameters_,
@@ -474,10 +479,10 @@ class Simulation(BaseConfig[None, float]):
         self._frame_parameters = None
         self.observables_ = ObservableEvaluator(problem).prepare()
         self.stepper_.prepare(problem)
-        self.stepper_.rng_.bit_generator.state = stream
+        self.stepper_.random_state_.bit_generator.state = stream
         self.stepper_.draw_recorder_ = self.draw_recorder_
 
-    def _get_grown(self, system: _CompositeSystem, error: CapacityError, scope: str = '') -> _CompositeSystem | None:
+    def _get_grown(self, system: CompositeSystem, error: CapacityError, scope: str = '') -> CompositeSystem | None:
         """Return a copy of a system tree whose full group has twice its rows, or `None`.
 
         A group the user gave a `capacity` keeps it, so the result is `None`, as it is for a group not in the tree.
@@ -486,7 +491,7 @@ class Simulation(BaseConfig[None, float]):
         for element in system.elements:
             if f'{scope}{element.label}' != error.path:
                 continue
-            if not isinstance(element, _GroupElement) or (element.capacity is not None and error.path not in grown):
+            if not isinstance(element, GroupElement) or (element.capacity is not None and error.path not in grown):
                 return None
             grown.add(error.path)
             larger = copy.copy(element).set_params(capacity=max(2 * error.rows, 1))
@@ -494,7 +499,7 @@ class Simulation(BaseConfig[None, float]):
             return copy.copy(system).set_params(elements=elements)
         for nested in system.systems:
             within = f'{scope}{nested.label}/'
-            if isinstance(nested, _CompositeSystem) and error.path.startswith(within):
+            if isinstance(nested, CompositeSystem) and error.path.startswith(within):
                 larger_system = self._get_grown(nested, error, within)
                 if larger_system is None:
                     return None
@@ -546,7 +551,7 @@ class Simulation(BaseConfig[None, float]):
                 )
                 raise ValidationError(error_msg)
 
-    def _check_value(self, name: str, entry: EntrySpec, value: float | npt.ArrayLike) -> Array:
+    def _check_value(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> Array:
         """Return a scheduled value broadcast to its entry.
 
         Its domain and shape are checked first.
@@ -558,7 +563,7 @@ class Simulation(BaseConfig[None, float]):
                 raise ValidationError(self._get_value_error(name, entry, value)) from error
         raise ValidationError(self._get_value_error(name, entry, value))
 
-    def _get_value_error(self, name: str, entry: EntrySpec, value: float | npt.ArrayLike) -> str:
+    def _get_value_error(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> str:
         """Return the message of a scheduled value that does not fit its entry."""
         return (
             f'At t = {self.time_}, the schedule sets {name} = {value!r}, which is not a value of shape {entry.shape}, '
@@ -569,7 +574,7 @@ class Simulation(BaseConfig[None, float]):
     def _check_prepared(self) -> None:
         """Raise an error when the simulation has not been run."""
         if not hasattr(self, 'problem_'):
-            error_msg = 'The simulation has not been run. Call `run` first.'
+            error_msg = 'The simulation has not been run. Call `apply` first.'
             raise SimulationError(error_msg)
 
     def _get_compiler(self) -> BaseCompiler:
@@ -579,14 +584,14 @@ class Simulation(BaseConfig[None, float]):
         """
         if self.compiler is not None:
             compiler = clone(self.compiler)
-        elif isinstance(self.system, _CompositeSystem):
+        elif isinstance(self.system, CompositeSystem):
             compiler = self._get_default_compiler(self.system) or PassCompiler()
         else:
             compiler = PassCompiler()
         return compiler.set_params(backend=self.backend, solver=self.solver, observables=self.observables)
 
     @staticmethod
-    def _get_default_compiler(system: _CompositeSystem) -> BaseCompiler | None:
+    def _get_default_compiler(system: CompositeSystem) -> BaseCompiler | None:
         """Return the compiler of the library's form that a system holds.
 
         It returns `None` for the pass compiler.
@@ -612,7 +617,7 @@ class Simulation(BaseConfig[None, float]):
         return None
 
     @staticmethod
-    def _get_named_compiler(system: _CompositeSystem) -> object:
+    def _get_named_compiler(system: CompositeSystem) -> object:
         """Return the compiler the first element of a system tree names, or `None`.
 
         The children of a system with elements of its own are not searched, so a nested system of words beside them is
@@ -623,52 +628,86 @@ class Simulation(BaseConfig[None, float]):
             if named is not None:
                 return named
         for child in [] if system.elements else system.systems:
-            if isinstance(child, _CompositeSystem):
+            if isinstance(child, CompositeSystem):
                 named = Simulation._get_named_compiler(child)
                 if named is not None:
                     return named
         return None
 
+    def _get_learned_tags(self, compiler: BaseCompiler | None) -> Tags:
+        """Return the tags of the system with what its laws and its compiled form show.
+
+        The declared tags of the components come first, with the forms of their laws unknown, since an update law of an
+        agent group compiles to a rule. The census of a system the pass compiler compiled adds the kinds and forms of
+        its laws, its noise, and its randomness, and the compiled problem adds its form.
+        """
+        source = self.system.system if isinstance(self.system, BaseProblem) else self.system
+        declared = source.get_tags().system_tags if isinstance(source, CompositeSystem) else None
+        held = replace(declared or SystemTags(laws=None, randomness=None), law_forms=None)
+        compilation = compiler.compilation_ if isinstance(compiler, PassCompiler) else None
+        if isinstance(compiler, PassCompiler) and isinstance(compilation, Compilation) and compilation.census:
+            learned = PassCompiler._get_learned_tags(compilation)
+            randomness = 'stochastic' if 'stochastic' in (learned.randomness, held.randomness) else learned.randomness
+            held = replace(
+                held,
+                time=held.time or learned.time,
+                laws=learned.laws,
+                law_forms=learned.law_forms,
+                noise=learned.noise,
+                randomness=randomness,
+            )
+        return Tags('system', system_tags=replace(held, form=str(self.problem_.form)))
+
     def _check_report(self, compiler: BaseCompiler) -> None:
-        """Raise the issues of the system, naming the solvers that support it."""
+        """Raise the issues of the system, naming the solvers whose tags fit it."""
         try:
-            compiler.report_._check()
-        except SolverError as error:
+            compiler._check_report()
+        except TagError as error:
             advice = self._get_solver_advice(compiler)
-            raise SolverError(f'{error} {advice}'.strip()) from error
+            raise TagError(f'{error} {advice}'.strip()) from error
 
     @staticmethod
-    def _supports(solver: type[BaseSolver], needs: Mapping[str, Iterable[object]]) -> bool:
-        """Return whether a solver class supports every need of a system."""
-        try:
-            support = BaseCompiler._support_of(solver)
-        except NotImplementedError:
-            return False
-        return not any(support.get_missing(category, terms) for category, terms in needs.items())
+    def _is_stepwise(solver: BaseSolver) -> bool:
+        """Return whether a solver advances in whole steps, by its tags."""
+        held = solver.get_tags().solver_tags
+        return held is not None and held.stepwise
+
+    @staticmethod
+    def _is_stepwise_form(form: object) -> bool:
+        """Return whether the default solver of a form advances in whole steps."""
+        solver = DEFAULT_SOLVERS.get(FormKind(str(form))) if str(form) in set(FormKind) else None
+        return solver is not None and Simulation._is_stepwise(solver())
 
     def _get_solver_advice(self, compiler: BaseCompiler) -> str:
-        """Return the problem the laws of the system make and the solvers that support it."""
-        census = getattr(getattr(compiler, 'compilation_', None), 'census', None)
-        if census is None or not isinstance(self.system, _CompositeSystem):
+        """Return the solvers of the library whose tags fit the tags of the laws."""
+        compilation = compiler.compilation_ if isinstance(compiler, PassCompiler) else None
+        if not isinstance(compilation, Compilation) or compilation.census is None:
             return ''
-        needs = PassCompiler._get_needs(census, self.system)
-        laws = [item for item in needs['laws'] if isinstance(item, type)]
-        problem = next((name for law, name in PROBLEMS if any(issubclass(item, law) for item in laws)), 'a problem')
-        supported = [solver.__name__ for solver in SOLVERS if self._supports(solver, needs)]
+        learned = Tags('system', system_tags=PassCompiler._get_learned_tags(compilation))
+        supported = []
+        for solver in SOLVERS:
+            for method in solver._methods or (None,):
+                try:
+                    check_compatible(solver() if method is None else solver(method=method), learned)
+                except (TagError, TypeError, NotImplementedError):
+                    continue
+                supported.append(solver.__name__ if method is None else f'{solver.__name__}(method={method!r})')
         if not supported:
-            return f'The laws make {problem}, which no solver of the library supports.'
-        return f'The laws make {problem}, which {", ".join(supported)} support.'
+            return 'No solver of the library fits these laws.'
+        return f'The laws fit {", ".join(supported)}.'
 
-    def _get_default_solver(self, problem: BaseProblemSpec) -> BaseSolver:
-        """Return the default solver of the form of a problem.
+    @staticmethod
+    def _get_default_solver(tags: Tags) -> BaseSolver:
+        """Return the default solver that the tags of a compiled system choose.
 
-        A problem that runs as partitions takes `CoSimulationSolver`, a stochastic problem driven by fractional
-        noise takes `FractionalEulerMaruyamaSolver`, which draws the correlated increments that the default
-        `EulerMaruyamaSolver` does not, and a problem whose objective law steers controls takes `CollocationSolver`.
+        The form chooses it through `DEFAULT_SOLVERS`. A system that runs as partitions takes `CoSimulationSolver`, a
+        stochastic system driven by fractional noise takes `FractionalEulerMaruyamaSolver`, which draws the correlated
+        increments that the default `SDESolver` does not, a static system with objectives takes `MinimizeSolver`, and a
+        system whose objective law steers controls in continuous time takes `OptimalControlSolver`.
 
         Args:
-            problem:
-                The compiled problem.
+            tags:
+                The tags of the compiled system.
 
         Returns:
             solver:
@@ -676,21 +715,23 @@ class Simulation(BaseConfig[None, float]):
 
         Raises:
             ValidationError:
-                The form of the problem has no default solver.
+                The form of the system has no default solver.
         """
-        form = problem.form
-        if not isinstance(form, FormKind) or (form not in DEFAULT_SOLVERS and form != FormKind.COUPLED):
-            error_msg = f'The {form} form has no default solver. Give a solver, or a compiler that names one.'
-            raise ValidationError(error_msg)
+        held = tags.system_tags or SystemTags()
+        form, laws = held.form, held.laws or frozenset()
         if form == FormKind.COUPLED:
             return CoSimulationSolver()
-        if form == FormKind.SDE and isinstance(problem, ProblemSpec) and problem.fractional:
+        kind = FormKind(form) if form is not None and form in set(FormKind) else None
+        if kind is None or kind not in DEFAULT_SOLVERS:
+            error_msg = f'The {form} form has no default solver. Give a solver, or a compiler that names one.'
+            raise ValidationError(error_msg)
+        if form == FormKind.SDE and NoiseKind.FRACTIONAL in held.noise:
             return FractionalEulerMaruyamaSolver()
-        if form == FormKind.STATIC and isinstance(problem, ProblemSpec) and problem.objective is not None:
+        if form == FormKind.STATIC and 'objective' in laws:
             return MinimizeSolver()
-        if form == FormKind.ODE and isinstance(problem, ProblemSpec) and problem.terminal is not None:
-            return CollocationSolver()
-        return DEFAULT_SOLVERS[form]()
+        if form == FormKind.ODE and 'objective' in laws:
+            return OptimalControlSolver()
+        return DEFAULT_SOLVERS[kind]()
 
     def prepare(self, context: None = None) -> Self:
         """Compile the system of the checked simulation and choose the solver.
@@ -705,7 +746,7 @@ class Simulation(BaseConfig[None, float]):
         """
         return super().prepare(context)
 
-    def run(self, until: float | None = None, final: bool = False) -> Self:
+    def apply(self, until: float | None = None, final: bool = False) -> Self:
         """Run the prepared simulation from time 0 to `until`.
 
         Args:
@@ -725,10 +766,10 @@ class Simulation(BaseConfig[None, float]):
             ValidationError:
                 Neither the call nor the simulation gives an end time.
         """
-        super().run(until, final)
+        super().apply(until, final)
         return self
 
-    def _run(self, inputs: float | None) -> None:
+    def _apply(self, inputs: float | None) -> None:
         """Run the prepared simulation from time 0 to `until`.
 
         The run starts from the initial state and the initial parameter values.
@@ -743,7 +784,7 @@ class Simulation(BaseConfig[None, float]):
         """
         end = self.until if inputs is None else inputs
         if end is None:
-            error_msg = 'A simulation runs until a time. Pass it to `run`, such as `run(until=10)`.'
+            error_msg = 'A simulation runs until a time. Pass it to `apply`, such as `apply(until=10)`.'
             raise ValidationError(error_msg)
         once = self.problem_.form == FormKind.STATIC and isinstance(self.stepper_, MinimizeSolver | RootSolver)
         until = 0.0 if once else float(end)
@@ -771,7 +812,7 @@ class Simulation(BaseConfig[None, float]):
         """
         self._check_prepared()
         if not hasattr(self, 'time_'):
-            error_msg = 'The simulation has been prepared but not run. Call `run` before `extend`.'
+            error_msg = 'The simulation has been prepared but not run. Call `apply` before `extend`.'
             raise SimulationError(error_msg)
         if not until > self.time_ + TIME_TOLERANCE:
             error_msg = f'Cannot extend the run to t = {until}, which is not later than its current time {self.time_}.'
@@ -783,20 +824,32 @@ class Simulation(BaseConfig[None, float]):
         return self
 
     @property
-    def trajectory_(self) -> Trajectory:
+    def trajectory_(self) -> TrajectoryResult:
         """Trajectory of the frames recorded so far."""
         self._check_prepared()
         if self.recorder_ is None:
             error_msg = 'The simulation does not record frames. Create it with `record=True`.'
             raise SimulationError(error_msg)
         trajectory = self.recorder_.trajectory_
-        recorder = getattr(self, 'draw_recorder_', None)
-        if recorder is not None:
-            trajectory.draws, trajectory.log_probability = recorder.log_, recorder.log_probability_
-        return trajectory
+        recorder = self.draw_recorder_
+        if recorder is None:
+            return trajectory
+        return TrajectoryResult(
+            trajectory.problem,
+            trajectory.times,
+            trajectory.states,
+            trajectory.parameters,
+            agents=trajectory.agents,
+            reporters=trajectory.reporters,
+            observables=trajectory.observables,
+            events=trajectory.events,
+            structures=trajectory.structures,
+            draws=recorder.log_,
+            log_probability=recorder.log_probability_,
+        )
 
     @staticmethod
-    def _partition_problems(problem: BaseProblemSpec) -> tuple[BaseProblemSpec, ...]:
+    def _partition_problems(problem: BaseProblem) -> tuple[BaseProblem, ...]:
         """Return the problems of the partitions of a compiled problem.
 
         A problem without partitions gives none.

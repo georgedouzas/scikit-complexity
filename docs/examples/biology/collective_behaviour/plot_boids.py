@@ -32,11 +32,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = (
-    BoidsSystem(n_boids=150, size=40.0, random_state=0)
-    .prepare()
-    .simulate(observers=[observer], random_state=0, until=200)
-)
+trajectory = BoidsSystem(n_boids=150, size=40.0, random_state=0, until=200).prepare().simulate(observers=[observer])
 
 # %%
 # Polarization
@@ -57,4 +53,37 @@ ax.set_ylim(0, 1)
 ax.set_xlabel('step')
 ax.set_ylabel('polarization')
 ax.set_title('Headings align')
+plt.show()
+
+# %%
+# Boids in three dimensions
+# -------------------------
+# With `n_dim=3` the boids fly in a periodic cube. Cohesion and separation are switched off to isolate alignment. The
+# polarization should rise from near zero to one, while the spread of the boids along the third axis stays near the
+# side of the cube, as the boids do not collapse onto a plane.
+
+spatial = (
+    BoidsSystem(n_dim=3, n_boids=100, size=20.0, radius=6.0, cohesion=0.0, separation=0.0, random_state=0)
+    .prepare()
+    .simulate()
+)
+polarization, depth = [], []
+for frame in range(len(spatial.times)):
+    boids = spatial.get_agents('flock', frame)
+    velocity = np.column_stack([boids.values[name] for name in ("x'", "y'", "z'")])
+    headings = velocity / np.linalg.norm(velocity, axis=1, keepdims=True)
+    polarization.append(np.linalg.norm(headings.mean(axis=0)))
+    depth.append(np.ptp(boids.locations[:, 2]))
+fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+axes[0].plot(spatial.times, polarization)
+axes[0].set_ylim(0, 1.05)
+axes[0].set_xlabel('step')
+axes[0].set_ylabel('polarization')
+axes[0].set_title('Headings align')
+axes[1].plot(spatial.times, depth)
+axes[1].set_ylim(0, 20)
+axes[1].set_xlabel('step')
+axes[1].set_ylabel('spread along the third axis')
+axes[1].set_title('The flock keeps its depth')
+plt.tight_layout()
 plt.show()

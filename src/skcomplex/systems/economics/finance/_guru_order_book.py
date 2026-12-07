@@ -11,27 +11,31 @@ from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 PRICE, QUANTITY, TRADER = 0, 1, 2
 TINY = 1e-12
 HOLDINGS = ('cash', 'stocks')
+OBSERVABLES = tuple(
+    [Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS],
+)
+INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 
 
 class GuruTraderView(AgentViewProtocol, Protocol):
     """Trader as the market sees it.
 
-    It holds its holdings, wealth, expectation, link, volatility, and followers.
+    It holds its holdings, wealth, expectation, link, and followers.
     """
 
     cash: float
@@ -39,7 +43,6 @@ class GuruTraderView(AgentViewProtocol, Protocol):
     wealth: float
     expectation: float
     follows: float
-    sigma: float
     followers: float
 
 
@@ -47,8 +50,8 @@ class GuruTraderElement(Element):
     """Noise trader of an order-driven market.
 
     It follows the expectation of the trader it is linked to. The trader holds cash and stocks, has one outgoing link to
-    the trader whose expected return it adopts, and expects returns of its own volatility `sigma`. The market of the
-    system rewires its link and runs its orders.
+    the trader whose expected return it adopts. The market of the system holds the volatility of its expected returns,
+    rewires its link, and runs its orders.
 
     Args:
         label:
@@ -69,22 +72,19 @@ class GuruTraderElement(Element):
         follows:
             The index of the trader whose expectation the trader adopts.
 
-        sigma:
-            The volatility of the expected returns of the trader.
-
         followers:
             The number of traders that follow the trader, its in-degree.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruTraderElement
-        >>> GuruTraderElement('traders', size=3).size
+        >>> GuruTraderElement('traders', n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'followers'})
+    _visual = ('agents', {'color_by': 'followers'})
 
     def __init__(
         self,
@@ -95,17 +95,15 @@ class GuruTraderElement(Element):
         wealth: Annotated[object, RealSet.closed_open(0, oo)] = 2000.0,
         expectation: object = 0.0,
         follows: Annotated[object, NN] = 0.0,
-        sigma: Annotated[object, RealSet.closed_open(0, oo)] = 0.01,
         followers: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.cash = cash
         self.stocks = stocks
         self.wealth = wealth
         self.expectation = expectation
         self.follows = follows
-        self.sigma = sigma
         self.followers = followers
 
 
@@ -132,7 +130,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
             The label of the market.
 
         rule:
-            Unused, since the market overrides `act`.
+            Unused, since the market overrides `_act`.
 
         phase:
             The phase the market acts in, or `None` for the default phase.
@@ -149,15 +147,18 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         opening:
             The price before the first day.
 
+        sigma:
+            The volatility `sigma_i` of the expected returns of every trader.
+
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruMarketInteraction
-        >>> GuruMarketInteraction('market', traders='traders').reports[:2]
-        ('price', 'log_return')
+        >>> GuruMarketInteraction('market', traders='traders').label
+        'market'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('price', 'log_return', 'volume', 'guru', 'beta', 'guru_followers')
+    _reports: ClassVar[tuple[str, ...]] = ('price', 'log_return', 'volume', 'guru', 'beta', 'guru_followers')
 
     def __init__(
         self,
@@ -169,12 +170,14 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         tau: Annotated[float, RealSet.open(0, oo)] = 100.0,
         beta_step: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
         opening: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        sigma: Annotated[npt.ArrayLike, PerMember('traders'), RealSet.closed_open(0, oo)] = 0.01,
     ) -> None:
         super().__init__(label, rule=rule, phase=phase)
         self.traders = traders
         self.tau = tau
         self.beta_step = beta_step
         self.opening = opening
+        self.sigma = sigma
 
     @staticmethod
     def _get_stored(system: SystemView, name: str, default: float) -> float:
@@ -255,7 +258,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         It returns the closing price and the volume.
         """
-        rng, tau = system.rng, int(system.get_parameter('tau'))
+        rng, tau = system.random_state, int(system.get_parameter('tau'))
         reference, volume = price, 0.0
         bids: list[list[float]] = []
         asks: list[list[float]] = []
@@ -303,7 +306,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
                 price = (bids[0][PRICE] + asks[0][PRICE]) / 2
         return price, volume
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Rewire the network, form the expectations, and run the trading day.
 
         Args:
@@ -311,13 +314,13 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
                 The system view of the market.
         """
         traders = sorted(cast(list[GuruTraderView], system.get_agents('traders')), key=lambda trader: trader.id)
-        rng, store = system.rng, system.storage
+        rng, store = system.random_state, system.storage
         price = self._get_stored(system, 'price', system.get_parameter('opening'))
         beta = self._get_stored(system, 'beta', 1.0)
         cash = np.array([trader.cash for trader in traders])
         stocks = np.array([trader.stocks for trader in traders])
         follows = np.array([int(trader.follows) for trader in traders])
-        sigma = np.array([trader.sigma for trader in traders])
+        sigma = np.array([system.get_parameter('sigma', trader) for trader in traders])
         guru = int(np.argmax(np.bincount(follows, minlength=len(traders))))
         beta = beta + system.get_parameter('beta_step') if guru == self._get_stored(system, 'guru', -1.0) else 1.0
         wealth = cash + price * stocks
@@ -387,49 +390,82 @@ class GuruOrderBookSystem(BaseSystem):
         opening:
             The price before the first day.
 
-        random_state:
-            The seed or generator of the volatilities and the initial links.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Caiani et al. 2016 §3.2
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruOrderBookSystem
-        >>> GuruOrderBookSystem(10).prepare().system_.elements[0].size
+        >>> GuruOrderBookSystem(n_traders=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'economics/finance'
-    topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
-    references = ('Caiani et al. 2016 §3.2',)
-    until = 300
-    invariants: ClassVar[Mapping[str, float]] = {f'total_{name}': 1e-6 for name in HOLDINGS}
-    observables = tuple(
-        [Observable(f'total_{name}', group='traders', variable=name, reduce='sum') for name in HOLDINGS],
-    )
+    _topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
 
     def __init__(
         self,
-        n_traders: int = 100,
         *,
+        n_traders: int = 100,
         tau: int = 100,
         beta_step: float = 1.5,
         sigma: float = 0.01,
         cash: float = 1000.0,
         stocks: float = 100.0,
         opening: float = 10.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = INVARIANTS,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_traders = n_traders
         self.tau = tau
         self.beta_step = beta_step
@@ -437,12 +473,10 @@ class GuruOrderBookSystem(BaseSystem):
         self.cash = cash
         self.stocks = stocks
         self.opening = opening
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         links = rng.integers(self.n_traders - 1, size=self.n_traders)
         links += links >= np.arange(self.n_traders)
         traders = GuruTraderElement(
@@ -451,8 +485,7 @@ class GuruOrderBookSystem(BaseSystem):
             stocks=self.stocks,
             wealth=self.cash + self.opening * self.stocks,
             follows=links.astype(float),
-            sigma=rng.uniform(0.0, self.sigma, self.n_traders),
-            size=self.n_traders,
+            n_members=self.n_traders,
         )
         market = GuruMarketInteraction(
             'market',
@@ -460,5 +493,6 @@ class GuruOrderBookSystem(BaseSystem):
             tau=self.tau,
             beta_step=self.beta_step,
             opening=self.opening,
+            sigma=rng.uniform(0.0, self.sigma, self.n_traders),
         )
-        self.system_ = System(self.label, elements=[traders], interactions=[market])
+        return System(self.label, elements=[traders], interactions=[market])

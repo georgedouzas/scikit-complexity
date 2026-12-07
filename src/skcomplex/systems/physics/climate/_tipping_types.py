@@ -7,7 +7,7 @@ The module covers bifurcation-, noise-, and rate-induced tipping of a stochastic
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,16 +15,15 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import ramp
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 C0 = 1.10869e-8
 C1 = 9.7137e9
@@ -36,6 +35,8 @@ TIPPING_TYPES = {
 }
 FOLLOWERS = ('fold', 'hopf')
 NONNEGATIVE = RealSet.closed_open(0, oo)
+SUTERA_FRAEDRICH_TIPPING_SOLVER = SDESolver(dt=0.05)
+SDE_SOLVER = SDESolver(dt=0.01)
 
 
 class FoldFollowerElement(Element):
@@ -90,7 +91,7 @@ class FoldFollowerInteraction(Interaction):
         0.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -182,7 +183,7 @@ class HopfFollowerInteraction(Interaction):
         1.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -280,7 +281,7 @@ class RampedFoldInteraction(Interaction):
         0.004
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -360,7 +361,7 @@ class StochasticEnergyBalanceInteraction(Interaction):
         0.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -434,39 +435,82 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The type of tipping is unknown.
 
+    References:
+        - Fang, Wang, Kurths, and Fan 2025
+        - Sutera 1981
+        - Fraedrich 1978
+        - Ashwin et al. 2012
+
     Examples:
         >>> from skcomplex.systems.physics.climate import SuteraFraedrichTippingSystem
-        >>> round(SuteraFraedrichTippingSystem('rate').prepare().system_.elements[0].values['T'], 1)
+        >>> round(SuteraFraedrichTippingSystem(tipping='rate').prepare().system_.elements[0].values['T'], 1)
         291.6
     """
 
-    field = 'physics/climate'
-    topics = ('tipping points', 'energy balance', 'sde', 'B-tipping', 'N-tipping', 'R-tipping')
-    references = ('Fang, Wang, Kurths, and Fan 2025', 'Sutera 1981', 'Fraedrich 1978', 'Ashwin et al. 2012')
-    until = 300.0
-    dt = 0.5
+    _topics = ('tipping points', 'energy balance', 'sde', 'B-tipping', 'N-tipping', 'R-tipping')
 
     def __init__(
         self,
-        tipping: str = 'noise',
         *,
+        tipping: str = 'noise',
         rho: float = 0.18,
         nu: float | None = None,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SUTERA_FRAEDRICH_TIPPING_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.tipping = tipping
         self.rho = rho
         self.nu = nu
@@ -480,21 +524,22 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         root = C1 * mu * b2 + math.sqrt((C1 * mu * b2) ** 2 - 4 * C1 * mu * a2)
         return math.sqrt(root / 2)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the planet at its warm equilibrium and its energy balance.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The type of tipping is unknown.
         """
-        super()._prepare(context)
+        super()._check()
         if self.tipping not in TIPPING_TYPES:
-            error_msg = f'Unknown tipping type {self.tipping!r}. Use one of {", ".join(TIPPING_TYPES)}.'
+            error_msg = (
+                f'The tipping of {self._get_owner()} is {self.tipping!r}. Use one of {", ".join(TIPPING_TYPES)}.'
+            )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the planet at its warm equilibrium and its energy balance."""
         values = TIPPING_TYPES[self.tipping]
         earth = Element(
             'earth',
@@ -510,7 +555,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
             a_ini=values['a_ini'],
             nu=values['nu'] if self.nu is None else self.nu,
         )
-        self.system_ = System(self.label, elements=[earth], interactions=[balance], solver=EulerMaruyamaSolver(dt=0.05))
+        return System(self.label, elements=[earth], interactions=[balance])
 
 
 class RampedStochasticFoldSystem(BaseSystem):
@@ -547,11 +592,38 @@ class RampedStochasticFoldSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fang, Wang, Kurths, and Fan 2025
+        - Scheffer et al. 2009
 
     Examples:
         >>> from skcomplex.systems.physics.climate import RampedStochasticFoldSystem
@@ -559,11 +631,7 @@ class RampedStochasticFoldSystem(BaseSystem):
         0.01
     """
 
-    field = 'physics/climate'
-    topics = ('tipping points', 'fold', 'ramp', 'sde', 'early warning signals', 'critical slowing down')
-    references = ('Fang, Wang, Kurths, and Fan 2025', 'Scheffer et al. 2009')
-    until = 500.0
-    dt = 0.5
+    _topics = ('tipping points', 'fold', 'ramp', 'sde', 'early warning signals', 'critical slowing down')
 
     @staticmethod
     def _lower_branch(a: float, b: float, phi: float) -> float:
@@ -584,10 +652,28 @@ class RampedStochasticFoldSystem(BaseSystem):
         phi0: float = -1.0,
         phi1: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.rate = rate
         self.sigma = sigma
         self.a = a
@@ -595,14 +681,8 @@ class RampedStochasticFoldSystem(BaseSystem):
         self.phi0 = phi0
         self.phi1 = phi1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a stochastic fold ramped through the tipping point of its lower branch.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a stochastic fold ramped through the tipping point of its lower branch."""
         fold = RampedFoldElement('system', x=RampedStochasticFoldSystem._lower_branch(self.a, self.b, self.phi0))
         ramped = RampedFoldInteraction(
             'fold',
@@ -614,7 +694,7 @@ class RampedStochasticFoldSystem(BaseSystem):
             phi1=self.phi1,
             rate=self.rate,
         )
-        self.system_ = System(self.label, elements=[fold], interactions=[ramped], solver=EulerMaruyamaSolver(dt=0.01))
+        return System(self.label, elements=[fold], interactions=[ramped])
 
 
 class LeadingFollowingCascadeSystem(BaseSystem):
@@ -663,32 +743,55 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The follower is neither `'fold'` nor `'hopf'`.
 
+    References:
+        - Dekker, von der Heydt, and Dijkstra 2018
+        - Fang, Wang, Kurths, and Fan 2025
+
     Examples:
         >>> from skcomplex.systems.physics.climate import LeadingFollowingCascadeSystem
-        >>> LeadingFollowingCascadeSystem('hopf').prepare().system_.interactions[1].omega
+        >>> LeadingFollowingCascadeSystem(follower='hopf').prepare().system_.interactions[1].omega
         1.0
     """
 
-    field = 'physics/climate'
-    topics = ('tipping points', 'cascades', 'fold', 'hopf bifurcation', 'ramp', 'sde')
-    references = ('Dekker, von der Heydt, and Dijkstra 2018', 'Fang, Wang, Kurths, and Fan 2025')
-    until = 500.0
-    dt = 0.5
+    _topics = ('tipping points', 'cascades', 'fold', 'hopf bifurcation', 'ramp', 'sde')
 
     def __init__(
         self,
-        follower: str = 'fold',
         *,
+        follower: str = 'fold',
         coupling: float = 0.4,
         rate: float = 0.004,
         sigma: float = 0.02,
@@ -698,10 +801,28 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         mu: float = 0.0,
         omega: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.follower = follower
         self.coupling = coupling
         self.rate = rate
@@ -712,21 +833,20 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         self.mu = mu
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the ramped leader and its forced follower.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The follower is neither `'fold'` nor `'hopf'`.
         """
-        super()._prepare(context)
+        super()._check()
         if self.follower not in FOLLOWERS:
-            error_msg = f'Unknown follower {self.follower!r}. Use one of {", ".join(FOLLOWERS)}.'
+            error_msg = f'The follower of {self._get_owner()} is {self.follower!r}. Use one of {", ".join(FOLLOWERS)}.'
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the ramped leader and its forced follower."""
         start = RampedStochasticFoldSystem._lower_branch(-1.0, 1.0, self.phi0)
         leader = RampedFoldElement('leader', x=start)
         ramped = RampedFoldInteraction(
@@ -763,9 +883,8 @@ class LeadingFollowingCascadeSystem(BaseSystem):
                 coupling=self.coupling,
                 sigma=self.sigma,
             )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[leader, follows],
             interactions=[ramped, forcing],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )

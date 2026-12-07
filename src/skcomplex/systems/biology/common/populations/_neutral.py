@@ -39,7 +39,7 @@ class NeutralBirthInteraction(Interaction):
         0.9
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -91,7 +91,7 @@ class NeutralDeathInteraction(Interaction):
         1.0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

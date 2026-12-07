@@ -6,6 +6,7 @@
 import difflib
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -13,29 +14,23 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, log
 from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
-from ...components import EntrySpec
-from ...components.laws import BaseLaw, CallSpec, DrawSpec, UpdateLaw
+from ...components.laws import BaseLaw, UpdateLaw
 from ...components.laws.utils import clip, logistic, stop_gradient, where
-from ...components.laws.utils._draws import draws_in
-from ...components.laws.utils._reductions import reductions_in
 from ...enums import DrawKind
 from ...errors import ValidationError
-from ...types import Array, Indices
+from ...types import Array, Call, Indices
 from .._utils import components_of, symbol, symbols_of, vector
 from ..enums import ReadKind
-from ..problems._draw_kernel import DrawKernel
+from ..problems import Entry
+from ..problems._draw_kernel import DrawKernel, _NamedDraw
+from ..problems._draw_recorder import _Draw
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._kernel_spec import KernelSpec
-from ..problems._named_draw_spec import _NamedDrawSpec
-from ..problems._neighbor_read_spec import _NeighborReadSpec
-from ..problems._reference_spec import ReferenceSpec
-from ..problems._request_spec import _RequestSpec
-from ..problems._sampled_draw_spec import _SampledDrawSpec
+from ..problems._kernel_scope import KernelScope
+from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
-from ._compilation import Compilation
+from ._compilation import Compilation, _Reduction
 from ._members import MemberLowering
 
-NORMAL_KINDS = frozenset({DrawKind.NORMAL})
 SHIFT = 'shift_member'
 RELAXATION_FLOOR = 1e-12
 DISTRIBUTIONS = tuple(
@@ -47,7 +42,22 @@ DISTRIBUTIONS = tuple(
 )
 
 
-class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tuple[KernelSpec, list[BaseLaw]]]]):
+@dataclass(frozen=True)
+class _Request:
+    """Draw of a component that needs a value per evaluation row at every step."""
+
+    owner: str
+    name: str
+    normal: bool
+    rows: int
+    slot: Expression
+    scope: KernelScope
+    draw: _Draw | None = None
+    slots: Mapping[str, Expression] = field(default_factory=dict)
+    declared: _Draw | None = None
+
+
+class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
     """A lowering that rewrites the random draws of laws as numbers drawn each step.
 
     An update law may draw a random number, such as a random turn for every bird of a flock. Before every step the run
@@ -73,7 +83,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             The draws taken at every step, or `None` when no update law draws.
 
         shifted_:
-            The symbol of every draw read at a member offset, by the spec, the draw name, the offset, the boundary,
+            The symbol of every draw read at a member offset, by the scope, the draw name, the offset, the boundary,
             and the fill of the read.
 
         relaxes_:
@@ -88,13 +98,13 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
         >>> compilation = PassCompiler().prepare(VicsekSystem()).compilation_
-        >>> DrawLowering().prepare(compilation).run(compilation.shifted).draws_.size
+        >>> DrawLowering().prepare(compilation).apply(compilation.shifted).draws_.size
         400
     """
 
     offset_: int
     time_: Expression
-    requests_: list[_RequestSpec]
+    requests_: list[_Request]
     draws_: DrawKernel | None
     shifted_: dict[tuple[int, str, int, str, float], Expression]
     relaxes_: bool
@@ -120,42 +130,43 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         self.offset_, self.time_ = declarations.ends[False], declarations.time
         self.requests_, self.draws_, self.shifted_ = [], None, {}
         backend = self.compilation_.backend
-        self.relaxes_ = backend is not None and backend._get_name() == 'jax'
+        held = backend.get_tags().backend_tags if backend is not None else None
+        self.relaxes_ = held is not None and held.differentiable
 
-    def _run(self, inputs: list[tuple[KernelSpec, list[BaseLaw]]] | None) -> None:
-        """Set the laws of every kernel spec with the draws of their updates replaced.
+    def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
+        """Set the laws of every kernel scope with the draws of their updates replaced.
 
         Every draw of their update laws is replaced by its drawn value.
 
         Args:
             inputs:
-                The laws of every kernel spec.
+                The laws of every kernel scope.
 
         Raises:
             ValidationError:
                 One draw name has two declarations in a component.
         """
-        self.lowered_ = [(spec, self._lower(spec, laws)) for spec, laws in inputs or []]
-        self._allocate(DrawLowering._get_orders_of([spec for spec, _ in self.lowered_]))
+        self.lowered_ = [(scope, self._lower(scope, laws)) for scope, laws in inputs or []]
+        self._allocate(DrawLowering._get_orders_of([scope for scope, _ in self.lowered_]))
 
-    def _get_slots(self, spec: KernelSpec, laws: list[BaseLaw]) -> dict[str, Expression]:
+    def _get_slots(self, scope: KernelScope, laws: list[BaseLaw]) -> dict[str, Expression]:
         """Return the value symbol of every draw of a component.
 
         It first checks that each name has one declaration. A draw read at a member offset is the draw of another
         member, so its arguments may read that member.
         """
-        owner = spec.owner
-        declared: dict[str, DrawSpec] = {}
+        owner = scope.owner
+        declared: dict[str, _Draw] = {}
         for law in laws:
             if not isinstance(law, UpdateLaw) or not self._is_symbolic(law.value):
                 continue
-            items = [SR(item) for item in (*components_of(law.value), *([] if law.order is None else [law.order]))]
+            sequence = law._get_sequence()
+            items = [SR(item) for item in (*components_of(law.value), *([] if sequence is None else [sequence]))]
             shifted = [call for item in items for call in self._get_shifted_draws(item)]
             outside = [item.subs(dict.fromkeys(shifted, 0)) for item in items]
-            for draw in draws_in(outside):
+            for draw in _Draw._get_all_in(outside):
                 known = declared.setdefault(draw.name, draw)
-                if (known.kind, known.distribution, known.parameters, known.arguments) != (
-                    draw.kind,
+                if (known.distribution, known.parameters, known.arguments) != (
                     draw.distribution,
                     draw.parameters,
                     draw.arguments,
@@ -166,21 +177,21 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
                     )
                     raise ValidationError(error_msg)
             for call in shifted:
-                draw = draws_in(call.operands()[0])[0]
+                draw = _Draw._get_all_in(call.operands()[0])[0]
                 declared.setdefault(draw.name, draw)
         sanitized = re.sub(r'[^0-9A-Za-z]', '_', owner)
         slots: dict[str, Expression] = {}
         for name, draw in declared.items():
-            slot = symbol(f'{draw.kind}_{name}_{sanitized}')
+            slot = symbol(f'{draw.distribution}_{name}_{sanitized}')
             slots[name] = slot
-            sampled = draw if draw.kind == 'draw' else None
-            request = _RequestSpec(
+            sampled = draw if draw.sampled else None
+            request = _Request(
                 owner,
                 name,
-                draw.kind in NORMAL_KINDS,
-                spec.rows,
+                draw.distribution == DrawKind.NORM,
+                scope.rows,
                 slot,
-                spec,
+                scope,
                 sampled,
                 slots,
                 draw,
@@ -188,14 +199,14 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             self.requests_.append(request)
         return slots
 
-    def _lower(self, spec: KernelSpec, laws: list[BaseLaw]) -> list[BaseLaw]:
+    def _lower(self, scope: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
         """Return the laws of a component with its draws replaced by drawn values.
 
         Every draw of its update laws is replaced.
 
         Args:
-            spec:
-                The kernel spec of the component, with one value of every draw per evaluation row, which receives
+            scope:
+                The kernel scope of the component, with one value of every draw per evaluation row, which receives
                 the references of the drawn values when the lowering applies them.
 
             laws:
@@ -209,7 +220,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             ValidationError:
                 One draw name has two declarations in the component.
         """
-        slots = self._get_slots(spec, laws)
+        slots = self._get_slots(scope, laws)
         if not slots:
             return laws
         lowered: list[BaseLaw] = []
@@ -219,27 +230,31 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
                 continue
             relaxes = self.relaxes_
             values = [
-                self._get_lowered(self._get_unshifted(spec, SR(item), slots), slots, relaxes=relaxes)
+                self._get_lowered(self._get_unshifted(scope, SR(item), slots), slots, relaxes=relaxes)
                 for item in components_of(law.value)
             ]
             value = vector(values) if isinstance(law.value, FreeModuleElement) else values[0]
-            order = None if law.order is None else self._get_lowered(SR(law.order), slots, relaxes=relaxes)
-            lowered.append(BasePass._get_replaced(law, value=value, order=order))
+            sequence = law._get_sequence()
+            if sequence is None:
+                lowered.append(BasePass._get_replaced(law, value=value))
+                continue
+            order = self._get_lowered(SR(sequence), slots, relaxes=relaxes)
+            lowered.append(BasePass._get_replaced(law, value=value, schedule_params={'order': order}))
         return lowered
 
     @staticmethod
     def _get_shifted_draws(expression: Expression) -> list[Expression]:
         """Return the member offset reads of draws in an expression."""
-        return [call for call in BasePass._get_calls_of(expression, SHIFT) if draws_in(call.operands()[0])]
+        return [call for call in BasePass._get_calls_of(expression, SHIFT) if _Draw._get_all_in(call.operands()[0])]
 
-    def _get_unshifted(self, spec: KernelSpec, expression: Expression, slots: Mapping[str, Expression]) -> Expression:
+    def _get_unshifted(self, scope: KernelScope, expression: Expression, slots: Mapping[str, Expression]) -> Expression:
         """Return an expression with every draw at a member offset replaced.
 
         The replacement is the value the offset member draws.
 
         Args:
-            spec:
-                The kernel spec of the component.
+            scope:
+                The kernel scope of the component.
 
             expression:
                 The expression.
@@ -254,23 +269,23 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         replacements = {}
         for call in self._get_shifted_draws(expression):
             drawn, offset, boundary, fill = MemberLowering._shift_arguments(call)
-            draw = draws_in(drawn)[0]
-            key = (id(spec), draw.name, offset, boundary, fill)
+            draw = _Draw._get_all_in(drawn)[0]
+            key = (id(scope), draw.name, offset, boundary, fill)
             slot = self.shifted_.setdefault(key, symbol(f'{slots[draw.name]}__shift{len(self.shifted_)}'))
             replacements[call] = self._get_replacement(draw, list(draw.arguments), slot, relaxes=self.relaxes_)
         return expression.subs(replacements) if replacements else expression
 
     @staticmethod
-    def _get_orders_of(specs: list[KernelSpec]) -> tuple[Indices, ...]:
+    def _get_orders_of(scopes: list[KernelScope]) -> tuple[Indices, ...]:
         """Return the distinct orders drawn at every step.
 
-        The gather tables of kernel specs read through these orders.
+        The gather tables of kernel scopes read through these orders.
         """
         orders: dict[int, Indices] = {}
-        for spec in specs:
-            for reference in spec.references.values():
+        for scope in scopes:
+            for reference in scope.references.values():
                 read = reference.neighbor
-                if isinstance(read, _NeighborReadSpec) and read.order is not None:
+                if isinstance(read, _NeighborRead) and read.order is not None:
                     orders.setdefault(id(read.order), read.order)
         return tuple(orders.values())
 
@@ -278,8 +293,8 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         """Place the drawn values after the parameters.
 
         They are placed by component path, draw name, and member index. The reference of every drawn value is noted for
-        the spec of its component, and the draws taken at every step are kept in `draws_` with the orders drawn at every
-        step, which stays `None` when no update law draws and no table reads through an order.
+        the scope of its component, and the draws taken at every step are kept in `draws_` with the orders drawn at
+        every step, which stays `None` when no update law draws and no table reads through an order.
         """
         if not self.requests_ and not orders:
             return
@@ -290,18 +305,18 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             grouped = request.rows > 1
             shape = (request.rows,) if grouped else ()
             members = request.rows if grouped else None
-            entry = EntrySpec(self._get_entry_name(request, names), start, shape, RR, members)
+            entry = Entry(self._get_entry_name(request, names), start, shape, RR, members)
             source = ReadKind.MEMBER if grouped else ReadKind.SINGLE
-            self._add_reference(request.spec, request.slot, ReferenceSpec(entry, False, 0, source))
-            for (spec, name, offset, boundary, fill), slot in self.shifted_.items():
-                if spec == id(request.spec) and name == request.name:
+            self._add_reference(request.scope, request.slot, Reference(entry, False, 0, source))
+            for (scope, name, offset, boundary, fill), slot in self.shifted_.items():
+                if scope == id(request.scope) and name == request.name:
                     read = MemberLowering._get_neighbor_read(request.rows, offset, boundary, fill)
-                    self._add_reference(request.spec, slot, ReferenceSpec(entry, False, 0, ReadKind.NEIGHBOR, read))
+                    self._add_reference(request.scope, slot, Reference(entry, False, 0, ReadKind.NEIGHBOR, read))
             if request.draw is None:
                 flags.extend([request.normal] * request.rows)
             start += request.rows
-        sampled: list[_SampledDrawSpec] = []
-        named: list[_NamedDrawSpec] = []
+        sampled: list[tuple[int, int, Callable[[float, Array, Array, np.random.Generator], Array]]] = []
+        named: list[_NamedDraw] = []
         position = self.offset_
         for request in ordered:
             if request.draw is None:
@@ -309,7 +324,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
                 position += request.rows
         for request in ordered:
             if request.draw is not None:
-                sampled.append(_SampledDrawSpec(position, request.rows, self._get_sampler(request)))
+                sampled.append((position, request.rows, self._get_sampler(request)))
                 named.append(self._get_named(request, position))
                 position += request.rows
         self.draws_ = DrawKernel(
@@ -320,7 +335,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             tuple(named),
         ).prepare()
 
-    def _get_named(self, request: _RequestSpec, start: int) -> _NamedDrawSpec:
+    def _get_named(self, request: _Request, start: int) -> _NamedDraw:
         """Return a draw of a request as runs record and replay it.
 
         Its arguments are evaluated from the states and parameters of the member.
@@ -329,14 +344,14 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         if draw is None:
             error_msg = f'The draw {request.name!r} of {request.owner} declares no distribution.'
             raise ValidationError(error_msg)
-        nested = draws_in(list(draw.arguments))
+        nested = _Draw._get_all_in(list(draw.arguments))
         arguments = None if nested else self._get_arguments_of(request, draw)
-        return _NamedDrawSpec(f'{request.owner}.{request.name}', draw, start, request.rows, arguments)
+        return _NamedDraw(f'{request.owner}.{request.name}', draw, start, request.rows, arguments)
 
     def _get_arguments_of(
         self,
-        request: _RequestSpec,
-        draw: DrawSpec,
+        request: _Request,
+        draw: _Draw,
     ) -> Callable[[float, Array, Array], list[npt.ArrayLike]] | None:
         """Return the function of the values of the arguments of a draw.
 
@@ -345,10 +360,10 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         """
         time = self.time_
         arguments = [DrawLowering._get_lowered(SR(item), request.slots) for item in draw.arguments]
-        if any(reductions_in(item) for item in arguments):
+        if any(_Reduction._get_all_in(item) for item in arguments):
             return None
         symbols = sorted(symbols_of(arguments) - {time}, key=str)
-        found = [self._get_reference_of(item, request.spec) for item in symbols]
+        found = [self._get_reference_of(item, request.scope) for item in symbols]
         readers = [
             reader for reader in found if reader is not None and reader.source in {ReadKind.SINGLE, ReadKind.MEMBER}
         ]
@@ -356,7 +371,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             return None
         if not arguments:
             return lambda t, x, q: []
-        function = ExpressionPrinter(time=time, compiled=True).prepare(symbols).run(arguments).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(symbols).apply(arguments).code_
         if not callable(function):
             error_msg = f'A compiled printer returns a function, not a {type(function).__name__}.'
             raise TypeError(error_msg)
@@ -367,13 +382,13 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         return evaluate
 
     @staticmethod
-    def _get_entry_name(request: _RequestSpec, names: dict[str, int]) -> str:
+    def _get_entry_name(request: _Request, names: dict[str, int]) -> str:
         """Return the name of the entry of the drawn values of a request.
 
-        The name is unique among the entries of the draws. A component with several kernel specs, such as a hyperedge
-        interaction with one spec per size of hyperedge, draws one name in every spec, so the entries after the first of
-        a name end with their number. Backends that place entries by name, as Numba does, would otherwise read the
-        values of every spec from one entry.
+        The name is unique among the entries of the draws. A component with several kernel scopes, such as a hyperedge
+        interaction with one scope per size of hyperedge, draws one name in every scope, so the entries after the first
+        of a name end with their number. Backends that place entries by name, as Numba does, would otherwise read the
+        values of every scope from one entry.
 
         Args:
             request:
@@ -393,7 +408,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
 
     @staticmethod
     def _get_replacement(
-        draw: DrawSpec,
+        draw: _Draw,
         arguments: list[Expression],
         slot: Expression,
         *,
@@ -406,15 +421,12 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         is held in a choice of the uniform value, which is never negative, so Sage keeps it apart from the exact value
         and it evaluates to exactly 0.
         """
-        if draw.kind == 'draw':
+        if draw.sampled:
             return slot
-        if draw.kind == 'uniform':
-            low, high = arguments
-            return low + (high - low) * slot
-        if draw.kind == 'normal':
-            mean, deviation = arguments
-            return mean + deviation * slot
-        if draw.kind == 'bernoulli':
+        if draw.distribution in {DrawKind.UNIFORM, DrawKind.NORM}:
+            loc, scale = arguments
+            return loc + scale * slot
+        if draw.distribution == DrawKind.BERNOULLI:
             exact = where(slot < arguments[0], 1, 0)
         else:
             total = sum(arguments[1:], arguments[0])
@@ -430,7 +442,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         return exact + where(slot >= 0, relaxed - stop_gradient(relaxed), 0)
 
     @staticmethod
-    def _get_relaxation(draw: DrawSpec, arguments: list[Expression], slot: Expression) -> Expression:
+    def _get_relaxation(draw: _Draw, arguments: list[Expression], slot: Expression) -> Expression:
         """Return the continuous relaxation of a Bernoulli or categorical draw.
 
         The draw is of a uniform value.
@@ -442,7 +454,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         into `[1e-12, 1 - 1e-12]`, so its logit and its gradient stay finite.
         """
         temperature = SR(draw.temperature)
-        if draw.kind == 'bernoulli':
+        if draw.distribution == DrawKind.BERNOULLI:
             p = clip(arguments[0], RELAXATION_FLOOR, 1 - RELAXATION_FLOOR)
             return logistic(log(p) - log(1 - p) - log(slot) + log(1 - slot), 0, temperature)
         total = sum(arguments[1:], arguments[0])
@@ -458,15 +470,15 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
 
         The innermost draws are replaced first, relaxed draws by their relaxation when `relaxes` is true.
         """
-        found = draws_in(expression)
+        found = _Draw._get_all_in(expression)
         while found:
-            draw = next(item for item in found if not draws_in(list(item.arguments)))
+            draw = next(item for item in found if not _Draw._get_all_in(list(item.arguments)))
             replacement = DrawLowering._get_replacement(draw, list(draw.arguments), slots[draw.name], relaxes=relaxes)
             expression = expression.subs({draw.call: replacement})
-            found = draws_in(expression)
+            found = _Draw._get_all_in(expression)
         return expression
 
-    def _get_sampler(self, request: _RequestSpec) -> Callable[[float, Array, Array, np.random.Generator], Array]:
+    def _get_sampler(self, request: _Request) -> Callable[[float, Array, Array, np.random.Generator], Array]:
         """Return the function that samples a draw for every row of a request.
 
         It samples from a `scipy.stats` distribution.
@@ -475,7 +487,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         if draw is None:
             error_msg = f'The draw {request.name!r} of {request.owner} takes no distribution to sample from.'
             raise ValidationError(error_msg)
-        if any(item.kind == 'draw' for item in draws_in(list(draw.arguments))):
+        if any(item.sampled for item in _Draw._get_all_in(list(draw.arguments))):
             error_msg = (
                 f'The draw {draw.name!r} of {request.owner} takes another draw from a scipy.stats distribution as an '
                 'argument. Give its arguments as states, parameters, and uniform, normal, Bernoulli, or categorical '
@@ -502,10 +514,10 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
 
         A value that is not symbolic is a call or a Python function.
         """
-        return isinstance(value, Expression | FreeModuleElement) or not (isinstance(value, CallSpec) or callable(value))
+        return isinstance(value, Expression | FreeModuleElement) or not (isinstance(value, Call) or callable(value))
 
     @staticmethod
-    def _get_distribution_of(owner: str, description: str, draw: DrawSpec) -> stats.rv_continuous | stats.rv_discrete:
+    def _get_distribution_of(owner: str, description: str, draw: _Draw) -> stats.rv_continuous | stats.rv_discrete:
         """Return the `scipy.stats` distribution of a draw.
 
         It first checks the name and the keywords of the draw.
@@ -518,7 +530,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
                 The description of the law that holds the draw.
 
             draw:
-                The draw, of kind `'draw'`.
+                The draw, sampled from its distribution of `scipy.stats`.
 
         Returns:
             distribution:

@@ -6,13 +6,12 @@ The network is rewired from the Moore lattice.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import both, either, neighbors, where
@@ -21,16 +20,11 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Role
+from ....core.types import AnyArray, Observable, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 
 MOORE_OFFSETS = ((0, 1), (1, -1), (1, 0), (1, 1))
 BIRTH, SURVIVAL = 3, 2
-
-
-def _get_alive_fraction(alive: AnyArray) -> float:
-    """Return the fraction of live cells."""
-    return float(np.mean(np.asarray(alive, dtype=float)))
 
 
 class NetworkLifeInteraction(Interaction):
@@ -70,6 +64,11 @@ class NetworkLifeInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(alive, where(born_or_kept, 1, 0))]
 
 
+def _get_alive_fraction(alive: AnyArray) -> float:
+    """Return the fraction of live cells."""
+    return float(np.mean(np.asarray(alive, dtype=float)))
+
+
 class SmallWorldLifeSystem(BaseSystem):
     """Conway's Game of Life on a small-world network.
 
@@ -94,52 +93,90 @@ class SmallWorldLifeSystem(BaseSystem):
         density:
             The probability that a cell starts alive.
 
-        random_state:
-            The seed or generator of the rewiring and of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The rewiring probability is outside `[0, 1]`.
 
+    References:
+        - Watts and Strogatz 1998
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SmallWorldLifeSystem
-        >>> graph = SmallWorldLifeSystem((10, 10), p=0.2).prepare().system_.elements[0].space.graph
+        >>> graph = SmallWorldLifeSystem(
+        ...     shape=(10, 10), p=0.2, random_state=0
+        ... ).prepare().system_.elements[0].space.graph
         >>> sorted({degree for _, degree in graph.degree()})
         [8]
     """
 
-    field = 'computer_science/automata'
-    topics = ('network', 'life', 'small world', 'emergence')
-    references = ('Watts and Strogatz 1998', 'Gros 2015')
-    until = 100
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive', reduce=_get_alive_fraction),)
+    _topics = ('network', 'life', 'small world', 'emergence')
+    _observables = (Observable('density', group='cells', variable='alive', kind=_get_alive_fraction),)
 
     def __init__(
         self,
-        shape: Sequence[int] = (50, 50),
         *,
+        shape: Sequence[int] = (50, 50),
         p: float = 0.0,
         density: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.p = p
         self.density = density
-        self.random_state = random_state
 
     @staticmethod
     def _get_moore_torus(shape: Sequence[int]) -> nx.Graph:
@@ -156,19 +193,18 @@ class SmallWorldLifeSystem(BaseSystem):
                     graph.add_edge(row * columns + column, (row + down) % rows * columns + (column + right) % columns)
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the cells on a rewired Moore torus and the rules of life."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells on a rewired Moore torus and the rules of life."""
         if not 0 <= self.p <= 1:
             error_msg = f'The rewiring probability is {self.p!r}. Give a number in [0, 1].'
             raise ParameterError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = self._get_moore_torus(self.shape)
         swaps = round(self.p * graph.number_of_edges() / 2)
         if swaps:
             nx.double_edge_swap(graph, nswap=swaps, max_tries=100 * swaps, seed=int(rng.integers(2**31)))
         alive = (rng.random(graph.number_of_nodes()) < self.density).astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=alive, space=NetworkSpace(graph))],
             interactions=[NetworkLifeInteraction('life', target='cells')],

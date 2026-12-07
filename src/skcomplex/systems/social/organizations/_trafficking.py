@@ -11,22 +11,21 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SpaceError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 MONTH = 30
 QUARTER = 90
@@ -43,10 +42,8 @@ class PremisesView(AgentViewProtocol, Protocol):
     Its states and parameters are attributes.
     """
 
-    brothel: float
     bills: float
     last_bills: float
-    efficiency: float
     day: float
 
 
@@ -55,14 +52,12 @@ class PremisesElement(Element):
 
     Its energy bills grow with the people inside. Every day the bills grow by `1 / (1 + exp(x0 - n))` for the `n` people
     in the premises' cell, and every quarter they are recorded and reset. In `TraffickingSystem`, maps of the bills read
-    the counts of the women by cell every day, and maps in a phase of a period of 90 days record and reset them.
+    the counts of the women by cell every day, and maps in a phase of a period of 90 days record and reset them. The
+    bills hold the midpoint `x0` of every premises as `efficiency`.
 
     Args:
         label:
             The label of the agent or group.
-
-        brothel:
-            Whether the premises are a brothel, 1, or a house, 0.
 
         bills:
             The bills of the current quarter.
@@ -70,16 +65,13 @@ class PremisesElement(Element):
         last_bills:
             The bills of the last full quarter.
 
-        efficiency:
-            The midpoint `x0` of the sigmoid of the bills.
-
         day:
             The number of days run.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -87,31 +79,25 @@ class PremisesElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import PremisesElement
-        >>> group = PremisesElement('premises', brothel=1.0, size=3)
-        >>> group.label, group.size
+        >>> group = PremisesElement('premises', n_members=3)
+        >>> group.label, group.n_members
         ('premises', 3)
     """
-
-    visual = VisualSpec('agents', {'color_by': 'brothel', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
-        brothel: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         bills: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         last_bills: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        efficiency: object = 1.0,
         day: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.brothel = brothel
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.bills = bills
         self.last_bills = last_bills
-        self.efficiency = efficiency
         self.day = day
 
 
@@ -121,21 +107,17 @@ class TravellerView(AgentViewProtocol, Protocol):
     Its states and parameters are attributes.
     """
 
-    victim: float
     trips: float
 
 
 class TravellerElement(Element):
     """Woman of the brothel movement system.
 
-    She is a trafficking victim, or a woman who travels freely.
+    She is a trafficking victim, or a woman who travels freely, as the movements hold.
 
     Args:
         label:
             The label of the agent or group.
-
-        victim:
-            Whether the woman is a trafficking victim, 1, or not, 0.
 
         trips:
             The number of train trips between cities.
@@ -143,7 +125,7 @@ class TravellerElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -151,25 +133,21 @@ class TravellerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import TravellerElement
-        >>> group = TravellerElement('women', victim=1.0, size=4)
-        >>> group.label, group.size
+        >>> group = TravellerElement('women', n_members=4)
+        >>> group.label, group.n_members
         ('women', 4)
     """
-
-    visual = VisualSpec('agents', {'color_by': 'victim', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
-        victim: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         trips: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.victim = victim
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.trips = trips
 
 
@@ -178,7 +156,9 @@ class DailyMovementsInteraction(Interaction):
 
     Every day one random free woman moves to a random cell of a random city, and in the steps of the phase
     `victims_phase` the traffickers move a random number of the victims of every brothel to random brothels. A move
-    between cities counts as a train trip. The cities are vertical bands of equal width of the grid.
+    between cities counts as a train trip. The cities are vertical bands of equal width of the grid. The movements hold
+    which premises are brothels and which women are victims, and a drawing colours them by it, such as
+    `color_by='day.victim'`.
 
     Args:
         label:
@@ -199,13 +179,19 @@ class DailyMovementsInteraction(Interaction):
         victims_phase:
             The phase of the step the victims move in, or `None` for the default phase.
 
+        brothel:
+            Whether every premises is a brothel, 1, or a house, 0.
+
+        victim:
+            Whether every woman is a trafficking victim, 1, or not, 0.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import DailyMovementsInteraction
         >>> DailyMovementsInteraction('day', women='women', premises='premises').n_cities
         3
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -216,6 +202,8 @@ class DailyMovementsInteraction(Interaction):
         n_cities: int = 3,
         phase: str | None = None,
         victims_phase: str | None = None,
+        brothel: Annotated[npt.ArrayLike, PerMember('premises'), FiniteEnumeratedSet([0, 1])] = 0.0,
+        victim: Annotated[npt.ArrayLike, PerMember('women'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
         super().__init__(label)
         self.women = women
@@ -223,6 +211,8 @@ class DailyMovementsInteraction(Interaction):
         self.n_cities = n_cities
         self.phase = phase
         self.victims_phase = victims_phase
+        self.brothel = brothel
+        self.victim = victim
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rules of the free women and of the victims as rules of the system, in their phases.
@@ -233,8 +223,8 @@ class DailyMovementsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context, self.move_free, phase=self.phase),
-            UpdateLaw(context, self.move_victims, phase=self.victims_phase),
+            UpdateLaw(context, self._move_free, phase=self.phase),
+            UpdateLaw(context, self._move_victims, phase=self.victims_phase),
         ]
 
     def _get_city(self, location: object, width: int) -> int:
@@ -257,23 +247,24 @@ class DailyMovementsInteraction(Interaction):
             woman.trips += 1
         woman.move_to(cell)
 
-    def move_free(self, system: SystemView) -> None:
+    def _move_free(self, system: SystemView) -> None:
         """Move a random free woman to a random cell of a random city.
 
         Args:
             system:
                 The system.
         """
-        free = [woman for woman in cast(list[TravellerView], system.get_agents('women')) if not woman.victim]
+        women = cast(list[TravellerView], system.get_agents('women'))
+        free = [woman for woman in women if not system.get_parameter('victim', woman)]
         if not free:
             return
         width, height = self._get_shape(system)
-        city = int(system.rng.integers(self.n_cities))
+        city = int(system.random_state.integers(self.n_cities))
         start, stop = city * width // self.n_cities, (city + 1) * width // self.n_cities
-        cell = (int(system.rng.integers(start, stop)), int(system.rng.integers(height)))
-        self._travel(free[int(system.rng.integers(len(free)))], cell, width)
+        cell = (int(system.random_state.integers(start, stop)), int(system.random_state.integers(height)))
+        self._travel(free[int(system.random_state.integers(len(free)))], cell, width)
 
-    def move_victims(self, system: SystemView) -> None:
+    def _move_victims(self, system: SystemView) -> None:
         """Move a random number of the victims of every brothel to random brothels.
 
         Args:
@@ -283,19 +274,20 @@ class DailyMovementsInteraction(Interaction):
         women = cast(list[TravellerView], system.get_agents('women'))
         brothels = [
             DailyMovementsInteraction._get_cell(place.location)
-            for place in cast(list[PremisesView], system.get_agents('premises'))
-            if place.brothel
+            for place in system.get_agents('premises')
+            if system.get_parameter('brothel', place)
         ]
         width = self._get_shape(system)[0]
         for brothel in brothels:
             victims = [
                 woman
                 for woman in women
-                if woman.victim and DailyMovementsInteraction._get_cell(woman.location) == brothel
+                if system.get_parameter('victim', woman)
+                and DailyMovementsInteraction._get_cell(woman.location) == brothel
             ]
-            moved = system.rng.permutation(len(victims))[: int(system.rng.integers(len(victims) + 1))]
+            moved = system.random_state.permutation(len(victims))[: int(system.random_state.integers(len(victims) + 1))]
             for index in moved:
-                self._travel(victims[index], brothels[int(system.rng.integers(len(brothels)))], width)
+                self._travel(victims[index], brothels[int(system.random_state.integers(len(brothels)))], width)
 
     @staticmethod
     def _get_cell(location: object) -> tuple[int, int]:
@@ -308,14 +300,11 @@ class TraffickingSystem(BaseSystem):
     """The brothel movement system.
 
     Victims moved between brothels leave traces in bills and train trips. The system has the groups `premises` and
-    `women`.
+    `women`, and the interaction `bills`, which holds the midpoint `efficiency` of the bills of every premises.
 
     Args:
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid.
 
         n_cities:
             The number of cities, vertical bands of equal width.
@@ -332,54 +321,90 @@ class TraffickingSystem(BaseSystem):
         n_free:
             The number of women who travel freely.
 
-        random_state:
-            The seed or generator of the places, the women, and the efficiencies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Chesney 2021
 
     Examples:
         >>> from skcomplex.systems.social.organizations import TraffickingSystem
-        >>> system = TraffickingSystem(n_houses=5, n_brothels=2, n_victims=4, n_free=3).prepare().system_
-        >>> [group.size for group in system.elements]
+        >>> system = TraffickingSystem(
+        ...     n_houses=5, n_brothels=2, n_victims=4, n_free=3, random_state=0
+        ... ).prepare().system_
+        >>> [group.n_members for group in system.elements]
         [7, 7]
     """
 
-    field = 'social/organizations'
-    topics = ('trafficking', 'agents', 'grid', 'crime')
-    references = ('Chesney 2021',)
-    until = 90
+    _topics = ('trafficking', 'agents', 'grid', 'crime')
 
     def __init__(
         self,
-        width: int = 30,
-        height: int = 30,
         *,
+        shape: Sequence[int] = (30, 30),
         n_cities: int = 3,
         n_houses: int = 40,
         n_brothels: int = 3,
         n_victims: int = 12,
         n_free: int = 30,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 90,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.n_cities = n_cities
         self.n_houses = n_houses
         self.n_brothels = n_brothels
         self.n_victims = n_victims
         self.n_free = n_free
-        self.random_state = random_state
 
     @staticmethod
     def _add_bills(system: SystemViewProtocol) -> None:
@@ -388,7 +413,10 @@ class TraffickingSystem(BaseSystem):
         for place in places:
             place.day = place.day + 1.0
         occupancy = system.get_occupancy('women')
-        heat = [float(1 / (1 + np.exp(place.efficiency - occupancy.get(place.location_key, 0)))) for place in places]
+        heat = [
+            float(1 / (1 + np.exp(system.get_parameter('efficiency', place) - occupancy.get(place.location_key, 0))))
+            for place in places
+        ]
         for place, growth in zip(places, heat, strict=True):
             place.bills = place.bills + growth
 
@@ -401,33 +429,30 @@ class TraffickingSystem(BaseSystem):
         for place in places:
             place.bills = 0.0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         n_places = self.n_houses + self.n_brothels
-        cells = rng.permutation(self.width * self.height)[:n_places]
-        places = [(int(cell % self.width), int(cell // self.width)) for cell in cells]
+        cells = rng.permutation(self.shape[0] * self.shape[1])[:n_places]
+        places = [(int(cell % self.shape[0]), int(cell // self.shape[0])) for cell in cells]
         brothel = (np.arange(n_places) >= self.n_houses).astype(float)
-        space = LatticeSpace((self.width, self.height), boundary='fixed')
+        space = LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed')
         x, y = np.array(places).T
+        efficiency = rng.uniform(0, 3, n_places)
         premises = PremisesElement(
             'premises',
-            brothel=brothel,
-            efficiency=rng.uniform(0, 3, n_places),
             values={'x': x, 'y': y},
-            size=n_places,
+            n_members=n_places,
             space=space,
         )
         homes = [places[self.n_houses + index % self.n_brothels] for index in range(self.n_victims)]
-        homes += [(int(rng.integers(self.width)), int(rng.integers(self.height))) for _ in range(self.n_free)]
+        homes += [(int(rng.integers(self.shape[0])), int(rng.integers(self.shape[1]))) for _ in range(self.n_free)]
         victim = (np.arange(self.n_victims + self.n_free) < self.n_victims).astype(float)
         x, y = np.array(homes).T
         women = TravellerElement(
             'women',
-            victim=victim,
             values={'x': x, 'y': y},
-            size=self.n_victims + self.n_free,
+            n_members=self.n_victims + self.n_free,
             space=space,
         )
         day = DailyMovementsInteraction(
@@ -437,24 +462,28 @@ class TraffickingSystem(BaseSystem):
             n_cities=self.n_cities,
             phase=DAILY,
             victims_phase=MONTHLY,
+            brothel=brothel,
+            victim=victim,
         )
         bills = [
             Interaction(
                 'bills',
                 roles={'premises': 'premises', 'women': 'women'},
+                params={'efficiency': efficiency},
+                per_member={'efficiency': 'premises'},
                 laws=lambda s: [
                     UpdateLaw(s, self._add_bills, phase=BILLING),
                     UpdateLaw(s, self._close_quarter, phase=QUARTERLY),
                 ],
             ),
         ]
-        phases = [
-            PhaseSpec(DAILY, activation='sequential'),
-            PhaseSpec(MONTHLY, activation='sequential', period=MONTH),
-            PhaseSpec(BILLING, activation='sequential'),
-            PhaseSpec(QUARTERLY, activation='sequential', period=QUARTER),
-        ]
-        self.system_ = System(
+        phases: dict[str, dict[str, object]] = {
+            DAILY: {'activation': 'sequential'},
+            MONTHLY: {'activation': 'sequential', 'period': MONTH},
+            BILLING: {'activation': 'sequential'},
+            QUARTERLY: {'activation': 'sequential', 'period': QUARTER},
+        }
+        return System(
             self.label,
             elements=[premises, women],
             interactions=[day, *bills],

@@ -6,7 +6,7 @@ They follow exploration and preferential return, or move between nested containe
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -14,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -23,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 
 class ExplorerView(AgentViewProtocol, Protocol):
@@ -56,7 +55,7 @@ class ExplorerElement(Element):
         level:
             The level-distance of the last displacement in a hierarchy of containers, 0 without one.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -73,9 +72,9 @@ class ExplorerElement(Element):
         y: object = 0.0,
         distinct: Annotated[object, NN] = 1.0,
         level: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.distinct = distinct
@@ -115,9 +114,9 @@ class ExplorationInteraction(Interaction):
         0.6
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -144,16 +143,16 @@ class ExplorationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.move)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._move)]
 
-    def move(self, system: SystemView) -> None:
+    def _move(self, system: SystemView) -> None:
         """Displace every individual once, to a new location or back to a visited one.
 
         Args:
             system:
                 The system.
         """
-        rng = system.rng
+        rng = system.random_state
         memory = system.storage
         for individual in cast(list[ExplorerView], system.get_agents(self.target)):
             places = memory.setdefault(f'places {individual.id}', [(individual.x, individual.y)])
@@ -216,9 +215,9 @@ class ContainerMobilityInteraction(Interaction):
         3
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -237,14 +236,14 @@ class ContainerMobilityInteraction(Interaction):
         self.travel = travel
         self.exponent = exponent
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The probabilities of travel do not match the levels.
         """
-        super()._check_arguments()
+        super()._check()
         if len(self.travel) != self.levels or not np.isclose(sum(self.travel), 1.0):
             error_msg = f'Give {self.levels} probabilities of travel that sum to 1, not {tuple(self.travel)}.'
             raise ValidationError(error_msg)
@@ -257,7 +256,7 @@ class ContainerMobilityInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.move)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._move)]
 
     def _get_attractiveness(self, rng: np.random.Generator) -> list[Array]:
         """Return the attractiveness of every container of every level.
@@ -296,7 +295,7 @@ class ContainerMobilityInteraction(Interaction):
             container = container * children + int(rng.choice(children, p=weights))
         return container
 
-    def move(self, system: SystemView) -> None:
+    def _move(self, system: SystemView) -> None:
         """Displace every individual once.
 
         The displacement is at a drawn level-distance, to a location chosen by attractiveness.
@@ -305,7 +304,7 @@ class ContainerMobilityInteraction(Interaction):
             system:
                 The system.
         """
-        rng = system.rng
+        rng = system.random_state
         memory = system.storage
         children, levels = int(self.side) ** 2, int(self.levels)
         travel = np.asarray(self.travel, dtype=float)
@@ -366,46 +365,87 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Song, Koren, Wang, and Barabási 2010
+        - Alessandretti, Aslak, and Lehmann 2020
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ExplorationPreferentialReturnSystem
-        >>> ExplorationPreferentialReturnSystem(3).prepare().system_.elements[0].size
+        >>> ExplorationPreferentialReturnSystem(n_individuals=3).prepare().system_.elements[0].n_members
         3
     """
 
-    field = 'social/organizations'
-    topics = ('agents', 'human mobility', 'exploration', 'preferential return')
-    references = ('Song, Koren, Wang, and Barabási 2010', 'Alessandretti, Aslak, and Lehmann 2020')
-    until = 500
+    _topics = ('agents', 'human mobility', 'exploration', 'preferential return')
 
     def __init__(
         self,
-        n_individuals: int = 10,
         *,
+        n_individuals: int = 10,
         rho: float = 0.6,
         gamma: float = 0.21,
         beta: float = 1.55,
         least_jump: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_individuals = n_individuals
         self.rho = rho
         self.gamma = gamma
         self.beta = beta
         self.least_jump = least_jump
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        individuals = ExplorerElement('individuals', size=self.n_individuals)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        individuals = ExplorerElement('individuals', n_members=self.n_individuals)
         displacement = ExplorationInteraction(
             'displacement',
             target='individuals',
@@ -414,7 +454,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
             beta=self.beta,
             least_jump=self.least_jump,
         )
-        self.system_ = System(self.label, elements=[individuals], interactions=[displacement])
+        return System(self.label, elements=[individuals], interactions=[displacement])
 
 
 class ContainerMobilitySystem(BaseSystem):
@@ -450,46 +490,86 @@ class ContainerMobilitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Alessandretti, Aslak, and Lehmann 2020
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ContainerMobilitySystem
-        >>> ContainerMobilitySystem(3).prepare().system_.elements[0].size
+        >>> ContainerMobilitySystem(n_individuals=3).prepare().system_.elements[0].n_members
         3
     """
 
-    field = 'social/organizations'
-    topics = ('agents', 'human mobility', 'hierarchy', 'containers', 'scales')
-    references = ('Alessandretti, Aslak, and Lehmann 2020',)
-    until = 500
+    _topics = ('agents', 'human mobility', 'hierarchy', 'containers', 'scales')
 
     def __init__(
         self,
-        n_individuals: int = 10,
         *,
+        n_individuals: int = 10,
         levels: int = 3,
         side: int = 4,
         travel: Sequence[float] = (0.6, 0.3, 0.1),
         exponent: float = 1.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_individuals = n_individuals
         self.levels = levels
         self.side = side
         self.travel = travel
         self.exponent = exponent
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        individuals = ExplorerElement('individuals', size=self.n_individuals)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        individuals = ExplorerElement('individuals', n_members=self.n_individuals)
         displacement = ContainerMobilityInteraction(
             'displacement',
             target='individuals',
@@ -498,4 +578,4 @@ class ContainerMobilitySystem(BaseSystem):
             travel=self.travel,
             exponent=self.exponent,
         )
-        self.system_ = System(self.label, elements=[individuals], interactions=[displacement])
+        return System(self.label, elements=[individuals], interactions=[displacement])

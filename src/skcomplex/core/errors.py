@@ -3,6 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from sklearn.exceptions import NotFittedError
+
 
 class SkcomplexError(Exception):
     """An error at the root of every error that the library raises.
@@ -23,12 +25,13 @@ class SkcomplexError(Exception):
     """
 
 
-class NotPreparedError(SkcomplexError):
+class NotPreparedError(SkcomplexError, NotFittedError):
     """An error for an object that runs before it is prepared.
 
     A system simulates and an engine object runs only after `prepare`, which checks it and compiles its laws, so
-    `system.simulate(until=1.0)` before `system.prepare()` raises it. Call `prepare` first. It stops a predator and prey
-    model, a lattice of spins, or a market from running unchecked.
+    `system.simulate()` before `system.prepare()` raises it. Call `prepare` first. It stops a predator and prey
+    model, a lattice of spins, or a market from running unchecked. It derives from scikit-learn's `NotFittedError`, so
+    code that catches an estimator used before `fit` catches it too.
 
     Read more in the user guide, under Troubleshooting.
 
@@ -37,19 +40,20 @@ class NotPreparedError(SkcomplexError):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> LotkaVolterraSystem().simulate(until=1.0)
+        >>> LotkaVolterraSystem(until=1.0).simulate()
         Traceback (most recent call last):
             ...
         skcomplex.core.errors.NotPreparedError: The system 'system' must be prepared before it simulates...
     """
 
 
-class ValidationError(SkcomplexError):
+class ValidationError(SkcomplexError, ValueError):
     """An error for a system, a value, or a choice of solver that is not valid.
 
     `prepare` and the compiler raise it when an argument breaks a rule of its class, or when a system does not fit its
     solver and backend, such as a lattice of an unknown shape. The message names the component and the fix. It catches
-    a negative rate of growth, an unknown boundary of a grid, and a solver that cannot run a market.
+    a negative rate of growth, an unknown boundary of a grid, and a solver that cannot run a market. It derives from
+    `ValueError`, as the errors scikit-learn raises for an invalid parameter do.
 
     Read more in the user guide, under Troubleshooting.
 
@@ -62,7 +66,7 @@ class ValidationError(SkcomplexError):
         >>> LatticeSpace((3,), geometry='hexagon').prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.ValidationError: Unknown lattice geometry 'hexagon'...
+        skcomplex.core.errors.ValidationError: The geometry of LatticeSpace 'space' is 'hexagon'...
     """
 
 
@@ -70,8 +74,8 @@ class ContextError(ValidationError):
     """An error for an object prepared without the context it needs.
 
     Some objects prepare on something else, such as a solver on the compiled problem of a system, so
-    `RK4Solver().prepare()` raises it. Prepare the object inside its owner, or pass the context to `prepare`. It applies
-    alike to the solver of a pendulum, a reaction, or a flock.
+    `RungeKuttaSolver().prepare()` raises it. Prepare the object inside its owner, or pass the context to `prepare`. It
+    applies alike to the solver of a pendulum, a reaction, or a flock.
 
     Read more in the user guide, under Troubleshooting.
 
@@ -79,11 +83,11 @@ class ContextError(ValidationError):
         NotPreparedError: Raised for an object that runs before it is prepared.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import RK4Solver
-        >>> RK4Solver().prepare()
+        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+        >>> RungeKuttaSolver().prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.ContextError: A solver prepares on a compiled problem...
+        skcomplex.core.errors.ContextError: RungeKuttaSolver prepares on a compiled problem...
     """
 
 
@@ -321,7 +325,7 @@ class SpaceError(ValidationError):
         >>> CellComplexSpace(LatticeSpace((3, 3), geometry='triangular')).prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.SpaceError: A cell complex of a lattice takes a square lattice...
+        skcomplex.core.errors.SpaceError: The space of CellComplexSpace 'space' is a lattice, so it must be square...
     """
 
 
@@ -358,11 +362,11 @@ class PhaseSpaceTooLargeError(SpaceTooLargeError):
         SpaceTooLargeError: Raised for any space that would hold too many sites.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
-        >>> PhaseSpace(LatticeSpace(100), [AxisSpec('v', 100, 0.0, 1.0)], limit=10).prepare()
+        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+        >>> PhaseSpace(LatticeSpace(100), [('v', 100, 0.0, 1.0, False)], limit=10).prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.PhaseSpaceTooLargeError: The phase space would take 10000 sites, above its limit of 10.
+        skcomplex.core.errors.PhaseSpaceTooLargeError: PhaseSpace 'space' would take 10000 sites, above its limit of 10.
     """
 
 
@@ -482,10 +486,29 @@ class InfeasibleError(SolverError):
     """
 
 
+class HorizonError(SolverError):
+    """An error for a solver with a fixed horizon that is asked to go beyond it.
+
+    A solver that draws its noise for the whole run in advance, such as fractional noise up to a horizon of 1, cannot
+    move past that horizon, and raises it with the times. It guards the runs of rough prices, river flows, and network
+    traffic.
+
+    Read more in the user guide, under Troubleshooting.
+
+    See Also:
+        SolverError: Raised for a solver that does not fit a problem or fails to advance it.
+
+    Examples:
+        >>> from skcomplex.core.errors import HorizonError, SolverError
+        >>> issubclass(HorizonError, SolverError)
+        True
+    """
+
+
 class SimulationError(SkcomplexError):
     """An error for a simulation used in a state that does not allow the call.
 
-    Some calls need a run behind them, so reading the results of a simulation before it has run raises it. Call `run`
+    Some calls need a run behind them, so reading the results of a simulation before it has run raises it. Call `apply`
     first, as the message says. It applies alike to a run of a reaction, a market, or a flock.
 
     Read more in the user guide, under Troubleshooting.

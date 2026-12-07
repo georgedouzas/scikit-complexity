@@ -7,18 +7,22 @@ It is the Euler-Lagrange equation of a bob on a rigid rod under gravity.
 # License: MIT
 
 from types import SimpleNamespace
+from typing import Annotated
 
-from sage.all__sagemath_symbolics import Expression, cos
+import numpy.typing as npt
+from sage.all__sagemath_symbolics import Expression, cos, oo
+from sage.sets.real_set import RealSet
 
-from .....core.types import Role
+from .....core.types import PerMember, Role
 from ._lagrangian import LagrangianInteraction
 
 
 class PendulumSwingInteraction(LagrangianInteraction):
     """Motion of a pendulum, the Euler-Lagrange equation of `L = m l² θ'² / 2 + m g l cos θ`.
 
-    The equation is Newton's law `m l² θ'' = -m g l sin θ` for the angle `θ` of the target, whose mass `m`, length
-    `l`, and gravity `g` are values of the target.
+    The equation is Newton's law `m l² θ'' = -m g l sin θ` for the angle `θ` of the target. The interaction holds the
+    mass `m` of the bob and the length `l` of the rod of every pendulum, which the other forces on the pendulum read as
+    `s.<label>.mass` and `s.<label>.length`, under the gravity `g`.
 
     Args:
         label:
@@ -27,15 +31,35 @@ class PendulumSwingInteraction(LagrangianInteraction):
         target:
             The path of the pendulum.
 
+        mass:
+            The mass of the bob of every pendulum, or one number for all.
+
+        length:
+            The length of the rod of every pendulum, or one number for all.
+
+        g:
+            The gravitational acceleration.
+
     Examples:
         >>> from skcomplex.systems.physics.common.mechanics import PendulumSwingInteraction
-        >>> PendulumSwingInteraction('swing', target='bob').target
-        'bob'
+        >>> PendulumSwingInteraction('swing', target='bob', length=2.0).length
+        2.0
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        mass: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
+        length: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.mass = mass
+        self.length = length
+        self.g = g
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum."""
@@ -51,7 +75,7 @@ class PendulumSwingInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the pendulum and the time `t`.
+                The namespace of the pendulum, the time `t`, and the parameters.
 
             positions:
                 The symbol of the angle.
@@ -63,5 +87,5 @@ class PendulumSwingInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        bob = context.target
-        return bob.m * bob.l**2 * velocities[0] ** 2 / 2 + bob.m * bob.g * bob.l * cos(positions[0])
+        mass, length = context.mass, context.length
+        return mass * length**2 * velocities[0] ** 2 / 2 + mass * context.g * length * cos(positions[0])

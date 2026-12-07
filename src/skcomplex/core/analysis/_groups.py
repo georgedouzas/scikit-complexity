@@ -10,16 +10,14 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import SR, Expression, max_symbolic, min_symbolic
 
 from ..base import BaseConfig
-from ..components import EntrySpec
 from ..components.laws.utils import where
 from ..engine._utils import components_of, domain_of, symbol
-from ..engine.problems import ProblemSpec
-from ..engine.problems._read_spec import _ReadSpec
+from ..engine.problems import Entry, Problem
 from ..engine.problems._reduction_kernel import ReductionKernel
 from ..errors import ValidationError
 
 
-class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
+class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
     """Symbols of every group member and the explicit value of every reduction.
 
     They are those of one problem. It prepares on a compiled problem and runs on the names of the groups of one owner
@@ -31,7 +29,7 @@ class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
 
     Attributes:
         expansion_:
-            The symbols of the member and the value of every reduction, by the symbol they replace, set by `run`.
+            The symbols of the member and the value of every reduction, by the symbol they replace, set by `apply`.
     """
 
     expansion_: dict[Expression, Expression]
@@ -39,7 +37,7 @@ class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
     def __init__(self, parameter_values: npt.NDArray[np.float64] | None = None) -> None:
         self.parameter_values = parameter_values
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Keep the problem, start the symbols and values of its members, find components.
 
         The components found are the symbols of single components.
@@ -70,7 +68,7 @@ class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
                     for column, item in enumerate(components_of(context.symbols[entry.name])):
                         self.by_index_[(is_state, entry.start + column)] = item
 
-    def _run(self, inputs: tuple[set[str], int] | None) -> None:
+    def _apply(self, inputs: tuple[set[str], int] | None) -> None:
         """Set `expansion_`, the substitution of one member.
 
         It puts its symbols for those of the named groups. Every reduction is written as an explicit sum read by the
@@ -97,7 +95,7 @@ class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
         )
         self.expansion_ = mapping
 
-    def _get_member_symbol(self, entry: EntrySpec, column: int, member: int) -> Expression:
+    def _get_member_symbol(self, entry: Entry, column: int, member: int) -> Expression:
         """Return the symbol of one component of one member of a group."""
         key = (entry.name, column, member)
         if key not in self.symbols_:
@@ -157,12 +155,10 @@ class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
 
         They come from a matrix or a shaped parameter.
         """
-        weights, position = reduction.weights, reader if reader is not None else 0
-        if not isinstance(weights, _ReadSpec) or weights.entry is None:
-            return np.asarray(scipy.sparse.csr_array(weights).toarray()[position], dtype=np.float64)
+        position = reader if reader is not None else 0
         values = self.parameters_ if self.parameters_.size else self.problem_.initial_parameters
-        source = values if not weights.is_state else self.problem_.initial_state
-        return np.asarray(source[weights.index], dtype=np.float64).reshape(weights.entry.shape)[position]
+        matrix = reduction.get_weight_matrix(self.problem_.initial_state, values)
+        return np.asarray(scipy.sparse.csr_array(matrix).toarray()[position], dtype=np.float64)
 
     @staticmethod
     def _get_chosen(term: Expression, condition: Expression | None, otherwise: object) -> Expression:

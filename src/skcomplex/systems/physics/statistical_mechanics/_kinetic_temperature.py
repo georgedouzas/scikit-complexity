@@ -9,7 +9,7 @@ import numpy as np
 
 from ....core.analysis import alignment
 from ....core.analysis.types import DataSource
-from ....core.engine.runtime import Trajectory
+from ....core.engine.runtime import TrajectoryResult
 from ....core.errors import AnalysisError
 from ....core.types import Array
 
@@ -78,10 +78,10 @@ def _read_velocities(source: DataSource, group: str | None, analysis: str) -> Ar
 
     The source is a trajectory, or an array of one snapshot or of frames.
     """
-    if not isinstance(source, Trajectory | np.ndarray | list | tuple):
+    if not isinstance(source, TrajectoryResult | np.ndarray | list | tuple):
         error_msg = f'{analysis} reads a trajectory or an array of velocities, not {source!r}.'
         raise AnalysisError(error_msg)
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         array = np.asarray(source, dtype=float)
         return array[None] if array.ndim == SNAPSHOT_DIMENSIONS else array
     velocities = alignment(source, group=group).vectors

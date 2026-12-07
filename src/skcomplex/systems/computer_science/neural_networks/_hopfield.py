@@ -12,8 +12,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
@@ -21,7 +20,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 
 @runtime_checkable
@@ -29,14 +28,13 @@ class NeuronView(AgentViewProtocol, Protocol):
     """View of a neuron of a Hopfield network, with its states as attributes."""
 
     spin: float
-    weights: Array
 
 
 class NeuronElement(Element):
     """Binary neuron of a Hopfield network.
 
-    The update aligns it with the sign of its weighted input. The neuron sits on its node of a complete graph and holds
-    the weights of its incoming links, one per node.
+    The update aligns it with the sign of its weighted input. The neuron sits on its node of a complete graph, and the
+    update holds the weights of its incoming links.
 
     Args:
         label:
@@ -45,13 +43,10 @@ class NeuronElement(Element):
         spin:
             The initial state, -1 or 1.
 
-        weights:
-            The weights of the links from every node, an array with one value per node.
-
         values:
             Further values by name, such as the node `node` of every neuron.
 
-        size:
+        n_members:
             The number of neurons, or `None` for one.
 
         space:
@@ -59,26 +54,24 @@ class NeuronElement(Element):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import NeuronElement
-        >>> group = NeuronElement('neurons', spin=1.0, size=4)
-        >>> group.label, group.size
+        >>> group = NeuronElement('neurons', spin=1.0, n_members=4)
+        >>> group.label, group.n_members
         ('neurons', 4)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'spin', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'spin', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
         spin: Annotated[object, ZZ] = 1.0,
-        weights: object = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.spin = spin
-        self.weights = weights
 
 
 class HopfieldUpdateInteraction(Interaction):
@@ -86,7 +79,8 @@ class HopfieldUpdateInteraction(Interaction):
 
     Every neuron in turn takes the sign of its weighted input. The neurons update one after the other in a new random
     order every step, each reading the states the neurons before it set, so the energy `-sum w_ij s_i s_j / 2` never
-    increases. A neuron whose input is zero keeps its state.
+    increases. A neuron whose input is zero keeps its state. The update holds the weights of the incoming links of
+    every neuron, one row per neuron with one value per node, such as the Hebbian weights that store patterns.
 
     Args:
         label:
@@ -95,17 +89,27 @@ class HopfieldUpdateInteraction(Interaction):
         target:
             The path of the group of neurons.
 
+        weights:
+            The weights of the links into every neuron, an array of one row per neuron and one column per node.
+
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import HopfieldUpdateInteraction
         >>> HopfieldUpdateInteraction('update', target='neurons').target
         'neurons'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        weights: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.weights = weights
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of every neuron, which the agent solver runs in a new random order every step.
@@ -115,9 +119,9 @@ class HopfieldUpdateInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.update)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._update)]
 
-    def update(self, agent: NeuronView, system: SystemViewProtocol) -> None:
+    def _update(self, agent: NeuronView, system: SystemViewProtocol) -> None:
         """Set a neuron to the sign of its weighted input from the other neurons, or keep it for a zero input.
 
         Args:
@@ -127,10 +131,11 @@ class HopfieldUpdateInteraction(Interaction):
             system:
                 The system.
         """
-        del system
-        weights = np.asarray(agent.weights)
         neighbors = [other for other in agent.get_neighbors() if isinstance(other, NeuronView)]
-        field = sum(weights[int(np.asarray(other.location))] * other.spin for other in neighbors)
+        field = sum(
+            system.get_parameter(f'weights[{int(np.asarray(other.location))}]', agent) * other.spin
+            for other in neighbors
+        )
         agent.spin = float(np.sign(field)) if field != 0 else float(agent.spin)
 
 
@@ -139,8 +144,8 @@ class HopfieldSystem(BaseSystem):
 
     It stores the patterns with Hebb's rule and recalls the first from a corrupted copy. Neurons update one at a time in
     random order, so the energy `-Σ w_ij s_i s_j / 2` never increases and the network settles in a stored pattern when
-    few patterns are stored, about fewer than `0.14 n` for `n` neurons. The system has the group `neurons` of states
-    `spin` and `weights` on a complete graph.
+    few patterns are stored, about fewer than `0.14 n` for `n` neurons. The system has the group `neurons` of the state
+    `spin` on a complete graph, and the update holds their Hebbian weights as `weights`, one row per neuron.
 
     Args:
         patterns:
@@ -155,47 +160,84 @@ class HopfieldSystem(BaseSystem):
         noise:
             The probability that a neuron starts flipped from the first pattern.
 
-        random_state:
-            The seed or generator of the random patterns and of the corruption.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hopfield 1982
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import HopfieldSystem
-        >>> HopfieldSystem(n_neurons=16, n_patterns=2).prepare().system_.elements[0].size
+        >>> HopfieldSystem(n_neurons=16, n_patterns=2, random_state=0).prepare().system_.elements[0].n_members
         16
     """
 
-    field = 'computer_science/neural_networks'
-    topics = ('neural network', 'associative memory', 'agents', 'attractor')
-    references = ('Hopfield 1982', 'Trzaska 2023')
-    until = 10
+    _topics = ('neural network', 'associative memory', 'agents', 'attractor')
 
     def __init__(
         self,
-        patterns: npt.ArrayLike | None = None,
         *,
+        patterns: npt.ArrayLike | None = None,
         n_neurons: int = 64,
         n_patterns: int = 3,
         noise: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.patterns = patterns
         self.n_neurons = n_neurons
         self.n_patterns = n_patterns
         self.noise = noise
-        self.random_state = random_state
 
     @staticmethod
     def _get_hebbian_weights(patterns: Array) -> Array:
@@ -207,10 +249,9 @@ class HopfieldSystem(BaseSystem):
         np.fill_diagonal(weights, 0.0)
         return weights
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        rng = check_random_state(self.random_state)
         stored: Array = np.asarray(
             rng.choice([-1.0, 1.0], size=(self.n_patterns, self.n_neurons)) if self.patterns is None else self.patterns,
             dtype=np.float64,
@@ -221,14 +262,15 @@ class HopfieldSystem(BaseSystem):
         neurons = NeuronElement(
             'neurons',
             spin=spins,
-            weights=self._get_hebbian_weights(stored),
             values={'node': np.arange(size)},
-            size=size,
+            n_members=size,
             space=graph,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[neurons],
-            interactions=[HopfieldUpdateInteraction('update', target='neurons')],
+            interactions=[
+                HopfieldUpdateInteraction('update', target='neurons', weights=self._get_hebbian_weights(stored)),
+            ],
             space=graph,
         )

@@ -33,7 +33,7 @@ def test_failed_nodes_carried_a_load_above_their_capacity():
     """Test that every node that fails after the attack carried more load on the network before than it holds."""
     system = MotterLaiOverloadSystem(tolerance=0.2, random_state=1).prepare().system_
     trajectory = system.prepare().simulate(until=6)
-    capacity = system.elements[0].capacity
+    capacity = system.get_params()['overload__capacity']
     for frame in range(1, 5):
         before, after = trajectory.get_network(frame), trajectory.get_network(frame + 1)
         loads = nx.betweenness_centrality(before.get_graph(), normalized=False)
@@ -44,4 +44,4 @@ def test_failed_nodes_carried_a_load_above_their_capacity():
 def test_motter_lai_overload_rejects_an_unknown_attack():
     """Test that an unknown attack raises an error."""
     with pytest.raises(ValidationError, match='Unknown attack'):
-        MotterLaiOverloadSystem(attack='nearest').prepare()
+        MotterLaiOverloadSystem(attack='nearest', random_state=0).prepare()

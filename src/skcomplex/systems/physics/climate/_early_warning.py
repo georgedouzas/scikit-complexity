@@ -9,9 +9,6 @@ The warnings are rolling variance, autocorrelation, skewness, and spectral redde
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-import numpy as np
-from scipy import stats
-
 from ....core.analysis import rolling
 from ....core.analysis.types import DataSource
 from ....core.types import Array
@@ -22,9 +19,6 @@ class EarlyWarningResult:
     """Rolling indicators of critical slowing down of every series, and their trends.
 
     Args:
-        values:
-            The series, one per column.
-
         labels:
             The label of every series.
 
@@ -59,7 +53,6 @@ class EarlyWarningResult:
             Kendall's tau of the reddening of every series against time.
     """
 
-    values: Array
     labels: list[str]
     statistic: Array
     trend: Array
@@ -123,52 +116,17 @@ def early_warning(
     autocorrelation = rolling(source, kind='autocorrelation', variables=variables, window=window, detrend=detrend)
     variance = rolling(source, kind='variance', variables=variables, window=window, detrend=detrend)
     skewness = rolling(source, kind='skewness', variables=variables, window=window, detrend=detrend)
-    size = int(window or 0)
-    reddening = np.asarray([_reddening_of(column, size, detrend=detrend) for column in autocorrelation.values.T])
+    reddening = rolling(source, kind='reddening', variables=variables, window=window, detrend=detrend)
     return EarlyWarningResult(
-        values=autocorrelation.values,
         labels=autocorrelation.labels,
         statistic=autocorrelation.statistic,
         trend=autocorrelation.trend,
         variance=variance.statistic,
         autocorrelation=autocorrelation.statistic,
         skewness=skewness.statistic,
-        reddening=reddening,
+        reddening=reddening.statistic,
         variance_trend=variance.trend,
         autocorrelation_trend=autocorrelation.trend,
         skewness_trend=skewness.trend,
-        reddening_trend=np.asarray([_trend(row) for row in reddening]),
+        reddening_trend=reddening.trend,
     )
-
-
-def _reddening_of(values: Array, window: int, *, detrend: bool) -> Array:
-    """Return the reddening of every window of a series.
-
-    The reddening is set at the last sample of the window.
-    """
-    array = np.asarray(values, dtype=float)
-    found = np.full(array.size, np.nan)
-    axis = np.arange(window)
-    for end in range(window, array.size + 1):
-        segment = array[end - window : end]
-        if detrend:
-            segment = segment - np.polyval(np.polyfit(axis, segment, 1), axis)
-        found[end - 1] = _reddening(segment)
-    return found
-
-
-def _reddening(segment: Array) -> float:
-    """Return the ratio of the mean power of low frequencies to that of high ones.
-
-    The low frequencies are the lowest eighth, and the high ones the highest half.
-    """
-    power = np.abs(np.fft.rfft(segment)[1:]) ** 2
-    low = power[: max(power.size // 8, 1)]
-    high = power[power.size // 2 :]
-    return float(low.mean() / high.mean()) if high.mean() > 0 else float('nan')
-
-
-def _trend(statistic: Array) -> float:
-    """Return Kendall's tau of a statistic against time over its defined values."""
-    valid = ~np.isnan(statistic)
-    return float(stats.kendalltau(np.flatnonzero(valid), statistic[valid]).statistic)

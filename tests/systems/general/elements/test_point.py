@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import vector
 
-from skcomplex.core.components.elements import VisualSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
@@ -32,10 +31,10 @@ def test_point_moves_by_its_acceleration_from_its_starting_velocity():
 
 def test_point_holds_one_position_and_velocity_per_member():
     """Test that a group of points has the position and the velocity `x'` of every member as its states."""
-    system = _flight(x=np.zeros((3, 2)), size=3).prepare()
+    system = _flight(x=np.zeros((3, 2)), n_members=3).prepare()
     assert system.states_ == ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]")
 
 
 def test_point_is_drawn_at_its_position():
     """Test that a point is drawn as a point at its position."""
-    assert PointElement.visual == VisualSpec('points', {'position': 'x'})
+    assert PointElement._visual == ('points', {'position': 'x'})

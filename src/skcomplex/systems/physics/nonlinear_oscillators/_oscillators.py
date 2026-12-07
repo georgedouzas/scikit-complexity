@@ -8,26 +8,28 @@ The module covers Duffing, Toda, Van der Pol, Stuart-Landau, Adler, impulses, an
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, cos, exp, oo, sin, sqrt, tan
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
-from ....core.components.laws.utils import periodic_guard
+from ....core.components.laws.utils import fractional, periodic_guard
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ScipyODESolver, Yoshida4Solver
-from ....core.errors import ParameterError
+from ....core.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
+from ....core.errors import ParameterError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ...physics.common.mechanics import HamiltonianInteraction
 
 SPRINGS = ('tangent', 'linear')
+SYMPLECTIC_SOLVER = SymplecticSolver(order=4, dt=0.01)
+IMPULSIVE_OSCILLATOR_SOLVER = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 
 
 class KickInteraction(Interaction):
@@ -61,7 +63,7 @@ class KickInteraction(Interaction):
         0.0
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -123,7 +125,7 @@ class HenonHeilesElement(Element):
         0.35
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y'), 'trail': None})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None})
 
     def __init__(self, label: str, *, x: float = 0.0, y: float = 0.1, px: float = 0.35, py: float = 0.0) -> None:
         super().__init__(label)
@@ -138,8 +140,7 @@ class ImpulsiveOscillatorElement(Element):
 
     The impulses kick its velocity.
 
-    A spring interaction gives the restoring force, and kick interactions change the velocity `x'` by multiples of the
-    amplitude `H` at their times.
+    A spring interaction gives the restoring force, and kick interactions change the velocity `x'` at their times.
 
     Args:
         label:
@@ -148,17 +149,13 @@ class ImpulsiveOscillatorElement(Element):
         x:
             The initial displacement.
 
-        H:
-            The amplitude of the impulses, half the jump of the velocity that one impulse of the symmetric train
-            causes.
-
         values:
             Further values by name, such as the initial velocity `x'`, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ImpulsiveOscillatorElement
-        >>> ImpulsiveOscillatorElement('oscillator').H
-        2.0
+        >>> ImpulsiveOscillatorElement('oscillator', x=1.0).x
+        1.0
     """
 
     def __init__(
@@ -166,12 +163,10 @@ class ImpulsiveOscillatorElement(Element):
         label: str,
         *,
         x: float = 0.0,
-        H: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
-        self.H = H
 
 
 class QuadrupoleElement(Element):
@@ -181,8 +176,8 @@ class QuadrupoleElement(Element):
 
     The quadrupole deformation of the nuclear surface moves under the Hamiltonian
     `H = (q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`, with `q² = q1² + q2²`, which `QuadrupoleMotionInteraction`
-    turns into the equations of motion. The cubic term of strength `B` breaks the rotational symmetry and makes the
-    motion chaotic at intermediate energies, while the quartic term keeps it bounded at every energy.
+    turns into the equations of motion with its strength `B`. The cubic term breaks the rotational symmetry and makes
+    the motion chaotic at intermediate energies, while the quartic term keeps it bounded at every energy.
 
     Args:
         label:
@@ -200,16 +195,13 @@ class QuadrupoleElement(Element):
         p2:
             The initial second momentum.
 
-        B:
-            The strength of the cubic term.
-
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import QuadrupoleElement
-        >>> QuadrupoleElement('nucleus').B
+        >>> QuadrupoleElement('nucleus', q1=0.5).q1
         0.5
     """
 
-    visual = VisualSpec('bodies', {'positions': ('q1', 'q2'), 'trail': None})
+    _visual = ('bodies', {'positions': ('q1', 'q2'), 'trail': None})
 
     def __init__(
         self,
@@ -219,14 +211,12 @@ class QuadrupoleElement(Element):
         q2: float = 1.0,
         p1: float = 0.5,
         p2: float = 0.0,
-        B: float = 0.5,
     ) -> None:
         super().__init__(label)
         self.q1 = q1
         self.q2 = q2
         self.p1 = p1
         self.p2 = p2
-        self.B = B
 
 
 class VanDerPolElement(Element):
@@ -250,8 +240,10 @@ class VanDerPolElement(Element):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ForcedVanDerPolInteraction, VanDerPolElement
         >>> damping = ForcedVanDerPolInteraction('damping', target='oscillator', A=0.0)
-        >>> system = System(elements=[VanDerPolElement('oscillator', x=0.1)], interactions=[damping]).prepare()
-        >>> trajectory = system.simulate(until=50.0, dt=0.1)
+        >>> system = System(
+        ...     elements=[VanDerPolElement('oscillator', x=0.1)], interactions=[damping], until=50.0, dt=0.1
+        ... ).prepare()
+        >>> trajectory = system.simulate()
         >>> round(float(abs(trajectory.get_values('oscillator.x')[-300:]).max()), 1)
         2.0
     """
@@ -299,39 +291,81 @@ class DuffingSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Duffing 1918
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
-        >>> DuffingSystem(gamma=0.3).prepare().system_.elements[0].values['gamma']
+        >>> DuffingSystem(gamma=0.3).prepare().system_.get_params()['equations__gamma']
         0.3
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('chaos', 'ode', 'second order', 'forcing')
-    references = ('Duffing 1918', 'Trzaska 2023')
-    until = 200.0
-    dt = 0.05
+    _topics = ('chaos', 'ode', 'second order', 'forcing')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         v: float = 0.0,
-        *,
         delta: float = 0.3,
         alpha: float = -1.0,
         beta: float = 1.0,
         gamma: float = 0.5,
         omega: float = 1.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='duffing',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.delta = delta
@@ -339,10 +373,6 @@ class DuffingSystem(DynamicalSystem):
         self.beta = beta
         self.gamma = gamma
         self.omega = omega
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'duffing'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -365,78 +395,171 @@ class DuffingSystem(DynamicalSystem):
         """Return the components of the system, built from its model parameters."""
         return {
             "x''": lambda s: (
-                -s.target.delta * s.target.x.diff(s.t)
-                - s.target.alpha * s.target.x
-                - s.target.beta * s.target.x**3
-                + s.target.gamma * cos(s.target.omega * s.t)
+                -s.delta * s.target.x.diff(s.t)
+                - s.alpha * s.target.x
+                - s.beta * s.target.x**3
+                + s.gamma * cos(s.omega * s.t)
             ),
         }
 
 
 class VanDerPolSystem(BaseSystem):
-    """The Van der Pol oscillator `x'' = μ (1 - x²) x' - x`.
+    """The Van der Pol oscillator `x'' = μ (1 - x²) x' - x + A cos(ω t)`, free or driven by a periodic force.
 
-    The oscillator settles on a limit cycle for `μ > 0`.
+    The free oscillator, `A = 0`, settles on a limit cycle for `μ > 0`. A strong enough force entrains the limit cycle,
+    so the oscillator locks to the driving frequency inside Arnold tongues, and the motion can be quasiperiodic or
+    chaotic outside them. The system has the displacement `oscillator.x` and its velocity `oscillator.x'`.
 
-    The system has the displacement `oscillator.x` and its velocity `oscillator.x'`.
+    An order `alpha` below 1 gives the fractional oscillator `D^alpha x = y`,
+    `D^alpha y = μ (1 - x²) y - x + A cos(ω t)`, with Caputo derivatives, whose memory shrinks the cycle toward the rest
+    point as the order falls. It has the states `oscillator.x` and `oscillator.y`, and runs well to 40 at a step of 0.1.
 
     Args:
         x:
             The initial displacement.
 
         v:
-            The initial velocity.
+            The initial velocity, or the initial derivative `y` of order `alpha` of the fractional oscillator.
 
         mu:
             The strength of the nonlinear damping.
 
+        A:
+            The amplitude of the force, 0 for the free oscillator.
+
+        omega:
+            The angular frequency of the force.
+
+        order:
+            The order `alpha` of the derivatives, in `(0, 1]`, 1 for the ordinary oscillator.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - van der Pol 1926
+        - van der Pol and van der Mark 1927
+        - Podlubny 1999
+        - Gros 2015
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import VanDerPolSystem
         >>> VanDerPolSystem(mu=3.0).prepare().system_.interactions[0].mu
         3.0
+        >>> VanDerPolSystem(A=0.5).prepare().system_.interactions[0].A
+        0.5
+        >>> VanDerPolSystem(order=0.9).prepare().system_.interactions[0].order
+        0.9
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('limit cycle', 'ode', 'second order', 'oscillation')
-    references = ('van der Pol 1926', 'Gros 2015')
-    until = 50.0
-    dt = 0.05
+    _topics = (
+        'limit cycle',
+        'ode',
+        'second order',
+        'oscillation',
+        'forcing',
+        'synchronization',
+        'fractional',
+        'memory',
+    )
 
     def __init__(
         self,
+        *,
         x: float = 2.0,
         v: float = 0.0,
-        *,
         mu: float = 1.0,
+        A: float = 0.0,
+        omega: float = 1.0,
+        order: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.mu = mu
+        self.A = A
+        self.omega = omega
+        self.order = order
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Van der Pol oscillator, a forced one without a force.
+    def _check(self) -> None:
+        """Raise an error for an order outside `(0, 1]`.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The order is not in `(0, 1]`.
         """
-        super()._prepare(context)
-        oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
-        damping = ForcedVanDerPolInteraction('damping', target='oscillator', mu=self.mu, A=0.0)
-        self.system_ = System(self.label, elements=[oscillator], interactions=[damping])
+        super()._check()
+        if not 0 < self.order <= 1:
+            error_msg = f'VanDerPolSystem {self.label!r}: the order must be in (0, 1], not {self.order!r}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the Van der Pol oscillator, of integer or fractional order."""
+        if self.order == 1:
+            oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
+            drive = ForcedVanDerPolInteraction('drive', target='oscillator', mu=self.mu, A=self.A, omega=self.omega)
+            return System(self.label, elements=[oscillator], interactions=[drive])
+        oscillator = Element('oscillator', values={'x': self.x, 'y': self.v})
+        drive = FractionalVanDerPolInteraction(
+            'drive',
+            target='oscillator',
+            order=float(self.order),
+            mu=self.mu,
+            A=self.A,
+            omega=self.omega,
+        )
+        return System(self.label, elements=[oscillator], interactions=[drive])
 
 
 def _get_henon_heiles_energy(star: SimpleNamespace) -> Expression:
@@ -472,11 +595,38 @@ class HenonHeilesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hénon and Heiles 1964
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
@@ -484,26 +634,38 @@ class HenonHeilesSystem(BaseSystem):
         0.3
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('chaos', 'ode', 'hamiltonian')
-    references = ('Hénon and Heiles 1964', 'Datseris and Parlitz 2022')
-    until = 200.0
-    dt = 0.05
-    invariants: ClassVar[Mapping[str, float]] = {'star.energy': 1e-6}
-    observables = (Observable('energy', _get_henon_heiles_energy, element='star'),)
+    _topics = ('chaos', 'ode', 'hamiltonian')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 0.1,
         px: float = 0.35,
         py: float = 0.0,
-        *,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (Observable('energy', _get_henon_heiles_energy, element='star'),),
+        invariants: Mapping[str, float] | None = {'star.energy': 1e-06},
+        solver: BaseSolver | str = SYMPLECTIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.px = px
@@ -514,15 +676,9 @@ class HenonHeilesSystem(BaseSystem):
         """Return the Hénon-Heiles Hamiltonian of the target."""
         return _get_henon_heiles_energy(s.target)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a star in a galactic potential, integrated by the symplectic Yoshida method.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a star in a galactic potential, integrated by the symplectic Yoshida method."""
+        return System(
             self.label,
             elements=[HenonHeilesElement('star', x=self.x, y=self.y, px=self.px, py=self.py)],
             interactions=[
@@ -534,7 +690,6 @@ class HenonHeilesSystem(BaseSystem):
                     hamiltonian=self._get_henon_heiles_hamiltonian,
                 ),
             ],
-            solver=Yoshida4Solver(dt=0.01),
         )
 
 
@@ -565,7 +720,7 @@ class StuartLandauInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -627,11 +782,38 @@ class StuartLandauSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import StuartLandauSystem
@@ -639,42 +821,50 @@ class StuartLandauSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('limit cycle', 'ode', 'hopf bifurcation', 'oscillation')
-    references = ('Gros 2015', 'Dilão 2023')
-    until = 30.0
-    dt = 0.05
+    _topics = ('limit cycle', 'ode', 'hopf bifurcation', 'oscillation')
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 0.0,
-        *,
         mu: float = 1.0,
         omega: float = 1.0,
         beta: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.mu = mu
         self.omega = omega
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the normal form of a Hopf bifurcation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the normal form of a Hopf bifurcation."""
         oscillator = Element('oscillator', values={'x': self.x, 'y': self.y})
         hopf = StuartLandauInteraction('hopf', target='oscillator', mu=self.mu, omega=self.omega, beta=self.beta)
-        self.system_ = System(self.label, elements=[oscillator], interactions=[hopf])
+        return System(self.label, elements=[oscillator], interactions=[hopf])
 
 
 class ForcedVanDerPolInteraction(Interaction):
@@ -702,7 +892,7 @@ class ForcedVanDerPolInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -732,21 +922,18 @@ class ForcedVanDerPolInteraction(Interaction):
         self.laws_ = [RateLaw(x.diff(t, 2), damping - x + context.A * cos(context.omega * t))]
 
 
-class ForcedVanDerPolSystem(BaseSystem):
-    """The Van der Pol oscillator driven by a periodic force.
-
-    The oscillator follows `x'' = μ (1 - x²) x' - x + A cos(ω t)`.
-
-    A strong enough force entrains the limit cycle, so the oscillator locks to the driving frequency inside Arnold
-    tongues, and the motion can be quasiperiodic or chaotic outside them. The system has the displacement `oscillator.x`
-    and its velocity `oscillator.x'`.
+class FractionalVanDerPolInteraction(Interaction):
+    """Fractional Van der Pol dynamics `D^alpha x = y`, `D^alpha y = mu (1 - x²) y - x + A cos(omega t)`.
 
     Args:
-        x:
-            The initial displacement.
+        label:
+            The label of the interaction.
 
-        v:
-            The initial velocity.
+        target:
+            The path of the oscillator, whose states `x` and `y` oscillate.
+
+        order:
+            The order `alpha` of the Caputo derivatives, in `(0, 1]`.
 
         mu:
             The strength of the nonlinear damping.
@@ -757,57 +944,45 @@ class ForcedVanDerPolSystem(BaseSystem):
         omega:
             The angular frequency of the force.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
     Examples:
-        >>> from skcomplex.systems.physics.nonlinear_oscillators import ForcedVanDerPolSystem
-        >>> ForcedVanDerPolSystem(A=0.5).prepare().system_.interactions[0].A
-        0.5
+        >>> from skcomplex.systems.physics.nonlinear_oscillators import FractionalVanDerPolInteraction
+        >>> FractionalVanDerPolInteraction('drive', target='oscillator', mu=2.0).mu
+        2.0
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('limit cycle', 'ode', 'second order', 'forcing', 'synchronization')
-    references = ('van der Pol and van der Mark 1927', 'Trzaska 2023')
-    until = 100.0
-    dt = 0.05
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
-        x: float = 2.0,
-        v: float = 0.0,
+        label: str,
         *,
-        mu: float = 1.0,
-        A: float = 1.0,
+        target: Role,
+        order: Annotated[float, RealSet.open_closed(0, 1)] = 0.9,
+        mu: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        A: float = 0.0,
         omega: float = 1.0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.x = x
-        self.v = v
+        super().__init__(label)
+        self.target = target
+        self.order = order
         self.mu = mu
         self.A = A
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Van der Pol oscillator driven by a periodic force.
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the fractional derivatives of the displacement and its rate.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                The namespace of the oscillator, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        oscillator = Element('oscillator', values={'x': self.x, "x'": self.v})
-        drive = ForcedVanDerPolInteraction('drive', target='oscillator', mu=self.mu, A=self.A, omega=self.omega)
-        self.system_ = System(self.label, elements=[oscillator], interactions=[drive])
+        x, y, t = context.target.x, context.target.y, context.t
+        force = context.A * cos(context.omega * t)
+        self.laws_ = [
+            RateLaw(fractional(x, self.order), y),
+            RateLaw(fractional(y, self.order), context.mu * (1 - x**2) * y - x + force),
+        ]
 
 
 class AdlerInteraction(Interaction):
@@ -832,7 +1007,7 @@ class AdlerInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, detuning: float = 0.5, epsilon: float = 1.0) -> None:
         super().__init__(label)
@@ -873,11 +1048,38 @@ class AdlerEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Adler 1946
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
@@ -885,56 +1087,69 @@ class AdlerEquationSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('synchronization', 'ode', 'phase', 'oscillation')
-    references = ('Adler 1946', 'Datseris and Parlitz 2022')
-    until = 50.0
-    dt = 0.1
+    _topics = ('synchronization', 'ode', 'phase', 'oscillation')
 
     def __init__(
         self,
-        phi: float = 0.0,
         *,
+        phi: float = 0.0,
         detuning: float = 0.5,
         epsilon: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.phi = phi
         self.detuning = detuning
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the phase difference of an oscillator and its drive.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the phase difference of an oscillator and its drive."""
         difference = Element('difference', values={'phi': self.phi})
         locking = AdlerInteraction('locking', target='difference', detuning=self.detuning, epsilon=self.epsilon)
-        self.system_ = System(self.label, elements=[difference], interactions=[locking])
+        return System(self.label, elements=[difference], interactions=[locking])
 
 
-def _get_quadrupole_energy(nucleus: SimpleNamespace) -> Expression:
+def _get_quadrupole_energy(nucleus: SimpleNamespace, B: object) -> Expression:
     """Return the quadrupole energy of a nucleus.
 
     The energy is `(q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`.
     """
     q2 = nucleus.q1**2 + nucleus.q2**2
     kinetic = (nucleus.p1**2 + nucleus.p2**2) / 2
-    cubic = nucleus.B * nucleus.q1 * (3 * nucleus.q2**2 - nucleus.q1**2) / sqrt(2)
+    cubic = B * nucleus.q1 * (3 * nucleus.q2**2 - nucleus.q1**2) / sqrt(2)
     return kinetic + q2 / 2 + cubic + q2**2 / 8
+
+
+def _get_nucleus_energy(s: SimpleNamespace) -> Expression:
+    """Return the quadrupole energy of the nucleus of a system, with the strength of its motion."""
+    return _get_quadrupole_energy(s.nucleus, s.motion.B)
 
 
 class QuadrupoleMotionInteraction(Interaction):
     """Motion of the surface of a nucleus in the quartic quadrupole potential.
 
     The coordinates `(q1, q2)` and the momenta `(p1, p2)` of the target follow Hamilton's equations `q' = dH/dp` and
-    `p' = -dH/dq` of `H = (q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`, with the strength `B` of the target.
+    `p' = -dH/dq` of `H = (q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`, with the strength `B`.
 
     Args:
         label:
@@ -943,24 +1158,28 @@ class QuadrupoleMotionInteraction(Interaction):
         target:
             The path of the nucleus.
 
+        B:
+            The strength of the cubic term.
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import QuadrupoleMotionInteraction
-        >>> QuadrupoleMotionInteraction('motion', target='nucleus').target
-        'nucleus'
+        >>> QuadrupoleMotionInteraction('motion', target='nucleus', B=0.3).B
+        0.3
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, B: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
+        self.B = B
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the coordinates and the momenta of the nucleus.
 
         Args:
             context:
-                The namespace of the nucleus and the time `t`.
+                The namespace of the nucleus, the time `t`, and the strength `B`.
         """
         super()._prepare(context)
         nucleus = context.target
@@ -968,7 +1187,7 @@ class QuadrupoleMotionInteraction(Interaction):
         values = [getattr(nucleus, name) for name in names]
         symbols = [SR.symbol(f'_{name}') for name in names]
         q1, q2, p1, p2 = symbols
-        hamiltonian = _get_quadrupole_energy(SimpleNamespace(q1=q1, q2=q2, p1=p1, p2=p2, B=nucleus.B))
+        hamiltonian = _get_quadrupole_energy(SimpleNamespace(q1=q1, q2=q2, p1=p1, p2=p2), context.B)
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(p1), hamiltonian.diff(p2), -hamiltonian.diff(q1), -hamiltonian.diff(q2)]
         self.laws_ = [
@@ -1006,56 +1225,93 @@ class NuclearQuadrupoleSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Baran and Raduta 1998
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import NuclearQuadrupoleSystem
-        >>> NuclearQuadrupoleSystem(B=0.3).prepare().system_.elements[0].B
+        >>> NuclearQuadrupoleSystem(B=0.3).prepare().system_.get_params()['motion__B']
         0.3
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('chaos', 'ode', 'hamiltonian', 'nuclear physics')
-    references = ('Baran and Raduta 1998', 'Datseris and Parlitz 2022')
-    until = 200.0
-    dt = 0.05
-    invariants: ClassVar[Mapping[str, float]] = {'nucleus.energy': 1e-6}
-    observables = (Observable('energy', _get_quadrupole_energy, element='nucleus'),)
+    _topics = ('chaos', 'ode', 'hamiltonian', 'nuclear physics')
 
     def __init__(
         self,
+        *,
         q1: float = 0.0,
         q2: float = 1.0,
         p1: float = 0.5,
         p2: float = 0.0,
-        *,
         B: float = 0.5,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (Observable('nucleus.energy', _get_nucleus_energy),),
+        invariants: Mapping[str, float] | None = {'nucleus.energy': 1e-06},
+        solver: BaseSolver | str = SYMPLECTIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.q1 = q1
         self.q2 = q2
         self.p1 = p1
         self.p2 = p2
         self.B = B
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the quadrupole vibrations of a nuclear surface.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        nucleus = QuadrupoleElement('nucleus', q1=self.q1, q2=self.q2, p1=self.p1, p2=self.p2, B=self.B)
-        motion = QuadrupoleMotionInteraction('motion', target='nucleus')
-        self.system_ = System(self.label, elements=[nucleus], interactions=[motion], solver=Yoshida4Solver(dt=0.01))
+    def _build_system(self) -> System:
+        """Return the system of the quadrupole vibrations of a nuclear surface."""
+        nucleus = QuadrupoleElement('nucleus', q1=self.q1, q2=self.q2, p1=self.p1, p2=self.p2)
+        motion = QuadrupoleMotionInteraction('motion', target='nucleus', B=self.B)
+        return System(
+            self.label,
+            elements=[nucleus],
+            interactions=[motion],
+        )
 
 
 class TodaInteraction(Interaction):
@@ -1083,7 +1339,7 @@ class TodaInteraction(Interaction):
         1.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1143,11 +1399,39 @@ class ForcedTodaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Toda 1967
+        - Kurz and Lauterborn 1988
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ForcedTodaSystem
@@ -1155,42 +1439,50 @@ class ForcedTodaSystem(BaseSystem):
         1.2
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('chaos', 'ode', 'second order', 'forcing', 'resonance')
-    references = ('Toda 1967', 'Kurz and Lauterborn 1988', 'Datseris and Parlitz 2022')
-    until = 300.0
-    dt = 0.05
+    _topics = ('chaos', 'ode', 'second order', 'forcing', 'resonance')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         v: float = 0.0,
-        *,
         d: float = 0.1,
         a: float = 0.88,
         omega: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.d = d
         self.a = a
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the forced Toda oscillator.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the forced Toda oscillator."""
         toda = Element('toda', values={'x': self.x, "x'": self.v})
         spring = TodaInteraction('spring', target='toda', d=self.d, a=self.a, omega=self.omega)
-        self.system_ = System(self.label, elements=[toda], interactions=[spring])
+        return System(self.label, elements=[toda], interactions=[spring])
 
 
 class ImpulsiveSpringInteraction(Interaction):
@@ -1221,7 +1513,7 @@ class ImpulsiveSpringInteraction(Interaction):
         'linear'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1236,16 +1528,16 @@ class ImpulsiveSpringInteraction(Interaction):
         self.spring = spring
         self.omega0 = omega0
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ParameterError:
                 The spring is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.spring not in SPRINGS:
-            error_msg = f'Unknown spring {self.spring!r}. Use one of {", ".join(SPRINGS)}.'
+            error_msg = f'The spring of {self._get_owner()} is {self.spring!r}. Use one of {", ".join(SPRINGS)}.'
             raise ParameterError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -1303,15 +1595,42 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The spring is unknown, the quarter period is not positive, or the shift is outside `(-1, 1)`.
+
+    References:
+        - Pilipchuk 2010
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ImpulsiveOscillatorSystem
@@ -1319,27 +1638,41 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         0.25
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('ode', 'second order', 'impulses', 'events', 'forcing')
-    references = ('Pilipchuk 2010', 'Trzaska 2023')
-    until = 10.0
-    dt = 0.01
+    _topics = ('ode', 'second order', 'impulses', 'events', 'forcing')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         v: float = 2.572,
-        *,
         H: float = 2.0,
         a: float = 0.4165,
         gamma: float = 0.0,
         spring: str = 'tangent',
         omega0: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = IMPULSIVE_OSCILLATOR_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.H = H
@@ -1348,29 +1681,28 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         self.spring = spring
         self.omega0 = omega0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of an oscillator kicked by a periodic train of impulses of alternating sign.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ParameterError:
                 The spring is unknown, the quarter period is not positive, or the shift is outside `(-1, 1)`.
         """
-        super()._prepare(context)
+        super()._check()
         if self.spring not in SPRINGS:
-            error_msg = f'Unknown spring {self.spring!r}. Use one of {", ".join(SPRINGS)}.'
+            error_msg = f'The spring of {self._get_owner()} is {self.spring!r}. Use one of {", ".join(SPRINGS)}.'
             raise ParameterError(error_msg)
         if not self.a > 0 or not -1 < self.gamma < 1:
             error_msg = (
-                f'The impulses need a positive quarter period and a shift in (-1, 1), but got {self.a!r} and '
-                f'{self.gamma!r}.'
+                f'The a and gamma of {self._get_owner()} are {self.a!r} and {self.gamma!r}. The impulses need a '
+                'positive quarter period and a shift in (-1, 1).'
             )
             raise ParameterError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of an oscillator kicked by a periodic train of impulses of alternating sign."""
         kick = 2 / (1 - self.gamma**2) * self.H
-        oscillator = ImpulsiveOscillatorElement('oscillator', x=self.x, H=self.H, values={"x'": self.v})
+        oscillator = ImpulsiveOscillatorElement('oscillator', x=self.x, values={"x'": self.v})
         restoring = ImpulsiveSpringInteraction('spring', target='oscillator', spring=self.spring, omega0=self.omega0)
         pull = KickInteraction(
             'pull',
@@ -1386,10 +1718,8 @@ class ImpulsiveOscillatorSystem(BaseSystem):
             period=4 * self.a,
             start=(3 + self.gamma) * self.a,
         )
-        solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[oscillator],
             interactions=[restoring, pull, push],
-            solver=solver,
         )

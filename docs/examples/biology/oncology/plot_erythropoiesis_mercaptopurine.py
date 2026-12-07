@@ -31,7 +31,7 @@ trajectory = ErythropoiesisMercaptopurineSystem(U=500.0).prepare().simulate(obse
 levels = np.array([0.0, 158.0, 300.0, 500.0, 750.0, 1000.0])
 volumes, cells = [], []
 for level in levels:
-    trajectory = ErythropoiesisMercaptopurineSystem(U=level).prepare().simulate(dt=20.0, until=8000)
+    trajectory = ErythropoiesisMercaptopurineSystem(U=level, dt=20.0, until=8000).prepare().simulate()
     volumes.append(trajectory.get_values('patient.MCV')[-1])
     cells.append(trajectory.get_values('patient.L')[-1])
 fig, (course, steady) = plt.subplots(1, 2, figsize=(10, 4))

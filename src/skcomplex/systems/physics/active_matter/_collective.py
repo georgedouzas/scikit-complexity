@@ -7,7 +7,7 @@ The module covers motility-induced phase separation, living crystals, flocking, 
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,18 +15,22 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import advection, divergence, gradient, laplacian, neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.elements import PointElement
 from ..common.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
+
+MOTILITY_INDUCED_PHASE_SEPARATION_SOLVER = SDESolver(dt=0.005)
+LIVING_CRYSTALS_SOLVER = SDESolver(dt=0.002)
+CUCKER_SMALE_FLOCKING_SOLVER = RungeKuttaSolver(dt=0.05)
+TONER_TU_SOLVER = SDESolver(dt=0.02)
 
 
 class PolarFluidElement(Element):
@@ -111,7 +115,7 @@ class TonerTuInteraction(Interaction):
         0.5
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -219,7 +223,7 @@ class SoftSphereInteraction(Interaction):
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
         slope = (s.k * (s.cutoff - distance) ** 2 / 2).diff(distance).subs({distance: r})
-        push = neighbors(-slope * separation / r, RadiusNeighborhood(self.cutoff))
+        push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         if self.inertia:
             mass = getattr(s.target, 'm', None)
             self.laws_ = [RateLaw(x.diff(s.t, 2), push if mass is None else push / mass)]
@@ -258,7 +262,7 @@ class CuckerSmaleAlignmentInteraction(Interaction):
         0.25
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -288,7 +292,10 @@ class CuckerSmaleAlignmentInteraction(Interaction):
         s, t = context.target, context.t
         separation = s.x - s.other.x
         weight = (1 + separation.dot_product(separation)) ** (-context.beta)
-        pull = neighbors(weight * (s.other.x.diff(t) - s.x.diff(t)), over=RadiusNeighborhood(self.cutoff))
+        pull = neighbors(
+            weight * (s.other.x.diff(t) - s.x.diff(t)),
+            neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
+        )
         self.laws_ = [RateLaw(s.x.diff(t, 2), context.K / self.n_agents * pull)]
 
 
@@ -320,7 +327,7 @@ class PhoreticAttractionInteraction(Interaction):
         20.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -350,7 +357,7 @@ class PhoreticAttractionInteraction(Interaction):
         separation = x - s.target.other.x
         r = sqrt(separation.dot_product(separation))
         drift = -s.v0 * s.R**2 / r**2 * separation / r
-        self.laws_ = [RateLaw(x, neighbors(drift, RadiusNeighborhood(self.cutoff)))]
+        self.laws_ = [RateLaw(x, neighbors(drift, neighborhood=Neighborhood('radius', {'radius': self.cutoff})))]
 
 
 class MotilityInducedPhaseSeparationSystem(BaseSystem):
@@ -378,29 +385,50 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         k:
             The stiffness of the repulsion times the mobility.
 
-        random_state:
-            The seed or generator of the initial positions and orientations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and orientations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Cates and Tailleur 2015
+        - Bechinger et al. 2016
+        - Fily and Marchetti 2012
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import MotilityInducedPhaseSeparationSystem
-        >>> MotilityInducedPhaseSeparationSystem(16).prepare().system_.interactions[2].k
+        >>> MotilityInducedPhaseSeparationSystem(n_particles=16).prepare().system_.interactions[2].k
         50.0
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'phase separation', 'pair interaction')
-    references = ('Cates and Tailleur 2015', 'Bechinger et al. 2016', 'Fily and Marchetti 2012')
-    until = 20.0
-    dt = 0.1
+    _topics = ('active matter', 'sde', 'phase separation', 'pair interaction')
 
     @staticmethod
     def _get_disks(
@@ -409,7 +437,7 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         random_state: int | np.random.Generator | None,
     ) -> tuple[Array, Array]:
         """Return positions on a jittered square grid over a box, and uniform orientations."""
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         side = math.ceil(math.sqrt(n_particles))
         spacing = size / side
         grid = np.stack(np.meshgrid(np.arange(side), np.arange(side)), axis=-1).reshape(-1, 2)[:n_particles]
@@ -430,7 +458,7 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
             'swimmers',
             x=positions,
             theta=angles,
-            size=n_particles,
+            n_members=n_particles,
             space=ContinuousSpace(extent=(size, size), boundary='periodic'),
         )
         interactions: list[BaseInteraction] = [
@@ -441,33 +469,43 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         packing_fraction: float = 0.5,
         speed: float = 1.0,
         D_r: float = 0.01,
         k: float = 50.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = MOTILITY_INDUCED_PHASE_SEPARATION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.packing_fraction = packing_fraction
         self.speed = speed
         self.D_r = D_r
         self.k = k
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of repulsive active Brownian disks of unit diameter.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of repulsive active Brownian disks of unit diameter."""
         size = math.sqrt(self.n_particles * math.pi / 4 / self.packing_fraction)
         swimmers, interactions = MotilityInducedPhaseSeparationSystem._get_active_disks(
             self.n_particles,
@@ -477,11 +515,10 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
             self.random_state,
         )
         repulsion = SoftSphereInteraction('contact', target='swimmers', cutoff=1.0, k=self.k)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion],
-            solver=EulerMaruyamaSolver(dt=0.005),
         )
 
 
@@ -516,46 +553,83 @@ class LivingCrystalsSystem(BaseSystem):
         k:
             The stiffness of the repulsion times the mobility.
 
-        random_state:
-            The seed or generator of the initial positions and orientations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and orientations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Palacci et al. 2013
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import LivingCrystalsSystem
-        >>> LivingCrystalsSystem(16).prepare().system_.interactions[3].v0
+        >>> LivingCrystalsSystem(n_particles=16).prepare().system_.interactions[3].v0
         20.0
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'clusters', 'phoresis', 'pair interaction')
-    references = ('Argun et al. 2021', 'Palacci et al. 2013')
-    until = 20.0
-    dt = 0.1
+    _topics = ('active matter', 'sde', 'clusters', 'phoresis', 'pair interaction')
 
     def __init__(
         self,
-        n_particles: int = 100,
         *,
+        n_particles: int = 100,
         size: float = 50.0,
         speed: float = 3.0,
         D_r: float = 1.0,
         v0: float = 20.0,
         cutoff: float = 10.0,
         k: float = 200.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = LIVING_CRYSTALS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.size = size
         self.speed = speed
@@ -563,16 +637,9 @@ class LivingCrystalsSystem(BaseSystem):
         self.v0 = v0
         self.cutoff = cutoff
         self.k = k
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of active colloids with phoretic attraction.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active colloids with phoretic attraction."""
         swimmers, interactions = MotilityInducedPhaseSeparationSystem._get_active_disks(
             self.n_particles,
             self.size,
@@ -588,11 +655,10 @@ class LivingCrystalsSystem(BaseSystem):
             R=1.0,
             cutoff=self.cutoff,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion, attraction],
-            solver=EulerMaruyamaSolver(dt=0.002),
         )
 
 
@@ -605,7 +671,7 @@ class BirdElement(PointElement):
         [0.0, 1.0]
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'color_by': "x'", 'states': ()})
+    _visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
 
 
 class CuckerSmaleFlockingSystem(BaseSystem):
@@ -629,64 +695,94 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         size:
             The side of the square in which the agents start.
 
-        random_state:
-            The seed or generator of the initial positions and velocities.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and velocities.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for Runge-Kutta 4 with the step 0.05.
+            The solver of the problem: `'auto'` for Runge-Kutta 4 with the step 0.05, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Cucker and Smale 2007
+        - Vicsek and Zafeiris 2012
+        - Bellomo et al. 2017
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import CuckerSmaleFlockingSystem
-        >>> CuckerSmaleFlockingSystem(5).prepare().system_.interactions[0].n_agents
+        >>> CuckerSmaleFlockingSystem(n_agents=5).prepare().system_.interactions[0].n_agents
         5
     """
 
-    field = 'physics/active_matter'
-    topics = ('flocking', 'ode', 'alignment', 'pair interaction')
-    references = ('Cucker and Smale 2007', 'Vicsek and Zafeiris 2012', 'Bellomo et al. 2017')
-    until = 20.0
-    dt = 0.5
+    _topics = ('flocking', 'ode', 'alignment', 'pair interaction')
 
     def __init__(
         self,
-        n_agents: int = 50,
         *,
+        n_agents: int = 50,
         K: float = 1.0,
         beta: float = 0.25,
         size: float = 10.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = CUCKER_SMALE_FLOCKING_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.K = K
         self.beta = beta
         self.size = size
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to agents at random places and velocities that align with all others.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return agents at random places and velocities that align with all others."""
+        rng = check_random_state(self.random_state)
         plane = ContinuousSpace(n_dim=2)
         birds = BirdElement(
             'birds',
             x=rng.uniform(0.0, self.size, (self.n_agents, 2)),
             values={"x'": rng.normal(0.0, 1.0, (self.n_agents, 2))},
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=plane,
         )
         alignment = CuckerSmaleAlignmentInteraction(
@@ -697,12 +793,11 @@ class CuckerSmaleFlockingSystem(BaseSystem):
             beta=self.beta,
             n_agents=self.n_agents,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[birds],
             interactions=[alignment],
             space=plane,
-            solver=RK4Solver(dt=0.05),
         )
 
 
@@ -742,34 +837,54 @@ class TonerTuSystem(BaseSystem):
         spacing:
             The distance between sites.
 
-        random_state:
-            The seed or generator of the initial velocities.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial velocities.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Toner and Tu 1995
+        - Marchetti et al. 2013
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import TonerTuSystem
-        >>> TonerTuSystem((8, 8)).prepare().simulate(until=1.0).get_values('flock.rho').shape
+        >>> TonerTuSystem(shape=(8, 8), until=1.0).prepare().simulate().get_values('flock.rho').shape
         (3, 64)
     """
 
-    field = 'physics/active_matter'
-    topics = ('field', 'flocking', 'hydrodynamics', 'pde')
-    references = ('Toner and Tu 1995', 'Marchetti et al. 2013')
-    until = 20.0
-    dt = 0.5
+    _topics = ('field', 'flocking', 'hydrodynamics', 'pde')
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
+        shape: Sequence[int] = (32, 32),
         rho0: float = 1.0,
         rho_c: float = 0.5,
         a: float = 1.0,
@@ -778,12 +893,29 @@ class TonerTuSystem(BaseSystem):
         sigma: float = 0.5,
         D: float = 0.5,
         spacing: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = TONER_TU_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.rho0 = rho0
         self.rho_c = rho_c
@@ -793,18 +925,11 @@ class TonerTuSystem(BaseSystem):
         self.sigma = sigma
         self.D = D
         self.spacing = spacing
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Toner-Tu hydrodynamics of a polar flock on a periodic lattice.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Toner-Tu hydrodynamics of a polar flock on a periodic lattice."""
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         flock = PolarFluidElement(
             'flock',
             rho=np.full(shape, self.rho0).ravel(),
@@ -822,4 +947,4 @@ class TonerTuSystem(BaseSystem):
             sigma=self.sigma,
             D=self.D,
         )
-        self.system_ = System(self.label, elements=[flock], interactions=[flow], solver=EulerMaruyamaSolver(dt=0.02))
+        return System(self.label, elements=[flock], interactions=[flow])

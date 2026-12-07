@@ -12,8 +12,8 @@ with the rates of Carpenter (2018). It starts from the pelt records of 1900, 30.
 ```python
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-system.prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
+system.prepare().simulate().get_values('prey.x').round(1)[:6].tolist()
 ```
 
 The hares rise from 30.0 to 81.2 thousand in 1903 and fall to 18.6 thousand in 1905, as in the build tutorial.
@@ -21,7 +21,7 @@ The hares rise from 30.0 to 81.2 thousand in 1903 and fall to 18.6 thousand in 1
 ## Observables
 
 An observable is a quantity that a run computes at every frame from the states, such as the total of two populations.
-An [`Observable`][skcomplex.core.components.Observable] pairs a label with an expression, a function of the
+An [`Observable`][skcomplex.core.types.Observable] pairs a label with an expression, a function of the
 namespace `s` of the system that returns a symbolic expression. `simulate` takes the observables in `observables`,
 records them in the trajectory under their labels, and logs them to Rerun when an observer runs.
 
@@ -32,7 +32,7 @@ The Lotka and Volterra model conserves a quantity along every cycle,
 import numpy as np
 from sage.all__sagemath_symbolics import log
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 
 
 def total(s):
@@ -44,7 +44,7 @@ def conserved(s):
 
 
 observables = [Observable('total', total), Observable('V', conserved)]
-observed = system.prepare().simulate(until=20, dt=1.0, observables=observables)
+observed = system.set_params(observables=observables, until=20, dt=1.0).prepare().simulate()
 observed.get_values('total').round(1)[:4].tolist(), np.ptp(observed.get_values('V')) < 1e-4
 ```
 
@@ -58,7 +58,9 @@ An observable must pickle with its system, so its functions are module-level fun
 from skcomplex.core.errors import ValidationError
 
 try:
-    system.prepare().simulate(until=1, observables=[Observable('total', lambda s: s.prey.x + s.predators.x)])
+    system.set_params(
+        observables=[Observable('total', lambda s: s.prey.x + s.predators.x)], until=1
+    ).prepare().simulate()
 except ValidationError as error:
     message = str(error)
 message.splitlines()[1][:80]
@@ -78,7 +80,7 @@ def speed(s):
     return s.oscillator.x.diff(s.t)
 
 
-regulated = LqrOscillatorSystem().prepare().simulate(observables=[Observable('speed', speed)])
+regulated = LqrOscillatorSystem(observables=[Observable('speed', speed)]).prepare().simulate()
 np.allclose(regulated.get_values('speed'), regulated.get_values("oscillator.x'"))
 ```
 
@@ -88,7 +90,7 @@ the third derivative of `x` here, raises an error that names it.
 ### Observables of a group
 
 A group holds many identical members, and an observable may reduce a variable of every member to one number. The
-reduction is `count`, `sum`, `mean`, `min`, `max`, `var`, or a function. Here a group of 100 phase oscillators, each
+reduction is the `kind` of `reduction`, `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, `'count'`, `'logsumexp'`, or a function. Here a group of 100 phase oscillators, each
 turning at its own frequency, records the mean of the phase vector `exp(i theta)` of the members, and the order
 parameter, its modulus, is an expression that reads the earlier observable by its label as `s.z`. An order parameter
 near 1 means the phases sit together, and near 0 that they spread around the circle.
@@ -97,7 +99,7 @@ near 1 means the phases sit together, and near 0 that they spread around the cir
 import numpy as np
 from sage.all__sagemath_symbolics import I, exp
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -118,16 +120,43 @@ def order_parameter(s):
 
 values = {'theta': np.linspace(0, 1, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 oscillators = System(
-    elements=[Element('phases', values=values, size=100)],
+    elements=[Element('phases', values=values, n_members=100)],
     interactions=[Interaction('turn', roles={'target': 'phases'}, laws=turn)],
 ).prepare()
 observables = [Observable('z', phase_vector, group='phases'), Observable('order', order_parameter)]
-order = oscillators.simulate(until=50, dt=1.0, observables=observables).get_values('order')
+order = oscillators.set_params(observables=observables, until=50, dt=1.0).prepare().simulate().get_values('order')
 round(float(order[0]), 3), round(float(order[-1]), 3)
 ```
 
 The oscillators start within one radian of each other and drift apart at their own frequencies, so the order falls
 from 0.958 to 0.12.
+
+The expression of one member reads the namespace of its system beside the values of the member, so it reads a
+parameter of an interaction as `member.<interaction>.<name>`, as an observable of the system does. Here the turn holds
+a speed that scales every frequency, and the mean angular velocity of the oscillators follows it.
+
+```python continuation
+def spin(s):
+    return [RateLaw(s.target.theta, s.speed * s.target.omega)]
+
+
+def angular_velocity(member):
+    return member.spin.speed * member.omega
+
+
+spun = System(
+    elements=[Element('phases', values=values, n_members=100)],
+    interactions=[Interaction('spin', roles={'target': 'phases'}, params={'speed': 2.0}, laws=spin)],
+    observables=[Observable('velocity', angular_velocity, group='phases')],
+    until=1,
+)
+slow = spun.prepare().simulate().get_values('velocity')
+fast = spun.set_params(spin__speed=3.0).prepare().simulate().get_values('velocity')
+round(float(slow[0]), 2), round(float(fast[0]), 2)
+```
+
+The mean angular velocity is 2.0 at a speed of 2, and 3.0 once `set_params` sets the speed to 3. A value of the member
+hides a component of the system of the same name.
 
 ### Laws that read observables
 
@@ -166,14 +195,14 @@ def sine(member):
 
 values = {'theta': np.linspace(0, 6, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 coupled = System(
-    elements=[Element('phases', values=values, size=100)],
+    elements=[Element('phases', values=values, n_members=100)],
     interactions=[
         Interaction('turn', roles={'target': 'phases'}, laws=turn),
         MeanField('coupling', target='phases', X='X', Y='Y', K=2.0),
     ],
 )
 observables = [Observable('X', cosine, group='phases'), Observable('Y', sine, group='phases')]
-synchronised = coupled.prepare(observables).simulate(until=20, dt=1.0, observables=observables)
+synchronised = coupled.set_params(observables=observables, until=20, dt=1.0).prepare().simulate()
 X, Y = synchronised.get_values('X'), synchronised.get_values('Y')
 round(float(np.hypot(X[0], Y[0])), 2), round(float(np.hypot(X[-1], Y[-1])), 2)
 ```
@@ -207,7 +236,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 folder = Path(tempfile.mkdtemp())
 observer = RerunObserver('pelts', save_path=folder / 'pelts.rrd', interval=5)
-system.prepare().simulate(until=20, dt=0.1, observers=[observer])
+system.set_params(until=20, dt=0.1).prepare().simulate(observers=[observer])
 (folder / 'pelts.rrd').exists(), observer.logged_frames_
 ```
 
@@ -228,8 +257,8 @@ holds the visual of every element in `visuals_`.
 ```
 
 Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one at `predators`. The visuals of
-[`skcomplex.core.engine.viz`][skcomplex.core.engine.viz] are named by a kind, which a
-[`VisualSpec`][skcomplex.core.components.elements.VisualSpec] gives:
+[`skcomplex.core.engine.viz`][skcomplex.core.engine.viz] are named by a kind, the first item of the tuple
+`(kind, options)` that draws an element:
 
 | Kind | Visual | What it draws |
 | --- | --- | --- |
@@ -248,14 +277,14 @@ Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one 
 | `'expectations'` | `ExpectationVisual` | the local expectations of operator elements and groups |
 | `'linear_program'` | `LinearProgramVisual` | the linear program of an element |
 
-A visual of a system package has no kind and is named by its class, as `VisualSpec(CayleyVisual)` does. `CayleyVisual`
+A visual of a system package has no kind and is named by its class, as `(CayleyVisual, {})` does. `CayleyVisual`
 of [`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata] draws
 every state of a lattice group on the Cayley graph of a group, and a group on such a space takes it by default.
 
 The default visuals follow the kind of element:
 
 - Particles appear as 3D points, and populations as time series.
-- Agents on grids and in continuous spaces appear as points coloured by a state, and agents on networks as graph nodes.
+- Agents on grids and in continuous spaces appear as points coloured by a state or a parameter, and agents on networks as graph nodes.
 - Reporters appear under `reporters/`.
 - A group is logged as one batch per state.
 - Points and agents in a continuous space without a given `radius` take a share of the extent of the view. A group of
@@ -266,18 +295,17 @@ The default visuals follow the kind of element:
   coloured over the range, and its phase under `<path>/<state>/phase`, coloured by a cyclic palette over `(-π, π]`. A
   complex scalar appears as the series `<path>/<state>/real` and `<path>/<state>/imag`.
 
-An element class gives its default drawing in its class attribute `visual`, such as
-`visual = VisualSpec('points', {'position': 'x'})`. The observer draws chosen elements otherwise with `visuals`, a
+An element class gives its default drawing in its private class attribute `_visual`, such as
+`_visual = ('points', {'position': 'x'})`. The observer draws chosen elements otherwise with `visuals`, a
 mapping from the path of an element to its drawing. Below, two atoms joined by a spring move in three dimensions, and
 the observer draws the second atom as points coloured by its velocity `x'` with
-`visuals={'b': VisualSpec('points', {'position': 'x', 'color_by': "x'"})}`.
+`visuals={'b': ('points', {'position': 'x', 'color_by': "x'"})}`.
 
 ```python continuation
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.components.elements import VisualSpec
 from skcomplex.core.systems import System
 
 
@@ -286,7 +314,7 @@ def spring(s):
     return [RateLaw(s.a.x.diff(s.t, 2), pull), RateLaw(s.b.x.diff(s.t, 2), -pull)]
 
 
-speed = VisualSpec('points', {'position': 'x', 'color_by': "x'"})
+speed = ('points', {'position': 'x', 'color_by': "x'"})
 molecule = System(
     elements=[
         Element('a', values={'x': [0.0, 0.0, 0.0]}),
@@ -294,18 +322,32 @@ molecule = System(
     ],
     interactions=[Interaction('spring', roles={'a': 'a', 'b': 'b'}, laws=spring)],
     space=ContinuousSpace(n_dim=3),
+    until=5,
+    dt=0.02,
 )
 atoms = RerunObserver('molecule', save_path=folder / 'molecule.rrd', visuals={'b': speed})
-molecule.prepare().simulate(until=5, dt=0.02, observers=[atoms])
+molecule.prepare().simulate(observers=[atoms])
 [type(visual).__name__ for visual in atoms.visuals_], type(atoms.views_[0]).__name__
 ```
 
 The first atom keeps the default visual of a new type of element, a `ScalarsVisual` of time series. The second is drawn
 by a `PointsVisual` with the colours of its speed, and its 3D spatial view comes first. Every visual subclasses
 [`BaseVisual`][skcomplex.core.engine.viz.BaseVisual]. `prepare(problem)` finds the element at the entity path `path` in
-a compiled problem and sets its views in `views_`, and `run(frame)` logs the element at one frame to the recording
+a compiled problem and sets its views in `views_`, and `apply(frame)` logs the element at one frame to the recording
 `recording`. A new visual implements the hook `_log` for elements or `_log_agents` for agents, declares its views with
-`_views`, and is given to a `VisualSpec` as its class.
+`_views`, and is given as the first item of the tuple of a visual, in place of a kind.
+
+A visual reads the parameters of the interactions that bind its element beside the values of the element, by their
+names, and lists the dotted name of each in `value_names_`. The positions a `BodiesVisual` computes, and an option
+written as an expression of parameters, such as the radius `'R_0 / 2'` of a points visual, thus read the length of a pendulum or
+the radius of a disc from the interaction that holds it. A value of the element hides a parameter of the same name, and
+a name that two interactions of the element give to different parameters names neither.
+
+As the displays of scikit-learn take their styling in the plotting call, the value that colours agents is an argument
+of the drawing, not of the element class. `AgentsVisual(color_by=...)` takes a state of the agents or the dotted name
+of a parameter of an interaction, so the residents of `SchellingSystem` are coloured by the kind their relocation
+holds with `visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. A parameter per member gives every
+agent the value of its place among the members its group starts with, which a snapshot holds in `members`.
 
 ### Layouts and blueprints
 
@@ -314,7 +356,7 @@ A Rerun blueprint arranges the views of the viewer. Every visual declares the vi
 an observer on a compiled problem builds the blueprint without sending it anywhere, so it can be inspected first.
 
 ```python continuation
-problem = system.prepare().simulate(until=0).problem
+problem = system.set_params(until=0).prepare().simulate().problem
 layout = RerunObserver(blueprint='default').prepare(problem)
 [type(view).__name__ for view in layout.views_], [str(view.origin) for view in layout.views_]
 ```
@@ -344,7 +386,7 @@ import rerun.blueprint as rrb
 
 hares_only = rrb.Blueprint(rrb.TimeSeriesView(origin='/prey', name='hares'), collapse_panels=True)
 custom = RerunObserver('pelts', save_path=folder / 'hares.rrd', blueprint=hares_only)
-system.prepare().simulate(until=20, observers=[custom])
+system.set_params(until=20).prepare().simulate(observers=[custom])
 sorted(file.name for file in folder.glob('hares.*'))
 ```
 
@@ -380,8 +422,8 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-trajectory = system.prepare().simulate(until=20, dt=0.1)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=0.1)
+trajectory = system.prepare().simulate()
 times = 1900 + np.asarray(trajectory.times)
 
 figure, (left, right) = plt.subplots(1, 2, figsize=(10, 4))
@@ -406,7 +448,8 @@ around it. `get_values` returns the series of a state path and `times` the times
 to calendar years.
 
 An experiment result gives its arrays in the same way. Below, a sweep of the growth rate of the hares is drawn with
-the peak of the hares on one axis and the rate on the other, from `get_column` of the result.
+the peak of the hares on one axis and the rate on the other, from the entries `param_r` and `score_peak` of the
+result, a dict of arrays with one entry per run.
 
 ```python continuation
 from skcomplex.core.experiments import sweep
@@ -417,13 +460,13 @@ def hare_peak(trajectory):
 
 
 rates = np.linspace(0.4, 0.7, 7)
-swept = sweep(system, {'r': rates}, until=20, dt=0.5, outputs=[hare_peak])
+swept = sweep(system, {'r': rates}, until=20, dt=0.5, scoring={'peak': hare_peak})
 figure, axes = plt.subplots(figsize=(5, 4))
-axes.plot(swept.get_column('r'), swept.get_column('hare_peak'), 'o-')
+axes.plot(swept['param_r'], swept['score_peak'], 'o-')
 axes.set(xlabel='growth rate of the hares (per year)', ylabel='highest count of hares (thousands)')
 figure.savefig(path.with_name('sweep.png'))
 plt.close(figure)
-swept.get_column('hare_peak').round(1).tolist()
+swept['score_peak'].round(1).tolist()
 ```
 
 The highest count of hares rises with their growth rate, from 65.0 thousand at `r = 0.4` to 98.6 thousand at

@@ -20,7 +20,7 @@ from skcomplex.systems.biology.epidemiology import AdaptiveSISSystem
 SYSTEM = 'adaptive_sis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = AdaptiveSISSystem(w=1.0).prepare().simulate(observers=[observer], random_state=1)
+trajectory = AdaptiveSISSystem(w=1.0, random_state=1).prepare().simulate(observers=[observer])
 
 # %%
 # Prevalence with and without rewiring
@@ -31,7 +31,7 @@ trajectory = AdaptiveSISSystem(w=1.0).prepare().simulate(observers=[observer], r
 
 fig, ax = plt.subplots(figsize=(8, 4))
 for w in (0.0, 1.0, 4.0):
-    trajectory = AdaptiveSISSystem(w=w).prepare().simulate(random_state=1)
+    trajectory = AdaptiveSISSystem(w=w, random_state=1).prepare().simulate()
     snapshot = trajectory.get_network(-1)
     infected = np.nan_to_num(trajectory.get_values('hosts.i')[-1])
     healthy = np.mean((infected[snapshot.sources] == 0) & (infected[snapshot.targets] == 0))

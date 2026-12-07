@@ -1,0 +1,85 @@
+## MODIFIED Requirements
+
+### Requirement: Symbolic updates run in ordered phases
+An `UpdateLaw` SHALL take a `phase`, and the phases of the `phases` of the solver, a dict of the settings of every
+phase by name such as `IterationSolver(phases={'count': {}})`, SHALL run one after the other within a step on the
+NumPy and Numba backends, each reading the states the phases before it set, with laws without a phase in the
+default phase, first unless the `phases` place it. Without phases, every update law SHALL read
+the states at the start of the step, as before.
+
+#### Scenario: Payoffs then imitation in one step
+- **WHEN** a symbolic grouping of neighbourhoods writes the payoffs in a first phase and `ImitationInteraction`
+  copies the best neighbour by those payoffs in a second phase
+- **THEN** the payoffs and strategies of every step equal a loop that computes the payoffs and then the copies, on both
+  backends
+
+#### Scenario: Update law in an undeclared phase
+- **WHEN** an update law names a phase that the `phases` of the solver do not declare
+- **THEN** compilation raises `ValidationError` naming the phase
+
+### Requirement: Laws run once per hyperedge
+The laws of an `Interaction` bound `along=('hyperedges', k)` SHALL run once per hyperedge of its declared size, SHALL read the members of the
+hyperedge, the focal member, and the member of a group on hyperedges or edges as `s.hyperedge` or `s.edge`, and SHALL
+compile to gathers and scatter-adds on the NumPy and Numba backends.
+
+#### Scenario: Hyperedge law against a loop
+- **WHEN** an `Interaction` along hyperedges adds `total(x, over=members) - size * x` to the rate of every focal member on a
+  hypergraph with hyperedges of sizes 3 and 4
+- **THEN** the compiled drift equals a direct loop over the hyperedges within 1e-12 on both backends
+
+#### Scenario: Missing hyperedge size
+- **WHEN** an `Interaction` along hyperedges of size 4 runs in a network space whose hyperedges all have size 3
+- **THEN** the compiler reports an issue with the code `binding` that names the size and the sizes the space has
+
+### Requirement: Laws reduce over the hyperedges of a member
+The reduction `hyperedges` SHALL reduce an expression of one hyperedge over the hyperedges around every member, and
+an `Interaction` SHALL couple through it with laws that call it.
+
+#### Scenario: Three-body Kuramoto
+- **WHEN** phase oscillators couple only through the triangles of a hypergraph by
+  an `Interaction` whose rate reads `hyperedges(..., size=3)` of the term `sin(theta_j + theta_k - 2 theta_i)`
+- **THEN** the compiled drift equals a direct loop over the triangles within 1e-12 on both backends
+
+#### Scenario: Hyperedge reduction outside a hypergraph
+- **WHEN** a law reads `hyperedges` in a lattice space
+- **THEN** the compiler reports an issue with the code `law-space`
+
+### Requirement: Groupings take a symbolic form
+An `Interaction` bound `along=RandomPartition(k)` SHALL compile a function of one group as an update of a state of its members,
+reduced over the groups that hold a member, with pairs and partitions drawn every step from the random stream of the
+simulation. It SHALL name the group it partitions with `among`.
+
+#### Scenario: Majority in partitions
+- **WHEN** a symbolic grouping of partitions of size 3 sets every member to the majority opinion of its group
+- **THEN** after one step every group of the drawn partition holds one opinion, and two runs with one seed draw the
+  same partitions
+
+#### Scenario: Agent setting in the symbolic form
+- **WHEN** a symbolic grouping along `RandomPartition(3)` is given no `among`
+- **THEN** `prepare` raises `ValidationError` that asks to name the group of the members
+
+### Requirement: Nodes regulate links
+An `Interaction` along hyperedges SHALL read a group on the edges of the same network as `s.edge`, whose member is
+the edge joining the first two members of the hyperedge, so a regulating node switches the activity of a link with an
+update law every step.
+
+#### Scenario: Triadic percolation
+- **WHEN** links are regulated by the activity of their regulating nodes as in Millán et al. (2023)
+- **THEN** the giant component shows period two above the bifurcation point of the paper within the finite-size error
+
+### Requirement: Networks grow by hyperedges
+`UpdateLaw('add-node', p, request_params={'hyperedge': k})` SHALL add every new node together with a hyperedge of size `k`
+holding it and `k - 1` existing nodes.
+
+#### Scenario: Triangle attachment
+- **WHEN** a growing network adds 50 nodes with `hyperedge=3` from one triangle
+- **THEN** it holds 51 triangles, and every new node lies in at least one of them
+
+### Requirement: Hyperedge couplings run over current neighbours
+The reduction `hyperedges` with `over=Neighborhood('radius', {'radius': r})` or `over=Neighborhood('nearest', {'k': k})` SHALL couple every member through the hyperedges that
+the member forms with its current neighbours, with the same function, weights, and reductions as on a network.
+
+#### Scenario: Flanking alignment
+- **WHEN** a hyperedge coupling of size 3 over a radius neighbourhood adds `(1 - dot(r_ij, r_ik)) / 2 (u_ij + u_ik) / 2`
+  to the acceleration of a member whose two neighbours sit on opposite sides of it
+- **THEN** the member gains the mean of their relative velocities, and it gains nothing when both sit on the same side

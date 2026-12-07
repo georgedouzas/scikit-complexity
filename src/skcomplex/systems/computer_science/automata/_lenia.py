@@ -9,7 +9,7 @@ The expanded universe adds kernels and channels.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -18,7 +18,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, exp, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -28,7 +27,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Array, Role
+from ....core.types import AnyArray, Array, Observable, Role
 
 ORBIUM = np.array(
     [
@@ -261,16 +260,43 @@ class LeniaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The world has fewer than two axes or not one to three channels, Orbium does not fit a default world, the
             initial values do not have the shape, or a kernel names a channel the world does not have.
+
+    References:
+        - Chan 2019
+        - Chan 2020
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LeniaSystem
@@ -278,19 +304,17 @@ class LeniaSystem(BaseSystem):
         (4096,)
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
-    references = ('Chan 2019', 'Chan 2020')
-    until = 200
-    dt = 1
-    observables = tuple(
-        Observable(f'mass_{channel}', group='world', variable=channel, reduce=_get_mass) for channel in CHANNELS
+    _topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
+    _observables = (
+        Observable('mass_A', group='world', variable='A', kind=_get_mass),
+        Observable('mass_B', group='world', variable='B', kind=_get_mass),
+        Observable('mass_C', group='world', variable='C', kind=_get_mass),
     )
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         initial: npt.ArrayLike | None = None,
         R: float = 13.0,
         T: float = 10.0,
@@ -300,10 +324,28 @@ class LeniaSystem(BaseSystem):
         channels: int = 1,
         kernels: Sequence[Kernel] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.initial = initial
         self.R = R
@@ -333,9 +375,8 @@ class LeniaSystem(BaseSystem):
             raise ParameterError(error_msg)
         return values
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the world and the updates of its channels."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the world and the updates of its channels."""
         shape = tuple(self.shape)
         if len(shape) < MIN_AXES or not 1 <= self.channels <= len(CHANNELS):
             error_msg = (
@@ -367,4 +408,4 @@ class LeniaSystem(BaseSystem):
             for index in range(self.channels)
             if any(kernel[1] == index for kernel in rings)
         ]
-        self.system_ = System(self.label, elements=[world], interactions=updates)
+        return System(self.label, elements=[world], interactions=updates)

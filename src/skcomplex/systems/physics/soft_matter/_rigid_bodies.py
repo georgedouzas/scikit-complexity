@@ -10,7 +10,7 @@ vector along the axis.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -18,19 +18,20 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, cos, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Period, Role, check_random_state
 
 AXES = ('x', 'y', 'z')
 DIRECTIONS = ('ux', 'uy', 'uz')
+ANISOTROPIC_BROWNIAN_PARTICLES_SOLVER = SDESolver(dt=0.001)
+RIGID_DIMERS_SOLVER = SDESolver(dt=0.005)
 
 
 class AnisotropicParticleElement(Element):
@@ -61,7 +62,7 @@ class AnisotropicParticleElement(Element):
         psi:
             The initial spin angle about the axis, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
     Examples:
@@ -81,9 +82,9 @@ class AnisotropicParticleElement(Element):
         uy: object = 0.0,
         uz: object = 1.0,
         psi: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.z = z
@@ -132,7 +133,7 @@ class AnisotropicDiffusionInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw, NoiseLaw, RateLaw)
+    _law_classes = (UpdateLaw, NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -203,7 +204,7 @@ class DimerElement(Element):
         theta2:
             The initial orientation of the second sphere, one per dimer or shared.
 
-        size:
+        n_members:
             The number of dimers, or `None` for one.
 
     Examples:
@@ -220,9 +221,9 @@ class DimerElement(Element):
         phi: object = 0.0,
         theta1: Annotated[object, Period(2 * math.pi)] = 0.0,
         theta2: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.c = c
         self.phi = phi
         self.theta1 = theta1
@@ -264,7 +265,7 @@ class RigidRodInteraction(Interaction):
         2.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -341,82 +342,120 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         D_c:
             The coupling of the translation along the axis and the rotation about it.
 
-        random_state:
-            The seed or generator of the initial axes.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial axes.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The coupling exceeds `sqrt(D_par D_spin)`.
 
+    References:
+        - Perrin 1934
+        - Han et al. 2006
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import AnisotropicBrownianParticlesSystem
-        >>> AnisotropicBrownianParticlesSystem(5, D_par=1.5, D_perp=0.8).prepare().system_.interactions[0].D_perp
+        >>> system = AnisotropicBrownianParticlesSystem(n_particles=5, D_par=1.5, D_perp=0.8).prepare().system_
+        >>> system.interactions[0].D_perp
         0.8
     """
 
-    field = 'physics/soft_matter'
-    topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
-    references = ('Perrin 1934', 'Han et al. 2006', 'Argun et al. 2021')
-    until = 10.0
-    dt = 0.05
+    _topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         D_par: float = 1.0,
         D_perp: float = 1.0,
         D_r: float = 0.75,
         D_spin: float = 0.75,
         D_c: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ANISOTROPIC_BROWNIAN_PARTICLES_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.D_par = D_par
         self.D_perp = D_perp
         self.D_r = D_r
         self.D_spin = D_spin
         self.D_c = D_c
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of overdamped axisymmetric Brownian particles in three dimensions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ParameterError:
                 The coupling exceeds `sqrt(D_par D_spin)`.
         """
-        super()._prepare(context)
+        super()._check()
         if self.D_c**2 > self.D_par * self.D_spin:
             error_msg = (
-                f'The coupling {self.D_c!r} exceeds sqrt(D_par D_spin), so the diffusion tensor is not positive.'
+                f'The D_c of {self._get_owner()} is {self.D_c!r}, which exceeds sqrt(D_par D_spin), so the diffusion '
+                'tensor is not positive.'
             )
             raise ParameterError(error_msg)
-        axes = np.random.default_rng(self.random_state).normal(size=(self.n_particles, 3))
+
+    def _build_system(self) -> System:
+        """Return the system of overdamped axisymmetric Brownian particles in three dimensions."""
+        axes = check_random_state(self.random_state).normal(size=(self.n_particles, 3))
         axes /= np.linalg.norm(axes, axis=1, keepdims=True)
         particles = AnisotropicParticleElement(
             'particles',
             ux=axes[:, 0],
             uy=axes[:, 1],
             uz=axes[:, 2],
-            size=self.n_particles,
+            n_members=self.n_particles,
         )
         diffusion = AnisotropicDiffusionInteraction(
             'diffusion',
@@ -427,11 +466,10 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
             D_spin=self.D_spin,
             D_c=self.D_c,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[particles],
             interactions=[diffusion],
-            solver=EulerMaruyamaSolver(dt=0.001),
         )
 
 
@@ -466,60 +504,89 @@ class RigidDimersSystem(BaseSystem):
         D_r:
             The rotational diffusion coefficient of the orientation of each sphere.
 
-        random_state:
-            The seed or generator of the initial angles and orientations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial angles and orientations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import RigidDimersSystem
-        >>> RigidDimersSystem(5, L=2.0).prepare().system_.interactions[0].L
+        >>> RigidDimersSystem(n_dimers=5, L=2.0).prepare().system_.interactions[0].L
         2.0
     """
 
-    field = 'physics/soft_matter'
-    topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
-    references = ('Argun et al. 2021',)
-    until = 20.0
-    dt = 0.1
+    _topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
 
     def __init__(
         self,
-        n_dimers: int = 100,
         *,
+        n_dimers: int = 100,
         L: float = 1.0,
         v0: float = 0.0,
         D_t: float = 0.1,
         D_r: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = RIGID_DIMERS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_dimers = n_dimers
         self.L = L
         self.v0 = v0
         self.D_t = D_t
         self.D_r = D_r
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of pairs of Brownian or active spheres joined by rigid rods.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of pairs of Brownian or active spheres joined by rigid rods."""
+        rng = check_random_state(self.random_state)
         angles = rng.uniform(0.0, 2 * np.pi, (3, self.n_dimers))
         dimers = DimerElement(
             'dimers',
@@ -527,13 +594,12 @@ class RigidDimersSystem(BaseSystem):
             phi=angles[0],
             theta1=angles[1],
             theta2=angles[2],
-            size=self.n_dimers,
+            n_members=self.n_dimers,
         )
         rod = RigidRodInteraction('rod', target='dimers', L=self.L, v0=self.v0, D_t=self.D_t, D_r=self.D_r)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[dimers],
             interactions=[rod],
             space=ContinuousSpace(n_dim=2),
-            solver=EulerMaruyamaSolver(dt=0.005),
         )

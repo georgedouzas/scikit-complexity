@@ -10,14 +10,14 @@ The module holds a charge in the magnetic dipole field of a planet.
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, sqrt
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.mechanics import LagrangianInteraction
 
 
@@ -25,8 +25,6 @@ class DipoleChargeElement(Element):
     """Charge in the magnetic dipole field of a planet.
 
     The charge is at the position `(x, y, z)`, and its velocities are `x'`, `y'`, and `z'`.
-
-    The parameter `alpha` is the product of the charge and the dipole moment, divided by the mass.
 
     Args:
         label:
@@ -41,19 +39,16 @@ class DipoleChargeElement(Element):
         z:
             The initial third coordinate, along the dipole.
 
-        alpha:
-            The product of the charge and the dipole moment, divided by the mass.
-
         values:
             Further values by name, such as initial velocities named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import DipoleChargeElement
-        >>> DipoleChargeElement('charge', alpha=2.0).alpha
+        >>> DipoleChargeElement('charge', z=2.0).z
         2.0
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y', 'z'), 'trail': None, 'marks': [(0.0, 0.0, 0.0)]})
+    _visual = ('bodies', {'positions': ('x', 'y', 'z'), 'trail': None, 'marks': [(0.0, 0.0, 0.0)]})
 
     def __init__(
         self,
@@ -62,23 +57,21 @@ class DipoleChargeElement(Element):
         x: float = 1.0,
         y: float = 0.0,
         z: float = 0.0,
-        alpha: float = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
         self.y = y
         self.z = z
-        self.alpha = alpha
 
 
 class DipoleLorentzInteraction(LagrangianInteraction):
     """Motion of a charge in the magnetic dipole field of a planet.
 
     The motion is the Euler-Lagrange equations of `|x'|² / 2 + alpha (x y' - y x') / r³`, the kinetic energy and the
-    coupling of the velocity to the vector potential of a dipole along the `z` axis, with the value `alpha` of the
-    target. It is a proton trapped in the radiation belts, a cosmic ray deflected by the Earth, or an electron in a
-    magnetic bottle.
+    coupling of the velocity to the vector potential of a dipole along the `z` axis, with the product `alpha` of the
+    charge and the dipole moment, divided by the mass. It is a proton trapped in the radiation belts, a cosmic ray
+    deflected by the Earth, or an electron in a magnetic bottle.
 
     Args:
         label:
@@ -87,15 +80,19 @@ class DipoleLorentzInteraction(LagrangianInteraction):
         target:
             The path of the charge.
 
+        alpha:
+            The product of the charge and the dipole moment, divided by the mass.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import DipoleLorentzInteraction
-        >>> DipoleLorentzInteraction('lorentz', target='charge').target
-        'charge'
+        >>> DipoleLorentzInteraction('lorentz', target='charge', alpha=2.0).alpha
+        2.0
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, alpha: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
+        self.alpha = alpha
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the coordinates of the charge."""
@@ -111,7 +108,7 @@ class DipoleLorentzInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the charge and the time `t`.
+                The namespace of the charge, the time `t`, and `alpha`.
 
             positions:
                 The symbols of the coordinates.
@@ -126,7 +123,7 @@ class DipoleLorentzInteraction(LagrangianInteraction):
         x, y, z = positions
         radius = sqrt(x**2 + y**2 + z**2)
         kinetic = sum(item**2 for item in velocities) / 2
-        return kinetic + context.target.alpha * (x * velocities[1] - y * velocities[0]) / radius**3
+        return kinetic + context.alpha * (x * velocities[1] - y * velocities[0]) / radius**3
 
 
 class StormerProblemSystem(BaseSystem):
@@ -167,39 +164,80 @@ class StormerProblemSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Störmer 1955
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import StormerProblemSystem
-        >>> StormerProblemSystem(alpha=2.0).prepare().system_.elements[0].alpha
+        >>> StormerProblemSystem(alpha=2.0).prepare().system_.interactions[0].alpha
         2.0
     """
 
-    field = 'physics/celestial_mechanics'
-    topics = ('mechanics', 'ode', 'second order', 'magnetism', 'chaos', 'hamiltonian')
-    references = ('Störmer 1955', 'Dilão 2023')
-    until = 20.0
-    dt = 0.02
+    _topics = ('mechanics', 'ode', 'second order', 'magnetism', 'chaos', 'hamiltonian')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         y: float = 0.0,
         z: float = 0.0,
-        *,
         vx: float = 0.0,
         vy: float = 0.1,
         vz: float = 0.1,
         alpha: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -208,24 +246,17 @@ class StormerProblemSystem(BaseSystem):
         self.vz = vz
         self.alpha = alpha
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a charged particle moving in the magnetic dipole field of a planet.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a charged particle moving in the magnetic dipole field of a planet."""
         charge = DipoleChargeElement(
             'charge',
             x=self.x,
             y=self.y,
             z=self.z,
-            alpha=self.alpha,
             values={"x'": self.vx, "y'": self.vy, "z'": self.vz},
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[charge],
-            interactions=[DipoleLorentzInteraction('lorentz', target='charge')],
+            interactions=[DipoleLorentzInteraction('lorentz', target='charge', alpha=self.alpha)],
         )

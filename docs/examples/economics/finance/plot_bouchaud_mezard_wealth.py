@@ -19,8 +19,8 @@ import rerun.blueprint as rrb
 from scipy import stats
 
 from skcomplex.core.analysis import distribution
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.economics.finance import BouchaudMezardWealthSystem
 
 SYSTEM = 'bouchaud_mezard_wealth'
@@ -35,7 +35,7 @@ def gini(wealth: np.ndarray) -> float:
 system = BouchaudMezardWealthSystem(n_agents=N_AGENTS, J=J, sigma=SIGMA)
 observables = [
     *system.prepare().observables_,
-    Observable('gini', group='agents', variable='W', reduce=gini),
+    Observable('gini', group='agents', variable='W', kind=gini),
 ]
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(
@@ -45,12 +45,10 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = system.prepare().simulate(
-    until=UNTIL,
-    dt=DT,
-    observables=observables,
-    observers=[observer],
-    random_state=0,
+trajectory = (
+    system.set_params(observables=observables, random_state=0, until=UNTIL, dt=DT)
+    .prepare()
+    .simulate(observers=[observer])
 )
 
 # %%

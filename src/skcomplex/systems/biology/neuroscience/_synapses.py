@@ -3,13 +3,16 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from ....core.components.laws.utils import mod, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -50,23 +53,46 @@ class AdaptrodeSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Mobus 1994
+        - Mobus 2022
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AdaptrodeSystem
-        >>> AdaptrodeSystem(stop=50.0).prepare().system_.elements[0].values['stop']
+        >>> AdaptrodeSystem(stop=50.0).prepare().system_.get_params()['equations__stop']
         50.0
     """
 
-    field = 'biology/neuroscience'
-    topics = ('synapse', 'learning', 'memory', 'discrete map')
-    references = ('Mobus 1994', 'Mobus 2022')
-    until = 400
-    dt = 1
+    _topics = ('synapse', 'learning', 'memory', 'discrete map')
 
     def __init__(
         self,
@@ -80,10 +106,30 @@ class AdaptrodeSystem(DynamicalSystem):
         period: float = 10.0,
         stop: float = 150.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='synapse',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.alpha0 = alpha0
         self.alpha1 = alpha1
         self.alpha2 = alpha2
@@ -99,21 +145,12 @@ class AdaptrodeSystem(DynamicalSystem):
 
         The train is `amplitude` for `width` steps every `period` until `stop`.
         """
-        synapse = s.target
         pulse: Expression = where(
-            mod(s.t, synapse.period) < synapse.width,
-            where(s.t < synapse.stop, synapse.amplitude, 0),
+            mod(s.t, s.period) < s.width,
+            where(s.t < s.stop, s.amplitude, 0),
             0,
         )
         return pulse
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'synapse'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -144,13 +181,11 @@ class AdaptrodeSystem(DynamicalSystem):
         return {
             'w0': lambda s: (
                 s.target.w0
-                + s.target.alpha0 * self._get_input(s) * (s.target.w_max - s.target.w0)
-                - s.target.delta0 * (s.target.w0 - s.target.w1)
+                + s.alpha0 * self._get_input(s) * (s.w_max - s.target.w0)
+                - s.delta0 * (s.target.w0 - s.target.w1)
             ),
             'w1': lambda s: (
-                s.target.w1
-                + s.target.alpha1 * (s.target.w0 - s.target.w1)
-                - s.target.delta1 * (s.target.w1 - s.target.w2)
+                s.target.w1 + s.alpha1 * (s.target.w0 - s.target.w1) - s.delta1 * (s.target.w1 - s.target.w2)
             ),
-            'w2': lambda s: s.target.w2 + s.target.alpha2 * (s.target.w1 - s.target.w2) - s.target.delta2 * s.target.w2,
+            'w2': lambda s: s.target.w2 + s.alpha2 * (s.target.w1 - s.target.w2) - s.delta2 * s.target.w2,
         }

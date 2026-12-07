@@ -2,15 +2,15 @@
 
 Free particles reflect off the walls of Sinai and mushroom tables and off three open discs.
 
-`ANGLES` holds the polar angles of the centers of the three discs, one below the origin and two above it. `WALLS`
-holds the walls of every table.
+`ANGLES` holds the polar angles of the centers of the three discs, one below the origin and two above it. `WALLS` holds
+the walls of every table.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -18,19 +18,19 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import EventLaw, RateLaw
+from ....core.components.laws import EventLaw
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+from ..common.particles import FreeFlightInteraction
 
 ANGLES = (-math.pi / 2, math.pi / 6, 5 * math.pi / 6)
-SHAPES = ('sinai', 'mushroom', 'three_disk')
+TABLES = ('sinai', 'mushroom', 'three_disk')
 WALLS = {
     'sinai': (
         ('right_wall', 1),
@@ -53,11 +53,11 @@ WALLS = {
 class MushroomBilliardElement(Element):
     """Free particle in a mushroom table.
 
-    The table is a half disc cap of radius `radius` on a stem of half width `width`.
+    The table is a half disc cap on a stem, whose sizes are parameters of `BilliardTableInteraction`.
 
     The particle flies straight, and reflects specularly off the cap, the floor of the cap beside the stem, the walls of
-    the stem, and its floor at depth `height`. Its phase space mixes regular orbits that stay in the cap with chaotic
-    orbits that enter the stem.
+    the stem, and its floor. Its phase space mixes regular orbits that stay in the cap with chaotic orbits that enter
+    the stem.
 
     Args:
         label:
@@ -75,51 +75,29 @@ class MushroomBilliardElement(Element):
         vy:
             The initial second velocity.
 
-        radius:
-            The radius of the cap.
-
-        width:
-            The half width of the stem.
-
-        height:
-            The height of the stem.
-
     Attributes:
         default_visual_:
-            How the particle is drawn by default, the `visual` of its class.
+            How the particle is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import MushroomBilliardElement
-        >>> MushroomBilliardElement('ball').width
-        0.4
+        >>> MushroomBilliardElement('ball').vx
+        0.6
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: float = 0.1,
-        y: float = 0.6,
-        vx: float = 0.6,
-        vy: float = 0.8,
-        radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        width: Annotated[float, RealSet.open(0, oo)] = 0.4,
-        height: Annotated[float, RealSet.open(0, oo)] = 1.0,
-    ) -> None:
+    def __init__(self, label: str, *, x: float = 0.1, y: float = 0.6, vx: float = 0.6, vy: float = 0.8) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.vx = vx
         self.vy = vy
-        self.radius = radius
-        self.width = width
-        self.height = height
 
 
 class SinaiBilliardElement(Element):
     """Free particle in the Sinai billiard.
 
-    The table is a square of half side `half_side` with a central disc of radius `radius`.
+    The table is a square with a central disc, whose sizes `half_side` and `radius` are parameters of
+    `BilliardTableInteraction`.
 
     The particle flies straight, and its specular reflections off the four walls and the disc make its motion ergodic
     and chaotic.
@@ -140,20 +118,14 @@ class SinaiBilliardElement(Element):
         vy:
             The initial second velocity.
 
-        half_side:
-            The half side of the square.
-
-        radius:
-            The radius of the disc.
-
     Attributes:
         default_visual_:
-            How the particle is drawn by default, the `visual` of its class.
+            How the particle is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import SinaiBilliardElement
-        >>> SinaiBilliardElement('ball').radius
-        0.4
+        >>> SinaiBilliardElement('ball').vy
+        0.8
     """
 
     @staticmethod
@@ -163,35 +135,24 @@ class SinaiBilliardElement(Element):
         angles = np.linspace(0.0, 2 * np.pi, 100)
         return [square, radius * np.column_stack([np.cos(angles), np.sin(angles)])]
 
-    visual = VisualSpec(
+    _visual = (
         'bodies',
         {'positions': ('x', 'y'), 'trail': None, 'outline': _get_sinai_walls},
     )
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: float = 0.1,
-        y: float = 0.6,
-        vx: float = 0.6,
-        vy: float = 0.8,
-        half_side: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        radius: Annotated[float, RealSet.open(0, oo)] = 0.4,
-    ) -> None:
+    def __init__(self, label: str, *, x: float = 0.1, y: float = 0.6, vx: float = 0.6, vy: float = 0.8) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.vx = vx
         self.vy = vy
-        self.half_side = half_side
-        self.radius = radius
 
 
 class ThreeDiskBilliardElement(Element):
-    """Free particle scattered by three discs of radius `radius`.
+    """Free particle scattered by three discs at the corners of a triangle.
 
-    The discs sit at the corners of a triangle of side `spacing`.
+    The radius `radius` of the discs and the side `spacing` of the triangle are parameters of
+    `BilliardTableInteraction`.
 
     The centers of the discs lie at the distance `spacing / √3` from the origin, at the polar angles `-π / 2`,
     `π / 6`, and `5 π / 6`. The particle flies straight and reflects specularly off the discs. The billiard is open,
@@ -214,16 +175,10 @@ class ThreeDiskBilliardElement(Element):
         vy:
             The initial second velocity.
 
-        spacing:
-            The distance between the centers of two discs.
-
-        radius:
-            The radius of the discs.
-
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ThreeDiskBilliardElement
-        >>> ThreeDiskBilliardElement('ball').spacing
-        2.4
+        >>> ThreeDiskBilliardElement('ball').x
+        0.1
     """
 
     @staticmethod
@@ -234,71 +189,25 @@ class ThreeDiskBilliardElement(Element):
         distance = spacing / math.sqrt(3)
         return [circle + distance * np.array([math.cos(angle), math.sin(angle)]) for angle in ANGLES]
 
-    visual = VisualSpec(
+    _visual = (
         'bodies',
         {'positions': ('x', 'y'), 'trail': None, 'outline': _get_three_disk_walls},
     )
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: float = 0.1,
-        y: float = 0.6,
-        vx: float = 0.6,
-        vy: float = 0.8,
-        spacing: Annotated[float, RealSet.open(0, oo)] = 2.4,
-        radius: Annotated[float, RealSet.open(0, oo)] = 0.4,
-    ) -> None:
+    def __init__(self, label: str, *, x: float = 0.1, y: float = 0.6, vx: float = 0.6, vy: float = 0.8) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.vx = vx
         self.vy = vy
-        self.spacing = spacing
-        self.radius = radius
 
 
-class FreeFlightInteraction(Interaction):
-    """Free flight `x' = vx`, `y' = vy` of a particle in the plane.
+class BilliardTableInteraction(Interaction):
+    """Specular reflection of a particle off the walls of a billiard table.
 
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the particle.
-
-    Examples:
-        >>> from skcomplex.systems.physics.nonlinear_oscillators import FreeFlightInteraction
-        >>> FreeFlightInteraction('flight', target='particle').target
-        'particle'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rates of the position of the particle.
-
-        Args:
-            context:
-                The namespace of the particle and the time `t`.
-        """
-        super()._prepare(context)
-        p, t = context.target, context.t
-        self.laws_ = [RateLaw(p.x.diff(t), p.vx), RateLaw(p.y.diff(t), p.vy)]
-
-
-class BilliardWallInteraction(Interaction):
-    """Specular reflection of a particle off a wall of a billiard table.
-
-    When the guard `g` of the wall crosses zero in the given direction, the velocity `v = (vx, vy)` of the particle
-    becomes `v - 2 (v . n) n / |n|²`, with the normal `n` the gradient of `g` in the position `(x, y)`. The walls of the
-    tables read the sizes of the particle's table, and some apply only where a condition holds:
+    When the guard `g` of a wall crosses zero in the direction `WALLS` gives, the velocity `v = (vx, vy)` of the
+    particle becomes `v - 2 (v . n) n / |n|²`, with the normal `n` the gradient of `g` in the position `(x, y)`. Each
+    wall is an event named after it, and some apply only where a condition holds:
 
     - `'right_wall'`, `'left_wall'`, `'top_wall'`, and `'bottom_wall'` are the sides `x = ±half_side` and `y =
       ±half_side` of the Sinai square, and `'disc'` its central disc of radius `radius`.
@@ -315,34 +224,62 @@ class BilliardWallInteraction(Interaction):
         target:
             The path of the particle.
 
-        wall:
-            The name of the wall.
+        table:
+            `'sinai'`, `'mushroom'`, or `'three_disk'`.
 
-        direction:
-            The direction in which the guard crosses zero, `1` upward, `-1` downward, and `0` either way.
+        half_side:
+            The half side of the Sinai square.
+
+        radius:
+            The radius of the disc of the Sinai table, of the cap of the mushroom, or of the discs of the three-disk
+            table.
+
+        width:
+            The half width of the stem of the mushroom.
+
+        height:
+            The height of the stem of the mushroom.
+
+        spacing:
+            The distance between the centers of the discs of the three-disk table.
 
     Raises:
         ValidationError:
-            The wall is unknown.
+            The table is unknown.
 
     Examples:
-        >>> from skcomplex.systems.physics.nonlinear_oscillators import BilliardWallInteraction
-        >>> BilliardWallInteraction('cap', target='particle', wall='cap', direction=1).wall
-        'cap'
+        >>> from skcomplex.systems.physics.nonlinear_oscillators import BilliardTableInteraction
+        >>> BilliardTableInteraction('walls', target='particle', table='mushroom', radius=1.0).radius
+        1.0
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
-    def __init__(self, label: str, *, target: Role, wall: str = 'disc', direction: int = 0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        table: str = 'sinai',
+        half_side: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        radius: Annotated[float, RealSet.open(0, oo)] = 0.4,
+        width: Annotated[float, RealSet.open(0, oo)] = 0.4,
+        height: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        spacing: Annotated[float, RealSet.open(0, oo)] = 2.4,
+    ) -> None:
         super().__init__(label)
         self.target = target
-        self.wall = wall
-        self.direction = direction
+        self.table = table
+        self.half_side = half_side
+        self.radius = radius
+        self.width = width
+        self.height = height
+        self.spacing = spacing
 
-    def _get_guard(self, p: SimpleNamespace) -> Expression:
-        """Return the guard of the wall, an expression of the position that is zero on the wall."""
-        if self.wall.startswith('disc_'):
-            angle = ANGLES[int(self.wall.removeprefix('disc_'))]
+    def _get_guard(self, wall: str, p: SimpleNamespace) -> Expression:
+        """Return the guard of a wall, an expression of the position that is zero on the wall."""
+        if wall.startswith('disc_'):
+            angle = ANGLES[int(wall.removeprefix('disc_'))]
             distance = p.spacing / math.sqrt(3)
             return (p.x - distance * math.cos(angle)) ** 2 + (p.y - distance * math.sin(angle)) ** 2 - p.radius**2
         guards = {
@@ -357,52 +294,63 @@ class BilliardWallInteraction(Interaction):
             'left_stem_wall': lambda: p.x + p.width,
             'stem_floor': lambda: p.y + p.height,
         }
-        return SR(guards[self.wall]())
+        return SR(guards[wall]())
 
-    def _get_region(self, p: SimpleNamespace) -> object:
-        """Return the condition under which the surface reflects, or `None` when all of it does."""
+    def _get_region(self, wall: str, p: SimpleNamespace) -> object:
+        """Return the condition under which a wall reflects, or `None` when all of it does."""
         regions = {
             'cap': lambda: p.y > 0,
             'cap_floor': lambda: abs(p.x) > p.width,
             'right_stem_wall': lambda: p.y < 0,
             'left_stem_wall': lambda: p.y < 0,
         }
-        return regions[self.wall]() if self.wall in regions else None
+        return regions[wall]() if wall in regions else None
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
-                The wall is unknown.
+                The table is unknown.
         """
-        super()._check_arguments()
-        known = [name for walls in WALLS.values() for name, _ in walls]
-        if self.wall not in known:
-            error_msg = f'Unknown billiard wall {self.wall!r}. Use one of {", ".join(known)}.'
+        super()._check()
+        if self.table not in TABLES:
+            error_msg = f'The table of {self._get_owner()} is {self.table!r}. Use one of {", ".join(TABLES)}.'
             raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the event that reflects the velocity about the normal of the wall.
+        """Set the events that reflect the velocity about the normal of every wall of the table.
 
         Args:
             context:
-                The namespace of the particle and the time `t`.
+                The namespace of the particle, the sizes of the table, and the time `t`.
         """
         super()._prepare(context)
-        p = context.target
+        particle = context.target
+        p = SimpleNamespace(
+            x=particle.x,
+            y=particle.y,
+            half_side=context.half_side,
+            radius=context.radius,
+            width=context.width,
+            height=context.height,
+            spacing=context.spacing,
+        )
         x, y = SR.symbol('_x'), SR.symbol('_y')
-        guard = self._get_guard(p)
-        flat = guard.subs({p.x: x, p.y: y})
-        normal = [SR(flat.diff(x)).subs({x: p.x, y: p.y}), SR(flat.diff(y)).subs({x: p.x, y: p.y})]
-        velocities = [p.vx, p.vy]
-        speed = sum((v * n for v, n in zip(velocities, normal, strict=True)), SR(0))
-        scale = 2 * speed / sum((n**2 for n in normal), SR(0))
-        reset = {v: v - scale * n for v, n in zip(velocities, normal, strict=True)}
-        region = self._get_region(p)
-        if region is not None:
-            reset = {v: where(region, value, v) for v, value in reset.items()}
-        self.laws_ = [EventLaw(guard, reset, self.direction, label=self.label)]
+        velocities = [particle.vx, particle.vy]
+        laws = []
+        for wall, direction in WALLS[self.table]:
+            guard = self._get_guard(wall, p)
+            flat = guard.subs({p.x: x, p.y: y})
+            normal = [SR(flat.diff(x)).subs({x: p.x, y: p.y}), SR(flat.diff(y)).subs({x: p.x, y: p.y})]
+            speed = sum((v * n for v, n in zip(velocities, normal, strict=True)), SR(0))
+            scale = 2 * speed / sum((n**2 for n in normal), SR(0))
+            reset = {v: v - scale * n for v, n in zip(velocities, normal, strict=True)}
+            region = self._get_region(wall, p)
+            if region is not None:
+                reset = {v: where(region, value, v) for v, value in reset.items()}
+            laws.append(EventLaw(guard, reset, direction, label=wall))
+        self.laws_ = laws
 
 
 class BilliardsSystem(BaseSystem):
@@ -421,7 +369,7 @@ class BilliardsSystem(BaseSystem):
     `particle.vy`.
 
     Args:
-        shape:
+        table:
             `'sinai'`, `'mushroom'`, or `'three_disk'`.
 
         x:
@@ -457,36 +405,61 @@ class BilliardsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
-            The shape is unknown.
+            The table is unknown.
+
+    References:
+        - Sinai 1970
+        - Bunimovich 2001
+        - Gaspard and Rice 1989
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import BilliardsSystem
-        >>> type(BilliardsSystem('mushroom').prepare().system_.elements[0]).__name__
+        >>> type(BilliardsSystem(table='mushroom').prepare().system_.elements[0]).__name__
         'MushroomBilliardElement'
     """
 
-    field = 'physics/nonlinear_oscillators'
-    topics = ('events', 'billiard', 'chaos', 'mixed phase space')
-    references = ('Sinai 1970', 'Bunimovich 2001', 'Gaspard and Rice 1989', 'Datseris and Parlitz 2022')
-    until = 20.0
-    dt = 0.05
+    _topics = ('events', 'billiard', 'chaos', 'mixed phase space')
 
     def __init__(
         self,
-        shape: str = 'sinai',
+        *,
+        table: str = 'sinai',
         x: float = 0.1,
         y: float = 0.6,
         vx: float = 0.6,
         vy: float = 0.8,
-        *,
         half_side: float = 1.0,
         disc_radius: float = 0.4,
         cap_radius: float = 1.0,
@@ -494,11 +467,29 @@ class BilliardsSystem(BaseSystem):
         height: float = 1.0,
         spacing: float = 2.4,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.shape = shape
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.table = table
         self.x = x
         self.y = y
         self.vx = vx
@@ -510,38 +501,37 @@ class BilliardsSystem(BaseSystem):
         self.height = height
         self.spacing = spacing
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a particle moving freely on a billiard table.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
-                The shape is unknown.
+                The table is unknown, named in the message.
         """
-        super()._prepare(context)
-        start = {'x': self.x, 'y': self.y, 'vx': self.vx, 'vy': self.vy}
-        table: Element
-        if self.shape == 'sinai':
-            table = SinaiBilliardElement('particle', **start, half_side=self.half_side, radius=self.disc_radius)
-        elif self.shape == 'mushroom':
-            table = MushroomBilliardElement(
-                'particle',
-                **start,
-                radius=self.cap_radius,
-                width=self.width,
-                height=self.height,
-            )
-        elif self.shape == 'three_disk':
-            table = ThreeDiskBilliardElement('particle', **start, spacing=self.spacing, radius=self.disc_radius)
-        else:
-            error_msg = f'Unknown billiard shape {self.shape!r}. Use one of {", ".join(SHAPES)}.'
+        super()._check()
+        if self.table not in TABLES:
+            error_msg = f'The table of {self._get_owner()} is {self.table!r}. Use one of {", ".join(TABLES)}.'
             raise ValidationError(error_msg)
-        walls = [
-            BilliardWallInteraction(name, target='particle', wall=name, direction=direction)
-            for name, direction in WALLS[self.shape]
-        ]
+
+    def _build_system(self) -> System:
+        """Return the system of a particle moving freely on a billiard table."""
+        start = {'x': self.x, 'y': self.y, 'vx': self.vx, 'vy': self.vy}
+        particle: Element
+        if self.table == 'sinai':
+            particle = SinaiBilliardElement('particle', **start)
+        elif self.table == 'mushroom':
+            particle = MushroomBilliardElement('particle', **start)
+        else:
+            particle = ThreeDiskBilliardElement('particle', **start)
+        walls = BilliardTableInteraction(
+            'walls',
+            target='particle',
+            table=self.table,
+            half_side=self.half_side,
+            radius=self.cap_radius if self.table == 'mushroom' else self.disc_radius,
+            width=self.width,
+            height=self.height,
+            spacing=self.spacing,
+        )
         flight = FreeFlightInteraction('flight', target='particle')
-        self.system_ = System(self.label, elements=[table], interactions=[flight, *walls])
+        return System(self.label, elements=[particle], interactions=[flight, walls])

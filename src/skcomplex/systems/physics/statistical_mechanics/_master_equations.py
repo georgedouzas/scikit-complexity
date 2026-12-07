@@ -6,29 +6,29 @@ The module covers master equations, particle exchange, and Landau relaxation.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role
 
-RING = LatticeNeighborhood(((-1,), (0,), (1,)))
+RING = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 class MicrostateElement(Element):
-    """State of a discrete master equation on a ring, with the probability `P` and the potential `U`.
+    """State of a discrete master equation on a ring, with the probability `P`.
 
     Args:
         label:
@@ -37,16 +37,13 @@ class MicrostateElement(Element):
         P:
             The initial probability.
 
-        U:
-            The potential.
-
         space:
             The ring whose sites hold one state each, or `None` for one state.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import MicrostateElement
-        >>> MicrostateElement('state', U=1.5).U
-        1.5
+        >>> MicrostateElement('state', P=1.0).P
+        1.0
     """
 
     def __init__(
@@ -54,12 +51,10 @@ class MicrostateElement(Element):
         label: str,
         *,
         P: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        U: object = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.P = P
-        self.U = U
 
 
 class GlauberMasterInteraction(Interaction):
@@ -67,7 +62,8 @@ class GlauberMasterInteraction(Interaction):
 
     Every step the probability moves to each neighbouring state `B` from a state `A` with the Glauber probability
     `w / (1 + exp(beta (U_B - U_A)))`, so `P_A(t + 1) = P_A + sum_B T_AB P_B - sum_B T_BA P_A`, and the stationary
-    distribution is `exp(-beta U) / Z`. It is a molecule hopping between conformations, a walker in a landscape, or a
+    distribution is `exp(-beta U) / Z`. The interaction holds the potential `U` of every state, which the rule reads
+    at the state and its two neighbours. It is a molecule hopping between conformations, a walker in a landscape, or a
     queue whose length changes by one.
 
     Args:
@@ -83,13 +79,16 @@ class GlauberMasterInteraction(Interaction):
         w:
             The attempt probability of a move to each neighbour, at most 1/2.
 
+        U:
+            The potential of every state.
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import GlauberMasterInteraction
         >>> GlauberMasterInteraction('moves', target='states').w
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -98,11 +97,13 @@ class GlauberMasterInteraction(Interaction):
         target: Role,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         w: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        U: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.beta = beta
         self.w = w
+        self.U = U
 
     @staticmethod
     def _get_glauber(source: Array, destination: Array, beta: float, w: float) -> Array:
@@ -112,14 +113,13 @@ class GlauberMasterInteraction(Interaction):
         """
         return w / (1 + np.exp(beta * (destination - source)))
 
-    def _get_master_step(self, *around: Array, **kwargs: object) -> Array:
+    def _get_master_step(self, *around: Array, beta: float, w: float, **kwargs: object) -> Array:
         """Return the probabilities after one step of the master equation.
 
         The neighbourhood columns are the probabilities and then the potentials of the left state, the state, and the
-        right state.
+        right state. The parameters of the interaction arrive by keyword.
         """
         left, center, right, energy_left, energy, energy_right = around
-        beta, w = self.beta, self.w
         gain = (
             self._get_glauber(energy_left, energy, beta, w) * left
             + self._get_glauber(energy_right, energy, beta, w) * right
@@ -138,7 +138,8 @@ class GlauberMasterInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        self.laws_ = [UpdateLaw(s.P, self._get_master_step, neighborhood=RING, reads=(s.P, s.U), label=self.label)]
+        reads = (s.P, context.U)
+        self.laws_ = [UpdateLaw(s.P, self._get_master_step, neighborhood=RING, reads=reads, label=self.label)]
 
 
 class ZoneElement(Element):
@@ -151,7 +152,7 @@ class ZoneElement(Element):
         N:
             The initial number of particles in the zone, or one number per zone.
 
-        size:
+        n_members:
             The number of zones, or `None` for one.
 
     Examples:
@@ -160,8 +161,8 @@ class ZoneElement(Element):
         0.0
     """
 
-    def __init__(self, label: str, *, N: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, N: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.N = N
 
 
@@ -193,7 +194,7 @@ class ZoneExchangeInteraction(Interaction):
         100.0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -237,7 +238,7 @@ class LandauRelaxationInteraction(Interaction):
         target:
             The path of the magnet, whose value `phi` is the order parameter.
 
-        T:
+        temperature:
             The temperature.
 
         Tc:
@@ -257,18 +258,18 @@ class LandauRelaxationInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LandauRelaxationInteraction
-        >>> LandauRelaxationInteraction('relaxation', target='magnet', T=2.0).T
+        >>> LandauRelaxationInteraction('relaxation', target='magnet', temperature=2.0).temperature
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         target: Role,
-        T: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        temperature: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         Tc: Annotated[float, RealSet.open(0, oo)] = 1.0,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
         b: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -277,7 +278,7 @@ class LandauRelaxationInteraction(Interaction):
     ) -> None:
         super().__init__(label)
         self.target = target
-        self.T = T
+        self.temperature = temperature
         self.Tc = Tc
         self.a = a
         self.b = b
@@ -293,7 +294,7 @@ class LandauRelaxationInteraction(Interaction):
         """
         super()._prepare(context)
         s, phi = context, context.target.phi
-        force = s.a * (s.T - s.Tc) * phi + s.b * phi**3 - s.h
+        force = s.a * (s.temperature - s.Tc) * phi + s.b * phi**3 - s.h
         self.laws_ = [RateLaw(phi.diff(s.t), -s.Gamma * force)]
 
 
@@ -304,7 +305,7 @@ class DiscreteMasterEquationSystem(BaseSystem):
 
     The potential is `U = depth cos(2 pi i / n_states)`, the probability starts on the state of highest potential, and
     moves to neighbouring states with Glauber probabilities, which satisfy detailed balance. The system has the
-    probabilities `states.P` and potentials `states.U`.
+    probabilities `states.P`, and the interaction `moves` holds the potentials `moves.U`.
 
     Args:
         n_states:
@@ -322,55 +323,90 @@ class DiscreteMasterEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jensen 2023
+        - van Kampen 2007
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiscreteMasterEquationSystem
-        >>> DiscreteMasterEquationSystem(10).prepare().system_.elements[0].space.prepare().size_
+        >>> DiscreteMasterEquationSystem(n_states=10, until=0).prepare().simulate().get_values('states.P').shape[1]
         10
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('master equation', 'probability', 'detailed balance', 'lattice')
-    references = ('Jensen 2023', 'van Kampen 2007')
-    until = 500
-    dt = 10
+    _topics = ('master equation', 'probability', 'detailed balance', 'lattice')
 
     def __init__(
         self,
-        n_states: int = 50,
         *,
+        n_states: int = 50,
         beta: float = 1.0,
         depth: float = 2.0,
         w: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 10,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_states = n_states
         self.beta = beta
         self.depth = depth
         self.w = w
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the ring of states with all the probability on the state of highest potential.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the ring of states with all the probability on the state of highest potential."""
         potential = self.depth * np.cos(2 * np.pi * np.arange(self.n_states) / self.n_states)
         probability = np.zeros(self.n_states)
         probability[0] = 1.0
-        states = MicrostateElement('states', P=probability, U=potential, space=LatticeSpace(self.n_states))
-        moves = GlauberMasterInteraction('moves', target='states', beta=self.beta, w=self.w)
-        self.system_ = System(self.label, elements=[states], interactions=[moves])
+        states = MicrostateElement('states', P=probability, space=LatticeSpace(self.n_states))
+        moves = GlauberMasterInteraction('moves', target='states', beta=self.beta, w=self.w, U=potential)
+        return System(self.label, elements=[states], interactions=[moves])
 
 
 class TwoPhaseZoneExchangeSystem(BaseSystem):
@@ -397,52 +433,86 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Barsky 2020
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TwoPhaseZoneExchangeSystem
-        >>> TwoPhaseZoneExchangeSystem(5).prepare().system_.elements[0].size
+        >>> TwoPhaseZoneExchangeSystem(n_zones=5).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
-    references = ('Barsky 2020',)
-    until = 20.0
-    dt = 0.5
+    _topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
 
     def __init__(
         self,
-        n_zones: int = 100,
         *,
+        n_zones: int = 100,
         Na: float = 100.0,
         p: float = 0.1,
         k: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_zones = n_zones
         self.Na = Na
         self.p = p
         self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the zones and their exchange of particles.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the zones and their exchange of particles."""
+        return System(
             self.label,
-            elements=[ZoneElement('zones', size=self.n_zones)],
+            elements=[ZoneElement('zones', n_members=self.n_zones)],
             interactions=[ZoneExchangeInteraction('exchange', target='zones', Na=self.Na, p=self.p, k=self.k)],
         )
 
@@ -459,7 +529,7 @@ class LandauRelaxationSystem(BaseSystem):
         phi:
             The initial order parameter.
 
-        T:
+        temperature:
             The temperature.
 
         Tc:
@@ -480,66 +550,101 @@ class LandauRelaxationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Landau 1937
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LandauRelaxationSystem
-        >>> LandauRelaxationSystem(T=2.0).prepare().system_.interactions[0].T
+        >>> LandauRelaxationSystem(temperature=2.0).prepare().system_.interactions[0].temperature
         2.0
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
-    references = ('Landau 1937', 'Gros 2015')
-    until = 20.0
-    dt = 0.1
+    _topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
 
     def __init__(
         self,
-        phi: float = 0.1,
         *,
-        T: float = 0.5,
+        phi: float = 0.1,
+        temperature: float = 0.5,
         Tc: float = 1.0,
         a: float = 1.0,
         b: float = 1.0,
         h: float = 0.0,
         Gamma: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.phi = phi
-        self.T = T
+        self.temperature = temperature
         self.Tc = Tc
         self.a = a
         self.b = b
         self.h = h
         self.Gamma = Gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the magnet and the relaxation of its order parameter.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the magnet and the relaxation of its order parameter."""
         relaxation = LandauRelaxationInteraction(
             'relaxation',
             target='magnet',
-            T=self.T,
+            temperature=self.temperature,
             Tc=self.Tc,
             a=self.a,
             b=self.b,
             h=self.h,
             Gamma=self.Gamma,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('magnet', values={'phi': self.phi})],
             interactions=[relaxation],

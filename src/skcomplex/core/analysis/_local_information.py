@@ -4,44 +4,37 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import AnyArray, Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_real, _read_series
+from ._base import _check_choice, _get_kind_params, _read_real, _read_series, _validate_source
 from ._information import _row_codes
 from .types import DataSource
 
-KINDS = ('entropy', 'mutual', 'transfer')
-SETTINGS = {
-    'entropy': {'estimator', 'base'},
-    'mutual': {'estimator', 'base'},
-    'transfer': {'history', 'lag', 'estimator', 'base'},
+KINDS: dict[str, dict[str, object]] = {
+    'entropy': {},
+    'mutual': {},
+    'transfer': {'history': 1, 'lag': 1},
 }
-ESTIMATORS = ('plugin', 'gaussian')
-TAGS = AnalysisTags(DataKind.SERIES)
+METHODS = ('plugin', 'gaussian')
 
 
 @dataclass(frozen=True)
 class LocalInformationResult:
     """A result of `local_information`, the information sample by sample.
 
-    It holds the series and the information of every sample, such as 2 bits for the rare 1 of `[0, 0, 0, 1]` and
-    less for each common 0. It reports the moments when information moves in a flock, in a cellular automaton, and in
-    the spikes of neurons.
+    It holds the information of every sample, such as 2 bits for the rare 1 of `[0, 0, 0, 1]` and less for each common
+    0. It reports the moments when information moves in a flock, in a cellular automaton, and in the spikes of neurons.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, one per column.
-
         labels:
             The label of every series.
 
@@ -59,19 +52,18 @@ class LocalInformationResult:
         [[0.415, 0.415, 0.415, 2.0]]
     """
 
-    values: Array
     labels: list[str]
     information: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def local_information(
     source: DataSource,
     *,
     kind: str = 'entropy',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    history: int = 1,
-    lag: int = 1,
-    estimator: str = 'plugin',
+    method: str = 'plugin',
     base: float = 2.0,
 ) -> LocalInformationResult:
     """Return the local information of every series or every pair of series.
@@ -94,16 +86,14 @@ def local_information(
             `log p(y_t | y_past, x_{t-lag}) / p(y_t | y_past)` from every series to every series at every time from
             `max(history, lag)` on.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind: the number
+            `history` of past target values and the delay `lag` of the source of the transfer entropy.
+
         variables:
             The variables of a trajectory to read, or `None` for every scalar series.
 
-        history:
-            The number of past target values of the transfer entropy.
-
-        lag:
-            The delay of the source of the transfer entropy.
-
-        estimator:
+        method:
             `'plugin'` for the frequencies of symbols, or `'gaussian'` for the densities of a fitted Gaussian.
 
         base:
@@ -111,11 +101,11 @@ def local_information(
 
     Returns:
         result:
-            The series and their local information.
+            The local information of the series.
 
     Raises:
         AnalysisError:
-            A choice is unknown, a setting the kind does not read is changed, or a setting is out of range.
+            A choice is unknown, a setting the kind does not read is given, or a setting is out of range.
 
     See Also:
         information: Gives the average information among series.
@@ -127,19 +117,10 @@ def local_information(
         >>> local.information[0, 1].round(3).tolist()
         [0.415, 0.415, 1.0, -0.585]
     """
-    _check_choice('local_information', 'kind', kind, KINDS)
-    _check_choice('local_information', 'estimator', estimator, ESTIMATORS)
-    _check_settings(
-        local_information,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        history=history,
-        lag=lag,
-        estimator=estimator,
-        base=base,
-    )
+    _validate_source(local_information, source)
+    params = _get_kind_params('local_information', kind, kind_params, KINDS)
+    _check_choice('local_information', 'method', method, METHODS)
+    history, lag = params.get('history', 1), params.get('lag', 1)
     if history < 1 or lag < 1 or base <= 0:
         error_msg = (
             f'local_information has history={history!r}, lag={lag!r}, and base={base!r}. Use a history and a lag of 1 '
@@ -150,16 +131,16 @@ def local_information(
     columns = series.values.T
     local: list[Array] | list[list[Array]]
     if kind == 'entropy':
-        local = [-_log_probabilities(column[:, None], estimator) for column in columns]
+        local = [-_log_probabilities(column[:, None], method) for column in columns]
     else:
         local = [
             [
-                _compute_pair(kind, first, second, history=history, lag=lag, estimator=estimator, same=row == column)
+                _compute_pair(kind, first, second, history=history, lag=lag, estimator=method, same=row == column)
                 for column, second in enumerate(columns)
             ]
             for row, first in enumerate(columns)
         ]
-    return LocalInformationResult(series.values, series.labels, np.asarray(local, dtype=float) / math.log(base))
+    return LocalInformationResult(series.labels, np.asarray(local, dtype=float) / math.log(base))
 
 
 def _compute_pair(

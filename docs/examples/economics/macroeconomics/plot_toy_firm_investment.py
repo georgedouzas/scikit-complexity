@@ -18,8 +18,8 @@ import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.analysis import distribution, fit_law
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.economics.macroeconomics import ToyFirmInvestmentSystem
 
 SYSTEM = 'toy_firm_investment'
@@ -32,7 +32,7 @@ def top_share(capital):
 
 
 system = ToyFirmInvestmentSystem(n_firms=N_FIRMS, random_state=0)
-top = Observable('top_share', group='firms', variable='K', reduce=top_share)
+top = Observable('top_share', group='firms', variable='K', kind=top_share)
 observables = [*system.prepare().observables_, top]
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(
@@ -46,7 +46,9 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(until=STEPS, observables=observables, observers=[observer], random_state=0)
+trajectory = (
+    system.set_params(observables=observables, random_state=0, until=STEPS).prepare().simulate(observers=[observer])
+)
 
 # %%
 # Firm sizes and concentration

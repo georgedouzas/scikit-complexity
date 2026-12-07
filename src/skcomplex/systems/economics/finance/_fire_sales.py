@@ -6,21 +6,20 @@ Their sales depress the prices of common assets.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.banking import BalanceSheetElement
 from ..common.banking._balance_sheet import DEFAULTED, SOLVENT, BalanceSheetView
 from ..common.policy import PolicyRuleInteraction
@@ -50,12 +49,12 @@ class MarketAssetElement(Element):
         liquidated:
             The share of the asset sold so far.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import MarketAssetElement
-        >>> MarketAssetElement('assets', size=4).size
+        >>> MarketAssetElement('assets', n_members=4).n_members
         4
     """
 
@@ -65,9 +64,9 @@ class MarketAssetElement(Element):
         *,
         price: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         liquidated: Annotated[object, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.price = price
         self.liquidated = liquidated
 
@@ -87,7 +86,7 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
             The label of the fire sales.
 
         rule:
-            Unused, since the fire sales override `act`.
+            Unused, since the fire sales override `_act`.
 
         phase:
             The phase the fire sales act in, or `None` for the default phase.
@@ -119,11 +118,11 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import FireSaleInteraction
-        >>> FireSaleInteraction('sales', banks='banks', assets='assets').reports
-        ('defaults', 'sold')
+        >>> FireSaleInteraction('sales', banks='banks', assets='assets').label
+        'sales'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('defaults', 'sold')
+    _reports: ClassVar[tuple[str, ...]] = ('defaults', 'sold')
 
     def __init__(
         self,
@@ -148,19 +147,19 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
         self.leverage = leverage
         self.selling = selling
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown rule.
 
         Raises:
             ValidationError:
                 The rule is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.selling not in SELLING_RULES:
             error_msg = f'The rule of {self.label!r} is {self.selling!r}. Use one of {SELLING_RULES}.'
             raise ValidationError(error_msg)
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Value the portfolios, sell, and move the prices by the market impact.
 
         Args:
@@ -249,47 +248,85 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         selling:
             The rule of the banks, `'threshold'` or `'leverage'`.
 
-        random_state:
-            The seed or generator of the portfolios.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bardoscia et al. 2021
+        - Caccioli et al. 2014
 
     Examples:
         >>> from skcomplex.systems.economics.finance import OverlappingPortfolioFireSalesSystem
-        >>> system = OverlappingPortfolioFireSalesSystem(10, 5, diversification=2).prepare().system_
-        >>> [group.size for group in system.elements]
+        >>> system = OverlappingPortfolioFireSalesSystem(n_banks=10, n_assets=5, diversification=2).prepare().system_
+        >>> [group.n_members for group in system.elements]
         [10, 5]
     """
 
-    field = 'economics/finance'
-    topics = ('systemic risk', 'fire sales', 'overlapping portfolios', 'bipartite network', 'market impact', 'agents')
-    references = ('Bardoscia et al. 2021', 'Caccioli et al. 2014')
-    until = 30
+    _topics = ('systemic risk', 'fire sales', 'overlapping portfolios', 'bipartite network', 'market impact', 'agents')
 
     def __init__(
         self,
+        *,
         n_banks: int = 100,
         n_assets: int = 100,
-        *,
         diversification: int = 10,
         leverage: float = 20.0,
         alpha: float = 1.0,
         shocked: int = 0,
         shock: float = 0.2,
         selling: str = 'threshold',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_banks = n_banks
         self.n_assets = n_assets
         self.diversification = diversification
@@ -298,12 +335,24 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         self.shocked = shocked
         self.shock = shock
         self.selling = selling
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _check(self) -> None:
+        """Raise an error for a selling rule the system cannot take.
+
+        Raises:
+            ValidationError:
+                The selling rule is unknown, named in the message.
+        """
+        super()._check()
+        if self.selling not in SELLING_RULES:
+            error_msg = (
+                f'The selling of the system {self.label!r} must be one of {SELLING_RULES}, not {self.selling!r}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         holdings = np.zeros((self.n_banks, self.n_assets))
         for bank in range(self.n_banks):
             holdings[bank, rng.choice(self.n_assets, self.diversification, replace=False)] = 1.0 / self.diversification
@@ -312,8 +361,8 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         prices = np.ones(self.n_assets)
         prices[self.shocked] = 1 - self.shock
         equity = holdings @ prices - liabilities
-        banks = BalanceSheetElement('banks', equity=equity, size=self.n_banks)
-        assets = MarketAssetElement('assets', price=prices, size=self.n_assets)
+        banks = BalanceSheetElement('banks', equity=equity, n_members=self.n_banks)
+        assets = MarketAssetElement('assets', price=prices, n_members=self.n_assets)
         sales = FireSaleInteraction(
             'sales',
             banks='banks',
@@ -324,4 +373,4 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
             leverage=self.leverage,
             selling=self.selling,
         )
-        self.system_ = System(self.label, elements=[banks, assets], interactions=[sales])
+        return System(self.label, elements=[banks, assets], interactions=[sales])

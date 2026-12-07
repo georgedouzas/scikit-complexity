@@ -11,14 +11,14 @@ import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element, VisualSpec
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import mean, total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 
 QUEUE_LENGTH = 2
 
@@ -59,7 +59,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 class BodyElement(Element):
     """Body at the vector position `x` with the mass `m`, whose velocity is the value `x'`."""
 
-    visual = VisualSpec('points', {'position': 'x'})
+    _visual = ('points', {'position': 'x'})
 
     def __init__(
         self,
@@ -68,10 +68,10 @@ class BodyElement(Element):
         *,
         m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
         self.m = m
 
@@ -85,10 +85,10 @@ class NodeElement(Element):
         *,
         x: object = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
 
 
@@ -101,10 +101,10 @@ class HoldingElement(Element):
         *,
         n: object = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.n = n
 
 
@@ -116,7 +116,7 @@ def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) ->
         NodeElement('c', x=4.0),
         NodeElement('hub', x=8.0),
         NodeElement('target'),
-        NodeElement('nodes', x=np.arange(10.0), size=10),
+        NodeElement('nodes', x=np.arange(10.0), n_members=10),
     ]
     return System(
         elements=elements,
@@ -125,7 +125,7 @@ def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) ->
 
 
 def _correlated(covariance: npt.ArrayLike | None) -> System:
-    """Return two holdings driven by a `WienerProcessSpec` of a covariance."""
+    """Return two holdings driven by Wiener processes of a covariance."""
     return System(
         elements=[HoldingElement('a'), HoldingElement('b')],
         interactions=[
@@ -133,7 +133,7 @@ def _correlated(covariance: npt.ArrayLike | None) -> System:
                 'drive',
                 first='a',
                 second='b',
-                noise=WienerProcessSpec('market', dimension=2, covariance=covariance),
+                noise=('market', 2, covariance),
             ),
         ],
     )
@@ -155,9 +155,9 @@ class CallableGrowthInteraction(Interaction):
 
 
 class DriveInteraction(Interaction):
-    """Unit noise on two elements from the two processes of a `WienerProcessSpec`."""
+    """Unit noise on two elements from the two processes of Wiener processes."""
 
-    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
@@ -219,8 +219,7 @@ class WeightedInputInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the weighted input of the target."""
         super()._prepare(context)
-        reduction = total if self.reduce == 'sum' else mean
-        self.laws_ = [RateLaw(context.target.x, reduction(context.source.x, weights=context.W))]
+        self.laws_ = [RateLaw(context.target.x, reduction(context.source.x, self.reduce, weights=context.W))]
 
 
 def _weighted(
@@ -235,8 +234,8 @@ def _weighted(
     return System(
         'net',
         elements=[
-            NodeElement('hidden', size=matrix.shape[0]),
-            NodeElement('inputs', x=values, size=len(values)),
+            NodeElement('hidden', n_members=matrix.shape[0]),
+            NodeElement('inputs', x=values, n_members=len(values)),
             NodeElement('single'),
         ],
         interactions=[WeightedInputInteraction('input', target='hidden', source=source, W=matrix, reduce=reduce)],
@@ -273,7 +272,7 @@ def _two_populations() -> System:
 class QueueInteraction(Interaction):
     """Rule of agents with a queue of pending orders that they append to and pop from, each order an id."""
 
-    reports: ClassVar[tuple[str, ...]] = ('longest',)
+    _reports: ClassVar[tuple[str, ...]] = ('longest',)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -291,10 +290,10 @@ class QueueInteraction(Interaction):
         system.report('longest', tuple(sorted(orders)))
 
 
-def _queue_run(until: int = 3) -> Trajectory:
+def _queue_run(until: int = 3) -> TrajectoryResult:
     """Return the trajectory of two queues."""
     orders = np.empty(2, dtype=object)
     orders[:] = [(), (7,)]
-    queues = Element('queues', values={'orders': orders}, size=2)
-    system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')])
-    return system.prepare().simulate(until=until, random_state=0)
+    queues = Element('queues', values={'orders': orders}, n_members=2)
+    system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')], random_state=0)
+    return system.prepare().simulate(until=until)

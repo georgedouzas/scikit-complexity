@@ -8,27 +8,27 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
-from ..components import EntrySpec, Observable
+import numpy as np
+
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
 from ..components.spaces import BaseSpace
-from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
-from ..engine.problems import BaseProblemSpec, LayoutSpec, ProblemSpec
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.backends import BaseBackend, NumpyBackend
+from ..engine.problems import BaseProblem, CompositeSystem, Entry, Layout, Problem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel
 from ..engine.problems._rule_kernel import RuleKernel
-from ..engine.runtime import compile_problem
-from ..engine.solvers import BaseSolver, MetropolisSolver
+from ..engine.runtime._utils import compile_problem
+from ..engine.solvers import BaseSolver
 from ..enums import FormKind
 from ..errors import ValidationError
-from ._base import AUTO, BaseSystem
+from ..types import Observable
+from ._base import AUTO, BACKENDS, BaseSystem
 
 SETTINGS = ('space', 'solver', 'backend')
 SLOT = re.compile(r'(?<![\w.])(?P<base>\w+?)__(?P<slot>members|member|others?\d*|edge|hyperedge|source)(?!\w)')
 SLOT_INDICES = {'member': 'i', 'other': 'j', 'edge': 'ij', 'hyperedge': 'h', 'source': 'source'}
-BACKENDS = (NumpyBackend, NumbaBackend, JaxBackend)
 
 
 class System(BaseSystem):
@@ -70,8 +70,8 @@ class System(BaseSystem):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = System(systems=[LotkaVolterraSystem(label='meadow')]).set_params(meadow__r=1.5)
-        >>> system.get_params()['meadow__r'], float(system.prepare().simulate(until=5.0).times[-1])
+        >>> system = System(systems=[LotkaVolterraSystem(label='meadow')], until=5.0).set_params(meadow__r=1.5)
+        >>> system.get_params()['meadow__r'], float(system.prepare().simulate().times[-1])
         (1.5, 5.0)
     """
 
@@ -83,8 +83,15 @@ class System(BaseSystem):
         interactions: Sequence[BaseInteraction] = (),
         systems: Sequence[BaseComponent] = (),
         space: BaseSpace | None = None,
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = AUTO,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = AUTO,
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         """Store the label, the components, and the settings of the system.
 
@@ -105,13 +112,51 @@ class System(BaseSystem):
             space:
                 The space the elements live on, or `None` for none.
 
+            random_state:
+                The seed or the generator of the random numbers of every run, or `None` for fresh entropy. A seed
+                starts the stream of a run spawned from `np.random.SeedSequence(random_state)`, and a generator is used
+                as it is. What a nested ready-made system draws when it is built comes from its own `random_state`.
+
+            until:
+                The end time of a run, or `None` for none. A static system, which only solves its objectives and
+                constraints, needs none.
+
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
+
+            observables:
+                The observables compiled with the problem and recorded at every frame, such as the total of two
+                populations.
+
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
+
             solver:
-                The solver of the problem, or `'auto'` for the default solver of the problem.
+                The solver of the problem: `'auto'` for the default solver of the problem, the name of a solver, such
+                as `'gillespie'` or `'scipy_ode'`, or a solver.
+
+            solver_params:
+                The arguments of the solver a name gives, such as `{'method': 'LSODA'}`, or `None` for its defaults.
 
             backend:
-                The backend that evaluates the compiled functions, or `'auto'` for the default one.
+                The backend that evaluates the compiled functions: `'auto'` for the default one, the name of a backend,
+                `'numpy'`, `'numba'` or `'jax'`, or a backend.
+
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
         """
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.elements = elements
         self.interactions = interactions
         self.systems = systems
@@ -121,36 +166,21 @@ class System(BaseSystem):
         """Return the elements, interactions, and nested systems, addressed by label."""
         return [*self.elements, *self.interactions, *self.systems]
 
-    def _get_composite(self) -> _CompositeSystem:
+    def _get_composite(self) -> CompositeSystem:
         """Return the composite that the engine compiles.
 
         A nested system of this kind is replaced by its own composite, which keeps its solver, and any other nested
         system is kept as it is.
         """
         systems = [system._get_composite() if isinstance(system, BaseSystem) else system for system in self.systems]
-        return _CompositeSystem(
+        return CompositeSystem(
             self.label,
             elements=list(self.elements),
             interactions=list(self.interactions),
             systems=systems,
             space=self.space,
-            solver=self.solver if isinstance(self.solver, BaseSolver) else None,
+            solver=self._get_chosen_solver(),
         )
-
-    def _check_runners(self) -> None:
-        """Raise an error for a solver or a backend of the wrong kind.
-
-        Raises:
-            ValidationError:
-                The solver is not `'auto'` or a solver, or the backend is not `'auto'` or a backend.
-        """
-        for name, kind in (('solver', BaseSolver), ('backend', BaseBackend)):
-            value = getattr(self, name)
-            if value != AUTO and not isinstance(value, kind):
-                error_msg = (
-                    f'The {name} of the system {self.label!r} must be {AUTO!r} or a {kind.__name__}, not {value!r}.'
-                )
-                raise ValidationError(error_msg)
 
     def _get_target(self, name: str) -> BaseComponent:
         """Return the setting or the component that a nested name starts with.
@@ -167,7 +197,7 @@ class System(BaseSystem):
             ValidationError:
                 No setting and no component has the name, with the labels of the components in the message.
         """
-        target = getattr(self, name) if name in SETTINGS else None
+        target = self.get_params(deep=False).get(name) if name in SETTINGS else None
         target = target or next((component for component in self._get_components() if component.label == name), None)
         if not isinstance(target, BaseComponent | BaseSolver | BaseBackend):
             labels = ', '.join(repr(component.label) for component in self._get_components()) or 'none'
@@ -176,11 +206,10 @@ class System(BaseSystem):
         return target
 
     @staticmethod
-    def _get_backend_of(problem: BaseProblemSpec) -> BaseBackend:
+    def _get_backend_of(problem: BaseProblem) -> BaseBackend:
         """Return the backend whose name the compiled problem records, NumPy by default."""
-        name = getattr(problem, 'backend', 'numpy')
-        kind = next((item for item in BACKENDS if item._get_name() == name), NumpyBackend)
-        return kind()
+        name = problem.backend if isinstance(problem, Problem) else 'numpy'
+        return BACKENDS.get(name, NumpyBackend)()
 
     @staticmethod
     def _get_readable(expression: object, names: Mapping[str, str]) -> str:
@@ -239,90 +268,94 @@ class System(BaseSystem):
         for symbol, read in kernel.reads.items():
             entry = read.read.entry
             if entry is not None:
-                names[str(symbol)] = f'{LayoutSpec._get_display_name(entry.name)}{indices.get(read.side, "")}'
+                names[str(symbol)] = f'{Layout.get_display_name(entry.name)}{indices.get(read.side, "")}'
         argument = self._get_readable(kernel.argument, names)
-        weight = '' if str(kernel.weight) == '1' else f', weight={self._get_readable(kernel.weight, names)}'
-        return f"neighbors({argument}{weight}, reduce='{kernel.kind}')"
+        weight = '' if str(kernel.weight) == '1' else f', weights={self._get_readable(kernel.weight, names)}'
+        return f"neighbors({argument}{weight}, kind='{kernel.kind}')"
 
     @staticmethod
-    def _get_readable_rules(problem: BaseProblemSpec, entries: Sequence[EntrySpec]) -> dict[str, str]:
+    def _get_readable_rules(problem: BaseProblem, entries: Sequence[Entry]) -> dict[str, str]:
         """Return the local rules of a problem as text, by the states they set.
 
-        A rule reads the ordered values of the neighbours of a cell, such as
-        `life(neighbors(cells.alive, reduce='each'))`, and the rules of one state run one after the other.
+        A rule reads the ordered values of the neighbours of a cell, such as `life(neighbors(cells.alive,
+        kind='each'))`, and the rules of one state run one after the other.
         """
         names = {entry.name: entry.generic_names for entry in entries}
-        display = LayoutSpec._get_display_name
+        display = Layout.get_display_name
         rules: dict[str, list[str]] = {}
-        for step in getattr(problem, 'lattice', None) or ():
+        for step in problem.lattice if isinstance(problem, Problem) else ():
             if not isinstance(step, RuleKernel):
                 continue
-            reads = ', '.join(f"neighbors({display(state.name)}, reduce='each')" for state in step.reads)
+            reads = ', '.join(f"neighbors({display(state.name)}, kind='each')" for state in step.reads)
             for state in step.targets:
                 for name in names.get(state.name, ()):
                     rules.setdefault(display(name), []).append(f'{step.name}({reads})')
         return {name: ', then '.join(items) for name, items in rules.items()}
 
-    def _set_learned(self, problem: BaseProblemSpec) -> None:
+    def _set_learned(self, problem: BaseProblem) -> None:
         """Set the names, the readable equations, and the form of a compiled problem."""
-        states = getattr(problem, 'states', None)
-        parameters = getattr(problem, 'parameters', None)
-        state_entries = list(states.entries) if states is not None else []
-        parameter_entries = list(parameters.entries) if parameters is not None else []
-        display = LayoutSpec._get_display_name
-        agents = [display(f'{group.path}.{name}') for group in getattr(problem, 'agents', ()) for name in group.states]
+        state_entries = list(problem.states.entries)
+        parameter_entries = list(problem.parameters.entries)
+        display = Layout.get_display_name
+        agents = [display(f'{group.path}.{name}') for group in problem.agents for name in group.states]
         names = [display(name) for entry in state_entries for name in entry.generic_names]
         self.states_ = tuple(dict.fromkeys([*names, *agents]))
         self.parameters_ = tuple(display(name) for entry in parameter_entries for name in entry.generic_names)
-        symbols: Mapping[str, object] = getattr(problem, 'symbols', {})
+        symbols: Mapping[str, object] = problem.symbols
         readable = {
             str(item): display(name)
             for entry in [*state_entries, *parameter_entries]
             if entry.name in symbols
             for item, name in zip(
-                ProblemSpec._get_real_components_of(symbols[entry.name]),
+                Problem.get_real_components_of(symbols[entry.name]),
                 entry.generic_names,
                 strict=False,
             )
         }
-        for delay in getattr(problem, 'delays', ()):
-            state = self._get_readable(delay.state, readable)
-            readable[str(delay.symbol)] = f'{state}(t - {self._get_readable(delay.delay, readable)})'
-        for reduction in getattr(problem, 'reductions', ()):
-            readable[str(reduction.symbol)] = self._get_readable_reduction(reduction, readable)
-        for kernel in getattr(problem, 'neighbourhoods', ()):
-            readable[str(kernel.symbol)] = self._get_readable_neighbours(kernel, readable)
-        equations: Mapping[str, object] = getattr(problem, 'equations', {})
-        self.equations_ = {display(name): self._get_readable(value, readable) for name, value in equations.items()}
-        self.equations_.update(self._get_readable_rules(problem, state_entries))
         form = str(problem.form)
-        if problem.form == FormKind.ODE and getattr(problem, 'algebraic', None) is not None:
-            form = 'differential-algebraic equations'
-        self.form_ = f'{form} with events' if getattr(problem, 'events', ()) else form
+        self.equations_ = {}
+        if isinstance(problem, Problem):
+            for delay in problem.delays:
+                state = self._get_readable(delay.state, readable)
+                readable[str(delay.symbol)] = f'{state}(t - {self._get_readable(delay.delay, readable)})'
+            for reduction in problem.reductions:
+                readable[str(reduction.symbol)] = self._get_readable_reduction(reduction, readable)
+            for kernel in problem.neighbourhoods:
+                readable[str(kernel.symbol)] = self._get_readable_neighbours(kernel, readable)
+            self.equations_ = {
+                display(name): self._get_readable(value, readable) for name, value in problem.equations.items()
+            }
+            if problem.form == FormKind.ODE and problem.algebraic is not None:
+                form = 'differential-algebraic equations'
+            if problem.events:
+                form = f'{form} with events'
+        self.equations_.update(self._get_readable_rules(problem, state_entries))
+        self.form_ = form
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _build_system(self) -> System:
+        """Return the system itself, since it holds its components."""
+        return self
+
+    def _prepare(self, context: None = None) -> None:
         """Check the components, compile the problem, and choose the solver and backend.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self._check_runners()
+        self.observables_ = tuple(self.observables)
+        self.initial_state_ = None
         self._composite = self._get_composite()
-        solver = self.solver if isinstance(self.solver, BaseSolver) else None
-        if isinstance(solver, MetropolisSolver) and solver.moves:
-            solver = solver._get_member_solver()
-        self._backend = self.backend if isinstance(self.backend, BaseBackend) else None
-        self._problem, self.solver_ = compile_problem(
+        self._backend = self._get_chosen_backend()
+        self._problem, self.solver_, self._tags = compile_problem(
             self._composite,
-            solver=solver,
             backend=self._backend,
-            observables=context or (),
+            observables=self.observables_,
         )
         self.backend_ = self._backend or self._get_backend_of(self._problem)
         self._set_learned(self._problem)
         self.system_ = self
+        self._prepared_from = self._get_values()
 
     def get_params(self, deep: bool = True) -> dict[str, object]:
         """Return the parameters of the system and of its components by nested names.

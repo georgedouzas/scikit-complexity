@@ -119,10 +119,10 @@ it.
 #### Scenario: Import a general system
 - **WHEN** a user imports `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, or
   `StockFlowSystem` from `skcomplex.systems.general.dynamics`
-- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.components.systems`
+- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.systems`
 
 #### Scenario: The core holds none of them
-- **WHEN** a user imports `DynamicalSystem` from `skcomplex.core.components.systems`
+- **WHEN** a user imports `DynamicalSystem` from `skcomplex.core.systems`
 - **THEN** the import fails with `ImportError`, and no module under `src/skcomplex/core` imports
   `skcomplex.systems.general.dynamics`
 
@@ -131,6 +131,6 @@ it.
 - **THEN** it stays in the `common` package of that field, and no general system holds it
 
 #### Scenario: Shape covered by one core component
-- **WHEN** a system shape is one core interaction on a group, such as a cellular automaton, a `CompositeSystem` with a
-  `LocalRuleInteraction`
+- **WHEN** a system shape is one core interaction on a group, such as a cellular automaton, a `System` with an
+  `Interaction` whose `UpdateLaw` reads a neighbourhood
 - **THEN** no general system duplicates it

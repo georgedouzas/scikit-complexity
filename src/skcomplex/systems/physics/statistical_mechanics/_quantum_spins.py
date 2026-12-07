@@ -6,16 +6,16 @@ The module holds the quantum Heisenberg XXZ chain with a field and dephasing.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated, Any, ClassVar
 
+import numpy as np
+import numpy.typing as npt
 import qutip
 from sage.all__sagemath_symbolics import CC, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw
 from ....core.components.laws.utils import local_operator
@@ -24,20 +24,20 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
-from ..common.quantum import DissipatorLaw, GeneratorLaw, HilbertSpec
+from ....core.types import Observable, Role
+from ..common.quantum import DissipatorLaw, GeneratorLaw, SubsystemElement
 
 MIN_SPIN_DIMENSION = 2
 INITIAL_STATES = ('neel', 'flip', 'domain_wall', 'ground')
 BOUNDARIES = {'periodic': 'periodic', 'open': 'fixed'}
 
 
-def _get_spin_space(j: float) -> HilbertSpec:
+def _get_spin_space(j: float) -> dict[str, Any]:
     """Return the Hilbert space of a spin of quantum number `j`.
 
     The quantum number is a positive multiple of one half. The basis runs from `m = j` down to `m = -j`, and the
-    operators are the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus`. Another quantum number
-    raises a `ValidationError`.
+    operators are the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus`. The space is the dict
+    of the keywords of a spin, to unpack into `SpinElement`. Another quantum number raises a `ValidationError`.
     """
     size = 2 * j + 1
     if not float(size).is_integer() or size < MIN_SPIN_DIMENSION:
@@ -50,13 +50,13 @@ def _get_spin_space(j: float) -> HilbertSpec:
         'plus': (qutip.jmat(j, '+').full(), False),
         'minus': (qutip.jmat(j, '-').full(), False),
     }
-    return HilbertSpec(int(size), operators, basis={'up': 0, 'down': int(size) - 1})
+    return {'dimension': int(size), 'operators': operators, 'basis': {'up': 0, 'down': int(size) - 1}, 'display': 'z'}
 
 
 SPIN_HALF = _get_spin_space(0.5)
 
 
-class SpinElement(Element):
+class SpinElement(SubsystemElement):
     """Spins of the Hilbert space they take.
 
     Every spin has the spin components `x`, `y`, `z` and the ladder operators.
@@ -72,32 +72,49 @@ class SpinElement(Element):
         psi:
             The state in the Hilbert space: `'up'`, `'down'`, a basis index, or a vector, or one state per spin.
 
-        hilbert:
-            The Hilbert space of a spin, with the spin components `x`, `y`, `z` and the ladder operators `plus` and
-            `minus` as its operators, by default that of a spin one half.
+        dimension:
+            The dimension of the Hilbert space, 2 for a spin one half by default.
+
+        operators:
+            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`,
+            by default the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus` of a spin one
+            half.
+
+        basis:
+            The index of every basis state by label, such as `{'up': 0, 'down': 1}`, `up` and `down` by default.
+
+        display:
+            The operator whose expectation visuals show for a group, or `None` for the probabilities of the basis
+            states, `'z'` by default.
 
         space:
             The lattice of the spins, or `None` for one spin.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement
-        >>> SpinElement('s').hilbert.dimension
+        >>> SpinElement('s').dimension
         2
     """
 
-    visual = VisualSpec('expectations')
+    _visual = ('expectations', {})
 
     def __init__(
         self,
         label: str,
         psi: Annotated[object, CC] = 'up',
         *,
-        hilbert: HilbertSpec = SPIN_HALF,
+        dimension: int | None = SPIN_HALF['dimension'],
+        operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = SPIN_HALF['operators'],
+        basis: Mapping[str, int] | None = SPIN_HALF['basis'],
+        display: str | None = SPIN_HALF['display'],
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.psi = psi
-        self.hilbert = hilbert
+        self.dimension = dimension
+        self.operators = operators
+        self.basis = basis
+        self.display = display
 
 
 class DephasingInteraction(Interaction):
@@ -163,7 +180,10 @@ class XXZExchangeInteraction(Interaction):
             The anisotropy `Δ`, 1 for the isotropic chain and 0 for the XX chain.
 
         along:
-            The pairs the exchange couples, `True` for the neighbours of the space of the spins.
+            The pairs the exchange couples, `'edges'` for the neighbours of the space of the spins.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import XXZExchangeInteraction
@@ -171,7 +191,7 @@ class XXZExchangeInteraction(Interaction):
         0.5
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
 
     def __init__(
         self,
@@ -180,9 +200,10 @@ class XXZExchangeInteraction(Interaction):
         among: Role,
         J: float = 1.0,
         delta: float = 1.0,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.J = J
         self.delta = delta
 
@@ -222,7 +243,7 @@ class ZeemanFieldInteraction(Interaction):
         0.2
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
 
     def __init__(self, label: str, *, target: Role, h: float = 0.0) -> None:
         super().__init__(label)
@@ -311,36 +332,55 @@ class QuantumHeisenbergSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The boundary or the initial state is unknown.
 
+    References:
+        - Heisenberg 1928
+        - Mihailović et al. 2023
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem
-        >>> len(QuantumHeisenbergSystem(6).prepare().system_.elements[0].psi)
+        >>> len(QuantumHeisenbergSystem(n_sites=6).prepare().system_.elements[0].psi)
         6
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
-    references = ('Heisenberg 1928', 'Mihailović et al. 2023')
-    until = 8.0
-    dt = 0.05
-    observables = (
-        Observable('sz', local_magnetization, group='chain', reduce=_get_sites),
-        Observable('magnetization', total_magnetization),
-    )
+    _topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
 
     def __init__(
         self,
-        n_sites: int = 12,
         *,
+        n_sites: int = 12,
         J: float = 1.0,
         delta: float = 1.0,
         h: float = 0.0,
@@ -348,10 +388,31 @@ class QuantumHeisenbergSystem(BaseSystem):
         boundary: str = 'periodic',
         initial: str = 'flip',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 8.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (
+            Observable('sz', local_magnetization, group='chain', kind=_get_sites),
+            Observable('magnetization', total_magnetization),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_sites = n_sites
         self.J = J
         self.delta = delta
@@ -369,24 +430,24 @@ class QuantumHeisenbergSystem(BaseSystem):
             return ['down' if site == n_sites // 2 else 'up' for site in range(n_sites)]
         return ['up' if site < n_sites // 2 else 'down' for site in range(n_sites)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the chain of spins with the exchange, the field, and the dephasing.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The boundary or the initial state is unknown.
         """
-        super()._prepare(context)
-        if self.boundary not in BOUNDARIES or self.initial not in INITIAL_STATES:
-            error_msg = (
-                f'Unknown boundary {self.boundary!r} or initial state {self.initial!r}. Use a boundary of '
-                f'{", ".join(BOUNDARIES)} and an initial state of {", ".join(INITIAL_STATES)}.'
-            )
+        super()._check()
+        owner = self._get_owner()
+        if self.boundary not in BOUNDARIES:
+            error_msg = f'The boundary of {owner} is {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}.'
             raise ValidationError(error_msg)
+        if self.initial not in INITIAL_STATES:
+            error_msg = f'The initial of {owner} is {self.initial!r}. Use one of {", ".join(INITIAL_STATES)}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the chain of spins with the exchange, the field, and the dephasing."""
         space = LatticeSpace(self.n_sites, boundary=BOUNDARIES[self.boundary])
         labels = self._get_initial_labels(self.n_sites, self.initial)
         chain = SpinElement('chain', psi=labels, space=space)
@@ -396,6 +457,15 @@ class QuantumHeisenbergSystem(BaseSystem):
         ]
         if self.gamma > 0:
             interactions.append(DephasingInteraction('dephasing', target='chain', gamma=self.gamma))
-        self.system_ = System(self.label, elements=[chain], interactions=interactions)
+        return System(self.label, elements=[chain], interactions=interactions)
+
+    def _prepare(self, context: None = None) -> None:
+        """Prepare the chain and start it from its ground state when `initial` is `'ground'`.
+
+        Args:
+            context:
+                Nothing: a system prepares on its own components.
+        """
+        super()._prepare(context)
         if self.initial == 'ground':
             self.initial_state_ = {f'{self.label}.state': 'ground'}

@@ -20,9 +20,9 @@ from skcomplex.systems.physics.soft_matter import LevyWalkSystem
 
 SYSTEM = 'levy_walk'
 
-system = LevyWalkSystem(n_walkers=500, sigma=1.5)
+system = LevyWalkSystem(n_walkers=500, sigma=1.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Superdiffusion and ballistic flights

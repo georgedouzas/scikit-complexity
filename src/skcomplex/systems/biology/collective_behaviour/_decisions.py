@@ -4,23 +4,21 @@
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.reactions import ReactionInteraction
 from ...general.reactions.types import Stoichiometry
 from ..common.kinetics import CompartmentElement
-
-MODES = {False: 'rate', True: 'jump'}
 
 
 class BranchElement(CompartmentElement):
@@ -104,15 +102,18 @@ class TrailChoiceInteraction(ReactionInteraction):
         h:
             The nonlinearity of the choice.
 
-        stochastic:
-            Whether ants are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.collective_behaviour import BranchElement, TrailChoiceInteraction
-        >>> choice = TrailChoiceInteraction('choice', chosen='left', other='right', stochastic=False)
-        >>> system = System(elements=[BranchElement('left'), BranchElement('right')], interactions=[choice])
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+        >>> choice = TrailChoiceInteraction('choice', chosen='left', other='right', mode='rate')
+        >>> system = System(
+        ...     elements=[BranchElement('left'), BranchElement('right')], interactions=[choice], until=2.0, dt=0.1
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('left.x')[-1]), 3)
         1.025
     """
@@ -126,7 +127,7 @@ class TrailChoiceInteraction(ReactionInteraction):
         flux: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
         h: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        stochastic: bool = True,
+        mode: str = 'jump',
     ) -> None:
         super().__init__(label)
         self.chosen = chosen
@@ -134,7 +135,7 @@ class TrailChoiceInteraction(ReactionInteraction):
         self.flux = flux
         self.k = k
         self.h = h
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_products(self) -> Stoichiometry:
         """Return the marks `x` of the chosen branch.
@@ -149,13 +150,6 @@ class TrailChoiceInteraction(ReactionInteraction):
         The choice reads them.
         """
         return {(self.other, 'x'): 1}
-
-    def _get_mode(self) -> str:
-        """Return the mode of the reaction.
-
-        The mode is random events when stochastic and a rate equation otherwise.
-        """
-        return MODES[self.stochastic]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the rate of ants that choose the branch.
@@ -201,16 +195,17 @@ class AlarmInteraction(ReactionInteraction):
         contagion:
             The rate at which a calm rat turns nervous when all others are nervous.
 
-        stochastic:
-            Whether changes are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.collective_behaviour import AlarmInteraction, RatsElement
-        >>> alarm = AlarmInteraction('alarm', calm='calm', nervous='nervous', stochastic=False)
+        >>> alarm = AlarmInteraction('alarm', calm='calm', nervous='nervous', mode='rate')
         >>> rats = [RatsElement('calm', x=90.0), RatsElement('nervous', x=10.0)]
-        >>> system = System(elements=rats, interactions=[alarm])
-        >>> trajectory = system.prepare().simulate(until=5.0, dt=0.1)
+        >>> system = System(elements=rats, interactions=[alarm], until=5.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('calm.x')[-1] + trajectory.get_values('nervous.x')[-1]), 6)
         100.0
     """
@@ -223,14 +218,14 @@ class AlarmInteraction(ReactionInteraction):
         nervous: Role,
         spontaneous: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         contagion: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        stochastic: bool = True,
+        mode: str = 'jump',
     ) -> None:
         super().__init__(label)
         self.calm = calm
         self.nervous = nervous
         self.spontaneous = spontaneous
         self.contagion = contagion
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_reactants(self) -> Stoichiometry:
         """Return the calm rats `x`.
@@ -245,13 +240,6 @@ class AlarmInteraction(ReactionInteraction):
         Every alarm adds one to them.
         """
         return {(self.nervous, 'x'): 1}
-
-    def _get_mode(self) -> str:
-        """Return the mode of the reaction.
-
-        The mode is random events when stochastic and a rate equation otherwise.
-        """
-        return MODES[self.stochastic]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the alarm propensity.
@@ -294,17 +282,45 @@ class BinaryAntDecisionSystem(BaseSystem):
         evaporation:
             The rate at which each mark evaporates.
 
-        stochastic:
-            Whether ants and evaporation are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Deneubourg et al. 1990
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BinaryAntDecisionSystem
@@ -312,11 +328,7 @@ class BinaryAntDecisionSystem(BaseSystem):
         ['left', 'right']
     """
 
-    field = 'biology/collective_behaviour'
-    topics = ('stigmergy', 'collective decision', 'symmetry breaking', 'jump process')
-    references = ('Deneubourg et al. 1990', 'Gros 2015')
-    until = 200.0
-    dt = 1.0
+    _topics = ('stigmergy', 'collective decision', 'symmetry breaking', 'jump process')
 
     def __init__(
         self,
@@ -325,35 +337,48 @@ class BinaryAntDecisionSystem(BaseSystem):
         k: float = 20.0,
         h: float = 2.0,
         evaporation: float = 0.0,
-        stochastic: bool = True,
+        mode: str = 'jump',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.flux = flux
         self.k = k
         self.h = h
         self.evaporation = evaporation
-        self.stochastic = stochastic
+        self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of ants that choose between two equal branches to food.
+    def _build_system(self) -> System:
+        """Return the system of ants that choose between two equal branches to food.
 
         The branches lead to a food source.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
         branches = [BranchElement(label) for label in ('left', 'right')]
         evaporations = [
             ReactionInteraction(
                 f'evaporation_{label}',
                 reactants={(label, 'x'): 1},
                 k=self.evaporation,
-                mode=MODES[self.stochastic],
+                mode=self.mode,
             )
             for label in ('left', 'right')
         ]
@@ -365,11 +390,11 @@ class BinaryAntDecisionSystem(BaseSystem):
                 flux=self.flux,
                 k=self.k,
                 h=self.h,
-                stochastic=self.stochastic,
+                mode=self.mode,
             )
             for chosen, other in (('left', 'right'), ('right', 'left'))
         ]
-        self.system_ = System(self.label, elements=branches, interactions=[*evaporations, *choices])
+        return System(self.label, elements=branches, interactions=[*evaporations, *choices])
 
 
 class RatsSystem(BaseSystem):
@@ -397,17 +422,44 @@ class RatsSystem(BaseSystem):
         calming:
             The rate at which a nervous rat calms down.
 
-        stochastic:
-            Whether changes are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import RatsSystem
@@ -415,41 +467,49 @@ class RatsSystem(BaseSystem):
         [95.0, 5.0]
     """
 
-    field = 'biology/collective_behaviour'
-    topics = ('contagion', 'phase transition', 'jump process')
-    references = ('Gros 2015',)
-    until = 20.0
-    dt = 0.1
+    _topics = ('contagion', 'phase transition', 'jump process')
 
     def __init__(
         self,
-        n_rats: int = 100,
         *,
+        n_rats: int = 100,
         nervous: int = 5,
         spontaneous: float = 0.01,
         contagion: float = 2.0,
         calming: float = 1.0,
-        stochastic: bool = True,
+        mode: str = 'jump',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_rats = n_rats
         self.nervous = nervous
         self.spontaneous = spontaneous
         self.contagion = contagion
         self.calming = calming
-        self.stochastic = stochastic
+        self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a colony of calm and nervous rats.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a colony of calm and nervous rats."""
         groups = [
             RatsElement('calm', x=float(self.n_rats - self.nervous)),
             RatsElement('nervous', x=float(self.nervous)),
@@ -460,13 +520,13 @@ class RatsSystem(BaseSystem):
             nervous='nervous',
             spontaneous=self.spontaneous,
             contagion=self.contagion,
-            stochastic=self.stochastic,
+            mode=self.mode,
         )
         calming_reaction = ReactionInteraction(
             'calming',
             reactants={('nervous', 'x'): 1},
             products={('calm', 'x'): 1},
             k=self.calming,
-            mode=MODES[self.stochastic],
+            mode=self.mode,
         )
-        self.system_ = System(self.label, elements=groups, interactions=[alarm, calming_reaction])
+        return System(self.label, elements=groups, interactions=[alarm, calming_reaction])

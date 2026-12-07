@@ -33,8 +33,8 @@ No module of the library SHALL set `__signature__` or build a component with `ty
 
 ### Requirement: Moved systems keep their results
 
-`sparse_identification`, `NextGenerationReservoirSystem`, and the metabolism family SHALL keep their results after moving
-to the primitive.
+The systems that `identify` returns, `NextGenerationReservoirSystem`, and the metabolism family SHALL keep their
+results after moving to the primitive.
 
 #### Scenario: Reference values
 

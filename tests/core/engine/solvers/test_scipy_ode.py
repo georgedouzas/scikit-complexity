@@ -16,17 +16,17 @@ from sklearn.base import clone
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, EventLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian, mean, step, total, where
+from skcomplex.core.components.laws.utils import laplacian, reduction, step, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.engine.problems import RunStateSpec
-from skcomplex.core.engine.solvers import CrankNicolsonSolver, RK4Solver, ScipyODESolver, StepSpec, _scipy_ode
+from skcomplex.core.engine.problems import RunState
+from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, Step
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.biology.ecology import FisherKPPSystem
-from skcomplex.systems.biology.physiology import FitzhughNagumoSystem
+from skcomplex.systems.biology.neuroscience import FitzhughNagumoSystem
 from skcomplex.systems.chemistry.kinetics import NanoparticleCoronaSystem
 from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSystem, TakensBogdanovFormSystem
 from skcomplex.systems.physics.heat import HeatDiffusionSystem
@@ -51,7 +51,7 @@ def _system(label, laws, size=None, space=None, interactions=(), **settings):
     The values are the settings that are not `solver` or `backend`.
     """
     runners = {name: settings.pop(name) for name in ('solver', 'backend') if name in settings}
-    element = Element(label, values=settings, size=size, space=space)
+    element = Element(label, values=settings, n_members=size, space=space)
     own = Interaction('laws', roles={'target': label}, laws=laws)
     return System(elements=[element], interactions=[own, *interactions], **runners)
 
@@ -73,8 +73,8 @@ def test_scipy_ode_matches_exponential(method):
     """Test that the ODE stepper integrates exponential growth accurately."""
     problem = _growth_problem()
     stepper = ScipyODESolver(method=method, rtol=1e-9, atol=1e-12)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     assert state[0] == pytest.approx(np.exp(2.0), rel=1e-6)
 
 
@@ -102,9 +102,9 @@ def test_scipy_ode_failure_raises_error():
     system = System(elements=[PopulationElement('a', x=1)], interactions=[ExplosionInteraction('boom', target='a')])
     problem = system.prepare()._problem
     stepper = ScipyODESolver()
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.raises(SolverError, match='failed'):
-        stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0))
+        stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
 
 
 def test_simulation_runs_stiff_system_with_default_solver():
@@ -113,7 +113,7 @@ def test_simulation_runs_stiff_system_with_default_solver():
     built = clone(NanoparticleCoronaSystem().prepare().system_).set_params(solver='auto')
     default = built.prepare().simulate(until=10800)
     assert time.perf_counter() - start < 5
-    registered = NanoparticleCoronaSystem().prepare().simulate(until=10800, random_state=0)
+    registered = NanoparticleCoronaSystem().prepare().simulate(until=10800)
     np.testing.assert_allclose(default.states[-1], registered.states[-1], rtol=1e-4, atol=1e-12)
 
 
@@ -129,18 +129,18 @@ def _relaxing_group(size):
     def relax(s):
         """Return the relaxation of every member to the mean."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -(x - mean(x)))]
+        return [RateLaw(x.diff(s.t), -(x - reduction(x, kind='mean')))]
 
     return _system('cells', relax, size=size, x=np.linspace(0.0, 1.0, size))
 
 
 def _stepped_solver(problem, until, dt):
     """Return the default ODE solver after it advanced a problem frame by frame until a time."""
-    solver = ScipyODESolver(until=until).prepare(problem)
+    solver = ScipyODESolver().prepare(dataclasses.replace(problem, until=until))
     state, frames = solver.initial_state_, round(until / dt)
     for frame in range(frames):
-        step = StepSpec(frame * dt, state, problem.initial_parameters, (frame + 1) * dt)
-        state = solver.run(step, final=frame + 1 == frames).state_
+        step = Step(frame * dt, state, problem.initial_parameters, (frame + 1) * dt)
+        state = solver.apply(step, final=frame + 1 == frames).state_
     return solver
 
 
@@ -190,7 +190,9 @@ def test_default_solver_leaves_lsoda_when_it_stalls(monkeypatch):
 
 
 def test_default_solver_starts_from_rest_with_a_vanishing_drift():
-    """Test that an oscillator at rest, forced by `sin(t)`, leaves its zero drift at time 0 and follows the solution."""
+    """Test that an oscillator at rest, forced by `sin(t)`, leaves its zero drift at time 0 and follows the
+    solution.
+    """
 
     def forced(s):
         """Return the motion of the oscillator forced by `sin(t)`."""
@@ -221,10 +223,10 @@ def test_scipy_ode_keeps_integrator_across_frames():
         return problem.drift(t, x, p)
 
     p = problem.initial_parameters
-    solver = ScipyODESolver(until=10.0).prepare(dataclasses.replace(problem, drift=counted))
+    solver = ScipyODESolver().prepare(dataclasses.replace(dataclasses.replace(problem, drift=counted), until=10.0))
     state = solver.initial_state_
     for frame in range(1000):
-        state = solver.run(StepSpec(frame * 0.01, state, p, (frame + 1) * 0.01), final=frame == 999).state_
+        state = solver.apply(Step(frame * 0.01, state, p, (frame + 1) * 0.01), final=frame == 999).state_
     frames = len(calls)
     calls.clear()
     solve_ivp(lambda t, x: counted(t, x, p), (0.0, 10.0), problem.initial_state, rtol=1e-6, atol=1e-9)
@@ -259,7 +261,9 @@ def test_default_solver_names_a_blow_up():
 
 
 def test_default_solver_follows_fast_exponential_growth():
-    """Test that a state on a fast manifold, growing exponentially without a blow-up, stays close to its growth rate."""
+    """Test that a state on a fast manifold, growing exponentially without a blow-up, stays close to its growth
+    rate.
+    """
     system = TakensBogdanovFormSystem(x=5.0, y=5.0, beta1=0.1, beta2=-1.0).prepare()
     values = system.simulate(20, dt=0.1).get_values('form.x')
     assert np.log(values[-1] / values[-11]) == pytest.approx(1.0, rel=0.01)
@@ -267,13 +271,13 @@ def test_default_solver_follows_fast_exponential_growth():
 
 def test_default_solver_steps_large_diffusive_fields_explicitly():
     """Test that a large field whose frames span a few stable steps runs with RK45, not a costly implicit method."""
-    problem = FitzhughNagumoSystem().prepare().system_._problem
+    problem = FitzhughNagumoSystem(shape=(100, 100)).prepare().system_._problem
     assert _stepped_solver(problem, 4, 2.0).method_ == 'RK45'
 
 
 def _stiff_fisher_problem():
     """Return Fisher-KPP on 4000 points whose diffusion makes the largest eigenvalue about 1600."""
-    return FisherKPPSystem(STIFF_SIZE, D=1.0, spacing=0.05, backend=NumpyBackend()).prepare().system_._problem
+    return FisherKPPSystem(length=STIFF_SIZE, D=1.0, spacing=0.05, backend=NumpyBackend()).prepare().system_._problem
 
 
 def _counted(problem):
@@ -292,15 +296,15 @@ def _timed_scipy(problem, method, jacobian, until=10.0):
     """Return the duration, the final state, the drift evaluations, and the stepper of one call of ScipyODE."""
     problem, calls = _counted(problem)
     stepper = ScipyODESolver(method=method, rtol=1e-6, jacobian=jacobian)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     start = time.perf_counter()
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, until)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, until)).state_
     return time.perf_counter() - start, state, calls[0], stepper
 
 
 def _event_run(jacobian):
     """Return the duration and the event time of stiff Fisher-KPP that stops when its total grows by half."""
-    fisher = FisherKPPSystem(STIFF_SIZE, D=1.0, spacing=0.05).prepare().system_
+    fisher = FisherKPPSystem(length=STIFF_SIZE, D=1.0, spacing=0.05).prepare().system_
     line = fisher.elements[0]
     level = 1.5 * line.values['u'].sum()
     system = System(
@@ -352,20 +356,20 @@ class LevelInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the event that ends the run when the total of the line reaches the level."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [EventLaw(total(context.line.u) - context.level, terminal=True)]
+        self.laws_: list[BaseLaw] = [EventLaw(reduction(context.line.u) - context.level, terminal=True)]
 
 
 def _stiff_fisher(size=SIZE):
     """Return Fisher-KPP whose diffusion makes the largest eigenvalue about 1600."""
-    return FisherKPPSystem(size, D=1.0, spacing=0.05).prepare().system_._problem
+    return FisherKPPSystem(length=size, D=1.0, spacing=0.05).prepare().system_._problem
 
 
 def _advance(problem, until=1.0, p=None, **options):
     """Return the state of a problem after one call of ScipyODE with options, and the stepper."""
     stepper = ScipyODESolver(**options)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     parameters = problem.initial_parameters if p is None else p
-    return stepper.run(StepSpec(0.0, problem.initial_state, parameters, until)).state_, stepper
+    return stepper.apply(Step(0.0, problem.initial_state, parameters, until)).state_, stepper
 
 
 def _relative(first, second):
@@ -392,7 +396,9 @@ def _event_time(size, jacobian):
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
     )
     trajectory = system.prepare().simulate(until=10, dt=1.0)
-    return trajectory.times[-1], ScipyODESolver(method='BDF', jacobian=jacobian, until=10).prepare(trajectory.problem)
+    return trajectory.times[-1], ScipyODESolver(method='BDF', jacobian=jacobian).prepare(
+        dataclasses.replace(trajectory.problem, until=10),
+    )
 
 
 def _hutchinson(size, jacobian):
@@ -420,9 +426,9 @@ def test_sparse_jacobians_speed_up_stiff_fields(record_property):
     dense, dense_state, _, _ = _timed_scipy(problem, 'BDF', 'dense')
     radau, radau_state, _, _ = _timed_scipy(problem, 'Radau', 'auto')
     exact, exact_state, exact_calls, exact_stepper = _timed_scipy(problem, 'BDF', 'exact')
-    split = CrankNicolsonSolver(dt=0.01, until=10.0).prepare(problem)
+    split = SplitSolver(method='crank-nicolson', dt=0.01).prepare(dataclasses.replace(problem, until=10.0))
     start = time.perf_counter()
-    split.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 10.0), final=True)
+    split.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 10.0), final=True)
     crank_nicolson = time.perf_counter() - start
     for name, value in [('pattern', pattern), ('radau', radau), ('exact', exact), ('crank_nicolson', crank_nicolson)]:
         record_property(f'dense_over_{name}', dense / value)
@@ -517,7 +523,7 @@ def test_dense_pattern_is_not_passed():
     def mixed(s):
         """Return a decay of every member and a gain from the total of the group."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -x + 0.1 * total(x))]
+        return [RateLaw(x.diff(s.t), -x + 0.1 * reduction(x))]
 
     system = _system('group', mixed, size=10, x=np.arange(10.0))
     problem = system.prepare()._problem
@@ -529,7 +535,7 @@ def test_dense_pattern_is_not_passed():
 @pytest.mark.parametrize('jacobian', ['auto', 'exact', 'dense'])
 def test_explicit_methods_ignore_the_option(jacobian):
     """Test that RK45 builds no structure and returns the same trajectory with every option."""
-    problem = FisherKPPSystem(100).prepare().system_._problem
+    problem = FisherKPPSystem(length=100).prepare().system_._problem
     state, stepper = _advance(problem, method='RK45', jacobian=jacobian)
     reference, _ = _advance(problem, method='RK45')
     assert stepper.jacobian_pattern_ is None
@@ -538,12 +544,18 @@ def test_explicit_methods_ignore_the_option(jacobian):
 
 
 def test_unknown_option_raises():
-    """Test that an unknown Jacobian option or method raises an error that lists the options."""
-    problem = FisherKPPSystem(10).prepare().system_._problem
-    with pytest.raises(SolverError, match="'auto', 'exact', 'dense'"):
-        ScipyODESolver(jacobian='sparse', random_state=0).prepare(problem)
-    with pytest.raises(SolverError, match='BDF'):
-        ScipyODESolver(method='Euler', random_state=0).prepare(problem)
+    """Test that an unknown Jacobian option or method raises an error that names the option and lists the choices."""
+    problem = FisherKPPSystem(length=10).prepare().system_._problem
+    with pytest.raises(ValidationError, match=r"jacobian of ScipyODESolver.*'auto', 'exact', 'dense'"):
+        ScipyODESolver(jacobian='sparse').prepare(dataclasses.replace(problem, random_state=0))
+    with pytest.raises(ValidationError, match=r'method of ScipyODESolver.*BDF'):
+        ScipyODESolver(method='Euler').prepare(dataclasses.replace(problem, random_state=0))
+
+
+def test_unknown_method_raises_when_the_system_is_prepared():
+    """Test that a system with a solver of an unknown method fails at `prepare`, before it compiles or simulates."""
+    with pytest.raises(ValidationError, match="method of ScipyODESolver is 'bogus'"):
+        FisherKPPSystem(length=10, solver=ScipyODESolver(method='bogus')).prepare()
 
 
 def test_exact_option_with_callable_law_raises_on_initialize():
@@ -556,7 +568,7 @@ def test_exact_option_with_callable_law_raises_on_initialize():
     system = _system('line', decay, space=LatticeSpace(10), u=0.0)
     problem = system.prepare()._problem
     with pytest.raises(ValidationError, match="jacobian='auto'"):
-        ScipyODESolver(method='BDF', jacobian='exact', random_state=0).prepare(problem)
+        ScipyODESolver(method='BDF', jacobian='exact').prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_exact_jacobian_follows_parameter_changes():
@@ -566,14 +578,14 @@ def test_exact_jacobian_follows_parameter_changes():
     states = {}
     for option in ['exact', 'dense']:
         stepper = ScipyODESolver(method='BDF', rtol=1e-8, jacobian=option)
-        stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
-        x = stepper.run(StepSpec(0.0, problem.initial_state, p, 0.5)).state_
+        stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
+        x = stepper.apply(Step(0.0, problem.initial_state, p, 0.5)).state_
         changed = p.copy()
-        changed[problem.parameters.get_entry('line.D').indices] = 3.0
-        states[option] = stepper.run(StepSpec(0.5, x, changed, 1.0)).state_
+        changed[problem.parameters.get_entry('equations.D').indices] = 3.0
+        states[option] = stepper.apply(Step(0.5, x, changed, 1.0)).state_
         if option == 'exact':
             jacobian = stepper._solver.jac(0.5, x).toarray()
-            exact = problem.jacobian.prepare(problem).run(RunStateSpec(0.5, x, changed)).values_.toarray()
+            exact = problem.jacobian.prepare(problem).apply(RunState(0.5, x, changed)).values_.toarray()
             np.testing.assert_allclose(jacobian, exact)
     assert _relative(states['exact'], states['dense']) < 1e-5
 
@@ -596,7 +608,7 @@ def test_stability_warning_names_the_stiff_path():
     """Test that the stability warning of a fixed-step explicit stepper names BDF and Radau."""
     problem = _stiff_fisher(50)
     with pytest.warns(UserWarning, match=r"method='BDF'.*method='Radau'"):
-        RK4Solver(dt=0.01, random_state=0).prepare(problem)
+        RungeKuttaSolver(dt=0.01).prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_adaptive_explicit_method_warns_once_on_stiff_field():
@@ -604,9 +616,9 @@ def test_adaptive_explicit_method_warns_once_on_stiff_field():
     problem = _stiff_fisher(100)
     assert problem.stable_step == pytest.approx(1.25e-3)
     stepper = ScipyODESolver(method='RK45')
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.warns(UserWarning, match=r"method='BDF'.*method='Radau'"):
-        x = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+        x = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        stepper.run(StepSpec(2.0, x, problem.initial_parameters, 4.0))
+        stepper.apply(Step(2.0, x, problem.initial_parameters, 4.0))

@@ -6,40 +6,33 @@ The module covers sandpiles and forest fires.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated
 
 import networkx as nx
 import numpy as np
-from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseNeighborhood,
-    BaseSpace,
-    LatticeSpace,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from ....core.components.laws.utils import where
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.avalanches import TopplingInteraction
 
-NEAREST = RadiusNeighborhood(1, metric='manhattan', center=True)
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 BURNING = 2
-SITE_NEIGHBORHOODS: dict[str, RadiusNeighborhood | AdjacencyNeighborhood] = {
-    'triangular': RadiusNeighborhood(1, metric='hexagonal', center=True),
-    'graph': AdjacencyNeighborhood(center=True),
+SITE_NEIGHBORHOODS: dict[str, Neighborhood] = {
+    'triangular': Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True}),
+    'graph': Neighborhood('adjacency', {'center': True}),
 }
 MANNA_THRESHOLD = 2
+FOREST_BOUNDARIES = ('periodic', 'fixed', 'reflecting')
+SANDPILE_NEIGHBORS = ('fixed', 'random')
 
 
 class ForestElement(Element):
@@ -47,8 +40,8 @@ class ForestElement(Element):
 
     Every site is empty at 0, a tree at 1, or burning at 2.
 
-    A `FireInteraction` grows trees on empty sites with probability `growth`, sets them on fire from a burning
-    neighbour or from lightning with probability `lightning`, and empties burning sites.
+    A `FireInteraction` grows trees on empty sites, sets them on fire from a burning neighbour or from lightning, and
+    empties burning sites.
 
     Args:
         label:
@@ -57,34 +50,18 @@ class ForestElement(Element):
         cover:
             The initial cover, 0, 1, or 2, or one cover per site.
 
-        growth:
-            The probability that a tree grows on an empty site per step.
-
-        lightning:
-            The probability that lightning strikes a tree per step.
-
         space:
             The lattice or network of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import ForestElement
-        >>> ForestElement('site').growth
-        0.05
+        >>> ForestElement('site', cover=1.0).cover
+        1.0
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        cover: object = 0.0,
-        growth: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        lightning: Annotated[float, RealSet.closed_open(0, oo)] = 0.0001,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, cover: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.cover = cover
-        self.growth = growth
-        self.lightning = lightning
 
 
 class AvalancheInteraction(TopplingInteraction):
@@ -92,10 +69,10 @@ class AvalancheInteraction(TopplingInteraction):
 
     Every step drops one grain on a random site, and the full sites topple in avalanches.
 
-    A site that holds `threshold` grains topples. In the mode `'redistribute'` it sends one grain to each of its
-    neighbours, as in the Bak-Tang-Wiesenfeld sandpile, and in the mode `'random'` every grain goes to a neighbour drawn
-    at random, as in the Manna sandpile. Grains that topple over a fixed edge leave the pile, and every avalanche is
-    recorded as an event under the label of the interaction.
+    A site that holds `threshold` grains topples. In the relaxation `'redistribute'` it sends one grain to each of its
+    neighbours, as in the Bak-Tang-Wiesenfeld sandpile, and in the relaxation `'random'` every grain goes to a neighbour
+    drawn at random, as in the Manna sandpile. Grains that topple over a fixed edge leave the pile, and every avalanche
+    is recorded as an event under the label of the interaction.
 
     Args:
         label:
@@ -110,12 +87,18 @@ class AvalancheInteraction(TopplingInteraction):
         threshold:
             The number of grains at which a site topples.
 
-        mode:
+        relaxation:
             `'redistribute'` or `'random'`.
+
+        neighbors:
+            `'fixed'` for the neighbours of the lattice, or `'random'` for sites drawn afresh at every toppling.
+
+        conservation:
+            The probability that a grain sent to a random site stays in the pile, unused with fixed neighbours.
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import AvalancheInteraction
-        >>> AvalancheInteraction('avalanche', target='pile', threshold=2, mode='random').share
+        >>> AvalancheInteraction('avalanche', target='pile', threshold=2, relaxation='random').share
         1
     """
 
@@ -126,7 +109,9 @@ class AvalancheInteraction(TopplingInteraction):
         target: Role,
         state: str = 'height',
         threshold: int = 4,
-        mode: str = 'redistribute',
+        relaxation: str = 'redistribute',
+        neighbors: str = 'fixed',
+        conservation: float = 1.0,
     ) -> None:
         super().__init__(
             label,
@@ -134,8 +119,10 @@ class AvalancheInteraction(TopplingInteraction):
             state=state,
             threshold=threshold,
             share=1,
-            mode=mode,
+            relaxation=relaxation,
             drive=self._drop_grain,
+            neighbors=neighbors,
+            conservation=conservation,
         )
 
     @staticmethod
@@ -151,8 +138,9 @@ class FireInteraction(Interaction):
 
     The cover is 0 for empty, 1 for a tree, and 2 for burning.
 
-    Every step a tree catches fire from a burning neighbour or from lightning with the probability `lightning` of the
-    site, a burning site becomes empty, and a tree grows on an empty site with the probability `growth` of the site.
+    Every step a tree catches fire from a burning neighbour or from lightning with the probability `lightning`, a
+    burning site becomes empty, and a tree grows on an empty site with the probability `growth`.
+    The rule, labelled `fire`, records every fire as a `fire` event, the burning sites connected in space and time.
 
     Args:
         label:
@@ -161,37 +149,62 @@ class FireInteraction(Interaction):
         target:
             The path of the lattice or network of sites.
 
+        growth:
+            The probability that a tree grows on an empty site per step, fixed during a run.
+
+        lightning:
+            The probability that lightning strikes a tree per step, fixed during a run.
+
         neighborhood:
             The neighbours a fire spreads to, the von Neumann neighbourhood of a square lattice, the six neighbours of
             a triangular lattice, or the neighbours of a node, each with the site itself.
 
+    Raises:
+        ValidationError:
+            A probability is outside `[0, 1]`.
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import FireInteraction
-        >>> FireInteraction('fire', target='forest').neighborhood.metric
+        >>> FireInteraction('fire', target='forest').neighborhood.kind_params['metric']
         'manhattan'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, neighborhood: BaseNeighborhood = NEAREST) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        growth: float = 0.05,
+        lightning: float = 0.0001,
+        neighborhood: BaseNeighborhood = NEAREST,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.growth = growth
+        self.lightning = lightning
         self.neighborhood = neighborhood
 
-    @staticmethod
-    def _burn(
-        cover: Array,
-        *around: Array,
-        growth: float | Array,
-        lightning: float | Array,
-        random: Array,
-        **kwargs: object,
-    ) -> Array:
+    def _check(self) -> None:
+        """Raise an error for a probability outside the unit interval.
+
+        Raises:
+            ValidationError:
+                The growth or the lightning is outside `[0, 1]`, named in the message.
+        """
+        super()._check()
+        for name, value in (('growth', self.growth), ('lightning', self.lightning)):
+            if not 0 <= value <= 1:
+                error_msg = f'The {name} of {self._get_owner()} is {value!r}. Give a probability in [0, 1].'
+                raise ValidationError(error_msg)
+
+    def _burn(self, cover: Array, *around: Array, random: Array, **kwargs: object) -> Array:
         """Return the covers after trees catch fire, fires burn out, and trees grow."""
         burning = np.any(np.stack(around) == BURNING, axis=0) if around else np.zeros(np.shape(cover), dtype=bool)
-        ignites = burning | (random < lightning)
+        ignites = burning | (random < self.lightning)
         tree = np.where(ignites, float(BURNING), 1.0)
-        empty = np.where(random < growth, 1.0, 0.0)
+        empty = np.where(random < self.growth, 1.0, 0.0)
         return np.where(cover == BURNING, 0.0, np.where(cover == 1, tree, empty))
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -202,7 +215,17 @@ class FireInteraction(Interaction):
                 The namespace of the target and the time `t`.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.cover, self._burn, neighborhood=self.neighborhood, stochastic=True)]
+        cover = context.target.cover
+        self.laws_ = [
+            UpdateLaw(
+                cover,
+                self._burn,
+                neighborhood=self.neighborhood,
+                stochastic=True,
+                activity=where(cover == BURNING, 1, 0),
+                label='fire',
+            ),
+        ]
 
 
 class SandpileSystem(BaseSystem):
@@ -210,65 +233,146 @@ class SandpileSystem(BaseSystem):
 
     The pile starts from random stable heights.
 
-    Its avalanches are recorded as `avalanche` events with their sizes, the number of topplings, their durations, and
-    their areas. The system has the heights `pile.height`.
+    Its avalanches are recorded as `avalanche` events with their sizes, the number of topplings, their durations, their
+    areas, and their profiles, the toppling sites of every round. With `neighbors='random'` a toppling site sends each
+    of its four grains to a site drawn uniformly among all sites at every toppling, and the grain stays in the pile
+    with the probability `conservation` and leaves it otherwise, the mean-field sandpile R2-MF of Jensen. Without the
+    loss a pile with random neighbours has no edge to lose grains through, so it never stabilises. The system has the
+    heights `pile.height`.
 
     Args:
         shape:
             The number of rows and columns.
 
-        random_state:
-            The seed or generator of the initial heights.
+        neighbors:
+            `'fixed'` for the four neighbours of the lattice, or `'random'` for sites drawn afresh at every toppling.
+
+        conservation:
+            The probability that a grain sent to a random site stays in the pile, in `(0, 1)`, unused with fixed
+            neighbours.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial heights.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    Raises:
+        ValidationError:
+            The neighbours are unknown, or random neighbours have a conservation outside `(0, 1)`.
+
+    References:
+        - Bak, Tang, and Wiesenfeld 1987
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> trajectory = SandpileSystem((10, 10)).prepare().simulate(until=2, dt=1, random_state=0)
+        >>> trajectory = SandpileSystem(shape=(10, 10), random_state=0, until=2, dt=1).prepare().simulate()
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
+        >>> mean_field = SandpileSystem(shape=(10, 10), neighbors='random', random_state=0, until=200, dt=200).prepare()
+        >>> bool((mean_field.simulate().get_lattice('pile.height') < 4).all())
+        True
     """
 
-    field = 'physics/criticality'
-    topics = ('lattice', 'avalanches', 'power law')
-    references = ('Bak, Tang, and Wiesenfeld 1987', 'Charbonneau 2017')
-    until = 20000
-    dt = 100
+    _topics = ('lattice', 'avalanches', 'power law')
 
     def __init__(
         self,
-        shape: Sequence[int] = (50, 50),
         *,
-        random_state: int | np.random.Generator | None = 0,
+        shape: Sequence[int] = (50, 50),
+        neighbors: str = 'fixed',
+        conservation: float = 0.99,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20000,
+        dt: float | None = 100,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
-        self.random_state = random_state
+        self.neighbors = neighbors
+        self.conservation = conservation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Bak-Tang-Wiesenfeld sandpile, which starts from random stable heights.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The neighbours are unknown, or random neighbours have a conservation outside `(0, 1)`.
         """
-        super()._prepare(context)
-        heights = np.random.default_rng(self.random_state).integers(0, 4, size=tuple(self.shape)).astype(float)
+        super()._check()
+        if self.neighbors not in SANDPILE_NEIGHBORS:
+            error_msg = (
+                f'The neighbors of {self._get_owner()} are {self.neighbors!r}. Use one of '
+                f'{", ".join(SANDPILE_NEIGHBORS)}.'
+            )
+            raise ValidationError(error_msg)
+        if self.neighbors == 'random' and not 0 < self.conservation < 1:
+            error_msg = (
+                f'The conservation of {self._get_owner()} is {self.conservation!r}, the probability to keep grains '
+                'sent to random neighbours. A pile with no loss never stabilises, so give a conservation in (0, 1), '
+                'such as 0.99.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the Bak-Tang-Wiesenfeld sandpile, which starts from random stable heights."""
+        heights = check_random_state(self.random_state).integers(0, 4, size=tuple(self.shape)).astype(float)
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('pile', values={'height': heights.ravel()}, space=space)],
-            interactions=[AvalancheInteraction('avalanche', target='pile')],
+            interactions=[
+                AvalancheInteraction(
+                    'avalanche',
+                    target='pile',
+                    neighbors=self.neighbors,
+                    conservation=self.conservation if self.neighbors == 'random' else 1.0,
+                ),
+            ],
         )
 
 
@@ -284,60 +388,92 @@ class MannaSandpileSystem(BaseSystem):
         shape:
             The number of rows and columns.
 
-        random_state:
-            The seed or generator of the initial heights.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial heights.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Manna 1991
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import MannaSandpileSystem
-        >>> trajectory = MannaSandpileSystem((10, 10)).prepare().simulate(until=2, dt=1, random_state=0)
+        >>> trajectory = MannaSandpileSystem(shape=(10, 10), random_state=0, until=2, dt=1).prepare().simulate()
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
     """
 
-    field = 'physics/criticality'
-    topics = ('lattice', 'avalanches', 'power law', 'stochastic')
-    references = ('Manna 1991', 'Jensen 2023')
-    until = 10000
-    dt = 50
+    _topics = ('lattice', 'avalanches', 'power law', 'stochastic')
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
-        random_state: int | np.random.Generator | None = 0,
+        shape: Sequence[int] = (32, 32),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10000,
+        dt: float | None = 50,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Manna sandpile, a stochastic sandpile of another universality class than Bak-Tang-Wiesenfeld.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Manna sandpile, a stochastic sandpile of another universality class than Bak-Tang-Wiesenfeld."""
         heights = (
-            np.random.default_rng(self.random_state).integers(0, MANNA_THRESHOLD, size=tuple(self.shape)).astype(float)
+            check_random_state(self.random_state).integers(0, MANNA_THRESHOLD, size=tuple(self.shape)).astype(float)
         )
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('pile', values={'height': heights.ravel()}, space=space)],
-            interactions=[AvalancheInteraction('avalanche', target='pile', threshold=MANNA_THRESHOLD, mode='random')],
+            interactions=[
+                AvalancheInteraction('avalanche', target='pile', threshold=MANNA_THRESHOLD, relaxation='random'),
+            ],
         )
 
 
@@ -346,11 +482,19 @@ class ForestFireSystem(BaseSystem):
 
     Slow growth and rare lightning give fires of every size.
 
-    The system has the covers `forest.cover`.
+    Every fire is recorded as a `fire` event, the burning sites connected in space and time, with its size, the number
+    of trees that burn, its duration, its area, and its profile, the burning sites of every step. Two fires that touch
+    are one fire, the usual cluster of burning sites of a forest fire model, and a fire still burning when the run ends
+    is left out. The system has the covers `forest.cover`.
 
     Args:
         shape:
             The number of rows and columns.
+
+        boundary:
+            The edges of the forest. `'periodic'` joins opposite edges, so a fire at one edge reaches the opposite edge
+            in one step. `'fixed'` holds no trees beyond the edges, so no fire crosses them, and `'reflecting'` reads
+            the mirror image of the forest beyond them.
 
         growth:
             The probability that a tree grows on an empty site per step.
@@ -361,66 +505,120 @@ class ForestFireSystem(BaseSystem):
         density:
             The initial fraction of sites with a tree.
 
-        random_state:
-            The seed or generator of the initial forest.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial forest.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    Raises:
+        ValidationError:
+            The boundary is none of `'periodic'`, `'fixed'`, and `'reflecting'`.
+
+    References:
+        - Drossel and Schwabl 1992
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import ForestFireSystem
-        >>> ForestFireSystem((10, 10)).prepare().system_.elements[0].growth
+        >>> ForestFireSystem(shape=(10, 10)).prepare().system_.interactions[0].growth
         0.05
+        >>> trajectory = (
+        ...     ForestFireSystem(shape=(32, 32), lightning=1e-3, random_state=0, until=100).prepare().simulate()
+        ... )
+        >>> {event.label for event in trajectory.events}
+        {'fire'}
     """
 
-    field = 'physics/criticality'
-    topics = ('lattice', 'fire', 'stochastic', 'power law')
-    references = ('Drossel and Schwabl 1992', 'Charbonneau 2017')
-    until = 500
-    dt = 1
+    _topics = ('lattice', 'fire', 'stochastic', 'power law')
 
     def __init__(
         self,
-        shape: Sequence[int] = (100, 100),
         *,
+        shape: Sequence[int] = (100, 100),
+        boundary: str = 'periodic',
         growth: float = 0.05,
-        lightning: float = 1e-4,
+        lightning: float = 0.0001,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
+        self.boundary = boundary
         self.growth = growth
         self.lightning = lightning
         self.density = density
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Drossel-Schwabl forest fire, where slow growth and rare lightning give fires of every size.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The boundary is none of `'periodic'`, `'fixed'`, and `'reflecting'`.
         """
-        super()._prepare(context)
-        cover = (np.random.default_rng(self.random_state).random(tuple(self.shape)) < self.density).astype(float)
+        super()._check()
+        if self.boundary not in FOREST_BOUNDARIES:
+            error_msg = (
+                f'The boundary of {self._get_owner()} is {self.boundary!r}. Use one of {", ".join(FOREST_BOUNDARIES)}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the Drossel-Schwabl forest fire, where slow growth and rare lightning give fires of every size."""
+        cover = (check_random_state(self.random_state).random(tuple(self.shape)) < self.density).astype(float)
         forest = ForestElement(
             'forest',
             cover=cover.ravel(),
-            growth=self.growth,
-            lightning=self.lightning,
-            space=LatticeSpace(tuple(self.shape)),
+            space=LatticeSpace(tuple(self.shape), boundary=self.boundary),
         )
-        self.system_ = System(self.label, elements=[forest], interactions=[FireInteraction('fire', target='forest')])
+        fire = FireInteraction('fire', target='forest', growth=self.growth, lightning=self.lightning)
+        return System(self.label, elements=[forest], interactions=[fire])
 
 
 class HexagonalForestFireSystem(BaseSystem):
@@ -429,7 +627,9 @@ class HexagonalForestFireSystem(BaseSystem):
     The hexagonal cells form a triangular lattice, and on a graph the sites are its nodes.
 
     Every site of the periodic triangular lattice has six neighbours, and every node of a graph has the neighbours along
-    its edges. Slow growth and rare lightning give fires of every size. The system has the covers `forest.cover`.
+    its edges. Slow growth and rare lightning give fires of every size. Every fire is recorded as a `fire` event, the
+    burning sites connected in space and time along the neighbours of the cells or the edges of the graph, whose size
+    is the number of trees that burn. The system has the covers `forest.cover`.
 
     Args:
         shape:
@@ -451,77 +651,111 @@ class HexagonalForestFireSystem(BaseSystem):
             The initial cover of every site, 0 for empty, 1 for a tree, and 2 for burning, in lattice shape or node
             order, or `None` for random trees at the given density.
 
-        random_state:
-            The seed or generator of the initial forest.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial forest.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Drossel and Schwabl 1992
+        - Argun et al. 2021
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
-        >>> HexagonalForestFireSystem((10, 10)).prepare().system_.elements[0].space.prepare().size_
+        >>> HexagonalForestFireSystem(shape=(10, 10), until=0).prepare().simulate().get_values('forest.cover').shape[1]
         100
-        >>> HexagonalForestFireSystem(graph=nx.cycle_graph(12)).prepare().system_.elements[0].space.prepare().size_
+        >>> HexagonalForestFireSystem(graph=nx.cycle_graph(12), until=0).prepare().simulate().get_values(
+        ...     'forest.cover'
+        ... ).shape[1]
         12
     """
 
-    field = 'physics/criticality'
-    topics = ('lattice', 'network', 'fire', 'stochastic', 'power law')
-    references = ('Drossel and Schwabl 1992', 'Argun et al. 2021')
-    until = 400
-    dt = 2
+    _topics = ('lattice', 'network', 'fire', 'stochastic', 'power law')
 
     def __init__(
         self,
-        shape: Sequence[int] = (80, 80),
         *,
+        shape: Sequence[int] = (80, 80),
         graph: nx.Graph | None = None,
         growth: float = 0.02,
-        lightning: float = 1e-5,
+        lightning: float = 1e-05,
         density: float = 0.5,
         cover: Sequence[float] | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400,
+        dt: float | None = 2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.graph = graph
         self.growth = growth
         self.lightning = lightning
         self.density = density
         self.cover = cover
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the forest fire on the cells of a triangular lattice or on the nodes of a graph.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the forest fire on the cells of a triangular lattice or on the nodes of a graph."""
         space = (
             LatticeSpace(tuple(self.shape), geometry='triangular') if self.graph is None else NetworkSpace(self.graph)
         ).prepare()
         size = int(space.size_ or 0)
         initial = (
-            (np.random.default_rng(self.random_state).random(size) < self.density).astype(float)
+            (check_random_state(self.random_state).random(size) < self.density).astype(float)
             if self.cover is None
             else np.ravel(np.asarray(self.cover, dtype=float))
         )
-        forest = ForestElement('forest', cover=initial, growth=self.growth, lightning=self.lightning, space=space)
-        neighborhood = SITE_NEIGHBORHOODS['triangular' if self.graph is None else 'graph']
-        self.system_ = System(
-            self.label,
-            elements=[forest],
-            interactions=[FireInteraction('fire', target='forest', neighborhood=neighborhood)],
+        forest = ForestElement('forest', cover=initial, space=space)
+        fire = FireInteraction(
+            'fire',
+            target='forest',
+            growth=self.growth,
+            lightning=self.lightning,
+            neighborhood=SITE_NEIGHBORHOODS['triangular' if self.graph is None else 'graph'],
         )
+        return System(self.label, elements=[forest], interactions=[fire])

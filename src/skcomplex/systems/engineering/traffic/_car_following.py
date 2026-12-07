@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -11,7 +11,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import shift_member
@@ -19,7 +18,7 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.traffic import CarElement, OptimalVelocityInteraction
 
 
@@ -51,7 +50,7 @@ class LeadCarInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -114,7 +113,7 @@ class DelayedFollowingInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -192,7 +191,7 @@ class IntelligentDriverInteraction(Interaction):
         30.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -268,24 +267,47 @@ class OptimalVelocitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bando et al. 1995
+        - Chowdhury, Santen, and Schadschneider 2000
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
         >>> system = OptimalVelocitySystem(n_cars=5).prepare().system_
-        >>> system.elements[0].size, len(system.interactions)
+        >>> system.elements[0].n_members, len(system.interactions)
         (5, 1)
     """
 
-    field = 'engineering/traffic'
-    topics = ('traffic', 'jams', 'ode', 'car following')
-    references = ('Bando et al. 1995', 'Chowdhury, Santen, and Schadschneider 2000')
-    until = 200.0
-    dt = 1.0
+    _topics = ('traffic', 'jams', 'ode', 'car following')
 
     @staticmethod
     def _get_ring_positions(n_cars: int, length: float, perturbation: float) -> list[float]:
@@ -299,18 +321,36 @@ class OptimalVelocitySystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         n_cars: int = 20,
         length: float = 40.0,
-        *,
         a: float = 1.0,
         V0: float = 1.0,
         hc: float = 2.0,
         perturbation: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cars = n_cars
         self.length = length
         self.a = a
@@ -318,16 +358,15 @@ class OptimalVelocitySystem(BaseSystem):
         self.hc = hc
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         headway = self.length / self.n_cars
         speed = self.V0 * (np.tanh(headway - self.hc) + np.tanh(self.hc))
         cars = CarElement(
             'cars',
             OptimalVelocitySystem._get_ring_positions(self.n_cars, self.length, self.perturbation),
             values={"x'": float(speed)},
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=ContinuousSpace(extent=(self.length,)),
         )
         following = OptimalVelocityInteraction(
@@ -338,7 +377,7 @@ class OptimalVelocitySystem(BaseSystem):
             hc=self.hc,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[following])
+        return System(self.label, elements=[cars], interactions=[following])
 
 
 class IntelligentDriverSystem(BaseSystem):
@@ -383,11 +422,38 @@ class IntelligentDriverSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Treiber, Hennecke, and Helbing 2000
+        - Chowdhury, Santen, and Schadschneider 2000
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import IntelligentDriverSystem
@@ -395,17 +461,13 @@ class IntelligentDriverSystem(BaseSystem):
         500.0
     """
 
-    field = 'engineering/traffic'
-    topics = ('traffic', 'jams', 'ode', 'car following')
-    references = ('Treiber, Hennecke, and Helbing 2000', 'Chowdhury, Santen, and Schadschneider 2000')
-    until = 100.0
-    dt = 1.0
+    _topics = ('traffic', 'jams', 'ode', 'car following')
 
     def __init__(
         self,
+        *,
         n_cars: int = 20,
         length: float = 500.0,
-        *,
         v0: float = 30.0,
         T: float = 1.5,
         a: float = 1.0,
@@ -415,10 +477,28 @@ class IntelligentDriverSystem(BaseSystem):
         car_length: float = 5.0,
         perturbation: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cars = n_cars
         self.length = length
         self.v0 = v0
@@ -430,13 +510,12 @@ class IntelligentDriverSystem(BaseSystem):
         self.car_length = car_length
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         cars = CarElement(
             'cars',
             OptimalVelocitySystem._get_ring_positions(self.n_cars, self.length, self.perturbation),
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=ContinuousSpace(extent=(self.length,)),
         )
         following = IntelligentDriverInteraction(
@@ -451,7 +530,7 @@ class IntelligentDriverSystem(BaseSystem):
             length=self.car_length,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[following])
+        return System(self.label, elements=[cars], interactions=[following])
 
 
 class DelayedCarFollowingSystem(BaseSystem):
@@ -491,11 +570,38 @@ class DelayedCarFollowingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - Chandler, Herman, and Montroll 1958
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import DelayedCarFollowingSystem
@@ -503,16 +609,12 @@ class DelayedCarFollowingSystem(BaseSystem):
         -20.0
     """
 
-    field = 'engineering/traffic'
-    topics = ('traffic', 'delay', 'car following', 'instability')
-    references = ('Gros 2015', 'Chandler, Herman, and Montroll 1958')
-    until = 60.0
-    dt = 0.5
+    _topics = ('traffic', 'delay', 'car following', 'instability')
 
     def __init__(
         self,
-        n_cars: int = 8,
         *,
+        n_cars: int = 8,
         spacing: float = 10.0,
         u: float = 1.0,
         amplitude: float = 0.1,
@@ -521,10 +623,28 @@ class DelayedCarFollowingSystem(BaseSystem):
         T: float = 1.0,
         power: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cars = n_cars
         self.spacing = spacing
         self.u = u
@@ -534,9 +654,8 @@ class DelayedCarFollowingSystem(BaseSystem):
         self.T = T
         self.power = power
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         cars = [
             CarElement(f'car_{index}', -index * self.spacing, values={"x'": self.u}) for index in range(self.n_cars)
         ]
@@ -552,4 +671,4 @@ class DelayedCarFollowingSystem(BaseSystem):
             )
             for index in range(1, self.n_cars)
         ]
-        self.system_ = System(self.label, elements=cars, interactions=[lead, *followers])
+        return System(self.label, elements=cars, interactions=[lead, *followers])

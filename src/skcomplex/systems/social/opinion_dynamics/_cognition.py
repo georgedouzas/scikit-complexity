@@ -6,7 +6,7 @@ The attitudes settle inside each agent's beliefs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, cast
 
 import networkx as nx
@@ -15,14 +15,13 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 TOPICS = (0, 2)
@@ -33,14 +32,10 @@ POSITIVE = (1.0, 1.0, -1.0)
 
 
 class ThinkerView(AgentViewProtocol, Protocol):
-    """View of an agent of the cognitive consistency system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the cognitive consistency system, with its states as attributes."""
 
     valences: Array
     attitude: float
-    decay: float
 
 
 class ThinkerElement(Element):
@@ -58,20 +53,17 @@ class ThinkerElement(Element):
         attitude:
             The attitude of the agent, the valence of the concept X once the belief network settles.
 
-        decay:
-            The fraction of every valence lost per update of the belief network.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThinkerElement
-        >>> group = ThinkerElement('thinkers', valences=[1.0, 1.0, -1.0], size=5)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = ThinkerElement('thinkers', valences=[1.0, 1.0, -1.0], n_members=5)
+        >>> group.label, type(group).__name__, group.n_members
         ('thinkers', 'ThinkerElement', 5)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'attitude', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'attitude', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,
@@ -79,13 +71,11 @@ class ThinkerElement(Element):
         *,
         valences: npt.ArrayLike = 0.0,
         attitude: object = 0.0,
-        decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.valences = valences
         self.attitude = attitude
-        self.decay = decay
 
 
 def _settle_once(valences: Array, decay: float) -> Array:
@@ -145,6 +135,9 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         target:
             The path of the group of thinkers.
 
+        decay:
+            The fraction of every valence lost per update of the belief network.
+
         phase:
             The phase of the step the conversations run in, or `None` for the default phase.
 
@@ -160,10 +153,12 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         *,
         target: Role,
         phase: str | None = None,
+        decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
     ) -> None:
         super().__init__(label, target=target, phase=phase)
+        self.decay = decay
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Let the first member speak to a random neighbour.
 
         The neighbour averages the topic and settles its beliefs.
@@ -178,11 +173,11 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         speaker, *neighbors = cast(list[ThinkerView], members)
         if not neighbors:
             return
-        hearer = neighbors[int(system.rng.integers(len(neighbors)))]
-        topic = TOPICS[int(system.rng.integers(len(TOPICS)))]
+        hearer = neighbors[int(system.random_state.integers(len(neighbors)))]
+        topic = TOPICS[int(system.random_state.integers(len(TOPICS)))]
         valences = np.array(hearer.valences, dtype=np.float64)
         valences[topic] = (valences[topic] + np.asarray(speaker.valences, dtype=np.float64)[topic]) / 2
-        settled = settle(valences, hearer.decay)
+        settled = settle(valences, system.get_parameter('decay'))
         hearer.valences, hearer.attitude = settled, float(settled[1])
 
 
@@ -202,60 +197,101 @@ class CognitiveConsistencySystem(BaseSystem):
         decay:
             The fraction of every valence lost per update of the belief network.
 
-        random_state:
-            The seed or generator of the initial states.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lakkaraju and Speed 2019
+        - Carmichael et al. 2019
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import CognitiveConsistencySystem
-        >>> system = CognitiveConsistencySystem(nx.complete_graph(6), random_state=0).prepare().system_
-        >>> system.elements[0].size
+        >>> system = CognitiveConsistencySystem(graph=nx.complete_graph(6), random_state=0).prepare().system_
+        >>> system.elements[0].n_members
         6
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'network', 'cognition')
-    references = ('Lakkaraju and Speed 2019', 'Carmichael et al. 2019')
-    until = 30
+    _topics = ('opinion', 'agents', 'network', 'cognition')
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
         positive: float = 0.7,
         decay: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
         self.positive = positive
         self.decay = decay
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         graph = self.graph
         graph = nx.complete_graph(40) if graph is None else graph
         size = nx.number_of_nodes(graph)
-        signs = np.where(np.random.default_rng(self.random_state).random(size) < self.positive, 1.0, -1.0)
+        signs = np.where(check_random_state(self.random_state).random(size) < self.positive, 1.0, -1.0)
         valences = signs[:, None] * np.array(POSITIVE)
-        thinkers = ThinkerElement('thinkers', valences=valences, attitude=valences[:, 1], decay=self.decay, size=size)
-        self.system_ = System(
+        thinkers = ThinkerElement(
+            'thinkers',
+            valences=valences,
+            attitude=valences[:, 1],
+            n_members=size,
+        )
+        return System(
             self.label,
             elements=[thinkers],
-            interactions=[ConversationsInteraction('talks', target='thinkers')],
+            interactions=[ConversationsInteraction('talks', target='thinkers', decay=self.decay)],
             space=NetworkSpace(graph),
         )

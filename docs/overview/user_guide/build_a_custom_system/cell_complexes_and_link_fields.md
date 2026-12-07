@@ -68,8 +68,10 @@ def maxwell(s):
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 potential = np.random.default_rng(0).normal(size=128)
 links = Element('links', values={'A': potential, 'E': 0.0}, space=space, on='edges')
-system = System(elements=[links], interactions=[Interaction('maxwell', roles={'target': 'links'}, laws=maxwell)])
-trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+system = System(
+    elements=[links], interactions=[Interaction('maxwell', roles={'target': 'links'}, laws=maxwell)], until=2.0, dt=0.1
+)
+trajectory = system.prepare().simulate()
 bool(np.abs(space.incidences_[0].T @ trajectory.get_values('links.E').T).max() < 1e-10)
 ```
 
@@ -92,10 +94,10 @@ the degree of the state it changes.
 ## Coface reductions
 
 This section sums over the faces around an edge, or the edges around a site. A coface of a cell is a cell of the next
-degree whose boundary holds it. `neighbors(expression, over=CofaceNeighborhood())` reduces over the cofaces, with a
-[`CofaceNeighborhood`](../core_components/spaces.md#cofaceneighborhood). Inside the reduction, `exterior_derivative` is
-the oriented sum around the one coface, which is the holonomy of an abelian connection, and every coface counts with
-weight one. The next section uses it for the Wilson action.
+degree whose boundary holds it. `neighbors(expression, neighborhood=Neighborhood('coface'))` reduces over the cofaces,
+with a [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'coface'`. Inside the reduction,
+`exterior_derivative` is the oriented sum around the one coface, which is the holonomy of an abelian connection, and
+every coface counts with weight one. The next section uses it for the Wilson action.
 
 ## Sampling links
 
@@ -111,11 +113,12 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import cos, pi
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Period
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import exterior_derivative, neighbors
-from skcomplex.core.components.spaces import CellComplexSpace, CofaceNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 
@@ -128,15 +131,15 @@ class AngleLinkElement(Element):
 
 def wilson(s):
     theta = s.target.theta
-    return [ObjectiveLaw(-2.0 * neighbors(cos(exterior_derivative(theta)), over=CofaceNeighborhood()), theta)]
+    return [ObjectiveLaw(-2.0 * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface')), theta)]
 
 
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 links = AngleLinkElement('links', theta=np.zeros(128), space=space, on='edges')
 action = Interaction('wilson', roles={'target': 'links'}, laws=wilson)
 solver = MetropolisSolver(moves={'links.theta': 'rotate'}, schedule='colored', width=1.5)
-system = System(elements=[links], interactions=[action], solver=solver)
-states = system.prepare().simulate(until=200, random_state=0).get_values('links.theta')
+system = System(elements=[links], interactions=[action], solver=solver, random_state=0, until=200)
+states = system.prepare().simulate().get_values('links.theta')
 round(float(np.cos(space.incidences_[1] @ states[-50:].T).mean()), 1)
 ```
 
@@ -151,8 +154,8 @@ The mean plaquette over the last 50 sweeps, the average cosine of the oriented s
 ## Matrix links
 
 This section holds a matrix of a compact group on every link, as the SU(2) and SU(3) gauge fields of the weak and
-strong forces do. A `MatrixGroupSpec` names `SU(n)` or `U(n)`, and a value typed `Annotated[object, group]` stores
-the `2 n^2` real components of every matrix. The spec turns components into matrices and back, draws matrices from the
+strong forces do. A `MatrixGroup` names `SU(n)` or `U(n)`, and a value typed `Annotated[object, group]` stores
+the `2 n^2` real components of every matrix. The group turns components into matrices and back, draws matrices from the
 Haar measure, the uniform distribution on the group, or near the identity, projects rounded products back onto the
 group, and multiplies matrices along paths. Here 32 random SU(3) matrices sit on the links of a torus of 4 by 4 sites.
 
@@ -160,9 +163,9 @@ group, and multiplies matrices along paths. Here 32 random SU(3) matrices sit on
 import numpy as np
 
 from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.components import MatrixGroupSpec
+from skcomplex.core.types import MatrixGroup
 
-group = MatrixGroupSpec('SU', 3)
+group = MatrixGroup('SU', 3)
 space = CellComplexSpace(LatticeSpace((4, 4))).prepare()
 links = group.get_uniform_of(np.random.default_rng(0), 32)
 plaquettes = group.get_holonomy_of(links, space.boundaries_, space.boundary_signs_)
@@ -216,6 +219,6 @@ complex from a trajectory, or an array with the complex as `space`.
 - The kind `'curvature'` gives `share`, the share of faces whose oriented sum of an angle state is not a multiple of
   its period, and `energy`, the sum of one minus the cosine of the sums.
 
-`CellVisual`, named `VisualSpec('cell')`, draws edge states as coloured segments. It draws their face sums and
+`CellVisual`, named `('cell', {})`, draws edge states as coloured segments. It draws their face sums and
 hyperedge states as an image on a lattice complex, or as polygons on a network complex, with a cyclic palette for
 angle states.

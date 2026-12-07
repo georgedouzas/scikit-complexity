@@ -6,16 +6,16 @@ The epidemics spread on the contacts of people who visit the same locations of a
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Observable, PerMember, Role, check_random_state
 
 SUSCEPTIBLE, INFECTED, RECOVERED = 0.0, 1.0, 2.0
 
@@ -34,8 +34,6 @@ class CommuterView(AgentViewProtocol, Protocol):
     The rules of `CommuterElement` read them with checked types.
     """
 
-    home: float
-    work: float
     health: float
     node: int
 
@@ -45,18 +43,12 @@ class CommuterElement(Element):
 
     The person sleeps at home and spends the day at a workplace.
 
-    The home and the workplace are the locations the person visits, the edges of the person in the bipartite graph of
-    people and locations. Health is 0 susceptible, 1 infected, or 2 recovered.
+    The home and the workplace, which the colocation holds, are the locations the person visits, the edges of the person
+    in the bipartite graph of people and locations. Health is 0 susceptible, 1 infected, or 2 recovered.
 
     Args:
         label:
             The label of the person or of the group of people.
-
-        home:
-            The location of the home.
-
-        work:
-            The location of the workplace or school.
 
         health:
             The health state.
@@ -64,7 +56,7 @@ class CommuterElement(Element):
         node:
             The location the person is at, a node of the network of locations.
 
-        size:
+        n_members:
             The number of people, or `None` for one.
 
         space:
@@ -72,26 +64,22 @@ class CommuterElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import CommuterElement
-        >>> CommuterElement('person', home=3.0, work=12.0).work
-        12.0
+        >>> CommuterElement('person', health=1.0).health
+        1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
         label: str,
         *,
-        home: Annotated[float | Array, NN] = 0.0,
-        work: Annotated[float | Array, NN] = 0.0,
         health: Annotated[float | Array, NN] = 0.0,
         node: int | IntArray = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
-        self.home = home
-        self.work = work
+        super().__init__(label, n_members=n_members, space=space)
         self.health = health
         self.node = node
 
@@ -120,15 +108,21 @@ class ColocationInteraction(Interaction):
         closed:
             Whether the workplaces are closed, so people stay at home.
 
+        home:
+            The location of the home of every person.
+
+        work:
+            The location of the workplace or school of every person.
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ColocationInteraction
         >>> ColocationInteraction('contacts', people='people', p=0.02).p
         0.02
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -138,12 +132,16 @@ class ColocationInteraction(Interaction):
         p: float = 0.05,
         gamma: float = 0.1,
         closed: bool = False,
+        home: Annotated[npt.ArrayLike, PerMember('people'), NN] = 0.0,
+        work: Annotated[npt.ArrayLike, PerMember('people'), NN] = 0.0,
     ) -> None:
         super().__init__(label)
         self.people = people
         self.p = p
         self.gamma = gamma
         self.closed = closed
+        self.home = home
+        self.work = work
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of a half day.
@@ -153,9 +151,9 @@ class ColocationInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.visit)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._visit)]
 
-    def visit(self, system: SystemView) -> None:
+    def _visit(self, system: SystemView) -> None:
         """Move every person to the location of the half day, then infect and recover.
 
         Args:
@@ -164,12 +162,13 @@ class ColocationInteraction(Interaction):
         """
         people = cast(list[CommuterView], system.get_agents(self.people))
         at_work = round(system.time) % 2 == 1 and not self.closed
-        places = np.array([int(person.work if at_work else person.home) for person in people])
+        place = 'work' if at_work else 'home'
+        places = np.array([int(system.get_parameter(place, person)) for person in people])
         health = np.array([person.health for person in people])
         infected = np.bincount(places[health == INFECTED], minlength=places.max() + 1)[places]
-        draws = system.rng.random(len(people))
-        infection = (health == SUSCEPTIBLE) & (draws < 1 - (1 - self.p) ** infected)
-        recovery = (health == INFECTED) & (draws < self.gamma)
+        draws = system.random_state.random(len(people))
+        infection = (health == SUSCEPTIBLE) & (draws < 1 - (1 - system.get_parameter('p')) ** infected)
+        recovery = (health == INFECTED) & (draws < system.get_parameter('gamma'))
         health = np.where(infection, INFECTED, np.where(recovery, RECOVERED, health))
         for person, place, state in zip(people, places, health, strict=True):
             person.node = int(place)
@@ -187,8 +186,8 @@ class EpisimsCitySystem(BaseSystem):
     disease spreads by SIR contacts at every location. The locations form a network whose edges join a home to the
     workplaces of its members, the projection of the bipartite graph onto the locations. Households spread the disease
     within families and workplaces between them, so closing the workplaces, one of the interventions EpiSims was built
-    to compare, confines outbreaks to households. The system has the homes, workplaces, and health states of the agent
-    group `people` on the locations.
+    to compare, confines outbreaks to households. The system has the health states of the agent group `people` on the
+    locations, and the colocation `contacts` holds their homes and workplaces.
 
     Args:
         people:
@@ -212,45 +211,83 @@ class EpisimsCitySystem(BaseSystem):
         closed:
             Whether the workplaces are closed.
 
-        seed:
-            The seed of the households, the workplaces, and the initial infections.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the households, the workplaces, and the initial infections.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Eubank et al. 2004
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import EpisimsCitySystem
-        >>> EpisimsCitySystem(100).prepare().system_.elements[0].size
+        >>> EpisimsCitySystem(people=100, random_state=0).prepare().system_.elements[0].n_members
         100
     """
 
-    field = 'biology/epidemiology'
-    topics = ('agents', 'contact network', 'bipartite', 'commuting', 'episims')
-    references = ('Eubank et al. 2004', 'Raman 2021')
-    until = 200
+    _topics = ('agents', 'contact network', 'bipartite', 'commuting', 'episims')
 
     def __init__(
         self,
-        people: int = 1000,
         *,
+        people: int = 1000,
         household: float = 3.0,
         workplace: float = 20.0,
         p: float = 0.05,
         gamma: float = 0.1,
         infected: int = 5,
         closed: bool = False,
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.people = people
         self.household = household
         self.workplace = workplace
@@ -258,17 +295,10 @@ class EpisimsCitySystem(BaseSystem):
         self.gamma = gamma
         self.infected = infected
         self.closed = closed
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a synthetic city in the spirit of EpiSims.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the system of a synthetic city in the spirit of EpiSims."""
+        rng = check_random_state(self.random_state)
         homes = rng.integers(0, max(1, round(self.people / self.household)), self.people)
         n_homes = int(homes.max()) + 1
         works = n_homes + rng.integers(0, max(1, round(self.people / self.workplace)), self.people)
@@ -280,12 +310,18 @@ class EpisimsCitySystem(BaseSystem):
         space = NetworkSpace(graph)
         group = CommuterElement(
             'people',
-            home=homes.astype(float),
-            work=works.astype(float),
             health=health,
             node=homes,
-            size=self.people,
+            n_members=self.people,
             space=space,
         )
-        contacts = ColocationInteraction('contacts', people='people', p=self.p, gamma=self.gamma, closed=self.closed)
-        self.system_ = System(self.label, elements=[group], interactions=[contacts], space=space)
+        contacts = ColocationInteraction(
+            'contacts',
+            people='people',
+            p=self.p,
+            gamma=self.gamma,
+            closed=self.closed,
+            home=homes.astype(float),
+            work=works.astype(float),
+        )
+        return System(self.label, elements=[group], interactions=[contacts], space=space)

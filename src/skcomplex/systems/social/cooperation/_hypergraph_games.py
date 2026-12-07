@@ -7,7 +7,7 @@ The complex is simplicial. The dilemmas are two- and three-player.
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -18,16 +18,15 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import count, hyperedges, total, where
+from ....core.components.laws.utils import hyperedges, reduction, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import ImitationInteraction
 from ._contributor import ContributorElement
 
@@ -38,7 +37,7 @@ CLIQUE = 5
 class PlayerElement(ContributorElement):
     """Contributor of the hypergraph public goods game, drawn by its strategy."""
 
-    visual = VisualSpec('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
 
 
 class DilemmaElement(Element):
@@ -70,7 +69,7 @@ class DilemmaElement(Element):
         1.0
     """
 
-    visual = VisualSpec('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -93,7 +92,7 @@ class HyperedgeGoodsInteraction(Interaction):
     The play sets the payoffs, summed over the hyperedges of the network around every player, a cooperator at 1 and a
     defector at 0. In every hyperedge of `m` members a cooperator pays 1, and the pot multiplied
     by `synergy` is shared by the `m` members, so the payoff of a player is the sum over its hyperedges of its share
-    minus its contribution. The synergy is a parameter of the players.
+    minus its contribution.
 
     Args:
         label:
@@ -101,6 +100,9 @@ class HyperedgeGoodsInteraction(Interaction):
 
         target:
             The path of the players on the network.
+
+        synergy:
+            The factor that multiplies the contributions of a hyperedge.
 
         phase:
             The phase of the step the play runs in, or `None` for the default phase.
@@ -111,11 +113,19 @@ class HyperedgeGoodsInteraction(Interaction):
         'play'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        synergy: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
+        phase: str | None = None,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.synergy = synergy
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -127,8 +137,8 @@ class HyperedgeGoodsInteraction(Interaction):
         """
         super()._prepare(context)
         member = context.target
-        pot = member.synergy * total(member.members.strategy, over=member.members)
-        share = pot / count(over=member.members) - member.strategy
+        pot = context.synergy * reduction(member.members.strategy, over=member.members)
+        share = pot / reduction(1, kind='count', over=member.members) - member.strategy
         self.laws_: list[BaseLaw] = [UpdateLaw(member.payoff, hyperedges(share), phase=self.phase)]
 
 
@@ -224,12 +234,12 @@ class SimplicialDilemmaInteraction(Interaction):
         S3`, and a defector `2 T3`, `T2`, or 0, for `c` of 2, 1, or 0.
         """
         own = member.strategy
-        others = total(member.members.strategy, over=member.members) - own
+        others = reduction(member.members.strategy, over=member.members) - own
         link = own * (others + (1 - others) * s.sucker) + (1 - own) * others * s.temptation
         cooperator = where(others == PAIR, PAIR, where(others == 1, 1 + s.sucker_allied, PAIR * s.sucker_opposed))
         defector = where(others == PAIR, PAIR * s.temptation_opposed, where(others == 1, s.temptation_allied, 0))
         simplex = own * cooperator + (1 - own) * defector
-        return where(count(over=member.members) == PAIR, link, simplex)
+        return where(reduction(1, kind='count', over=member.members) == PAIR, link, simplex)
 
 
 class HypergraphPublicGoodsSystem(BaseSystem):
@@ -263,52 +273,88 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        seed:
-            The seed of the hypergraph and the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Alvarez-Rodriguez et al. 2021
+        - Majhi et al. 2022
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import HypergraphPublicGoodsSystem
-        >>> HypergraphPublicGoodsSystem(30).prepare().system_.elements[0].strategy.size
+        >>> HypergraphPublicGoodsSystem(n_nodes=30, random_state=0).prepare().system_.elements[0].strategy.size
         30
     """
 
-    field = 'social/cooperation'
-    topics = ('hypergraph', 'games', 'cooperation', 'public goods')
-    references = ('Alvarez-Rodriguez et al. 2021', 'Majhi et al. 2022')
-    until = 100
-    dt = 1
+    _topics = ('hypergraph', 'games', 'cooperation', 'public goods')
 
     def __init__(
         self,
-        n_nodes: int = 400,
         *,
+        n_nodes: int = 400,
         sizes: Sequence[int] = (3, 5),
         hyperdegree: float = 2.0,
         synergy: float = 4.0,
         noise: float = 0.5,
         share: float = 0.5,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.sizes = sizes
         self.hyperdegree = hyperdegree
         self.synergy = synergy
         self.noise = noise
         self.share = share
-        self.seed = seed
 
     @staticmethod
     def _get_hypergraph(
@@ -328,18 +374,15 @@ class HypergraphPublicGoodsSystem(BaseSystem):
             hypergraph.add_edges_from(rng.choice(n_nodes, size, replace=False).tolist() for _ in range(number))
         return hypergraph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         hypergraph = self._get_hypergraph(self.n_nodes, self.sizes, self.hyperdegree, rng)
         graph = xgi.to_graph(hypergraph)
         strategies = (rng.random(self.n_nodes) < self.share).astype(float)
         players = PlayerElement(
             'players',
             strategy=strategies,
-            synergy=self.synergy,
-            noise=self.noise,
             space=NetworkSpace(graph, hyperedges=hypergraph),
         )
         imitation = ImitationInteraction(
@@ -351,10 +394,13 @@ class HypergraphPublicGoodsSystem(BaseSystem):
             intensity=1 / self.noise,
             phase='imitate',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[players],
-            interactions=[HyperedgeGoodsInteraction('play', target='players', phase='play'), imitation],
+            interactions=[
+                HyperedgeGoodsInteraction('play', target='players', synergy=self.synergy, phase='play'),
+                imitation,
+            ],
         )
 
 
@@ -406,34 +452,54 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        seed:
-            The seed of the network, the 2-simplices, and the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Guo et al. 2021
+        - Majhi et al. 2022
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import SimplicialSocialDilemmasSystem
-        >>> SimplicialSocialDilemmasSystem(30).prepare().system_.elements[0].strategy.size
+        >>> SimplicialSocialDilemmasSystem(n_nodes=30, random_state=0).prepare().system_.elements[0].strategy.size
         30
     """
 
-    field = 'social/cooperation'
-    topics = ('simplicial complex', 'games', 'cooperation', 'social dilemmas')
-    references = ('Guo et al. 2021', 'Majhi et al. 2022')
-    until = 100
-    dt = 1
+    _topics = ('simplicial complex', 'games', 'cooperation', 'social dilemmas')
 
     def __init__(
         self,
-        n_nodes: int = 500,
         *,
+        n_nodes: int = 500,
         simplices: float = 0.5,
         sucker: float = -0.2,
         temptation: float = 1.2,
@@ -443,12 +509,29 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         temptation_opposed: float | None = None,
         noise: float = 0.1,
         share: float = 0.5,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.simplices = simplices
         self.sucker = sucker
@@ -459,7 +542,6 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         self.temptation_opposed = temptation_opposed
         self.noise = noise
         self.share = share
-        self.seed = seed
 
     @staticmethod
     def _get_triangle_attachment(n_nodes: int, rng: np.random.Generator) -> tuple[nx.Graph, list[tuple[int, ...]]]:
@@ -477,10 +559,9 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
             triangles.append((min(first, second), max(first, second), node))
         return graph, triangles
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         graph, triangles = self._get_triangle_attachment(self.n_nodes, rng)
         filled = rng.random(len(triangles)) < self.simplices
         hyperedges: list[tuple[int, ...]] = []
@@ -513,4 +594,4 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
             intensity=1 / self.noise,
             phase='imitate',
         )
-        self.system_ = System(self.label, elements=[players], interactions=[play, imitation])
+        return System(self.label, elements=[players], interactions=[play, imitation])

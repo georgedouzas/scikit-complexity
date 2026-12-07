@@ -4,16 +4,13 @@
 # License: MIT
 
 from collections.abc import Sequence
-from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
+from dataclasses import KW_ONLY, dataclass, replace
 
 from sage.all__sagemath_symbolics import SR, Expression
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
-from ..spaces._static_time import _StaticTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
 
 
 @dataclass(frozen=True)
@@ -77,8 +74,6 @@ class ObjectiveLaw(BaseLaw):
         x
     """
 
-    law_tag: ClassVar[str] = 'objective'
-
     value: object
     targets: object = None
     _: KW_ONLY
@@ -105,14 +100,15 @@ class ObjectiveLaw(BaseLaw):
             return tuple(self.value)
         return (self.value,)
 
-    def _get_law_requirements(self) -> RequirementSpec:
-        """Return the time the law needs, continuous with controls and static otherwise."""
-        return RequirementSpec(time=(_ContinuousTime,)) if self.controls is not None else self._get_requirements()
+    def _get_law_tags(self) -> LawTags:
+        """Return the tags of this law, with continuous time when it steers controls."""
+        tags = super()._get_law_tags()
+        return replace(tags, time=frozenset({'continuous'})) if self.controls is not None else tags
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
-        """Return what the law requires of a system: static time."""
-        return RequirementSpec(time=(_StaticTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('objective', 'objective', time=frozenset({'static'})))
 
     def _check(self) -> None:
         """Raise an error for an objective that is no expression or varies no state.

@@ -3,13 +3,13 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import MatrixGroupSpec
 from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.core.errors import AnalysisError, ValidationError
+from skcomplex.core.types import MatrixGroup
 from skcomplex.systems.physics.waves import LatticeYangMillsSystem, gauge_observables
 
-ISOSPIN = MatrixGroupSpec('SU', 2)
-COLOR = MatrixGroupSpec('SU', 3)
+ISOSPIN = MatrixGroup('SU', 2)
+COLOR = MatrixGroup('SU', 3)
 
 
 def _space(shape):
@@ -31,7 +31,7 @@ def _gauge_transform(links, space, group, seed=1):
 
 def test_four_dimensional_su2_plaquette_is_near_the_known_value():
     """Test that SU(2) at `beta = 2.3` on a 4^4 lattice has a mean plaquette within 0.03 of 0.60."""
-    series = LatticeYangMillsSystem(size=4).prepare().simulate(until=100, random_state=0)
+    series = LatticeYangMillsSystem(shape=4, random_state=0).prepare().simulate(until=100)
     assert abs(series.get_values('mean_plaquette')[30:].mean() - 0.60) < 0.03
 
 
@@ -39,7 +39,7 @@ def test_polyakov_loop_orders_above_the_deconfinement_coupling():
     """Test that the SU(2) Polyakov loop with two time slices is three times larger at `beta = 2.6` than at 1.5."""
     loops = []
     for beta in (1.5, 2.6):
-        trajectory = LatticeYangMillsSystem(size=4, extent=2, beta=beta).prepare().simulate(until=100, random_state=0)
+        trajectory = LatticeYangMillsSystem(shape=4, extent=2, beta=beta, random_state=0).prepare().simulate(until=100)
         loops.append(trajectory.get_values('polyakov_loop')[30:].mean())
     assert loops[1] > 3 * loops[0]
 
@@ -48,8 +48,8 @@ def test_su3_links_stay_in_the_group_and_order_from_a_cold_start():
     """Test that SU(3) links from the identity start at plaquette 1, fall at small beta, and stay in SU(3)."""
     space = _space((4, 4, 4))
     cold = np.broadcast_to(np.eye(3), (space.incidences_[0].shape[0], 3, 3))
-    system = LatticeYangMillsSystem(4, dimension=3, colors=3, beta=1.0, links=cold)
-    trajectory = system.prepare().simulate(until=10, dt=1, random_state=0)
+    system = LatticeYangMillsSystem(shape=4, dimension=3, colors=3, beta=1.0, links=cold, random_state=0)
+    trajectory = system.prepare().simulate(until=10, dt=1)
     plaquettes = trajectory.get_values('mean_plaquette')
     assert plaquettes[0] == pytest.approx(1.0)
     assert plaquettes[-1] < 0.5
@@ -90,8 +90,8 @@ def test_polyakov_loop_of_a_uniform_field_is_its_trace():
 
 def test_gauge_observables_reads_matrix_links_from_a_trajectory():
     """Test that a trajectory of matrix links gives one loop per frame."""
-    system = LatticeYangMillsSystem(3, dimension=2)
-    trajectory = system.prepare().simulate(until=3, dt=1, random_state=0)
+    system = LatticeYangMillsSystem(shape=3, dimension=2, random_state=0)
+    trajectory = system.prepare().simulate(until=3, dt=1)
     result = gauge_observables(trajectory, kind='wilson', space=_space((3, 3)), variables='links.U', group=ISOSPIN)
     assert result.value.shape == (4,)
 
@@ -114,4 +114,4 @@ def test_gauge_observables_of_matrix_links_takes_only_loops(kind):
 def test_system_rejects_groups_and_links_it_cannot_hold(arguments, match):
     """Test that a group other than SU(2) and SU(3), or initial links that are not matrices of it, raise an error."""
     with pytest.raises(ValidationError, match=match):
-        LatticeYangMillsSystem(2, dimension=2, **arguments).prepare()
+        LatticeYangMillsSystem(shape=2, dimension=2, **arguments).prepare()

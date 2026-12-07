@@ -8,21 +8,11 @@ import pytest
 from sage.all__sagemath_symbolics import var, vector
 
 from skcomplex.core.components import laws
-from skcomplex.core.components.laws import (
-    BaseLaw,
-    CallSpec,
-    ConstraintLaw,
-    EventLaw,
-    JumpLaw,
-    NoiseLaw,
-    RateLaw,
-    RequirementSpec,
-    TotalisticSpec,
-    UpdateLaw,
-)
-from skcomplex.core.components.spaces import LatticeNeighborhood
+from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.enums import LawTag
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.types import Call
 
 
 def test_every_law_derives_from_the_law_base():
@@ -44,13 +34,15 @@ def _get_methods(klass):
 
 
 def test_law_base_lists_its_methods():
-    """Test that the law base gives its targets, requirements, reads, value, and name, and has no `prepare`."""
+    """Test that the law base gives its targets, tags, reads, value, and name, and has no `prepare`."""
     assert _get_methods(BaseLaw) == {
+        '_check',
         '_get_targets',
-        '_get_requirements',
+        '_get_tags',
+        '_get_tags_of_laws',
+        '_get_law_tags',
         '_get_name',
-        '_get_law_requirements',
-        'get_requirements',
+        'get_tags',
         '_get_value',
         '_get_fields',
         '_get_values',
@@ -59,8 +51,13 @@ def test_law_base_lists_its_methods():
         '_evaluate',
         '_check_array',
         '_check_matrix',
+        '_check_request',
+        '_check_request_hyperedge',
+        '_check_request_choice',
+        '_check_request_duplication',
+        '_check_request_further',
     }
-    for name in ('prepare', 'get_params', 'set_params', 'get_tags', 'label'):
+    for name in ('prepare', 'get_params', 'set_params', 'label'):
         assert not hasattr(BaseLaw, name), name
 
 
@@ -94,8 +91,9 @@ def test_targets_are_a_tuple():
     assert RateLaw(x, 1)._get_targets() == (x,)
     assert UpdateLaw(
         y,
-        TotalisticSpec({2: 1}),
-        neighborhood=LatticeNeighborhood(((-1,), (0,), (1,))),
+        {2: 1},
+        neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        rule='totalistic',
     )._get_targets() == (y,)
     assert EventLaw(x - 1)._get_targets() == ()
 
@@ -106,11 +104,11 @@ def test_law_reads_the_symbols_of_its_nested_arguments():
     assert RateLaw(vector([x, y]), vector([a * x, b]))._get_reads() == {x, y, a, b}
 
 
-def test_law_requirements_are_a_requirement_spec():
-    """Test that a rate law requires continuous time."""
-    requirements = RateLaw(var('x'), 1)._get_requirements()
-    assert isinstance(requirements, RequirementSpec)
-    assert [time.time_tag for time in requirements.time] == ['continuous']
+def test_get_tags_states_the_kind_form_and_time_of_a_law():
+    """Test that a rate law gives the rate kind and form and continuous time as tags."""
+    tags = RateLaw.get_tags()
+    assert tags.kind == 'law'
+    assert (tags.law_tags.kind, tags.law_tags.form, tags.law_tags.time) == ('rate', 'rate', {'continuous'})
 
 
 def test_law_rejects_a_numpy_array_value():
@@ -127,30 +125,37 @@ def _double(t, value):
 def test_values_flatten_calls_vectors_and_mappings():
     """Test that the values of a law give the arguments of calls, the components of vectors, and keys and values."""
     x, y, k = var('x y k')
-    assert RateLaw(x, CallSpec(_double, (k * x,)))._get_values() == [x, k * x]
+    assert RateLaw(x, Call(_double, (k * x,)))._get_values() == [x, k * x]
     assert RateLaw(vector([x, y]), vector([y, -x]))._get_values() == [x, y, y, -x]
-    assert JumpLaw(k * x, {x: -1, y: 1})._get_values() == [k * x, x, -1, y, 1, None, None]
+    assert JumpLaw(k * x, {x: -1, y: 1})._get_values() == [k * x, x, -1, y, 1, None, None, None, None]
 
 
-def test_get_requirements_reads_every_law_class_without_an_instance():
-    """Test that every public law class states its time and space before any law of it exists."""
+def test_get_tags_reads_every_law_class_without_an_instance():
+    """Test that every public law class states its tags before any law of it exists."""
     classes = [getattr(laws, name) for name in laws.__all__]
     for law in [
         item for item in classes if inspect.isclass(item) and issubclass(item, BaseLaw) and item is not BaseLaw
     ]:
-        assert isinstance(law.get_requirements(), RequirementSpec)
-    assert JumpLaw.get_requirements().time == RateLaw.get_requirements().time
+        assert law.get_tags().law_tags is not None, law.__name__
+    assert JumpLaw.get_tags().law_tags.time == RateLaw.get_tags().law_tags.time
 
 
 def test_laws_give_their_kind_and_times():
     """Test that a law class gives its kind and the times it runs in."""
-    assert (RateLaw.law_tag, NoiseLaw.law_tag) == ('rate', 'noise')
-    times = {time.time_tag for time in ConstraintLaw(var('x'))._get_law_requirements().time}
-    assert times == {'continuous', 'static'}
+    assert (RateLaw.get_tags().law_tags.kind, NoiseLaw.get_tags().law_tags.kind) == ('rate', 'noise')
+    assert ConstraintLaw(var('x'))._get_law_tags().time == {'continuous', 'static'}
 
 
 def test_every_core_law_names_a_known_kind():
     """Test that every law of the core names one of the law kinds of the tags."""
     for law in [item for item in vars(laws).values() if inspect.isclass(item) and issubclass(item, BaseLaw)]:
         if law is not BaseLaw:
-            assert law.law_tag in set(LawTag), law.__name__
+            assert law.get_tags().law_tags.kind in set(LawTag), law.__name__
+
+
+def test_check_checks_the_calls_a_law_holds():
+    """Test that checking a law checks a call it holds as a field, such as a relative call with arguments."""
+    n = var('n')
+    RateLaw(n, Call(lambda t, n: n, (n,)))._check()
+    with pytest.raises(ValidationError, match='relative'):
+        RateLaw(n, Call(lambda t, values: 1.0, (n,), relative=True))._check()

@@ -18,7 +18,9 @@ STIFF = ScipyODESolver(method='LSODA', rtol=1e-10, atol=1e-12)
 
 
 def test_continuous_androgen_suppression_relapses_through_independent_cells():
-    """Test that the androgen falls to `U0 (1 - a)` in closed form and that independent cells replace dependent ones."""
+    """Test that the androgen falls to `U0 (1 - a)` in closed form and that independent cells replace dependent
+    ones.
+    """
     trajectory = _run_seeded(ContinuousAndrogenSuppressionSystem(), until=1500.0, dt=5.0)
     times = trajectory.times
     exact = 20.0 * (1 - 0.9) + 20.0 * 0.9 * np.exp(-0.08 * times)

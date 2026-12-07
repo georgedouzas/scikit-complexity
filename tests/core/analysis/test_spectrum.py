@@ -11,8 +11,8 @@ from ..engine.compile.conftest import phase_system
 
 
 def _spectrum(kind: str, source: object, **settings: object) -> SpectrumResult:
-    """Return the spectrum analysis of a source for one kind, run."""
-    return spectrum(source, kind=kind, **settings)
+    """Return the spectrum analysis of a source for one kind."""
+    return spectrum(source, kind=kind, kind_params=settings)
 
 
 def test_power_spectrum_of_a_sine():
@@ -31,7 +31,7 @@ def test_structure_factor_of_stripes():
 
 def test_structure_factor_same_on_a_trajectory_and_its_last_frame():
     """Test that an Ising trajectory and the array of its last frame give the same structure factor."""
-    spins = IsingSystem(size=32).prepare().simulate(until=5, random_state=0)
+    spins = IsingSystem(shape=32, random_state=0).prepare().simulate(until=5)
     np.testing.assert_array_equal(
         _spectrum('structure-factor', spins).power,
         _spectrum('structure-factor', spins.get_lattice('spins.spin')[-1]).power,
@@ -42,8 +42,8 @@ def test_unknown_kind_and_ignored_setting():
     """Test that an unknown kind and a setting the kind ignores raise errors."""
     with pytest.raises(AnalysisError, match='power, structure-factor'):
         spectrum(np.zeros(10), kind='unknown')
-    with pytest.raises(AnalysisError, match='does not read spacing'):
-        spectrum(np.zeros(10), kind='power', spacing=2.0)
+    with pytest.raises(AnalysisError, match="does not read 'spacing'"):
+        spectrum(np.zeros(10), kind='power', kind_params={'spacing': 2.0})
 
 
 def test_power_spectrum_rejects_complex_series():
@@ -52,3 +52,18 @@ def test_power_spectrum_rejects_complex_series():
     with pytest.raises(ValidationError, match=r'complex.*values\.real.*values\.imag.*np\.abs.*np\.angle'):
         spectrum(values)
     assert spectrum(values.real).power.size
+
+
+def test_power_spectrum_segment_length_sets_the_frequencies():
+    """Test that longer Welch segments give finer frequencies than the default."""
+    values = np.random.default_rng(0).normal(size=100_000)
+    assert _spectrum('power', values, segment_length=8192).frequencies.size == 4097
+    assert _spectrum('power', values).frequencies.size == 513
+
+
+def test_power_spectrum_segment_length_checks():
+    """Test that a segment of one sample and a segment length of a structure factor raise errors."""
+    with pytest.raises(AnalysisError, match='segment_length'):
+        spectrum(np.zeros(10), kind_params={'segment_length': 1})
+    with pytest.raises(AnalysisError, match="does not read 'segment_length'"):
+        spectrum(np.zeros((8, 8)), kind='structure-factor', kind_params={'segment_length': 16})

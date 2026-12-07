@@ -10,16 +10,15 @@ import pytest
 import scipy.sparse
 from sage.all__sagemath_symbolics import cos, heaviside, sin, tanh
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import count, maximum, mean, minimum, total, variance
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.problems._reduction_kernel import ReductionKernel
 from skcomplex.core.errors import RoleError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Period, Role
 
 RNG = np.random.default_rng(0)
 
@@ -42,9 +41,9 @@ class UnitElement(Element):
         label: str,
         *,
         x: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -57,9 +56,9 @@ class PhaseElement(Element):
         *,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         omega: object = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.theta = theta
         self.omega = omega
 
@@ -102,7 +101,7 @@ class DriveInteraction(Interaction):
         self.laws_ = [
             RateLaw(
                 s.inhibitor.z,
-                s.inhibitor.phi * (heaviside(maximum(s.oscillators.x) - s.theta_z) - s.inhibitor.z),
+                s.inhibitor.phi * (heaviside(reduction(s.oscillators.x, kind='max') - s.theta_z) - s.inhibitor.z),
             ),
         ]
 
@@ -128,7 +127,7 @@ class MeanPulseInteraction(Interaction):
         self.laws_ = [
             RateLaw(
                 s.neurons.theta,
-                (1 + cos(s.neurons.theta)) * s.kappa * mean(2 / 3 * (1 - cos(s.neurons.theta)) ** 2),
+                (1 + cos(s.neurons.theta)) * s.kappa * reduction(2 / 3 * (1 - cos(s.neurons.theta)) ** 2, kind='mean'),
             ),
         ]
 
@@ -185,7 +184,7 @@ def _group_of(laws, size=10, values=None):
     """Return a system of one group of units whose laws, a function of the namespace of the group, read reductions."""
     values = RNG.normal(size=size) if values is None else np.asarray(values, dtype=float)
     interaction = Interaction('laws', roles={'target': 'units'}, laws=lambda s: laws(s.target))
-    return System(elements=[UnitElement('units', x=values, size=size)], interactions=[interaction]), values
+    return System(elements=[UnitElement('units', x=values, n_members=size)], interactions=[interaction]), values
 
 
 def _rates(system, backend=NumpyBackend):
@@ -215,13 +214,19 @@ class MeanFieldInteraction(Interaction):
         """Set the coupling of every phase to the mean field."""
         super()._prepare(context)
         s, theta = context, context.target.theta
-        self.laws_ = [RateLaw(theta, s.K * (mean(sin(theta)) * cos(theta) - mean(cos(theta)) * sin(theta)))]
+        self.laws_ = [
+            RateLaw(
+                theta,
+                s.K
+                * (reduction(sin(theta), kind='mean') * cos(theta) - reduction(cos(theta), kind='mean') * sin(theta)),
+            ),
+        ]
 
 
 def _kuramoto(size, *, observables=False):
     """Return a mean-field Kuramoto group, coupled through reductions or through observables."""
     theta, omega = RNG.uniform(0, 2 * math.pi, size), RNG.normal(size=size)
-    oscillators = PhaseElement('oscillators', theta=theta, omega=omega, size=size)
+    oscillators = PhaseElement('oscillators', theta=theta, omega=omega, n_members=size)
     coupling = (
         MeanCouplingInteraction('coupling', target='oscillators', X='X', Y='Y', K=2.0)
         if observables
@@ -238,7 +243,7 @@ def _all_to_all(theta, omega, K=2.0):
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_nonlinear_function_of_total(backend):
     """Test that every member reads the hyperbolic tangent of the group total."""
-    system, x = _group_of(lambda s: [RateLaw(s.x, -s.x + tanh(total(s.x)))], size=50)
+    system, x = _group_of(lambda s: [RateLaw(s.x, -s.x + tanh(reduction(s.x)))], size=50)
     np.testing.assert_allclose(_rates(system, backend), -x + np.tanh(x.sum()), atol=1e-12)
 
 
@@ -249,12 +254,12 @@ def test_instantaneous_mean_in_interaction():
     class NeuronElement(Element):
         """Neuron element."""
 
-        def __init__(self, label: str, *, theta: Annotated[object, Period(2 * math.pi)] = 0.0, size=None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, *, theta: Annotated[object, Period(2 * math.pi)] = 0.0, n_members=None) -> None:
+            super().__init__(label, n_members=n_members)
             self.theta = theta
 
     system = System(
-        elements=[NeuronElement('neurons', theta=theta, size=40)],
+        elements=[NeuronElement('neurons', theta=theta, n_members=40)],
         interactions=[MeanPulseInteraction('pulses', neurons='neurons')],
     )
     problem = system.prepare()._problem
@@ -273,7 +278,7 @@ def test_maximum_drives_single_element(largest, drive):
     values = np.linspace(-1.0, largest, 8)
     system = System(
         elements=[
-            UnitElement('oscillators', x=values, size=8),
+            UnitElement('oscillators', x=values, n_members=8),
             InhibitorElement('inhibitor'),
         ],
         interactions=[DriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')],
@@ -288,7 +293,9 @@ def test_count_and_mean_with_condition(backend):
     """Test that a count and a mean with a condition read the selected members."""
     values = [0.1, 0.2, 0.9, 0.3, 0.7, 0.0, 0.4, 0.6, 0.2, 0.1]
     system, x = _group_of(
-        lambda s: [RateLaw(s.x, count(where=s.x > 0.5) + 10 * mean(s.x, where=s.x > 0.5))],
+        lambda s: [
+            RateLaw(s.x, reduction(s.x > 0.5, kind='count') + 10 * reduction(s.x, kind='mean', where=s.x > 0.5)),
+        ],
         values=values,
     )
     np.testing.assert_allclose(_rates(system, backend), 3 + 10 * x[x > 0.5].mean(), atol=1e-12)
@@ -305,12 +312,12 @@ def test_no_selected_members(backend):
         lambda s: [
             RateLaw(
                 s.x,
-                total(s.x, where=selected(s))
-                + mean(s.x, where=selected(s))
-                + maximum(s.x, where=selected(s))
-                + minimum(s.x, where=selected(s))
-                + variance(s.x, where=selected(s))
-                + count(where=selected(s)),
+                reduction(s.x, where=selected(s))
+                + reduction(s.x, kind='mean', where=selected(s))
+                + reduction(s.x, kind='max', where=selected(s))
+                + reduction(s.x, kind='min', where=selected(s))
+                + reduction(s.x, kind='var', where=selected(s))
+                + reduction(selected(s), kind='count'),
             ),
         ],
     )
@@ -323,14 +330,14 @@ def test_payoff_matrix(sparse, backend):
     """Test that a weighted total gives every member its row of the payoff matrix times the shares."""
     payoff = RNG.normal(size=(3, 3))
     weights = scipy.sparse.csr_matrix(payoff) if sparse else payoff
-    system, x = _group_of(lambda s: [RateLaw(s.x, total(s.x, weights=weights))], size=3)
+    system, x = _group_of(lambda s: [RateLaw(s.x, reduction(s.x, weights=weights))], size=3)
     np.testing.assert_allclose(_rates(system, backend), payoff @ x, atol=1e-12)
 
 
 def test_weights_of_wrong_shape():
     """Test that weights whose shape does not match the readers and the members are rejected."""
-    system, _ = _group_of(lambda s: [RateLaw(s.x, total(s.x, weights=np.ones((3, 4))))], size=3)
-    with pytest.raises(ValidationError, match=r'total\(x_units, weights=.*units.*\(3, 4\).*\(3, 3\)'):
+    system, _ = _group_of(lambda s: [RateLaw(s.x, reduction(s.x, weights=np.ones((3, 4))))], size=3)
+    with pytest.raises(ValidationError, match=r'reduction\(x_units, weights=.*units.*\(3, 4\).*\(3, 3\)'):
         system.prepare()
 
 
@@ -342,8 +349,8 @@ def test_mean_fitness(backend):
     shares /= shares.sum()
 
     def replicator(s):
-        fitness = total(s.x, weights=payoff)
-        return [RateLaw(s.x, s.x * (fitness - total(s.x * fitness)))]
+        fitness = reduction(s.x, weights=payoff)
+        return [RateLaw(s.x, s.x * (fitness - reduction(s.x * fitness)))]
 
     system, x = _group_of(replicator, values=shares, size=4)
     rates = _rates(system, backend)
@@ -374,17 +381,17 @@ def test_two_groups_in_one_reduction():
             """Set the laws of the predation interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.target.x, total(s.prey.x * s.predators.x))]
+            self.laws_ = [RateLaw(s.target.x, reduction(s.prey.x * s.predators.x))]
 
     system = System(
         elements=[
-            UnitElement('prey', size=3),
-            UnitElement('predators', size=3),
+            UnitElement('prey', n_members=3),
+            UnitElement('predators', n_members=3),
             UnitElement('target'),
         ],
         interactions=[PredationInteraction('predation', prey='prey', predators='predators', target='target')],
     )
-    with pytest.raises(RoleError, match=r'total\(.*predators and prey.*one reduction per group'):
+    with pytest.raises(RoleError, match=r'reduction\(.*predators and prey.*one reduction per group'):
         system.prepare()
 
 
@@ -409,13 +416,13 @@ def test_interaction_reads_second_group_through_reductions():
             """Set the laws of the coupling interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.target.x, mean(s.source.x) - s.target.x)]
+            self.laws_ = [RateLaw(s.target.x, reduction(s.source.x, kind='mean') - s.target.x)]
 
     first, second = RNG.normal(size=4), RNG.normal(size=6)
     system = System(
         elements=[
-            UnitElement('first', x=first, size=4),
-            UnitElement('second', x=second, size=6),
+            UnitElement('first', x=first, n_members=4),
+            UnitElement('second', x=second, n_members=6),
         ],
         interactions=[
             SourceMeanInteraction('coupling', target='first', source='second'),
@@ -434,7 +441,7 @@ def test_kuramoto_through_observables(backend):
         Observable('X', _cosine, group='oscillators'),
         Observable('Y', _sine, group='oscillators'),
     ]
-    problem = system.set_params(backend=backend()).prepare(observables)._problem
+    problem = system.set_params(backend=backend()).set_params(observables=observables).prepare()._problem
     assert problem.form.name == 'ODE'
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     np.testing.assert_allclose(rates, _all_to_all(theta, omega), atol=1e-12)
@@ -443,17 +450,16 @@ def test_kuramoto_through_observables(backend):
 def test_callable_observable_in_same_partition():
     """Test that a law reading a callable observable of its own partition is rejected."""
     system = System(
-        elements=[UnitElement('herd', size=3), UnitElement('soil')],
+        elements=[UnitElement('herd', n_members=3), UnitElement('soil')],
         interactions=[ReaderInteraction('reader', target='soil', source='spread')],
     )
     with pytest.raises(ValidationError, match=r'spread.*symbolically.*another'):
-        system.prepare([Observable('spread', group='herd', variable='x', reduce=np.ptp)])
+        system.set_params(observables=[Observable('spread', group='herd', variable='x', kind=np.ptp)]).prepare()
 
 
 def test_observable_read_in_its_own_partition():
     """Test that the value a law reads equals the recorded observable at every frame."""
-
-    savers = Element('savers', values={'W': RNG.uniform(1, 2, 5), 'r': RNG.uniform(0, 0.2, 5)}, size=5)
+    savers = Element('savers', values={'W': RNG.uniform(1, 2, 5), 'r': RNG.uniform(0, 0.2, 5)}, n_members=5)
     saving = Interaction(
         'saving',
         roles={'target': 'savers'},
@@ -464,7 +470,7 @@ def test_observable_read_in_its_own_partition():
         interactions=[saving, ReaderInteraction('reader', target='account', source='mean_wealth')],
     )
     observables = [Observable('mean_wealth', group='savers', variable='W')]
-    simulation = system.prepare(observables).simulate(until=5, dt=0.5, observables=observables)
+    simulation = system.set_params(observables=observables).prepare().simulate(until=5, dt=0.5)
     problem, trajectory = simulation.problem, simulation
     assert not problem.partitions
     index = problem.states.get_entry('account.x').start
@@ -478,7 +484,9 @@ def test_synchronous_map(backend):
     """Test that every member of coupled maps updates from the mean of the values at step n."""
     epsilon = 0.3
     system, x = _group_of(
-        lambda s: [UpdateLaw(s.x, (1 - epsilon) * 4 * s.x * (1 - s.x) + epsilon * mean(4 * s.x * (1 - s.x)))],
+        lambda s: [
+            UpdateLaw(s.x, (1 - epsilon) * 4 * s.x * (1 - s.x) + epsilon * reduction(4 * s.x * (1 - s.x), kind='mean')),
+        ],
         values=RNG.uniform(size=10),
     )
     problem = system.set_params(backend=backend()).prepare()._problem
@@ -494,7 +502,7 @@ def test_propensity_after_event(backend):
 
     def sis(s):
         return [
-            JumpLaw(beta * (1 - s.x) * count(where=s.x > 0.5) / size, {s.x: 1}),
+            JumpLaw(beta * (1 - s.x) * reduction(s.x > 0.5, kind='count') / size, {s.x: 1}),
             JumpLaw(gamma * s.x, {s.x: -1}),
         ]
 
@@ -555,7 +563,7 @@ def test_element_set_reduction():
             """Set the laws of the total interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.units.x, total(s.units.x))]
+            self.laws_ = [RateLaw(s.units.x, reduction(s.units.x))]
 
     system = System(
         elements=[UnitElement(f'unit_{index}', x=float(index + 1)) for index in range(3)],
@@ -589,14 +597,14 @@ def _shared(share, values):
             self.laws_ = [RateLaw(s.cells.x, share(s))]
 
     return System(
-        elements=[UnitElement('units', x=values, size=len(values))],
+        elements=[UnitElement('units', x=values, n_members=len(values))],
         interactions=[ShareInteraction('share', cells='units')],
     )
 
 
 def test_compiler_divides_by_count_in_interaction():
     """Test that an interaction law may divide a member state by the size of its group."""
-    system = _shared(lambda s: s.cells.x / count(over=s.cells), np.arange(1.0, 5.0))
+    system = _shared(lambda s: s.cells.x / reduction(1, kind='count', over=s.cells), np.arange(1.0, 5.0))
     np.testing.assert_allclose(_rates(system), np.arange(1.0, 5.0) / 4, atol=1e-12)
 
 
@@ -604,7 +612,7 @@ def test_compiler_divides_by_count_in_interaction():
 def test_compiler_divides_by_weighted_total_in_interaction(backend):
     """Test that an interaction law may divide a member state by a weighted total."""
     weights, values = RNG.uniform(0.5, 1.5, size=(4, 4)), np.arange(1.0, 5.0)
-    system = _shared(lambda s: s.cells.x / total(s.cells.x, weights=weights), values)
+    system = _shared(lambda s: s.cells.x / reduction(s.cells.x, weights=weights), values)
     np.testing.assert_allclose(_rates(system, backend), values / (weights @ values), atol=1e-12)
 
 
@@ -639,7 +647,7 @@ def test_element_set_of_mixed_types():
             """Set the laws of the total interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.units.x, total(s.units.x))]
+            self.laws_ = [RateLaw(s.units.x, reduction(s.units.x))]
 
     system = System(
         elements=[UnitElement('a'), OtherElement('b')],

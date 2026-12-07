@@ -6,7 +6,7 @@ The equations are those of the density of the cars. The speed is set by the loca
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,17 +14,19 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import divergence, laplacian
 from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.traffic import CarElement, OptimalVelocityInteraction, SpeedAdaptationInteraction
+
+LANGEVIN_TRAFFIC_SOLVER = SDESolver(dt=0.01)
+TRAFFIC_DENSITY_EQUATION_SOLVER = RungeKuttaSolver(dt=0.1)
 
 
 class TrafficMomentsElement(Element):
@@ -95,7 +97,7 @@ class TrafficMomentsInteraction(Interaction):
         0.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -253,11 +255,37 @@ class LangevinTrafficSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import LangevinTrafficSystem
@@ -265,26 +293,40 @@ class LangevinTrafficSystem(BaseSystem):
         0.5
     """
 
-    field = 'engineering/traffic'
-    topics = ('traffic', 'sde', 'langevin', 'car following')
-    references = ('Bertin 2021',)
-    until = 200.0
-    dt = 1.0
+    _topics = ('traffic', 'sde', 'langevin', 'car following')
 
     def __init__(
         self,
+        *,
         n_cars: int = 50,
         length: float = 100.0,
-        *,
         gamma: float = 3.0,
         u0: float = 1.0,
         rho_max: float = 1.0,
         D1: float = 0.05,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = LANGEVIN_TRAFFIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cars = n_cars
         self.length = length
         self.gamma = gamma
@@ -292,16 +334,15 @@ class LangevinTrafficSystem(BaseSystem):
         self.rho_max = rho_max
         self.D1 = D1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         density = self.n_cars / self.length
         positions = np.arange(self.n_cars) * self.length / self.n_cars
         cars = CarElement(
             'cars',
             positions,
             values={"x'": np.full(self.n_cars, self.u0 * (1 - density / self.rho_max))},
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=ContinuousSpace(extent=(self.length,)),
         )
         driving = LangevinDrivingInteraction(
@@ -313,7 +354,7 @@ class LangevinTrafficSystem(BaseSystem):
             D1=self.D1,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[driving], solver=EulerMaruyamaSolver(dt=0.01))
+        return System(self.label, elements=[cars], interactions=[driving])
 
 
 class TrafficDensityEquationSystem(BaseSystem):
@@ -331,7 +372,7 @@ class TrafficDensityEquationSystem(BaseSystem):
     The system has the density `road.rho` and the flux `road.w`.
 
     Args:
-        n:
+        n_cells:
             The number of cells.
 
         length:
@@ -355,34 +396,53 @@ class TrafficDensityEquationSystem(BaseSystem):
         perturbation:
             The relative standard deviation of the initial density perturbations.
 
-        random_state:
-            The seed or generator of the initial perturbations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import TrafficDensityEquationSystem
-        >>> TrafficDensityEquationSystem(10).prepare().system_.interactions[0].D1
+        >>> TrafficDensityEquationSystem(n_cells=10, random_state=0).prepare().system_.interactions[0].D1
         0.2
     """
 
-    field = 'engineering/traffic'
-    topics = ('traffic', 'field', 'jams', 'instability', 'pde')
-    references = ('Bertin 2021',)
-    until = 400.0
-    dt = 4.0
+    _topics = ('traffic', 'field', 'jams', 'instability', 'pde')
 
     def __init__(
         self,
-        n: int = 100,
         *,
+        n_cells: int = 100,
         length: float = 50.0,
         density: float = 0.5,
         gamma: float = 1.0,
@@ -390,13 +450,30 @@ class TrafficDensityEquationSystem(BaseSystem):
         rho_max: float = 1.0,
         D1: float = 0.2,
         perturbation: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 4.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = TRAFFIC_DENSITY_EQUATION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.length = length
         self.density = density
         self.gamma = gamma
@@ -404,14 +481,12 @@ class TrafficDensityEquationSystem(BaseSystem):
         self.rho_max = rho_max
         self.D1 = D1
         self.perturbation = perturbation
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        rho = self.density * (1 + self.perturbation * rng.standard_normal(self.n))
-        space = LatticeSpace(self.n, spacing=self.length / self.n)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        rng = check_random_state(self.random_state)
+        rho = self.density * (1 + self.perturbation * rng.standard_normal(self.n_cells))
+        space = LatticeSpace(self.n_cells, spacing=self.length / self.n_cells)
         road = TrafficMomentsElement('road', rho=rho, w=rho * self.u0 * (1 - rho / self.rho_max), space=space)
         moments = TrafficMomentsInteraction(
             'moments',
@@ -421,4 +496,4 @@ class TrafficDensityEquationSystem(BaseSystem):
             rho_max=self.rho_max,
             D1=self.D1,
         )
-        self.system_ = System(self.label, elements=[road], interactions=[moments], solver=RK4Solver(dt=0.1))
+        return System(self.label, elements=[road], interactions=[moments])

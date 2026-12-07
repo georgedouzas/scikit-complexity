@@ -6,7 +6,7 @@ The games change with the actions played.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
@@ -16,8 +16,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import NetworkSpace
@@ -26,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Observable, Role, check_random_state
 
 UPDATES = ('death-birth', 'pairwise')
 MUTUAL_COOPERATION = 2
@@ -54,7 +53,7 @@ class DonorElement(Element):
         payoff:
             The payoff accumulated over the games with every neighbour in the last time step.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -63,7 +62,7 @@ class DonorElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -71,9 +70,9 @@ class DonorElement(Element):
         *,
         strategy: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
         payoff: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.strategy = strategy
         self.payoff = payoff
 
@@ -133,11 +132,11 @@ class GameTransitionsInteraction(Interaction):
         'death-birth'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('game_one',)
+    _reports: ClassVar[tuple[str, ...]] = ('game_one',)
 
     def __init__(
         self,
@@ -164,14 +163,14 @@ class GameTransitionsInteraction(Interaction):
         self.transitions = transitions
         self.update = update
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The update is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.update not in UPDATES:
             error_msg = f'Unknown update {self.update!r}. Use one of {", ".join(UPDATES)}.'
             raise ValidationError(error_msg)
@@ -184,7 +183,7 @@ class GameTransitionsInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.evolve)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._evolve)]
 
     def _get_edges(self, players: list[DonorView]) -> tuple[IntArray, IntArray]:
         """Return the two ends of every edge, as indices of the players."""
@@ -225,7 +224,7 @@ class GameTransitionsInteraction(Interaction):
         fitness = np.maximum(1 - self.selection + self.selection * payoffs[around], 1e-12)
         strategies[player] = strategies[around[rng.choice(around.size, p=fitness / fitness.sum())]]
 
-    def evolve(self, system: SystemView) -> None:
+    def _evolve(self, system: SystemView) -> None:
         """Run one time step per player.
 
         The step plays the games, replaces one player, and changes the games.
@@ -249,7 +248,7 @@ class GameTransitionsInteraction(Interaction):
             return
         if not isinstance(neighbors, list):
             return
-        rng = system.rng
+        rng = system.random_state
         strategies = np.array([player.strategy for player in players])
         payoffs = np.zeros(len(players))
         for _ in range(len(players)):
@@ -317,33 +316,53 @@ class GameTransitionsSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        random_state:
-            The seed or generator of the graph and of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Su, McAvoy, Wang, and Nowak 2019
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import GameTransitionsSystem
-        >>> GameTransitionsSystem(20).prepare().system_.elements[0].size
+        >>> GameTransitionsSystem(n_players=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'social/cooperation'
-    topics = ('network', 'games', 'cooperation', 'game transitions', 'evolution')
-    references = ('Su, McAvoy, Wang, and Nowak 2019',)
-    until = 100
+    _topics = ('network', 'games', 'cooperation', 'game transitions', 'evolution')
 
     def __init__(
         self,
-        n_players: int = 100,
         *,
+        n_players: int = 100,
         degree: int = 4,
         first_benefit: float = 3.5,
         second_benefit: float = 2.6,
@@ -354,12 +373,29 @@ class GameTransitionsSystem(BaseSystem):
         transitions: bool = True,
         update: str = 'death-birth',
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_players = n_players
         self.degree = degree
         self.first_benefit = first_benefit
@@ -371,17 +407,15 @@ class GameTransitionsSystem(BaseSystem):
         self.transitions = transitions
         self.update = update
         self.share = share
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_players, seed=int(rng.integers(2**31)))
         players = DonorElement(
             'players',
             strategy=(rng.random(self.n_players) < self.share).astype(float),
-            size=self.n_players,
+            n_members=self.n_players,
         )
         evolution = GameTransitionsInteraction(
             'evolution',
@@ -395,4 +429,4 @@ class GameTransitionsSystem(BaseSystem):
             transitions=self.transitions,
             update=self.update,
         )
-        self.system_ = System(self.label, elements=[players], interactions=[evolution], space=NetworkSpace(graph))
+        return System(self.label, elements=[players], interactions=[evolution], space=NetworkSpace(graph))

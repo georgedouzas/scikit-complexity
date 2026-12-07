@@ -41,6 +41,8 @@ class LangevinThermostatInteraction(Interaction):
         state:
             The name of the position of the particles.
 
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
         >>> from skcomplex.systems.physics.common.particles import LangevinThermostatInteraction
@@ -48,7 +50,7 @@ class LangevinThermostatInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,
@@ -58,12 +60,14 @@ class LangevinThermostatInteraction(Interaction):
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         state: str = 'x',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.temperature = temperature
         self.gamma = gamma
         self.state = state
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drag and the random force on the velocity of the particles.
@@ -74,7 +78,7 @@ class LangevinThermostatInteraction(Interaction):
         """
         super()._prepare(context)
         s, t = context, context.t
-        x, m = getattr(s.target, self.state), s.target.m
+        x, m = getattr(s.target, self.state), getattr(s, self.inertia).mass
         self.laws_ = [
             RateLaw(x.diff(t, 2), -x.diff(t) / (1 / s.gamma) / m),
             NoiseLaw(x.diff(t, 2), sqrt(2 * s.gamma * s.temperature) / m),

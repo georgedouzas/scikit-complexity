@@ -6,12 +6,15 @@ The two strains compete for the medium.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 
-from ....core.components import Observable
+from collections.abc import Mapping, Sequence
+
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import (
     BiomassElement,
     ExchangeInteraction,
@@ -25,6 +28,10 @@ GROWTH = 'Biomass_Ecoli_core'
 GLUCOSE_EXCHANGE = 'EX_glc__D_e'
 SYNCHRONISATION = 0.05
 ODE_STEP = 0.005
+DYNAMIC_MULTISPECIESFBA_SOLVER = CoSimulationSolver(
+    sync_dt=SYNCHRONISATION,
+    solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)},
+)
 
 
 class DynamicMultispeciesFBASystem(BaseSystem):
@@ -56,15 +63,42 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         MissingExtraError:
             The extra is not installed.
+
+    References:
+        - Raman 2021
+        - Zhuang et al. 2011
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import DynamicMultispeciesFBASystem
@@ -72,11 +106,7 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         ['biomass_fast', 'biomass_slow', 'glucose']
     """
 
-    field = 'biology/ecology'
-    topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
-    references = ('Raman 2021', 'Zhuang et al. 2011')
-    until = 8.0
-    dt = SYNCHRONISATION
+    _topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
 
     def __init__(
         self,
@@ -87,24 +117,36 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         glucose: float = 10.0,
         km: float = 0.015,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 8.0,
+        dt: float | None = SYNCHRONISATION,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DYNAMIC_MULTISPECIESFBA_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.fast_vmax = fast_vmax
         self.slow_vmax = slow_vmax
         self.biomass = biomass
         self.glucose = glucose
         self.km = km
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of two E. coli core strains that differ in glucose uptake.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two E. coli core strains that differ in glucose uptake."""
         cells = []
         networks = []
         interactions = []
@@ -135,7 +177,7 @@ class DynamicMultispeciesFBASystem(BaseSystem):
                     reaction=GROWTH,
                 ),
             ]
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('fba', elements=cells, interactions=networks),
@@ -149,5 +191,4 @@ class DynamicMultispeciesFBASystem(BaseSystem):
                 ),
             ],
             interactions=interactions,
-            solver=CoSimulationSolver(sync_dt=SYNCHRONISATION, solvers={'culture': RK4Solver(dt=ODE_STEP)}),
         )

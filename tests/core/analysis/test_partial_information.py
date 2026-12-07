@@ -34,7 +34,7 @@ def test_partial_information_and_gate():
 def test_partial_information_redundancy_measures():
     """Test that copying one source gives unique information under Williams and Beer's measure."""
     bits = _bits(8, 2)
-    parts = _parts(bits[:, 0], bits[:, 1], bits[:, 0], redundancy='williams_beer')
+    parts = _parts(bits[:, 0], bits[:, 1], bits[:, 0], method='williams-beer')
     assert parts.unique_first == pytest.approx(1.0, abs=0.01)
     assert parts.synergy == pytest.approx(0.0, abs=0.01)
 
@@ -42,7 +42,7 @@ def test_partial_information_redundancy_measures():
 def test_partial_information_unknown_redundancy():
     """Test that an unknown redundancy measure raises an error naming the known ones."""
     with pytest.raises(AnalysisError, match='mmi'):
-        partial_information([0, 1, 0, 1], redundancy='minimum')
+        partial_information([0, 1, 0, 1], method='minimum')
 
 
 def test_partial_information_needs_three_series():

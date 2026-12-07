@@ -46,7 +46,7 @@ root mean square of the residuals of each series measures how far the run lies f
 
 ```python continuation
 
-run = system.prepare().simulate(until=20, dt=1.0)
+run = system.set_params(until=20, dt=1.0).prepare().simulate()
 residuals = {'hares': run.get_values('prey.x') - hares, 'lynx': run.get_values('predators.x') - lynx}
 errors = {name: round(float(np.sqrt(np.mean(values**2))), 1) for name, values in residuals.items()}
 worst = {name: int(years[np.abs(values).argmax()]) for name, values in residuals.items()}
@@ -60,7 +60,8 @@ the initial populations, so a run that starts from the counts of 1900 drifts out
 
 ## The goodness of fit of a calibration
 
-A calibration returns its own measures of fit, computed over all data points at the fitted rates. The local fit of
+A calibration returns its own scores of fit, computed over all data points at the fitted rates, as the metrics of
+scikit-learn score a model. The local fit of
 [calibrate][skcomplex.core.experiments.calibrate] below estimates the four rates by least squares. `fit.simulated`
 holds the fitted values at the data times, so the residuals of the fit come without a new run.
 
@@ -69,17 +70,20 @@ from skcomplex.core.experiments import calibrate
 
 fit = calibrate(system, data, bounds)
 fitted = fit.simulated['prey.x'] - hares
-measures = round(fit.r2, 3), round(fit.rmse, 1), round(fit.mae, 1), round(fit.mape, 1)
+measures = {name: round(score, 3) for name, score in fit.scores.items()}
 measures, round(float(np.sqrt(np.mean(fitted**2))), 1)
 ```
 
-The [CalibrationResult][skcomplex.core.experiments.CalibrationResult] holds four measures.
+The [CalibrationResult][skcomplex.core.experiments.CalibrationResult] holds its scores by name in `scores`. The
+argument `scoring` of `calibrate` takes any metrics of the observed and the simulated values, such as those of
+`sklearn.metrics`, and by default it gives four.
 
 - `r2`, the coefficient of determination, is the share of the variance of the counts that the fit explains, here
   0.955.
 - `rmse`, the root mean squared error, is 4.2 thousand pelts.
 - `mae`, the mean absolute error, is 3.1 thousand pelts. It weighs large misses less than the RMSE does.
-- `mape`, the mean absolute percentage error, is 17.0%. It weighs the small counts of the troughs most.
+- `mape`, the mean absolute percentage error of scikit-learn, is 0.17, a share rather than a percentage. It weighs
+  the small counts of the troughs most.
 
 The fit lies 4.7 thousand pelts from the hares, against 7.8 thousand for the first run.
 
@@ -91,9 +95,8 @@ adds the observation noise that its residuals imply. The result holds the 5%, 50
 values at every data time, and the share of observed points inside the band from 5% to 95%.
 
 ```python continuation
-posterior = calibrate(
-    system, data, bounds, method='mcmc', loss='likelihood', n_samples=100, chains=1, random_state=0
-)
+settings = {'n_samples': 100, 'n_chains': 1}
+posterior = calibrate(system, data, bounds, method='mcmc', loss='likelihood', method_params=settings, random_state=0)
 band = posterior.predictive
 low, high = band['q05']['prey.x'], band['q95']['prey.x']
 bool(band['coverage'] > 0.75), low.shape, bool(np.all(low <= high))
@@ -127,8 +130,7 @@ check = posterior_coverage(
     n=3,
     levels=(0.5, 0.9),
     noise=3.0,
-    n_samples=50,
-    chains=1,
+    method_params={'n_samples': 50, 'n_chains': 1},
     random_state=0,
 )
 check.levels, check.ranks['r'].shape, len(check.results)
@@ -144,8 +146,8 @@ A real check uses 40 data sets, the default, or more, and a histogram of the ran
 
 A calibration returns estimates even when the data cannot pin them down. Practical [identifiability](glossary.md#identifiability) asks whether the
 data at hand fix each rate within its bounds. [identifiability][skcomplex.core.experiments.identifiability] answers it
-in two ways. The method `'refits'` of Liyanage et al. (2025) adds Gaussian noise relative to the fitted values, fits
-`n` noisy copies again, and reports the average relative error of every rate at every level of noise. The block
+in two ways, each with its settings in `method_params`. The method `'refits'` of Liyanage et al. (2025) adds Gaussian
+noise relative to the fitted values, fits `n_copies` noisy copies again, and reports the average relative error of every rate at every level of noise. The block
 repeats the records, so this section runs on its own.
 
 ```python
@@ -166,7 +168,8 @@ system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024,
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
 bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
-refits = identifiability(system, data, bounds, method='refits', n=5, noise=(0.05,), random_state=0)
+settings = {'n_copies': 5, 'noise': (0.05,)}
+refits = identifiability(system, data, bounds, method='refits', method_params=settings, random_state=0)
 refits.verdicts, {name: bool(errors[0.05] < 0.05) for name, errors in refits.errors.items()}
 ```
 
@@ -183,7 +186,8 @@ inside its bounds. A profile costs many fits, so this example profiles two rates
 
 ```python continuation
 early = {'prey.x': (times[:3], hares[:3])}
-profile = identifiability(system, early, {'b': (0.01, 0.05), 'd': (0.5, 1.2)}, n_starts=1, random_state=0)
+rates = {'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+profile = identifiability(system, early, rates, method_params={'n_starts': 1}, random_state=0)
 profile.verdicts, {name: np.round(ends, 3).tolist() for name, ends in profile.intervals.items()}
 ```
 
@@ -191,4 +195,4 @@ The early counts fix `b`, the feeding rate of the lynx, between 0.014 and 0.032.
 of the lynx, whose interval is open at both bounds and so reads `nan` on both sides. A death rate anywhere between 0.5
 and 1.2 fits three years of hares equally well. Widening the bounds and running again shows whether an open side
 closes. `profiles` holds the values and the likelihood ratios along every profile, ready to plot. A study profiles
-every rate with the default of five starts.
+every rate with the default of five starts of `n_starts`.

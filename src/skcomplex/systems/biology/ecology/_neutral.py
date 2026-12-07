@@ -3,18 +3,19 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
+import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.populations import NeutralBirthInteraction, NeutralDeathInteraction
 
 
@@ -28,7 +29,7 @@ class NeutralSpeciesElement(Element):
         x:
             The initial number of individuals.
 
-        size:
+        n_members:
             The number of species, or `None` for one.
 
         space:
@@ -36,7 +37,7 @@ class NeutralSpeciesElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralSpeciesElement
-        >>> NeutralSpeciesElement('trees', size=50).size
+        >>> NeutralSpeciesElement('trees', n_members=50).n_members
         50
     """
 
@@ -45,10 +46,10 @@ class NeutralSpeciesElement(Element):
         label: str,
         *,
         x: Annotated[float | npt.ArrayLike, NN] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
 
 
@@ -83,38 +84,80 @@ class NeutralMacroecologySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hubbell 2001
+        - Volkov et al. 2003
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralMacroecologySystem
-        >>> NeutralMacroecologySystem(20).prepare().system_.elements[0].size
+        >>> NeutralMacroecologySystem(species=20).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'biology/ecology'
-    topics = ('macroecology', 'neutral theory', 'jump process', 'species abundance')
-    references = ('Hubbell 2001', 'Volkov et al. 2003', 'Gros 2015')
-    until = 100.0
-    dt = 1.0
+    _topics = ('macroecology', 'neutral theory', 'jump process', 'species abundance')
 
     def __init__(
         self,
+        *,
         species: int = 100,
         n: float = 10.0,
-        *,
         b0: float = 1.0,
         b1: float = 0.9,
         d0: float = 0.0,
         d1: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.species = species
         self.n = n
         self.b0 = b0
@@ -122,17 +165,11 @@ class NeutralMacroecologySystem(BaseSystem):
         self.d0 = d0
         self.d1 = d1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of many species under neutral birth.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of many species under neutral birth."""
+        return System(
             self.label,
-            elements=[NeutralSpeciesElement('species', x=self.n, size=self.species)],
+            elements=[NeutralSpeciesElement('species', x=self.n, n_members=self.species)],
             interactions=[
                 NeutralBirthInteraction('birth', target='species', b0=self.b0, b1=self.b1),
                 NeutralDeathInteraction('death', target='species', d0=self.d0, d1=self.d1),

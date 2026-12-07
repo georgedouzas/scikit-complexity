@@ -11,7 +11,7 @@ from skcomplex.systems.physics.soft_matter import BiasedTrapWalkSystem
 def test_biased_trap_walk_subdiffusion():
     """Test that walkers among traps of exponent 1/2 travel as t^(1/2) with the renewal prefactor."""
     alpha = 0.5
-    trajectory = BiasedTrapWalkSystem(100, n_sites=200, alpha=alpha).prepare().simulate(random_state=0)
+    trajectory = BiasedTrapWalkSystem(n_walkers=100, n_sites=200, alpha=alpha, random_state=0).prepare().simulate()
     times, position = trajectory.times, trajectory.get_values('position')
     late = times >= 50
     slope = np.polyfit(np.log(times[late]), np.log(position[late]), 1)[0]

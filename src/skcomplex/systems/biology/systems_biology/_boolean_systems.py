@@ -4,29 +4,29 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from math import prod
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import scipy.sparse
+from sage.all__sagemath_symbolics import SR, Expression
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import total, uniform, where
+from ....core.components.laws.utils import draw, reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
-from ..common.networks import BooleanFunctionInteraction, BooleanNodeElement
+from ....core.types import Array, Observable, Role, check_random_state
+from ..common.networks import BooleanNodeElement
 from .types import Rule
 
-RAMAN = 'Raman 2021'
 THREE_GENE_RULES: dict[str, tuple[tuple[str, ...], Rule]] = {
     'g1': (('g2', 'g3'), lambda g2, g3: g2 and not g3),
     'g2': (('g1',), lambda g1: not g1),
@@ -68,6 +68,87 @@ CELL_CYCLE_START = ('CycD', 'Rb', 'p27', 'Cdh1')
 REPRESSILATOR_GENES = ('LacI', 'TetR', 'cI')
 
 
+class BooleanFunctionInteraction(Interaction):
+    """Synchronous update of a node by a truth table of any number of input nodes.
+
+    A table of `2^k` entries reads the `k` inputs as the bits of a binary number, from the most significant, and gives
+    the next value of the target. The update is the sum, over the patterns whose entry is 1, of the product that is 1
+    exactly on that pattern.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the updated node.
+
+        inputs:
+            The paths of the input nodes, in the order of the bits of the table.
+
+        table:
+            The next value of the target for each of the `2^k` input patterns.
+
+    Raises:
+        ValidationError:
+            The table does not have one entry per pattern of the inputs.
+
+    Examples:
+        >>> from skcomplex.systems.biology.systems_biology import BooleanFunctionInteraction
+        >>> BooleanFunctionInteraction('and', target='c', inputs=['a', 'b'], table=(0, 0, 0, 1)).table
+        (0, 0, 0, 1)
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        inputs: tuple[Role, ...],
+        table: tuple[int, ...] = (0,),
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.inputs = inputs
+        self.table = table
+
+    def _get_pattern(self, inputs: Sequence[Expression], index: int) -> Expression:
+        """Return the product that is 1 when the inputs spell an index.
+
+        The inputs are read as bits from the most significant.
+        """
+        bits = [(index >> (len(inputs) - 1 - position)) & 1 for position in range(len(inputs))]
+        return prod((value if bit else 1 - value for value, bit in zip(inputs, bits, strict=True)), start=SR(1))
+
+    def _check(self) -> None:
+        """Raise an error for an argument the interaction cannot take.
+
+        Raises:
+            ValidationError:
+                The table does not have one entry per pattern of the inputs.
+        """
+        super()._check()
+        if len(self.table) != 2 ** len(self.inputs):
+            error_msg = (
+                f'BooleanFunction {self.label} reads {len(self.inputs)} inputs, which take {2 ** len(self.inputs)} '
+                f'patterns, but its table has {len(self.table)} entries.'
+            )
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next value of the target by the truth table.
+
+        Args:
+            context:
+                The namespace of the target and the inputs.
+        """
+        super()._prepare(context)
+        inputs = [item.x for item in context.inputs]
+        terms = [self._get_pattern(inputs, index) for index, entry in enumerate(self.table) if entry]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target.x, sum(terms, start=SR(0)))]
+
+
 class MajorityNodeElement(Element):
     """Node of a noisy Boolean network, a state of plus or minus one.
 
@@ -80,16 +161,13 @@ class MajorityNodeElement(Element):
         sigma:
             The state, -1 or 1.
 
-        eta:
-            The probability that the node takes the state opposite to the majority.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MajorityNodeElement
-        >>> MajorityNodeElement('node', eta=0.1).eta
-        0.1
+        >>> MajorityNodeElement('node', sigma=-1.0).sigma
+        -1.0
     """
 
     def __init__(
@@ -97,12 +175,10 @@ class MajorityNodeElement(Element):
         label: str,
         *,
         sigma: Annotated[float | Array, FiniteEnumeratedSet([-1, 1])] = 1.0,
-        eta: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.sigma = sigma
-        self.eta = eta
 
 
 class NoisyMajorityInteraction(Interaction):
@@ -123,15 +199,18 @@ class NoisyMajorityInteraction(Interaction):
         inputs:
             The input matrix, dense or sparse, one row per node with 1 for every input, an odd number per row.
 
+        eta:
+            The probability that a node takes the state opposite to the majority.
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import NoisyMajorityInteraction
         >>> NoisyMajorityInteraction('majority', nodes='nodes', inputs=((0.0, 1.0), (1.0, 0.0))).nodes
         'nodes'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -139,10 +218,12 @@ class NoisyMajorityInteraction(Interaction):
         *,
         nodes: Role,
         inputs: Sequence[Sequence[float]] | scipy.sparse.sparray = ((0.0,),),
+        eta: Annotated[float, RealSet.closed(0, 1)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.nodes = nodes
         self.inputs = inputs
+        self.eta = eta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noisy majority update.
@@ -154,8 +235,10 @@ class NoisyMajorityInteraction(Interaction):
         super()._prepare(context)
         node = context.nodes
         weights = self.inputs if scipy.sparse.issparse(self.inputs) else np.asarray(self.inputs, dtype=float)
-        majority = where(total(node.sigma, weights=weights) > 0, 1, -1)
-        self.laws_: list[BaseLaw] = [UpdateLaw(node.sigma, where(uniform('flip') < node.eta, -majority, majority))]
+        majority = where(reduction(node.sigma, weights=weights) > 0, 1, -1)
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(node.sigma, where(draw('flip', 'uniform') < context.eta, -majority, majority)),
+        ]
 
 
 class ThreeGeneBooleanNetworkSystem(BaseSystem):
@@ -172,11 +255,37 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ThreeGeneBooleanNetworkSystem
@@ -184,11 +293,7 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         (1, 0, 1, 1)
     """
 
-    field = 'biology/systems_biology'
-    topics = ('boolean network', 'gene regulation', 'discrete map', 'attractors')
-    references = (RAMAN,)
-    until = 10
-    dt = 1
+    _topics = ('boolean network', 'gene regulation', 'discrete map', 'attractors')
 
     @staticmethod
     def _get_truth_table(rule: Rule, arity: int) -> tuple[int, ...]:
@@ -231,25 +336,37 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
 
     def __init__(
         self,
-        x: Sequence[int] = (1, 0, 0),
         *,
+        x: Sequence[int] = (1, 0, 0),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the three-gene Boolean network of Raman.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the three-gene Boolean network of Raman."""
         active = [name for name, value in zip(THREE_GENE_RULES, self.x, strict=True) if value]
-        self.system_ = ThreeGeneBooleanNetworkSystem._get_rule_network(self.label, THREE_GENE_RULES, active)
+        return ThreeGeneBooleanNetworkSystem._get_rule_network(self.label, THREE_GENE_RULES, active)
 
 
 class MammalianCellCycleSystem(BaseSystem):
@@ -272,15 +389,42 @@ class MammalianCellCycleSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             A name is not one of the ten proteins.
+
+    References:
+        - Raman 2021
+        - Faure et al. 2006
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MammalianCellCycleSystem
@@ -288,34 +432,42 @@ class MammalianCellCycleSystem(BaseSystem):
         ['CycD', 'Rb', 'p27', 'Cdh1']
     """
 
-    field = 'biology/systems_biology'
-    topics = ('boolean network', 'cell cycle', 'discrete map', 'attractors', 'knock-out')
-    references = (RAMAN, 'Faure et al. 2006')
-    until = 21
-    dt = 1
+    _topics = ('boolean network', 'cell cycle', 'discrete map', 'attractors', 'knock-out')
 
     def __init__(
         self,
-        active: Sequence[str] = CELL_CYCLE_START,
         *,
+        active: Sequence[str] = CELL_CYCLE_START,
         knockouts: Sequence[str] = (),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 21,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.active = active
         self.knockouts = knockouts
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Boolean system of the mammalian cell cycle.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = ThreeGeneBooleanNetworkSystem._get_rule_network(
+    def _build_system(self) -> System:
+        """Return the system of the Boolean system of the mammalian cell cycle."""
+        return ThreeGeneBooleanNetworkSystem._get_rule_network(
             self.label,
             CELL_CYCLE_RULES,
             self.active,
@@ -344,15 +496,42 @@ class BooleanRepressilatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The delay is negative.
+
+    References:
+        - Raman 2021
+        - Elowitz and Leibler 2000
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import BooleanRepressilatorSystem
@@ -360,36 +539,56 @@ class BooleanRepressilatorSystem(BaseSystem):
         ['LacI', 'TetR', 'cI', 'LacI_1', 'TetR_1', 'cI_1']
     """
 
-    field = 'biology/systems_biology'
-    topics = ('boolean network', 'repressilator', 'oscillator', 'discrete map', 'delay')
-    references = (RAMAN, 'Elowitz and Leibler 2000')
-    until = 24
-    dt = 1
+    _topics = ('boolean network', 'repressilator', 'oscillator', 'discrete map', 'delay')
 
     def __init__(
         self,
-        x: Sequence[int] = (1, 0, 0),
         *,
+        x: Sequence[int] = (1, 0, 0),
         delay: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 24,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.delay = delay
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Boolean repressilator.
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
         if self.delay < 0:
-            error_msg = f'The delay must be a nonnegative number of steps, not {self.delay}.'
+            error_msg = (
+                f'BooleanRepressilatorSystem {self.label!r}: the delay must be a nonnegative number of steps, not '
+                f'{self.delay}.'
+            )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the Boolean repressilator."""
         genes = [
             BooleanNodeElement(name, x=int(value)) for name, value in zip(REPRESSILATOR_GENES, self.x, strict=True)
         ]
@@ -410,7 +609,7 @@ class BooleanRepressilatorSystem(BaseSystem):
             functions.append(
                 BooleanFunctionInteraction(f'repression_{target}', target=target, inputs=(chain[-1],), table=(1, 0)),
             )
-        self.system_ = System(self.label, elements=[*genes, *relays], interactions=functions)
+        return System(self.label, elements=[*genes, *relays], interactions=functions)
 
 
 class NoisyBooleanNetworkSystem(BaseSystem):
@@ -425,7 +624,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
     The system has the states `nodes.sigma`.
 
     Args:
-        n:
+        n_nodes:
             The number of nodes.
 
         k:
@@ -434,66 +633,113 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         eta:
             The noise, the probability of a flip.
 
-        seed:
-            The seed of the inputs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the inputs.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The number of inputs is even.
 
+    References:
+        - Huepe and Aldana-González 2002
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import NoisyBooleanNetworkSystem
-        >>> NoisyBooleanNetworkSystem(10).prepare().system_.elements[0].size
+        >>> NoisyBooleanNetworkSystem(n_nodes=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'biology/systems_biology'
-    topics = ('boolean network', 'noise', 'phase transition', 'mean field', 'stochastic map')
-    references = ('Huepe and Aldana-González 2002', 'Gros 2015')
-    until = 200
-    dt = 1
+    _topics = ('boolean network', 'noise', 'phase transition', 'mean field', 'stochastic map')
 
     def __init__(
         self,
-        n: int = 1000,
         *,
+        n_nodes: int = 1000,
         k: int = 3,
         eta: float = 0.1,
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_nodes = n_nodes
         self.k = k
         self.eta = eta
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Boolean network of Huepe and Aldana-González.
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
         if self.k % 2 == 0:
-            error_msg = f'The number of inputs must be odd so that the majority is defined, not {self.k}.'
+            error_msg = (
+                f'NoisyBooleanNetworkSystem {self.label!r}: the number of inputs must be odd so that the majority '
+                f'is defined, not {self.k}.'
+            )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.seed)
-        inputs = np.zeros((self.n, self.n))
-        for node in range(self.n):
-            inputs[node, rng.choice(np.delete(np.arange(self.n), node), size=self.k, replace=False)] = 1.0
-        nodes = MajorityNodeElement('nodes', sigma=np.ones(self.n), eta=self.eta, size=self.n)
-        majority = NoisyMajorityInteraction('majority', nodes='nodes', inputs=scipy.sparse.csr_array(inputs))
-        self.system_ = System(self.label, elements=[nodes], interactions=[majority])
+
+    def _build_system(self) -> System:
+        """Return the system of the Boolean network of Huepe and Aldana-González."""
+        rng = check_random_state(self.random_state)
+        inputs = np.zeros((self.n_nodes, self.n_nodes))
+        for node in range(self.n_nodes):
+            inputs[node, rng.choice(np.delete(np.arange(self.n_nodes), node), size=self.k, replace=False)] = 1.0
+        nodes = MajorityNodeElement('nodes', sigma=np.ones(self.n_nodes), n_members=self.n_nodes)
+        majority = NoisyMajorityInteraction(
+            'majority',
+            nodes='nodes',
+            inputs=scipy.sparse.csr_array(inputs),
+            eta=self.eta,
+        )
+        return System(self.label, elements=[nodes], interactions=[majority])

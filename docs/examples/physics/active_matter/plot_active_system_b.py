@@ -26,7 +26,9 @@ SYSTEM = 'active_system_b'
 
 system = ActiveSystemBSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.set_params(backend=NumbaBackend()).prepare().simulate(observers=[observer], random_state=0)
+trajectory = (
+    system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate(observers=[observer])
+)
 
 # %%
 # Arrested coarsening

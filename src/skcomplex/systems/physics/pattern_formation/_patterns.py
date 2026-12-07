@@ -7,23 +7,25 @@ The module covers amplitude equations and rolls.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ETDRK4Solver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.gradients import GradientInteraction
+
+COMPLEX_GINZBURG_LANDAU_SOLVER = SplitSolver(method='etdrk4', dt=0.1)
+SWIFT_HOHENBERG_SOLVER = SplitSolver(method='etdrk4', dt=0.5)
 
 
 class GinzburgLandauElement(Element):
@@ -80,7 +82,7 @@ class GinzburgLandauInteraction(Interaction):
         -1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, b: float = 1.0, c: float = -1.5) -> None:
         super().__init__(label)
@@ -216,70 +218,103 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         c:
             The nonlinear dispersion.
 
-        random_state:
-            The seed or generator of the small random initial amplitude.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the small random initial amplitude.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.1.
+            The solver of the problem: `'auto'` for exponential steps of 0.1, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Aranson and Kramer 2002
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import ComplexGinzburgLandauSystem
-        >>> ComplexGinzburgLandauSystem((8, 8)).prepare().system_.interactions[0].c
+        >>> ComplexGinzburgLandauSystem(shape=(8, 8)).prepare().system_.interactions[0].c
         -1.5
     """
 
-    field = 'physics/pattern_formation'
-    topics = ('field', 'chaos', 'spirals', 'spectral', 'pde')
-    references = ('Aranson and Kramer 2002', 'Gros 2015')
-    until = 50.0
-    dt = 1.0
+    _topics = ('field', 'chaos', 'spirals', 'spectral', 'pde')
 
     @staticmethod
     def _get_noise(shape: tuple[int, ...], scale: float, random_state: int | np.random.Generator | None) -> Array:
         """Return small uniform noise of a shape."""
-        return scale * np.random.default_rng(random_state).uniform(-1.0, 1.0, size=shape)
+        return scale * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         length: float = 64.0,
         b: float = 1.0,
         c: float = -1.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = COMPLEX_GINZBURG_LANDAU_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.length = length
         self.b = b
         self.c = c
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the complex Ginzburg-Landau equation from a small random amplitude.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the complex Ginzburg-Landau equation from a small random amplitude."""
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         u = ComplexGinzburgLandauSystem._get_noise(shape, 0.01, rng)
         v = ComplexGinzburgLandauSystem._get_noise(shape, 0.01, rng)
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
         medium = GinzburgLandauElement('medium', u=u.ravel(), v=v.ravel(), space=space)
         dynamics = GinzburgLandauInteraction('dynamics', target='medium', b=self.b, c=self.c)
-        self.system_ = System(self.label, elements=[medium], interactions=[dynamics], solver=ETDRK4Solver(dt=0.1))
+        return System(
+            self.label,
+            elements=[medium],
+            interactions=[dynamics],
+        )
 
 
 class SwiftHohenbergSystem(BaseSystem):
@@ -300,61 +335,90 @@ class SwiftHohenbergSystem(BaseSystem):
         r:
             The distance above onset.
 
-        random_state:
-            The seed or generator of the noise.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the noise.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.5.
+            The solver of the problem: `'auto'` for exponential steps of 0.5, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Swift and Hohenberg 1977
+        - Cross and Hohenberg 1993
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
-        >>> SwiftHohenbergSystem((8, 8), r=0.1).prepare().system_.interactions[0].r
+        >>> SwiftHohenbergSystem(shape=(8, 8), r=0.1).prepare().system_.interactions[0].r
         0.1
     """
 
-    field = 'physics/pattern_formation'
-    topics = ('field', 'rolls', 'convection', 'spectral', 'pde')
-    references = ('Swift and Hohenberg 1977', 'Cross and Hohenberg 1993', 'Datseris and Parlitz 2022')
-    until = 200.0
-    dt = 5.0
+    _topics = ('field', 'rolls', 'convection', 'spectral', 'pde')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         length: float = 16 * math.pi,
         r: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SWIFT_HOHENBERG_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.length = length
         self.r = r
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Swift-Hohenberg equation from small noise.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Swift-Hohenberg equation from small noise."""
         shape = tuple(self.shape)
         u = ComplexGinzburgLandauSystem._get_noise(shape, 0.01, self.random_state)
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PatternFieldElement('cells', u=u.ravel(), space=space)],
             interactions=[SwiftHohenbergEnergyInteraction('energy', target='cells', r=self.r)],
-            solver=ETDRK4Solver(dt=0.5),
         )

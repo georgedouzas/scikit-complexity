@@ -7,13 +7,13 @@ objective time derivatives to them, and project vector fields onto divergence-fr
 ## Requirements
 
 ### Requirement: Tensor states keep their symmetry
-`StateSpec` SHALL take a rank-2 tensor symmetry, `'full'`, `'symmetric'`, `'antisymmetric'`, or `'traceless'`
+`Tensor` in `Annotated` SHALL take a rank-2 tensor symmetry, `'full'`, `'symmetric'`, `'antisymmetric'`, or `'traceless'`
 (symmetric and traceless). The element SHALL store only the independent components as real component states, and the
 namespace SHALL give the laws the full Sage matrix, with every dependent entry written in terms of the independent ones.
 `EntrySpec` SHALL report the kind `DomainKind.TENSOR` for the components.
 
 #### Scenario: Symmetric traceless tensor in two dimensions
-- **WHEN** a user declares a state `Q` with `StateSpec(tensor='traceless')` in a `FieldElement` on a 32 × 32 lattice
+- **WHEN** a user declares a value `Q: Annotated[object, Tensor('traceless')]` of an element given a 32 × 32 lattice as its space
 - **THEN** the field stores 2 components per site, and the trace of `s.Q` in the laws simplifies to exactly 0
 
 #### Scenario: Symmetric traceless tensor in three dimensions
@@ -21,8 +21,8 @@ namespace SHALL give the laws the full Sage matrix, with every dependent entry w
 - **THEN** the field stores 5 components per site, and `s.Q[1, 0]` is the same expression as `s.Q[0, 1]`
 
 #### Scenario: Vector and tensor together
-- **WHEN** a user declares `StateSpec(vector=True, tensor='symmetric')`
-- **THEN** checking the spec raises a `ValidationError` that names both settings
+- **WHEN** a user annotates a value with a symmetry that `Tensor` does not take, such as `Tensor('diagonal')`
+- **THEN** checking the spec raises a `ValidationError` that names the form `Tensor` expects
 
 ### Requirement: Rate laws keep the declared symmetry
 `PassCompiler` SHALL report a rate law on a tensor state whose value breaks the declared symmetry, with the code
@@ -69,7 +69,7 @@ derivative of a rank-2 tensor.
 ### Requirement: Vector fields project onto divergence-free fields
 The law utilities SHALL give the Leray projection of a vector expression, its divergence-free part, built from the
 existing `gradient`, `divergence`, and `inverse_helmholtz` with no screening, in two and three dimensions on spectral
-fields of periodic lattices, including the walls that the `symmetry` setting of `FieldElement` gives.
+fields of periodic lattices, including the walls that the `symmetry` setting of `LatticeSpace` gives.
 
 #### Scenario: Divergence-free projection
 - **WHEN** `leray_projection` of a random smooth vector field is evaluated on a spectral field of a periodic 3D lattice
@@ -81,7 +81,7 @@ fields of periodic lattices, including the walls that the `symmetry` setting of 
 - **THEN** the profile across the channel matches the Poiseuille parabola within 1% of its peak
 
 ### Requirement: Tensor states take boundary values
-The `boundary` mapping of `FieldElement` SHALL take a matrix of the state's symmetry as the fixed value of a tensor
+The `boundary` mapping of `LatticeSpace` SHALL take a matrix of the state's symmetry as the fixed value of a tensor
 state, and SHALL reject a matrix without that symmetry with a `ValidationError` that names the state.
 
 #### Scenario: Anchoring at walls

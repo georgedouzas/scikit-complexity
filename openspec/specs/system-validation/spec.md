@@ -204,8 +204,8 @@ message SHALL describe an accepted spec in words and SHALL NOT print the name of
 
 #### Scenario: An unknown mode of a map interaction
 
-- **WHEN** `MapInteraction(..., mode='add')` is prepared
-- **THEN** the `ValidationError` names `'add'` and the accepted names `'replace'` and `'increment'`, and its text holds no `BaseSpec`
+- **WHEN** an `Interaction` whose `UpdateLaw` on a neighbourhood has `rule='add'` is prepared
+- **THEN** the `ValidationError` names `'add'` and the accepted names `'table'`, `'totalistic'`, `'outer-totalistic'`, and `'linear'`, and its text holds no `BaseSpec`
 
 ### Requirement: The order of a law is checked against its state in every system
 
@@ -235,12 +235,12 @@ from reading its neighbours.
 
 #### Scenario: Mesh points of the wrong shape
 
-- **WHEN** a `MeshSpace` is prepared with points that are not two or three rows of coordinates
+- **WHEN** a `CellComplexSpace(points=p, cells=t)` is prepared with points that are not two or three rows of coordinates
 - **THEN** a `ValidationError` names `points` and the shape it expects
 
 #### Scenario: Mesh cells that name a missing point
 
-- **WHEN** a `MeshSpace` is prepared with a cell index at or beyond the number of points, or with an empty or one-dimensional array of cells
+- **WHEN** a `CellComplexSpace(points=p, cells=t)` is prepared with a cell index at or beyond the number of points, or with an empty or one-dimensional array of cells
 - **THEN** a `ValidationError` names `cells` and says what is wrong
 
 #### Scenario: A neighbourhood names a missing layer

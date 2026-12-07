@@ -13,8 +13,8 @@ import rerun.blueprint as rrb
 from ...components.spaces import CellComplexSpace
 from ...errors import ValidationError
 from ..enums import ComplexComponentKind
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 SURFACE_DIMENSION = 2
@@ -54,7 +54,7 @@ class MeshVisual(BaseVisual):
         MeshVisual(low=0.0)
     """
 
-    numeric_options = ('low', 'high')
+    _numeric_options = ('low', 'high')
 
     def __init__(
         self,
@@ -90,7 +90,7 @@ class MeshVisual(BaseVisual):
         positions = np.column_stack([nodes, values])
         recording.log(path, rr.Mesh3D(vertex_positions=positions, triangle_indices=cells.T, vertex_colors=colors))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log every chosen state of a finite element field under `<path>/<state>`.
 
         A complex state is logged as modulus and phase.
@@ -109,7 +109,7 @@ class MeshVisual(BaseVisual):
             ValidationError:
                 The element does not lie on a mesh.
         """
-        mesh = getattr(element.element, 'space', None)
+        mesh = element.element.space
         if not isinstance(mesh, CellComplexSpace) or not mesh._is_mesh():
             error_msg = f'The element {element.path} does not lie on a mesh. Draw it with another visual.'
             raise ValidationError(error_msg)
@@ -139,8 +139,8 @@ class MeshVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return one 3D spatial view per chosen state.
 
@@ -160,12 +160,12 @@ class MeshVisual(BaseVisual):
         Examples:
             >>> from skcomplex.core.engine.viz import MeshVisual
             >>> from skcomplex.systems.physics.heat import HeatLShapeSystem
-            >>> problem = HeatLShapeSystem(refine=1).prepare().simulate(until=0).problem
+            >>> problem = HeatLShapeSystem(refine=1, until=0).prepare().simulate().problem
             >>> views = MeshVisual(path=problem.elements[0].path).prepare(problem).views_
             >>> [type(view).__name__ for view in views]
             ['Spatial3DView']
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         views: list[rrb.View] = []
         for state, name in element.states.items():

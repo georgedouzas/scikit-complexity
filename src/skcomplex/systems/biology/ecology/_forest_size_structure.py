@@ -6,7 +6,7 @@ The density changes by shading, competition, and dispersal.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import cast
 
@@ -14,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import (
@@ -26,15 +25,16 @@ from ....core.components.laws.utils import (
     reduce_axes,
     where,
 )
-from ....core.components.spaces import AxisSpec, FiniteVolumeSpec, LatticeSpace, PhaseSpace
+from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.populations import PopulationDensityElement
 
 HEIGHT_AXIS = 1
+FOREST_SIZE_STRUCTURE_SOLVER = RungeKuttaSolver(dt=0.1)
 
 
 class SizeGrowthInteraction(Interaction):
@@ -82,14 +82,14 @@ class SizeGrowthInteraction(Interaction):
         >>> values = {'u': np.exp(-((np.arange(50) - 25) / 5.0) ** 2)}
         >>> field = Element('tracer', values=values, space=space)
         >>> drift = SizeGrowthInteraction('drift', target='tracer', state='u', drift=lambda s: 1.0)
-        >>> system = System(elements=[field], interactions=[drift]).prepare()
-        >>> trajectory = system.simulate(1.0, dt=0.01)
+        >>> system = System(elements=[field], interactions=[drift], until=1.0, dt=0.01).prepare()
+        >>> trajectory = system.simulate()
         >>> total = trajectory.get_values('tracer.u')[-1].sum()
         >>> round(float(total), 6) == round(float(values['u'].sum()), 6)
         True
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -108,14 +108,14 @@ class SizeGrowthInteraction(Interaction):
         self.source = source
         self.sources = sources
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, or a function is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = f'{type(self).__name__} {self.label!r} carries the state {self.state!r}, which is no name.'
             raise ValidationError(error_msg)
@@ -192,29 +192,52 @@ class ForestSizeStructureSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Grilletta et al. 2026
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ForestSizeStructureSystem
-        >>> ForestSizeStructureSystem(8, 12).prepare().system_.elements[0].space.prepare().shape_
-        (8, 12)
+        >>> system = ForestSizeStructureSystem(positions=8, heights=12, until=0).prepare()
+        >>> system.simulate().get_values('forest.x').shape[1]
+        96
     """
 
-    field = 'biology/ecology'
-    topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
-    references = ('Grilletta et al. 2026',)
-    until = 200.0
-    dt = 5.0
+    _topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
 
     def __init__(
         self,
+        *,
         positions: int = 40,
         heights: int = 100,
-        *,
         width: float = 10.0,
         dispersal: float = 1.0,
         hurst: float = 1.0,
@@ -224,10 +247,28 @@ class ForestSizeStructureSystem(BaseSystem):
         fecundity: float = 0.01,
         resources: float = 125.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FOREST_SIZE_STRUCTURE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.positions = positions
         self.heights = heights
         self.width = width
@@ -239,23 +280,18 @@ class ForestSizeStructureSystem(BaseSystem):
         self.fecundity = fecundity
         self.resources = resources
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the McKendrick-von Foerster density of trees.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the McKendrick-von Foerster density of trees."""
         step = (self.top - self.sapling) / self.heights
         position = LatticeSpace(
             (self.positions,),
             spacing=self.width / self.positions,
             boundary='fixed',
             discretization='finite-volume',
-            scheme=FiniteVolumeSpec(limiter=None),
+            scheme='rusanov',
+            scheme_params={'limiter': None},
         )
-        space = PhaseSpace(position, [AxisSpec('h', self.heights, self.sapling, self.top)])
+        space = PhaseSpace(position, [('h', self.heights, self.sapling, self.top, False)])
         centres = space.prepare().coordinates_['h']
         start = np.tile(0.1 * (centres / self.sapling) ** -2.0, (self.positions, 1))
         forest = PopulationDensityElement('forest', x=start, space=space)
@@ -285,9 +321,8 @@ class ForestSizeStructureSystem(BaseSystem):
             roles={'target': 'forest'},
             laws=lambda s: [RateLaw(s.target.x, demography(s))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[forest],
             interactions=[grow, demographics],
-            solver=RK4Solver(dt=0.1),
         )

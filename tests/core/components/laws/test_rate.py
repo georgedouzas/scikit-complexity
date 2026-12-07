@@ -9,13 +9,13 @@ import pytest
 from sage.all__sagemath_symbolics import oo, sin, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element, Period, Quantity
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import VelocityVerletSolver
+from skcomplex.core.engine.solvers import SymplecticSolver
 from skcomplex.core.errors import ConservationError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Period, Quantity, Role
 
 from .conftest import PRECISE, MassElement
 
@@ -175,7 +175,7 @@ def test_velocity_verlet_runs_order_two_position():
     system = System(
         elements=[MassElement('mass')],
         interactions=[SpringInteraction('spring', target='mass')],
-        solver=VelocityVerletSolver(dt=0.001),
+        solver=SymplecticSolver(dt=0.001),
     )
     trajectory = system.prepare().simulate(until=10, dt=0.1)
     energy = 0.5 * 2.0 * trajectory.get_values("mass.x'") ** 2 + 0.5 * 8.0 * trajectory.get_values('mass.x') ** 2

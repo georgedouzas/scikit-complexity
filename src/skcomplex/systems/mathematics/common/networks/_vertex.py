@@ -8,10 +8,10 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.spaces import BaseSpace
 
-DEGREE_VISUAL = VisualSpec('sites', {'states': ['degree']})
+DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
 
 class VertexElement(Element):
@@ -34,12 +34,12 @@ class VertexElement(Element):
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import VertexElement
+        >>> from skcomplex.systems.mathematics.common.networks import VertexElement
         >>> VertexElement('nodes').age
         0.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,

@@ -39,17 +39,17 @@ parameters are the constants.
 
 #### Scenario: A remaining rate keeps the element shape
 - **WHEN** a file whose stock changes by `(target - stock) / adjustment_time` with no flow variable is translated
-- **THEN** the module defines an element class of the stocks and a `RateInteraction`, and no subclass of
+- **THEN** the module defines an element class of the stocks and an `Interaction` with a `RateLaw`, and no subclass of
   `StockFlowSystem`
 
 ### Requirement: Flows become named transfers
-A flow variable that leaves one stock and enters another SHALL become a `TransferInteraction` between the two states
-named by the flow, and a flow variable of one stock a `TransferInteraction` with `Source()` or `Sink()`, so the
+A flow variable that leaves one stock and enters another SHALL become a `FlowInteraction` of `skcomplex.systems.general.dynamics` between the two states
+named by the flow, and a flow variable of one stock a `FlowInteraction` that leaves or enters no stock, so the
 trajectory reports every flow as `<element>.<flow>`.
 
 #### Scenario: SIR flows are named transfers
 - **WHEN** an SIR system whose infection flow leaves susceptible and enters infected is translated and run
-- **THEN** the infection is a `TransferInteraction` named after the flow, the trajectory reports it as
+- **THEN** the infection is a `FlowInteraction` named after the flow, the trajectory reports it as
   `<element>.infection`, and an invariant on the total population holds
 
 #### Scenario: Loops of a translated system
@@ -57,13 +57,13 @@ trajectory reports every flow as `<element>.<flow>`.
 - **THEN** the result holds one reinforcing loop through births and one balancing loop through deaths
 
 ### Requirement: Remaining rates become relaxations or rates
-The part of a stock's net rate that no flow variable holds SHALL become a `RateInteraction`. When it has the goal-seeking
+The part of a stock's net rate that no flow variable holds SHALL become an `Interaction` with a `RateLaw`. When it has the goal-seeking
 form `(goal - stock) / time`, the module SHALL write the goal and the time as their own functions and the rate as
 `(goal - stock) / time` of them, and otherwise it SHALL write the remaining rate as one function.
 
 #### Scenario: Goal seeking becomes relaxation
 - **WHEN** a system whose stock changes by `(target - stock) / adjustment_time` with no flow variable is translated
-- **THEN** the stock's rate is a `RateInteraction` whose rate is `(target - stock) / adjustment_time`, the module holds
+- **THEN** the stock's rate is a `RateLaw` whose rate is `(target - stock) / adjustment_time`, the module holds
   the goal and the time as functions, and its run matches PySD within 1e-6
 
 #### Scenario: No relaxation class

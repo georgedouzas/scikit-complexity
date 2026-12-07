@@ -50,7 +50,7 @@ class DiffusivityInteraction(Interaction):
         >>> space = LatticeSpace((40,), spacing=0.1, boundary='periodic')
         >>> rod = Element('rod', values={'u': np.eye(40)[20]}, space=space)
         >>> heat = DiffusivityInteraction('heat', target='rod', state='u', coefficient=0.1)
-        >>> trajectory = System(elements=[rod], interactions=[heat]).prepare().simulate(until=1.0, dt=0.01)
+        >>> trajectory = System(elements=[rod], interactions=[heat], until=1.0, dt=0.01).prepare().simulate()
         >>> round(float(trajectory.get_values('rod.u')[-1].sum()), 6)
         1.0
     """
@@ -68,14 +68,14 @@ class DiffusivityInteraction(Interaction):
         self.state = state
         self.coefficient = coefficient
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, or the coefficient is neither callable nor a number.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = f'{type(self).__name__} {self.label!r} diffuses the state {self.state!r}, which is no name.'
             raise ValidationError(error_msg)
@@ -84,7 +84,7 @@ class DiffusivityInteraction(Interaction):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rate `D laplacian(u)` of the state.
+        """Set the rate `D laplacian(u)` of the state, with a number `D` read as the parameter `coefficient`.
 
         Args:
             context:
@@ -92,5 +92,5 @@ class DiffusivityInteraction(Interaction):
         """
         super()._prepare(context)
         u = getattr(context.target, self.state)
-        coefficient = self.coefficient(context) if callable(self.coefficient) else self.coefficient
+        coefficient = self.coefficient(context) if callable(self.coefficient) else context.coefficient
         self.laws_ = [RateLaw(u, coefficient * laplacian(u))]

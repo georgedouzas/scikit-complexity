@@ -6,37 +6,35 @@ The module covers Q2R, percolation, contact process, exclusion, and aggregation.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
-from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import bernoulli, shift_member
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.laws.utils import draw, shift_member
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 BURNING = 2
 BURNT = 3
-NEAREST = RadiusNeighborhood(1, metric='manhattan', center=True)
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
 
 class ContactSiteElement(Element):
     """Sites of the contact process.
 
-    Every site is infected at 1 or healthy at 0, and holds the infection rate `rate` and the time slice `tau` of one
-    step, which `ContactInfectionInteraction` reads.
+    Every site is infected at 1 or healthy at 0, and `ContactInfectionInteraction` infects and heals it.
 
     Args:
         label:
@@ -45,34 +43,18 @@ class ContactSiteElement(Element):
         infected:
             The initial state, 1 for infected and 0 for healthy, or one state per site.
 
-        rate:
-            The infection rate.
-
-        tau:
-            The time slice of one step.
-
         space:
             The lattice of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContactSiteElement
-        >>> ContactSiteElement('site').rate
-        3.0
+        >>> ContactSiteElement('site', infected=1.0).infected
+        1.0
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        infected: object = 0.0,
-        rate: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        tau: Annotated[float, RealSet.open(0, oo)] = 0.1,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, infected: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.infected = infected
-        self.rate = rate
-        self.tau = tau
 
 
 class ContactInfectionInteraction(Interaction):
@@ -88,33 +70,52 @@ class ContactInfectionInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the sites, whose values are `infected`, `rate`, and `tau`.
+            The path of the sites, whose value is `infected`.
+
+        rate:
+            The infection rate, fixed during a run.
+
+        tau:
+            The time slice of one step, fixed during a run.
+
+    Raises:
+        ValidationError:
+            The rate is negative, or the time slice is not positive.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContactInfectionInteraction
-        >>> ContactInfectionInteraction('infection', target='lattice').target
-        'lattice'
+        >>> ContactInfectionInteraction('infection', target='lattice', rate=1.5).rate
+        1.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, rate: float = 3.0, tau: float = 0.1) -> None:
         super().__init__(label)
         self.target = target
+        self.rate = rate
+        self.tau = tau
 
-    @staticmethod
-    def _spread(
-        infected: Array,
-        *around: Array,
-        rate: float | Array,
-        tau: float | Array,
-        random: Array,
-        **kwargs: object,
-    ) -> Array:
+    def _check(self) -> None:
+        """Raise an error for a negative rate or a time slice that is not positive.
+
+        Raises:
+            ValidationError:
+                The rate or the time slice is invalid, named in the message.
+        """
+        super()._check()
+        if not self.rate >= 0:
+            error_msg = f'The rate of {self._get_owner()} is {self.rate!r}. Give a rate of at least 0.'
+            raise ValidationError(error_msg)
+        if not self.tau > 0:
+            error_msg = f'The tau of {self._get_owner()} is {self.tau!r}. Give a positive time slice.'
+            raise ValidationError(error_msg)
+
+    def _spread(self, infected: Array, *around: Array, random: Array, **kwargs: object) -> Array:
         """Return the next infections of the contact process over a time slice `tau`."""
         share = sum(around) / len(around)
-        infects = random < -np.expm1(-rate * tau * share)
-        recovers = random < -np.expm1(-tau)
+        infects = random < -np.expm1(-self.rate * self.tau * share)
+        recovers = random < -np.expm1(-self.tau)
         return np.where(infected == 1, np.where(recovers, 0.0, 1.0), np.where(infects, 1.0, 0.0))
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -212,7 +213,7 @@ class ParallelHopInteraction(Interaction):
         super()._prepare(context)
         occupied = context.target.occupied
         ahead = shift_member(occupied, 1, boundary=self.boundary)
-        leaves = occupied * (1 - ahead) * bernoulli('hop', context.p)
+        leaves = occupied * (1 - ahead) * draw('hop', 'bernoulli', p=context.p)
         self.laws_ = [UpdateLaw({occupied: -1, ahead: 1}, leaves, increment=True, label=self.label)]
 
 
@@ -251,7 +252,7 @@ class LaneEntryInteraction(Interaction):
         """
         super()._prepare(context)
         occupied = context.target.occupied
-        enters = (1 - occupied) * bernoulli('entry', context.alpha)
+        enters = (1 - occupied) * draw('entry', 'bernoulli', p=context.alpha)
         self.laws_ = [UpdateLaw({occupied: +1}, enters, increment=True, label=self.label)]
 
 
@@ -290,7 +291,7 @@ class LaneExitInteraction(Interaction):
         """
         super()._prepare(context)
         occupied = context.target.occupied
-        leaves = occupied * bernoulli('exit', context.beta)
+        leaves = occupied * draw('exit', 'bernoulli', p=context.beta)
         self.laws_ = [UpdateLaw({occupied: -1}, leaves, increment=True, label=self.label)]
 
 
@@ -339,7 +340,7 @@ class FireSpreadInteraction(Interaction):
         'lattice'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -422,7 +423,7 @@ class Q2RFlipInteraction(Interaction):
         'spins'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -487,7 +488,7 @@ class WalkerElement(Element):
         y:
             The second coordinate of the cell of the walker.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -499,7 +500,7 @@ class WalkerElement(Element):
         0.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'stuck', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'stuck', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -508,10 +509,10 @@ class WalkerElement(Element):
         stuck: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         x: object = 0,
         y: object = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.stuck = stuck
         self.x = x
         self.y = y
@@ -537,7 +538,7 @@ class StickingWalkInteraction(Interaction):
         'walkers'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -551,9 +552,9 @@ class StickingWalkInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.walk)]
+        self.laws_ = [UpdateLaw(context.target, self._walk)]
 
-    def walk(self, agent: WalkerView, system: SystemView) -> None:
+    def _walk(self, agent: WalkerView, system: SystemView) -> None:
         """Stick next to the aggregate, or step to a random neighbouring cell.
 
         Args:
@@ -569,7 +570,7 @@ class StickingWalkInteraction(Interaction):
             agent.stuck = 1.0
             return
         cells = agent.get_neighbor_cells()
-        agent.move_to(cells[int(system.rng.integers(len(cells)))])
+        agent.move_to(cells[int(system.random_state.integers(len(cells)))])
 
 
 class Q2rSystem(BaseSystem):
@@ -587,68 +588,99 @@ class Q2rSystem(BaseSystem):
         up:
             The probability that an initial spin is up.
 
-        random_state:
-            The seed or generator of the initial spins.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial spins.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Vichniac 1984
+        - Pomeau 1984
+        - Lindgren 2024
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import Q2rSystem
-        >>> trajectory = Q2rSystem((8,)).prepare().simulate(until=1)
+        >>> trajectory = Q2rSystem(shape=(8,), until=1).prepare().simulate()
         >>> trajectory.get_values('spins.spin').shape
         (2, 8)
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
-    references = ('Vichniac 1984', 'Pomeau 1984', 'Lindgren 2024')
-    until = 100
-    dt = 1
+    _topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         up: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.up = up
-        self.random_state = random_state
 
     @staticmethod
     def _get_checkerboard(shape: tuple[int, ...]) -> Array:
         """Return 1 on the sites of even coordinate sum and 0 on the others."""
         return (np.indices(shape).sum(axis=0) % 2 == 0).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the spins and phases of the lattice and their flips.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the spins and phases of the lattice and their flips."""
         shape = tuple(self.shape)
-        spins = np.where(np.random.default_rng(self.random_state).random(shape) < self.up, 1.0, -1.0)
+        spins = np.where(check_random_state(self.random_state).random(shape) < self.up, 1.0, -1.0)
         sites = Q2RSpinElement(
             'spins',
             spin=spins.ravel(),
             phase=self._get_checkerboard(shape).ravel(),
             space=LatticeSpace(shape),
         )
-        self.system_ = System(self.label, elements=[sites], interactions=[Q2RFlipInteraction('flip', target='spins')])
+        return System(self.label, elements=[sites], interactions=[Q2RFlipInteraction('flip', target='spins')])
 
 
 class SitePercolationSystem(BaseSystem):
@@ -666,60 +698,91 @@ class SitePercolationSystem(BaseSystem):
         p:
             The occupation probability.
 
-        random_state:
-            The seed or generator of the occupations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the occupations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Broadbent and Hammersley 1957
+        - Stauffer and Aharony 1994
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SitePercolationSystem
-        >>> trajectory = SitePercolationSystem((10, 10)).prepare().simulate(until=1)
+        >>> trajectory = SitePercolationSystem(shape=(10, 10), until=1).prepare().simulate()
         >>> trajectory.get_values('lattice.cover').shape
         (2, 100)
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('lattice', 'percolation', 'phase transition', 'fire')
-    references = ('Broadbent and Hammersley 1957', 'Stauffer and Aharony 1994', 'Charbonneau 2017')
-    until = 200
-    dt = 1
+    _topics = ('lattice', 'percolation', 'phase transition', 'fire')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         p: float = 0.6,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.p = p
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the occupied sites with the fire lit along the top row.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the occupied sites with the fire lit along the top row."""
         shape = tuple(self.shape)
-        cover = (np.random.default_rng(self.random_state).random(shape) < self.p).astype(float)
+        cover = (check_random_state(self.random_state).random(shape) < self.p).astype(float)
         cover[0] *= BURNING
         sites = PercolationSiteElement('lattice', cover=cover.ravel(), space=LatticeSpace(shape, boundary='fixed'))
         fire = FireSpreadInteraction('fire', target='lattice')
-        self.system_ = System(self.label, elements=[sites], interactions=[fire])
+        return System(self.label, elements=[sites], interactions=[fire])
 
 
 class ContactProcessSystem(BaseSystem):
@@ -727,8 +790,12 @@ class ContactProcessSystem(BaseSystem):
 
     The process survives above a critical infection rate near 1.65.
 
-    Below the critical rate the infection dies out and the lattice falls into the absorbing healthy state. The system
-    has the infections `lattice.infected`.
+    Below the critical rate the infection dies out and the lattice falls into the absorbing healthy state. Every step
+    updates all sites at once over a time slice `tau`, so the critical rate depends on `tau`. It approaches the value
+    1.64872 of the contact process in continuous time on the square lattice as `tau` shrinks. Locate it for a given
+    `tau` as the rate at which the density of infected sites, started from a full lattice, decays as a power law of
+    time, `t^(-0.451)` in two dimensions, while it bends down below that rate and levels off above it. Fit the
+    exponents of the transition with that rate. The system has the infections `lattice.infected`.
 
     Args:
         shape:
@@ -738,73 +805,102 @@ class ContactProcessSystem(BaseSystem):
             The infection rate.
 
         tau:
-            The time slice of one step.
+            The time slice of one step, which shifts the critical rate.
 
         infected:
             The initial fraction of infected sites.
 
-        random_state:
-            The seed or generator of the initial infections.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial infections.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Harris 1974
+        - Marro and Dickman 1999
+        - Pastor-Satorras et al. 2015
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem
-        >>> ContactProcessSystem((10, 10), rate=1.0).prepare().system_.elements[0].rate
+        >>> ContactProcessSystem(shape=(10, 10), rate=1.0).prepare().system_.interactions[0].rate
         1.0
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
-    references = ('Harris 1974', 'Marro and Dickman 1999', 'Pastor-Satorras et al. 2015')
-    until = 200
-    dt = 1
+    _topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         rate: float = 3.0,
         tau: float = 0.1,
         infected: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.rate = rate
         self.tau = tau
         self.infected = infected
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the contact process on a lattice, with random infected sites at the start.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the contact process on a lattice, with random infected sites at the start."""
         shape = tuple(self.shape)
-        states = (np.random.default_rng(self.random_state).random(shape) < self.infected).astype(float)
+        states = (check_random_state(self.random_state).random(shape) < self.infected).astype(float)
         lattice = ContactSiteElement(
             'lattice',
             infected=states.ravel(),
-            rate=self.rate,
-            tau=self.tau,
             space=LatticeSpace(shape),
         )
-        infection = ContactInfectionInteraction('infection', target='lattice')
-        self.system_ = System(self.label, elements=[lattice], interactions=[infection])
+        infection = ContactInfectionInteraction('infection', target='lattice', rate=self.rate, tau=self.tau)
+        return System(self.label, elements=[lattice], interactions=[infection])
 
 
 class TASEPSystem(BaseSystem):
@@ -838,62 +934,93 @@ class TASEPSystem(BaseSystem):
         density:
             The initial fraction of occupied sites.
 
-        random_state:
-            The seed or generator of the initial occupations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial occupations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Derrida, Domany, and Mukamel 1992
+        - Schütz 2001
+        - Helbing 2001
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TASEPSystem
-        >>> [interaction.label for interaction in TASEPSystem(20).prepare().system_.interactions]
+        >>> [interaction.label for interaction in TASEPSystem(n_sites=20).prepare().system_.interactions]
         ['hops', 'entry', 'exit']
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
-    references = ('Derrida, Domany, and Mukamel 1992', 'Schütz 2001', 'Helbing 2001')
-    until = 500
-    dt = 1
+    _topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
 
     def __init__(
         self,
-        n_sites: int = 200,
         *,
+        n_sites: int = 200,
         p: float = 0.5,
         alpha: float = 0.3,
         beta: float = 0.7,
         ring: bool = False,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_sites = n_sites
         self.p = p
         self.alpha = alpha
         self.beta = beta
         self.ring = ring
         self.density = density
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the lane with random occupied sites, its hops, and on an open line its entry and exit.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the lane with random occupied sites, its hops, and on an open line its entry and exit."""
+        rng = check_random_state(self.random_state)
         occupied = np.zeros(self.n_sites)
         occupied[rng.choice(self.n_sites, round(self.density * self.n_sites), replace=False)] = 1.0
         boundary = 'periodic' if self.ring else 'fixed'
@@ -904,7 +1031,7 @@ class TASEPSystem(BaseSystem):
                 LaneEntryInteraction('entry', target='lane[0]', alpha=self.alpha),
                 LaneExitInteraction('exit', target=f'lane[{self.n_sites - 1}]', beta=self.beta),
             ]
-        self.system_ = System(self.label, elements=[lane], interactions=interactions)
+        return System(self.label, elements=[lane], interactions=interactions)
 
 
 class DiffusionLimitedAggregationSystem(BaseSystem):
@@ -919,59 +1046,89 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         n_walkers:
             The number of walkers, the seed included.
 
-        size:
+        shape:
             The side of the grid.
-
-        random_state:
-            The seed or generator of the initial cells of the walkers.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial cells of the walkers.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Witten and Sander 1981
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiffusionLimitedAggregationSystem
-        >>> DiffusionLimitedAggregationSystem(10, size=11).prepare().system_.elements[0].size
+        >>> DiffusionLimitedAggregationSystem(n_walkers=10, shape=11).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('agents', 'aggregation', 'fractal', 'random walk')
-    references = ('Witten and Sander 1981', 'Charbonneau 2017')
-    until = 200
-    dt = 1
+    _topics = ('agents', 'aggregation', 'fractal', 'random walk')
 
     def __init__(
         self,
-        n_walkers: int = 400,
         *,
-        size: int = 41,
-        random_state: int | np.random.Generator | None = 0,
+        n_walkers: int = 400,
+        shape: int = 41,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
-        self.size = size
-        self.random_state = random_state
+        self.shape = shape
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the walkers at random cells around a seed at the center.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        middle = self.size // 2
-        cells = rng.integers(0, self.size, (self.n_walkers, 2))
+    def _build_system(self) -> System:
+        """Return the walkers at random cells around a seed at the center."""
+        rng = check_random_state(self.random_state)
+        middle = self.shape // 2
+        cells = rng.integers(0, self.shape, (self.n_walkers, 2))
         cells[0] = middle
         stuck = np.zeros(self.n_walkers)
         stuck[0] = 1.0
@@ -980,10 +1137,10 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
             stuck=stuck,
             x=cells[:, 0],
             y=cells[:, 1],
-            size=self.n_walkers,
-            space=LatticeSpace((self.size, self.size), boundary='periodic', metric='manhattan'),
+            n_members=self.n_walkers,
+            space=LatticeSpace((self.shape, self.shape), boundary='periodic', metric='manhattan'),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[StickingWalkInteraction('walk', target='walkers')],

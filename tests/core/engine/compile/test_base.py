@@ -1,5 +1,6 @@
 """Test the `base` module."""
 
+import dataclasses
 import inspect
 from types import SimpleNamespace
 from typing import Annotated
@@ -9,12 +10,14 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
+from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.engine import compile as package
-from skcomplex.core.engine.compile import BaseCompiler, BasePass, OperatorCompiler
+from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler, TotalisticRule
+from skcomplex.core.engine.compile._base import _ValidationReport
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import RoleElementError
+from skcomplex.core.errors import RoleElementError, ValidationError, ValidationWarning
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.engineering.control import PidInvertedPendulumSystem
@@ -37,6 +40,12 @@ def test_public_names_are_classes():
         assert inspect.isclass(getattr(package, name)), name
 
 
+def test_public_records_are_the_compiler_contract():
+    """The public records are the issue a compiler reports and the local rule law with its rules."""
+    expected = {'Issue', 'LinearRule', 'LocalRuleLaw', 'OuterTotalisticRule', 'TableRule', 'TotalisticRule'}
+    assert {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))} == expected
+
+
 def test_bases_and_the_operator_compiler_are_public():
     """The bases, the operator compiler, the flattening pass, and values are public, and the other passes private.
 
@@ -44,7 +53,10 @@ def test_bases_and_the_operator_compiler_are_public():
     """
     expected = {'BaseCompiler', 'BasePass', 'BaseLowering', 'FlattenPass', 'HilbertSpaceError', 'OperatorCompiler'}
     assert expected <= set(package.__all__)
-    assert all(name.endswith('Spec') for name in set(package.__all__) - expected)
+    for name in set(package.__all__) - expected:
+        item = getattr(package, name)
+        assert dataclasses.is_dataclass(item), name
+        assert item.__dataclass_params__.frozen, name
     for compiler in (PassCompiler, OperatorCompiler):
         assert issubclass(compiler, package.BaseCompiler)
     assert not hasattr(package, PassCompiler.__name__)
@@ -56,7 +68,24 @@ def test_base_compiler_prepares_on_a_system():
     """Test that a compiler compiles a `System` and a ready-made system through their composites."""
     pendulum = PidInvertedPendulumSystem(label='pendulum')
     for system in (pendulum, System(systems=[pendulum])):
-        assert PassCompiler().prepare(system).run().problem_.form == FormKind.ODE
+        assert PassCompiler().prepare(system).apply().problem_.form == FormKind.ODE
+
+
+def test_compiler_run_raises_every_error_of_its_report():
+    """Test that running a compiler raises every error of its report with its path and code, and emits its warnings."""
+    compiler = PassCompiler().prepare(PidInvertedPendulumSystem(label='pendulum'))
+    compiler.report_ = _ValidationReport(
+        (
+            Issue('role', 'growth', 'The role is unbound.', 'Bind it.'),
+            Issue('law-domain', 'drift', 'The law targets a categorical state.', 'Use a jump law.'),
+            Issue('note', 'system', 'Something to know.', 'Nothing to do.', severity='warning'),
+        ),
+    )
+    with pytest.warns(ValidationWarning, match='Something to know'), pytest.raises(ValidationError) as error:
+        compiler.apply()
+    assert '2 error(s)' in str(error.value)
+    assert 'growth: The role is unbound. Bind it. [role]' in str(error.value)
+    assert '[law-domain]' in str(error.value)
 
 
 class CountingInteraction(Interaction):
@@ -84,3 +113,75 @@ def test_compiler_checks_the_domain_a_role_accepts_on_plain_elements(value, vali
         return
     with pytest.raises(RoleElementError, match="accepts the domains integer"):
         system.prepare()
+
+
+class RuleInteraction(Interaction):
+    """Interaction whose law is an update of the group of its target with a given value."""
+
+    def __init__(self, label, *, target: Role, rule=None, bound=True):
+        super().__init__(label)
+        self.target = target
+        self.rule = rule
+        self.bound = bound
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the update of the bound group, or of a namespace no role binds."""
+        super()._prepare(context)
+        target = context.target if self.bound else SimpleNamespace()
+        self.laws_ = [UpdateLaw(target, self.rule, phase='move')]
+
+
+def _shift(agent, system):
+    """Add one to the value of an agent."""
+    agent.x += 1
+
+
+def test_update_of_a_group_with_a_function_is_an_agent_rule():
+    """Test that an update law whose target is a bound group runs its function for every member of the role."""
+    walkers = SimpleNamespace(x=var('x'))
+    interaction = RuleInteraction('shift', target='walkers', rule=_shift)
+    laws = BasePass.get_laws_of(interaction, SimpleNamespace(target=walkers))
+    assert [(law.function, law.members, law.phase) for law in laws] == [(_shift, 'target', 'move')]
+
+
+class ParityInteraction(Interaction):
+    """Interaction whose law sets every cell to the parity of its neighbourhood."""
+
+    def __init__(self, label, *, target: Role = 'cells', phase=None):
+        super().__init__(label)
+        self.target = target
+        self.phase = phase
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the parity of the cells as a local rule."""
+        super()._prepare(context)
+        neighborhood = Neighborhood('radius', {'radius': 1, 'center': True})
+        self.laws_ = [
+            UpdateLaw(
+                context.target.alive,
+                self._get_parity,
+                neighborhood=neighborhood,
+                rule='totalistic',
+                phase=self.phase,
+            ),
+        ]
+
+    @staticmethod
+    def _get_parity(total):
+        """Return the parity of the sums of the neighbours."""
+        return total % 2
+
+
+def test_update_with_a_neighborhood_is_a_local_rule():
+    """Test that an update law with a neighbourhood runs as a local rule of the states of the cells."""
+    alive = var('alive')
+    laws = BasePass.get_laws_of(ParityInteraction('parity'), SimpleNamespace(target=SimpleNamespace(alive=alive)))
+    assert [(law.targets, law.label) for law in laws] == [(alive, '')]
+    assert isinstance(laws[0].rule, TotalisticRule)
+
+
+def test_local_rule_with_a_setting_of_one_member_raises():
+    """Test that a local rule rejects a phase, which only an update of one member takes."""
+    interaction = ParityInteraction('parity', phase='move')
+    with pytest.raises(ValidationError, match='neighbourhood and phase'):
+        BasePass.get_laws_of(interaction, SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))

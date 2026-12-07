@@ -1,4 +1,4 @@
-"""Define the abstract bases of spaces, neighbourhoods, and times."""
+"""Define the abstract bases of spaces and neighbourhoods."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -11,9 +11,9 @@ from typing import ClassVar
 import numpy as np
 import numpy.typing as npt
 
+from ..._tags import SystemTags, Tags
 from ...errors import SpaceError
 from ...types import IntTuple
-from .._tags import Tags
 from ..base import BaseComponent
 
 
@@ -21,10 +21,10 @@ class BaseNeighborhood(BaseComponent[None]):
     """An abstract neighbourhood, the members a law reads around a member of a space.
 
     A subclass says which members count as neighbours of a member, such as the eight cells around a site in
-    `RadiusNeighborhood(1, metric='chebyshev')`. It stores its arguments in `__init__`, and `prepare` checks them and
-    derives what the engine reads, such as the offsets on a lattice. A space rejects a neighbourhood of a kind it cannot
-    read. Its subclasses pick the cells around a tree in a forest fire, the contacts of a person in an epidemic, and the
-    birds within sight of a bird in a flock.
+    `Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})`. It stores its arguments in `__init__`, and `prepare`
+    checks them and derives what the engine reads, such as the offsets on a lattice. A space rejects a neighbourhood of
+    a kind it cannot read. Its subclasses pick the cells around a tree in a forest fire, the contacts of a person in an
+    epidemic, and the birds within sight of a bird in a flock.
 
     Read more in the user guide, under Spaces.
 
@@ -36,8 +36,8 @@ class BaseNeighborhood(BaseComponent[None]):
         BaseSpace: Places the members whose neighbours it picks.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import BaseNeighborhood, RadiusNeighborhood
-        >>> isinstance(RadiusNeighborhood(1), BaseNeighborhood)
+        >>> from skcomplex.core.components.spaces import BaseNeighborhood, Neighborhood
+        >>> isinstance(Neighborhood('radius', {'radius': 1}), BaseNeighborhood)
         True
     """
 
@@ -142,10 +142,6 @@ class BaseNeighborhood(BaseComponent[None]):
         """
         return ()
 
-    def _prepare(self, context: None = None) -> None:
-        """Leave the neighbourhood as it is, since it has nothing to prepare by default."""
-        super()._prepare(context)
-
 
 class BaseSpace(BaseComponent[None]):
     """An abstract space, where the members of a group live and who neighbours whom.
@@ -196,11 +192,14 @@ class BaseSpace(BaseComponent[None]):
         (True, 100)
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ()
+    _space_tag: ClassVar[str] = ''
+
+    fill: float = 0
+    """The value read for a site outside the space, such as past the fixed edge of a lattice."""
 
     def _get_tags(self) -> Tags:
-        """Return the tags of the space: the first space tag of its class, and no laws."""
-        return Tags(space=frozenset(self.space_tags[:1]))
+        """Return the tags of the space: the space tag its class declares, and no laws."""
+        return Tags('space', system_tags=SystemTags(space=frozenset({self._space_tag} - {''})))
 
     def _get_lacks(self) -> frozenset[str]:
         """Return the options lattices offer that the space does not.
@@ -243,7 +242,7 @@ class BaseSpace(BaseComponent[None]):
         return False
 
     def _get_default_neighborhood(self) -> BaseNeighborhood:
-        """Return the neighbourhood that `run` reads when it is given none."""
+        """Return the neighbourhood that `apply` reads when it is given none."""
         error_msg = f'{type(self).__name__} has no sites, so it has no neighbourhood.'
         raise SpaceError(error_msg)
 
@@ -357,31 +356,3 @@ class BaseSpace(BaseComponent[None]):
         reads = self._get_default_neighborhood() if neighborhood is None else neighborhood
         row = self._get_index_table(reads)[site]
         return row[row < self.size_]
-
-
-class _BaseTime(BaseComponent[None]):
-    """An abstract time, which decides the kind of laws a system may hold.
-
-    A time stores its arguments in its `__init__`, and `prepare` checks them and sets its schedule.
-
-    Unlike `BaseSpace`, which says where members are, it says how the states advance. Choose it when a system advances
-    in a new way, and choose `_ContinuousTime`, `_DiscreteTime`, or `_StaticTime` otherwise.
-
-    It appears in every field through its subclasses, such as the flow of an epidemic in continuous time, the
-    generations of a population in discrete time, and the static balance of an economy.
-
-    Args:
-        label:
-            The label of the time in its system.
-
-    Attributes:
-        schedule_:
-            The schedule of a discrete time, or `None`.
-    """
-
-    time_tag: ClassVar[str] = ''
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the time: the time tag of its class, and no laws."""
-        return Tags(time=frozenset({self.time_tag} - {''}))
-

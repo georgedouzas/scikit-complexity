@@ -5,20 +5,22 @@
 
 import inspect
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 
 import networkx as nx
 import numpy as np
 
-from ..engine.problems import NetworkSnapshotSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime import Trajectory
+from .._tags import Tags, check_compatible, get_tags
+from ..engine.problems import CompositeSystem, NetworkSnapshotResult
+from ..engine.runtime import TrajectoryResult
 from ..enums import DataKind
+from ..errors import TagError
 from ._alignment import alignment
 from ._autocatalytic import autocatalytic_sets
 from ._automata import automaton
-from ._base import SERIES_DIMENSIONS, _composite, _get_analysis_tags, _get_data_kinds, _get_source_tags, bind_analysis
+from ._base import SERIES_DIMENSIONS, _composite, _get_data_kinds, _get_source_tags
 from ._cell_complex import cell_complex
 from ._clusters import clusters
 from ._coarse_grain import coarse_grain
@@ -26,6 +28,7 @@ from ._collapse import data_collapse
 from ._complexity import complexity
 from ._computational_mechanics import epsilon_machine
 from ._correlation import correlation
+from ._correlation_network import correlation_network
 from ._defects import defects
 from ._displacement import displacement
 from ._distribution import distribution
@@ -47,7 +50,6 @@ from ._local_information import local_information
 from ._loops import loops
 from ._lyapunov import lyapunov
 from ._markov import markov
-from ._mode_decomposition import mode_decomposition
 from ._motifs import motifs
 from ._neighbors import neighbors
 from ._networks import network_measures
@@ -55,20 +57,18 @@ from ._partial_information import partial_information
 from ._passage import passage
 from ._recurrence import recurrence
 from ._renormalization import renormalization
-from ._reservoirs import reservoir
 from ._rolling import rolling
 from ._scaling import scaling
 from ._sections import section
 from ._shape import chain_shape
 from ._signatures import signatures
-from ._sparse_identification import sparse_identification
 from ._spectrum import spectrum
 from ._stability import stability
 from ._surrogates import surrogate_test
 from ._symbolic import symbolic
 from .types import DataSource
 
-ANALYSES = (
+ANALYSES: tuple[Callable[..., object], ...] = (
     alignment,
     autocatalytic_sets,
     automaton,
@@ -78,6 +78,7 @@ ANALYSES = (
     coarse_grain,
     complexity,
     correlation,
+    correlation_network,
     data_collapse,
     defects,
     displacement,
@@ -101,7 +102,6 @@ ANALYSES = (
     loops,
     lyapunov,
     markov,
-    mode_decomposition,
     motifs,
     neighbors,
     network_measures,
@@ -109,12 +109,10 @@ ANALYSES = (
     passage,
     recurrence,
     renormalization,
-    reservoir,
     rolling,
     scaling,
     section,
     signatures,
-    sparse_identification,
     spectrum,
     stability,
     surrogate_test,
@@ -177,8 +175,7 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
             The data kinds of the source, how they are read, and the analyses of every kind.
 
     See Also:
-        AnalysisTags: Names what an analysis needs of its data.
-        bind_analysis: Fixes the settings of an analysis.
+        get_tags: Returns the tags an analysis carries.
 
     Examples:
         >>> import numpy as np
@@ -188,7 +185,7 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
     """
     source = _composite(source)
     kinds = [str(kind) for kind in _get_data_kinds(source)]
-    if isinstance(source, Trajectory | _CompositeSystem | nx.Graph | NetworkSnapshotSpec):
+    if isinstance(source, TrajectoryResult | CompositeSystem | nx.Graph | NetworkSnapshotResult):
         readings = {kind: DataKind(kind).reading for kind in kinds}
     else:
         readings = {kind: _get_array_reading(DataKind(kind), np.ndim(source)) for kind in kinds}
@@ -199,14 +196,26 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
         if any(parameter.default is inspect.Parameter.empty for parameter in parameters):
             continue
         family = getattr(sys.modules[function.__module__], 'KINDS', None)
+        needs = get_tags(function).analysis_tags
+        if needs is None or (tags is not None and not _fits(function, tags)):
+            continue
         if family is not None and any(parameter.name == 'kind' for parameter in parameters):
-            bound = [(bind_analysis(function, kind=kind), _get_analysis_tags(function, kind)) for kind in family]
+            bound = [(partial(function, kind=kind), needs.get_data(kind)) for kind in family]
         else:
-            bound = [(bind_analysis(function), _get_analysis_tags(function))]
-        for analysis, needed in bound:
-            if needed.data in analyses and (tags is None or not needed.get_missing(tags)):
-                analyses[needed.data].append(analysis)
+            bound = [(partial(function), needs.data)]
+        for analysis, data in bound:
+            if data in analyses:
+                analyses[data].append(analysis)
     return ApplicableAnalysesResult(kinds, readings, analyses)
+
+
+def _fits(analysis: Callable[..., object], tags: Tags) -> bool:
+    """Return whether the tags of a system give what an analysis needs."""
+    try:
+        check_compatible(analysis, tags)
+    except TagError:
+        return False
+    return True
 
 
 def _get_array_reading(kind: DataKind, dimensions: int) -> str:

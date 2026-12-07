@@ -15,8 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
@@ -24,7 +23,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import MovementInteraction
 
 SUSCEPTIBLE, EXPOSED, INFECTED, RECOVERED, DEAD = 0.0, 1.0, 2.0, 3.0, 4.0
@@ -33,20 +32,12 @@ HEALTHY, SICK, DECEASED = 0.0, 1.0, 2.0
 
 @runtime_checkable
 class PersonView(AgentViewProtocol, Protocol):
-    """View of a person, with its states and parameters as attributes.
+    """View of a person, with its state as an attribute.
 
-    The rules of `PersonElement` read them with checked types.
+    The rules of `PersonElement` read it with a checked type.
     """
 
     health: float
-    d: float
-    beta: float
-    gamma: float
-    mu: float
-    alpha: float
-    lockdown_start: float
-    lockdown_length: float
-    lockdown_d: float
 
 
 class PersonElement(Element):
@@ -56,10 +47,10 @@ class PersonElement(Element):
 
     A `MovementInteraction` walks a living person to a neighbouring cell with probability `d`, or `lockdown_d` during
     the lockdown, which lasts `lockdown_length` steps from `lockdown_start`. Rules of the person, which
-    `AgentBasedSIRSystem` adds, move the health of the person. An infectious person infects, with probability `beta`,
-    every susceptible person in its cell, who becomes exposed. An infectious person recovers with probability `gamma`
-    or dies with probability `mu`, and a recovered person loses immunity with probability `alpha`. Health is 0
-    susceptible, 1 exposed, 2 infected, 3 recovered, or 4 dead.
+    `AgentBasedSIRSystem` adds with these parameters, move the health of the person. An infectious person infects,
+    with probability `beta`, every susceptible person in its cell, who becomes exposed. An infectious person recovers
+    with probability `gamma` or dies with probability `mu`, and a recovered person loses immunity with probability
+    `alpha`. Health is 0 susceptible, 1 exposed, 2 infected, 3 recovered, or 4 dead.
 
     The incubation counts whole steps of residence in the exposed state: the step of the
     exposure counts as the first step in the exposed state, so a person exposed in step `n` becomes infectious at the
@@ -73,34 +64,10 @@ class PersonElement(Element):
         health:
             The health state.
 
-        d:
-            The probability of moving at every step.
-
-        beta:
-            The probability that an infectious person infects the susceptible persons of its cell.
-
-        gamma:
-            The probability of recovering at every step.
-
-        mu:
-            The probability of dying at every step of the infection.
-
-        alpha:
-            The probability of losing immunity at every step.
-
-        lockdown_start:
-            The step at which the lockdown starts.
-
-        lockdown_length:
-            The number of steps of the lockdown, 0 for none.
-
-        lockdown_d:
-            The probability of moving during the lockdown.
-
         values:
             Further values by name, such as the cells `x` and `y` or the node `node` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -108,120 +75,33 @@ class PersonElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import PersonElement
-        >>> PersonElement('people', size=100).size
+        >>> PersonElement('people', n_members=100).n_members
         100
     """
 
-    visual = VisualSpec('agents', {'color_by': 'health', 'color_range': (0.0, 4.0)})
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 4.0)})
 
     def __init__(
         self,
         label: str,
         *,
         health: Annotated[float | Array, NN] = SUSCEPTIBLE,
-        d: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
-        gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
-        mu: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        lockdown_start: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        lockdown_length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        lockdown_d: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.health = health
-        self.d = d
-        self.beta = beta
-        self.gamma = gamma
-        self.mu = mu
-        self.alpha = alpha
-        self.lockdown_start = lockdown_start
-        self.lockdown_length = lockdown_length
-        self.lockdown_d = lockdown_d
-
-
-@runtime_checkable
-class TravellerView(AgentViewProtocol, Protocol):
-    """View of a traveller, with its states and parameters as attributes.
-
-    The rules of `TravellerElement` read them with checked types.
-    """
-
-    health: float
-    tau: float
-    m: float
-
-
-class TravellerElement(Element):
-    """Resident of a city at a network node.
-
-    The resident infects fellow residents and travels to neighbouring cities.
-
-    In its own activation, an infected traveller infects every susceptible traveller of its node with probability
-    `tau`, by a rule of the traveller on its node, and another rule makes it recover after a residence of a number
-    of steps. A `MovementInteraction` moves it to a random neighbouring node with probability
-    `m`. Health is 0 susceptible, 2 infected, or 3 recovered.
-
-    Args:
-        label:
-            The label of the agent or group.
-
-        health:
-            The health state.
-
-        tau:
-            The probability of infecting a susceptible traveller of the same node at every step.
-
-        m:
-            The probability of moving to a neighbouring node at every step.
-
-        values:
-            Further values by name, such as the cells `x` and `y` or the node `node` of the members.
-
-        size:
-            The number of members, or `None` for one.
-
-        space:
-            The grid or network the members live on, or `None`.
-
-    Examples:
-        >>> from skcomplex.systems.biology.epidemiology import TravellerElement
-        >>> TravellerElement('travellers', size=10).size
-        10
-    """
-
-    visual = VisualSpec('agents', {'color_by': 'health', 'color_range': (0.0, 3.0)})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        health: Annotated[float | Array, NN] = SUSCEPTIBLE,
-        tau: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        m: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        values: Mapping[str, object] | None = None,
-        size: int | None = None,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.health = health
-        self.tau = tau
-        self.m = m
 
 
 @runtime_checkable
 class WalkerView(AgentViewProtocol, Protocol):
-    """View of a walker, with its states and parameters as attributes.
+    """View of a walker, with its state as an attribute.
 
-    The rules of `WalkerElement` read them with checked types.
+    The rules of `WalkerElement` read it with a checked type.
     """
 
     health: float
-    infection: float
-    travel: float
 
 
 class WalkerElement(Element):
@@ -239,16 +119,10 @@ class WalkerElement(Element):
         health:
             The health state.
 
-        infection:
-            The probability that a sick walker infects a healthy walker of its cell at every step.
-
-        travel:
-            The probability of moving at every step.
-
         values:
             Further values by name, such as the cells `x` and `y` or the node `node` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -256,30 +130,26 @@ class WalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import WalkerElement
-        >>> WalkerElement('walkers', size=10).size
+        >>> WalkerElement('walkers', n_members=10).n_members
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
         label: str,
         *,
         health: Annotated[float | Array, NN] = HEALTHY,
-        infection: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        travel: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.health = health
-        self.infection = infection
-        self.travel = travel
 
 
-type HealthView = PersonView | TravellerView | WalkerView
+type HealthView = PersonView | WalkerView
 
 
 class AgentBasedSIRSystem(BaseSystem):
@@ -291,11 +161,8 @@ class AgentBasedSIRSystem(BaseSystem):
     `lockdown_d` extend it. The system has the group `people`.
 
     Args:
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         people:
             The number of people.
@@ -331,17 +198,41 @@ class AgentBasedSIRSystem(BaseSystem):
         lockdown_d:
             The probability of moving during the lockdown.
 
-        random_state:
-            The seed or generator of the initial cells and infections.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial cells and infections.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Kermack and McKendrick 1927
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import AgentBasedSIRSystem
@@ -350,10 +241,7 @@ class AgentBasedSIRSystem(BaseSystem):
         6
     """
 
-    field = 'biology/epidemiology'
-    topics = ('compartments', 'agents', 'grid', 'lockdown', 'mortality')
-    references = ('Argun et al. 2021', 'Kermack and McKendrick 1927')
-    until = 300
+    _topics = ('compartments', 'agents', 'grid', 'lockdown', 'mortality')
 
     @staticmethod
     def _get_initial_health(size: int, sick: int, rng: np.random.Generator, value: float) -> np.ndarray:
@@ -364,28 +252,43 @@ class AgentBasedSIRSystem(BaseSystem):
 
     def __init__(
         self,
-        width: int = 50,
-        height: int = 50,
         *,
+        shape: tuple[int, int] = (50, 50),
         people: int = 500,
         infected: int = 5,
-        d: float = 0.8,
-        beta: float = 0.6,
-        gamma: float = 0.02,
-        mu: float = 0.0,
-        alpha: float = 0.0,
-        incubation: float = 0.0,
-        lockdown_start: float = 0.0,
-        lockdown_length: float = 0.0,
-        lockdown_d: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
+        d: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
+        beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
+        gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
+        mu: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        incubation: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        lockdown_start: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        lockdown_length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        lockdown_d: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.people = people
         self.infected = infected
         self.d = d
@@ -397,7 +300,6 @@ class AgentBasedSIRSystem(BaseSystem):
         self.lockdown_start = lockdown_start
         self.lockdown_length = lockdown_length
         self.lockdown_d = lockdown_d
-        self.random_state = random_state
 
     @staticmethod
     def _is_living_person(agent: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -415,8 +317,8 @@ class AgentBasedSIRSystem(BaseSystem):
         """
         if not isinstance(agent, PersonView) or not isinstance(system, SystemView):
             return 0.0
-        locked = agent.lockdown_start <= system.time < agent.lockdown_start + agent.lockdown_length
-        return float(agent.lockdown_d if locked else agent.d)
+        start, length = system.get_parameter('lockdown_start'), system.get_parameter('lockdown_length')
+        return system.get_parameter('lockdown_d' if start <= system.time < start + length else 'd')
 
     @staticmethod
     def _is_spreading(agent: PersonView, system: SystemView) -> bool:
@@ -430,7 +332,7 @@ class AgentBasedSIRSystem(BaseSystem):
         record = system.storage.get(f'spreading.{agent.id}')
         if isinstance(record, tuple) and record[0] == system.time:
             return bool(record[1])
-        spreads = bool(system.rng.random() < agent.beta)
+        spreads = bool(system.random_state.random() < system.get_parameter('beta'))
         system.storage[f'spreading.{agent.id}'] = (system.time, spreads)
         return spreads
 
@@ -449,7 +351,7 @@ class AgentBasedSIRSystem(BaseSystem):
     @staticmethod
     def _get_person_recovery(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability `gamma` that an infectious person recovers in a step."""
-        return float(agent.gamma) if isinstance(agent, PersonView) else 0.0
+        return system.get_parameter('gamma') if isinstance(agent, PersonView) else 0.0
 
     @staticmethod
     def _get_person_death(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -459,34 +361,27 @@ class AgentBasedSIRSystem(BaseSystem):
 
         The death follows the recovery in the step, so this conditional probability makes the death `mu` of the step.
         """
-        if not isinstance(agent, PersonView) or agent.gamma >= 1:
+        gamma = system.get_parameter('gamma')
+        if not isinstance(agent, PersonView) or gamma >= 1:
             return 0.0
-        return float(agent.mu / (1 - agent.gamma))
+        return system.get_parameter('mu') / (1 - gamma)
 
     @staticmethod
     def _get_person_waning(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability `alpha` that a recovered person loses immunity in a step."""
-        return float(agent.alpha) if isinstance(agent, PersonView) else 0.0
-
-    @staticmethod
-    def _is_incubated(agent: AgentViewProtocol, system: SystemViewProtocol) -> bool:
-        """Return true.
-
-        An exposed person becomes infectious as soon as its incubation is over.
-        """
-        return True
+        return system.get_parameter('alpha') if isinstance(agent, PersonView) else 0.0
 
     def _infect(self, person: HealthView, system: SystemViewProtocol) -> None:
         """Expose a susceptible person whom an infectious cellmate infects, or infect it without incubation."""
         if person.alive and float(person.health) == SUSCEPTIBLE and self._is_person_infected(person, system):
-            person.health = EXPOSED if self.incubation > 0 else INFECTED
+            person.health = EXPOSED if system.get_parameter('incubation') > 0 else INFECTED
 
     def _wane(self, person: HealthView, system: SystemViewProtocol) -> None:
         """Make a recovered person susceptible again with the probability `alpha`."""
         if (
             person.alive
             and float(person.health) == RECOVERED
-            and system.rng.random() < self._get_person_waning(person, system)
+            and system.random_state.random() < self._get_person_waning(person, system)
         ):
             person.health = SUSCEPTIBLE
 
@@ -495,7 +390,7 @@ class AgentBasedSIRSystem(BaseSystem):
         if (
             person.alive
             and float(person.health) == INFECTED
-            and system.rng.random() < self._get_person_recovery(person, system)
+            and system.random_state.random() < self._get_person_recovery(person, system)
         ):
             person.health = RECOVERED
 
@@ -504,7 +399,7 @@ class AgentBasedSIRSystem(BaseSystem):
         if (
             person.alive
             and float(person.health) == INFECTED
-            and system.rng.random() < self._get_person_death(person, system)
+            and system.random_state.random() < self._get_person_death(person, system)
         ):
             person.health = DEAD
 
@@ -513,7 +408,7 @@ class AgentBasedSIRSystem(BaseSystem):
         if not person.alive:
             return
         held = RandomWalkerEpidemicsSystem._count_held(person, system, 'incubation')
-        if float(person.health) == EXPOSED and held + 1 >= self.incubation:
+        if float(person.health) == EXPOSED and held + 1 >= system.get_parameter('incubation'):
             person.health = INFECTED
 
     def _get_person_transitions(self) -> list[Interaction]:
@@ -522,39 +417,25 @@ class AgentBasedSIRSystem(BaseSystem):
         They are the infection, waning immunity, recovery, death, and incubation.
         """
         rules = [
-            ('infection', self._infect),
-            ('waning', self._wane),
-            ('recovery', self._recover),
-            ('death', self._die),
+            ('infection', self._infect, {'beta': self.beta, 'incubation': self.incubation}),
+            ('waning', self._wane, {'alpha': self.alpha}),
+            ('recovery', self._recover, {'gamma': self.gamma}),
+            ('death', self._die, {'gamma': self.gamma, 'mu': self.mu}),
         ]
         if self.incubation > 0:
-            rules.append(('incubation', self._incubate))
-        return [RandomWalkerEpidemicsSystem._get_rule(label, 'people', rule) for label, rule in rules]
+            rules.append(('incubation', self._incubate, {'incubation': self.incubation}))
+        return [RandomWalkerEpidemicsSystem._get_rule(label, 'people', rule, params) for label, rule, params in rules]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of people who walk on a grid and infect those in their cell.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        cells = rng.integers(0, [self.width, self.height], size=(self.people, 2))
-        space = LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan')
+    def _build_system(self) -> System:
+        """Return the system of people who walk on a grid and infect those in their cell."""
+        rng = check_random_state(self.random_state)
+        cells = rng.integers(0, list(self.shape), size=(self.people, 2))
+        space = LatticeSpace(self.shape, boundary='fixed', metric='manhattan')
         group = PersonElement(
             'people',
             health=AgentBasedSIRSystem._get_initial_health(self.people, self.infected, rng, INFECTED),
-            d=self.d,
-            beta=self.beta,
-            gamma=self.gamma,
-            mu=self.mu,
-            alpha=self.alpha,
-            lockdown_start=self.lockdown_start,
-            lockdown_length=self.lockdown_length,
-            lockdown_d=self.lockdown_d,
             values={'x': cells[:, 0], 'y': cells[:, 1]},
-            size=self.people,
+            n_members=self.people,
             space=space,
         )
         walk = MovementInteraction(
@@ -562,8 +443,14 @@ class AgentBasedSIRSystem(BaseSystem):
             target='people',
             condition=self._is_living_person,
             accept=self._get_person_step,
+            params={
+                'd': self.d,
+                'lockdown_start': self.lockdown_start,
+                'lockdown_length': self.lockdown_length,
+                'lockdown_d': self.lockdown_d,
+            },
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[group],
             interactions=[walk, *self._get_person_transitions()],
@@ -582,11 +469,8 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
     system has the group `walkers`.
 
     Args:
-        width:
-            The number of columns of the grid, whose edges walkers cannot cross.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         walkers:
             The number of walkers.
@@ -603,33 +487,58 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         graph:
             A NetworkX graph whose nodes the walkers occupy instead of the grid, or `None` for the grid.
 
-        random_state:
-            The seed or generator of the initial places and the first sick walker.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial places and the first sick walker.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import RandomWalkerEpidemicsSystem
-        >>> float(RandomWalkerEpidemicsSystem(walkers=50).prepare().system_.elements[0].health.sum())
+        >>> float(RandomWalkerEpidemicsSystem(walkers=50, random_state=0).prepare().system_.elements[0].health.sum())
         1.0
     """
 
-    field = 'biology/epidemiology'
-    topics = ('agents', 'grid', 'network', 'random walk', 'percolation')
-    references = ('Charbonneau 2017',)
-    until = 300
+    _topics = ('agents', 'grid', 'network', 'random walk', 'percolation')
 
     @staticmethod
-    def _get_rule(label: str, group: str, rule: Callable[..., None]) -> Interaction:
+    def _get_rule(
+        label: str,
+        group: str,
+        rule: Callable[..., None],
+        params: Mapping[str, object] | None = None,
+    ) -> Interaction:
         """Return the interaction that runs a rule on every member of a group, in its activation."""
-        return Interaction(label, roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, rule)])
+        return Interaction(label, roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, rule)], params=params)
 
     @staticmethod
     def _count_held(agent: HealthView, system: SystemViewProtocol, key: str) -> int:
@@ -657,7 +566,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
             for other in cast(list[HealthView], agent.get_agents_here(agent.group))
             if other is not agent
             and float(other.health) == source
-            and bool(system.rng.random() < float(probability(other, agent, system)))
+            and bool(system.random_state.random() < float(probability(other, agent, system)))
         ]
         for other in infected:
             other.health = destination
@@ -677,33 +586,47 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         if not walker.alive:
             return
         held = self._count_held(walker, system, 'death')
-        if float(walker.health) == SICK and held + 1 >= math.ceil(self.lifetime):
+        if float(walker.health) == SICK and held + 1 >= math.ceil(system.get_parameter('lifetime')):
             walker.health = DECEASED
 
     def __init__(
         self,
-        width: int = 64,
-        height: int = 64,
         *,
+        shape: tuple[int, int] = (64, 64),
         walkers: int = 1000,
-        lifetime: float = 20.0,
-        infection: float = 1.0,
-        travel: float = 1.0,
+        lifetime: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+        infection: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        travel: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         graph: object = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.walkers = walkers
         self.lifetime = lifetime
         self.infection = infection
         self.travel = travel
         self.graph = graph
-        self.random_state = random_state
 
     @staticmethod
     def _is_living_walker(agent: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -716,7 +639,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
     @staticmethod
     def _get_walker_step(agent: AgentViewProtocol, destination: object, system: SystemViewProtocol) -> float:
         """Return the probability `travel` that a walker takes its step."""
-        return float(agent.travel) if isinstance(agent, WalkerView) else 0.0
+        return system.get_parameter('travel') if isinstance(agent, WalkerView) else 0.0
 
     @staticmethod
     def _get_walker_infection(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -724,22 +647,16 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
 
         The probability is `infection` when the walker is sick.
         """
-        return float(other.infection) if isinstance(other, WalkerView) and other.health == SICK else 0.0
+        return system.get_parameter('infection') if isinstance(other, WalkerView) and other.health == SICK else 0.0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of random walkers among whom a sick walker starts an epidemic.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of random walkers among whom a sick walker starts an epidemic."""
+        rng = check_random_state(self.random_state)
         if self.graph is None:
-            cells = rng.integers(0, [self.width, self.height], size=(self.walkers, 2))
+            cells = rng.integers(0, list(self.shape), size=(self.walkers, 2))
             places: dict[str, object] = {'x': cells[:, 0], 'y': cells[:, 1]}
             space: LatticeSpace | NetworkSpace = LatticeSpace(
-                (self.width, self.height),
+                self.shape,
                 boundary='fixed',
                 metric='manhattan',
             )
@@ -751,10 +668,8 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         group = WalkerElement(
             'walkers',
             health=health,
-            infection=self.infection,
-            travel=self.travel,
             values=places,
-            size=self.walkers,
+            n_members=self.walkers,
             space=space,
         )
         interactions = [
@@ -764,146 +679,9 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
                 condition=self._is_living_walker,
                 accept=self._get_walker_step,
                 schedule='member',
+                params={'travel': self.travel},
             ),
-            self._get_rule('infection', 'walkers', self._infect),
-            self._get_rule('death', 'walkers', self._die),
+            self._get_rule('infection', 'walkers', self._infect, {'infection': self.infection}),
+            self._get_rule('death', 'walkers', self._die, {'lifetime': self.lifetime}),
         ]
-        self.system_ = System(self.label, elements=[group], interactions=interactions, space=space)
-
-
-class NetworkSIRSystem(BaseSystem):
-    """SIR epidemics in cities at the nodes of a network.
-
-    Travellers carry the epidemics between cities.
-
-    Every node starts with the same number of susceptible residents, and one resident of a random node is infected. The
-    system has the group `travellers`.
-
-    Args:
-        graph:
-            The NetworkX graph of the cities, or `None` for a Barabási-Albert graph of 20 nodes.
-
-        residents:
-            The initial number of travellers per node.
-
-        tau:
-            The probability of infecting a susceptible traveller of the same node at every step.
-
-        days:
-            The number of steps an infection lasts.
-
-        m:
-            The probability of moving to a neighbouring node at every step.
-
-        random_state:
-            The seed or generator of the first infection.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    Examples:
-        >>> import networkx as nx
-        >>> from skcomplex.systems.biology.epidemiology import NetworkSIRSystem
-        >>> NetworkSIRSystem(nx.cycle_graph(5), residents=3).prepare().system_.elements[0].size
-        15
-    """
-
-    field = 'biology/epidemiology'
-    topics = ('compartments', 'agents', 'network', 'transport')
-    references = ('Datseris and Parlitz 2022', 'Thurner et al. 2018')
-    until = 150
-
-    def __init__(
-        self,
-        graph: object = None,
-        *,
-        residents: int = 20,
-        tau: float = 0.05,
-        days: float = 14.0,
-        m: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.graph = graph
-        self.residents = residents
-        self.tau = tau
-        self.days = days
-        self.m = m
-        self.random_state = random_state
-
-    @staticmethod
-    def _get_traveller_step(agent: AgentViewProtocol, destination: object, system: SystemViewProtocol) -> float:
-        """Return the probability `m` that a traveller moves to a neighbouring node."""
-        return float(agent.m) if isinstance(agent, TravellerView) else 0.0
-
-    @staticmethod
-    def _get_traveller_infection(
-        agent: AgentViewProtocol,
-        other: AgentViewProtocol,
-        system: SystemViewProtocol,
-    ) -> float:
-        """Return the probability that a traveller of the node infects a susceptible one.
-
-        The probability is `tau` when the traveller is infected.
-        """
-        return float(other.tau) if isinstance(other, TravellerView) and other.health == INFECTED else 0.0
-
-    def _infect(self, traveller: HealthView, system: SystemViewProtocol) -> None:
-        """Let a traveller infect the susceptible travellers of its node, with the probability `tau` when infected."""
-        RandomWalkerEpidemicsSystem._infect_cellmates(
-            traveller,
-            system,
-            source=SUSCEPTIBLE,
-            destination=INFECTED,
-            probability=self._get_traveller_infection,
-        )
-
-    def _recover(self, traveller: HealthView, system: SystemViewProtocol) -> None:
-        """Make an infected traveller recover after `days` whole steps of infection."""
-        if not traveller.alive:
-            return
-        held = RandomWalkerEpidemicsSystem._count_held(traveller, system, 'recovery')
-        if float(traveller.health) == INFECTED and held + 1 >= math.floor(self.days) + 1:
-            traveller.health = RECOVERED
-
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of SIR epidemics in cities at the nodes of a network.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        graph = self.graph
-        rng = np.random.default_rng(self.random_state)
-        graph = nx.barabasi_albert_graph(20, 2, seed=0) if graph is None else graph
-        nodes = list(nx.nodes(graph))
-        size = self.residents * len(nodes)
-        space = NetworkSpace(graph)
-        group = TravellerElement(
-            'travellers',
-            health=AgentBasedSIRSystem._get_initial_health(size, 1, rng, INFECTED),
-            tau=self.tau,
-            m=self.m,
-            values={'node': np.array([node for node in nodes for _ in range(self.residents)])},
-            size=size,
-            space=space,
-        )
-        infection = RandomWalkerEpidemicsSystem._get_rule('infection', 'travellers', self._infect)
-        recovery = RandomWalkerEpidemicsSystem._get_rule('recovery', 'travellers', self._recover)
-        travel = MovementInteraction('travel', target='travellers', accept=self._get_traveller_step)
-        self.system_ = System(
-            self.label,
-            elements=[group],
-            interactions=[infection, recovery, travel],
-            space=space,
-        )
+        return System(self.label, elements=[group], interactions=interactions, space=space)

@@ -10,7 +10,7 @@ from skcomplex.core.analysis import stability
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import laplacian, total
+from skcomplex.core.components.laws.utils import divergence, laplacian, reduction
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
@@ -18,8 +18,9 @@ from skcomplex.core.types import Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
-from skcomplex.systems.chemistry.pattern_formation import BrusselatorElement
+from skcomplex.systems.general.dynamics import DynamicalSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
+from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
 from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
 
 
@@ -37,10 +38,23 @@ def _rate(label, state, rate, target='cells'):
     )
 
 
+class _BrusselatorFieldElement(Element):
+    """Field of the Brusselator that holds its supplies `a` and `b` and its diffusivities beside `u` and `v`."""
+
+    def __init__(self, label, *, u=1.0, v=3.0, a=1.0, b=3.0, Du=1.0, Dv=8.0, space=None):
+        super().__init__(label, space=space)
+        self.u = u
+        self.v = v
+        self.a = a
+        self.b = b
+        self.Du = Du
+        self.Dv = Dv
+
+
 def _brusselator(b, *, discretization='spectral', boundary='periodic'):
     """Return a one-dimensional Brusselator field at its uniform state `(1, b)`."""
     space = LatticeSpace((128,), spacing=0.5, boundary=boundary, discretization=discretization)
-    cells = BrusselatorElement('cells', u=1.0, v=b, a=1.0, b=b, Du=1.0, Dv=8.0, space=space)
+    cells = _BrusselatorFieldElement('cells', u=1.0, v=b, a=1.0, b=b, Du=1.0, Dv=8.0, space=space)
     reactions = [
         _rate('feed', 'u', lambda s: s.target.a),
         _rate('loss', 'u', lambda s: -s.target.b * s.target.u),
@@ -66,14 +80,14 @@ def test_lotka_volterra_centre():
     assert bool(interior['predators.x'] == r / a)
     assert analysis.classifications[index] == 'centre'
     assert abs(analysis.eigenvalues[index].real).max() < 1e-9
-    assert _stability(system, points=[{'prey.x': 0, 'predators.x': 0}]).classifications == ['saddle']
+    assert _stability(system, kind_params={'points': [{'prey.x': 0, 'predators.x': 0}]}).classifications == ['saddle']
 
 
 def test_logistic_map_fixed_point_is_stable():
     """Test that the logistic map's fixed point `1 - 1 / r` is stable at r = 2.5 and 0 is unstable."""
     analysis = _stability(LogisticMapSystem(r=2.5))
     classes = {
-        round(float(point['map.x'].subs({SR.var('r_map'): 2.5})), 9): classification
+        round(float(point['map.x'].subs({SR.var('r_logistic'): 2.5})), 9): classification
         for point, classification in zip(analysis.fixed_points, analysis.classifications, strict=True)
     }
     assert classes == {0.6: 'stable', 0.0: 'unstable'}
@@ -81,14 +95,17 @@ def test_logistic_map_fixed_point_is_stable():
 
 def test_parameters_substitute_before_solving():
     """Test that parameter values given by path give numeric fixed points."""
-    points = _stability(LorenzSystem(), parameters={'lorenz.rho': 28.0, 'lorenz.beta': 8 / 3}).fixed_points
+    points = _stability(
+        LorenzSystem(),
+        kind_params={'parameters': {'flow.rho': 28.0, 'flow.beta': 8 / 3}},
+    ).fixed_points
     assert sorted(round(float(point['lorenz.z']), 6) for point in points) == [0.0, 27.0, 27.0]
 
 
 def test_volume_preservation():
     """Test that the frictionless harmonic oscillator has divergence 0 and Lorenz contracts volumes."""
     assert _stability(HarmonicOscillatorSystem().prepare().system_).divergence == 0
-    sigma, beta = SR.var('sigma_lorenz'), SR.var('beta_lorenz')
+    sigma, beta = SR.var('sigma_flow'), SR.var('beta_flow')
     assert bool(_stability(LorenzSystem()).divergence == -sigma - beta - 1)
 
 
@@ -102,7 +119,7 @@ def test_jacobian_and_nullclines():
 def test_jump_process_has_no_vector_field():
     """Test that stochastic jump systems are rejected."""
     with pytest.raises(AnalysisError, match='jump process'):
-        _stability(SIRSystem(stochastic=True).prepare().system_)
+        _stability(SIRSystem(mode='jump').prepare().system_)
 
 
 def _hawks_and_doves(V=2.0, C=3.0, size=2):
@@ -112,10 +129,10 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
     def replication(s):
         """Return the replicator dynamics of the members."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), x * (total(x, weights=payoff) - total(x * total(x, weights=payoff))))]
+        return [RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))]
 
     return System(
-        elements=[Element('population', values={'x': [1 / size] * size}, size=size)],
+        elements=[Element('population', values={'x': [1 / size] * size}, n_members=size)],
         interactions=[Interaction('replication', roles={'target': 'population'}, laws=replication)],
     )
 
@@ -132,11 +149,10 @@ def test_hawks_and_doves_as_group():
 
 def test_group_above_limit():
     """Test that the Jacobian of a group of 1000 members that reads reductions states the limit of 64 members."""
-
-    group = Element('group', values={'x': 0.0}, size=1000)
+    group = Element('group', values={'x': 0.0}, n_members=1000)
     system = System(
         elements=[group],
-        interactions=[_rate('pull', 'x', lambda s: total(s.target.x) - s.target.x, 'group')],
+        interactions=[_rate('pull', 'x', lambda s: reduction(s.target.x) - s.target.x, 'group')],
     )
     with pytest.raises(AnalysisError, match=r'limit of 64 members.*smaller group'):
         _stability(system)
@@ -144,7 +160,10 @@ def test_group_above_limit():
 
 def test_points_are_the_given_points():
     """Test that given points replace the fixed points found by solving."""
-    analysis = _stability(LotkaVolterraSystem().prepare().system_, points=[{'prey.x': 0, 'predators.x': 0}])
+    analysis = _stability(
+        LotkaVolterraSystem().prepare().system_,
+        kind_params={'points': [{'prey.x': 0, 'predators.x': 0}]},
+    )
     assert analysis.fixed_points == [{'prey.x': 0, 'predators.x': 0}]
     assert len(analysis.eigenvalues) == 1
 
@@ -159,7 +178,6 @@ def test_dispersion_relation_finds_the_turing_band():
     assert relation.band.min() == pytest.approx(low, abs=step)
     assert relation.band.max() == pytest.approx(high, abs=step)
     assert relation.growth_rates[relation.magnitudes == 0] < 0
-    assert isinstance(relation.system, System)
 
 
 def test_dispersion_relation_of_finite_differences_and_below_threshold():
@@ -187,12 +205,34 @@ def test_dispersion_relation_rejects_non_periodic_fields_and_data():
         _stability(np.zeros(4), kind='dispersion')
 
 
+def test_dispersion_relation_of_kuramoto_sivashinsky():
+    """Test that the spectral derivatives of Kuramoto Sivashinsky give the growth rate `q^2 - q^4`."""
+    relation = _stability(KuramotoSivashinskySystem(), kind='dispersion')
+    q = relation.magnitudes
+    assert relation.growth_rates == pytest.approx(q**2 - q**4, abs=1e-9)
+    assert relation.band.max() < 1
+
+
+def test_dispersion_relation_of_a_central_difference():
+    """Test that the flux `u^2 / 2` around `u = 2` carries a mode at the frequency `-2 sin(k h) / h`."""
+    space = LatticeSpace(32, spacing=0.5, discretization='finite-difference')
+    line = Element('line', values={'u': np.full(32, 2.0)}, space=space)
+    transport = _rate('transport', 'u', lambda s: -divergence([s.target.u**2 / 2]), 'line')
+    relation = stability(
+        System(elements=[line], interactions=[transport]),
+        kind='dispersion',
+        kind_params={'at': {'u': 2.0}},
+    )
+    assert relation.growth_rates == pytest.approx(0.0, abs=1e-12)
+    assert relation.frequencies == pytest.approx(-2 * np.sin(relation.wavenumbers[:, 0] * 0.5) / 0.5)
+
+
 def test_stability_checks_its_kind_and_settings():
     """Test that an unknown kind and a setting the kind ignores raise errors."""
     with pytest.raises(AnalysisError, match='fixed-points, dispersion'):
         stability(LotkaVolterraSystem().prepare().system_, kind='unknown')
-    with pytest.raises(AnalysisError, match='does not read points'):
-        stability(LotkaVolterraSystem().prepare().system_, kind='dispersion', points=[{'x': 0.0}])
+    with pytest.raises(AnalysisError, match="does not read 'points'"):
+        stability(LotkaVolterraSystem().prepare().system_, kind='dispersion', kind_params={'points': [{'x': 0.0}]})
 
 
 class _Fisher(Interaction):
@@ -216,3 +256,60 @@ def test_dispersion_relation_of_a_system_of_a_plain_element():
     relation = stability(System(elements=[plate], interactions=[_Fisher('fisher')]), kind='dispersion')
     assert relation.uniform == pytest.approx({'u': 1.0})
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
+
+
+def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
+    """Test that Fisher's equation written as a one-off interaction with `params` has the same dispersion relation."""
+    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    fisher = Interaction(
+        'fisher',
+        roles={'target': 'plate'},
+        laws=lambda s: [
+            RateLaw(s.target.u.diff(s.t), s.r * s.target.u * (1 - s.target.u) + s.D * laplacian(s.target.u)),
+        ],
+        params={'D': 1.0, 'r': 0.5},
+    )
+    relation = stability(System(elements=[plate], interactions=[fisher]), kind='dispersion')
+    assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
+
+
+def _spread(s):
+    """Return the diffusion of the plate at the coefficient `D` of the interaction `growth`."""
+    return [RateLaw(s.target.u.diff(s.t), s.growth.D * laplacian(s.target.u))]
+
+
+def test_dispersion_relation_reads_a_parameter_of_another_interaction():
+    """Test that a diffusion that reads `s.growth.D` gives the dispersion relation of Fisher's equation."""
+    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    growth = Interaction(
+        'growth',
+        roles={'target': 'plate'},
+        laws=lambda s: [RateLaw(s.target.u.diff(s.t), s.r * s.target.u * (1 - s.target.u))],
+        params={'D': 1.0, 'r': 0.5},
+    )
+    spread = Interaction('spread', roles={'target': 'plate'}, laws=_spread)
+    relation = stability(System(elements=[plate], interactions=[growth, spread]), kind='dispersion')
+    assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
+
+
+def test_stability_gives_exact_multipliers_of_float_parameters():
+    """Test that the multiplier `2 - r` of the logistic map at `r = 3.2` is exactly -1.2, after the point at 0."""
+    result = stability(LogisticMapSystem(r=3.2))
+    assert [str(point['map.x']) for point in result.fixed_points] == ['0', '(r_logistic - 1)/r_logistic']
+    assert [complex(item[0]) for item in result.eigenvalues] == [3.2, -1.2]
+
+
+def test_stability_of_a_normal_form_written_as_a_dynamical_system():
+    """Test that the pitchfork normal form gives two stable branches around an unstable origin, in order."""
+    pitchfork = DynamicalSystem(
+        states={'m': 0.1},
+        equations={'m': lambda s: s.a * s.target.m - s.b * s.target.m**3},
+        parameters={'a': 1.0, 'b': 4.0},
+    )
+    result = stability(pitchfork)
+    assert [float(SR(point['state.m']).subs(a_equations=1.0, b_equations=4.0)) for point in result.fixed_points] == [
+        -0.5,
+        0.0,
+        0.5,
+    ]
+    assert result.classifications == ['stable node', 'unstable node', 'stable node']

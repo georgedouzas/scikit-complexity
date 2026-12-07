@@ -12,7 +12,7 @@ from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction,
 
 def _orbit_diagram(rates, **settings):
     """Return the orbit diagram of `map.x` of the logistic map over growth rates."""
-    return orbit_diagram(LogisticMapSystem(), 'map.r', rates, 'map.x', dt=1, **settings)
+    return orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', dt=1, **settings)
 
 
 @pytest.mark.slow
@@ -41,16 +41,16 @@ def test_vectorised_orbit_diagram_matches_the_serial_sweep():
 def test_orbit_diagram_of_a_model_parameter():
     """Test that a model parameter sweeps like the dotted path of the parameter it sets."""
     by_parameter = orbit_diagram(LogisticMapSystem(), 'r', [2.9, 3.2], 'map.x', transient=1000, keep=8)
-    by_path = orbit_diagram(LogisticMapSystem(), 'map.r', [2.9, 3.2], 'map.x', transient=1000, keep=8)
+    by_path = orbit_diagram(LogisticMapSystem(), 'logistic.r', [2.9, 3.2], 'map.x', transient=1000, keep=8)
     assert by_parameter.periods.tolist() == by_path.periods.tolist() == [1, 2]
 
 
 def test_orbit_diagram_needs_kept_frames_and_values():
     """Test that keeping no frame or giving no value raises an error naming it."""
     with pytest.raises(ValidationError, match='keep = 0'):
-        orbit_diagram(LogisticMapSystem(), 'map.r', [3.0], 'map.x', transient=10, keep=0)
+        orbit_diagram(LogisticMapSystem(), 'logistic.r', [3.0], 'map.x', transient=10, keep=0)
     with pytest.raises(ValidationError, match='at least one value'):
-        orbit_diagram(LogisticMapSystem(), 'map.r', [], 'map.x', transient=10, keep=1)
+        orbit_diagram(LogisticMapSystem(), 'logistic.r', [], 'map.x', transient=10, keep=1)
 
 
 def test_orbit_diagram_of_a_system_by_nested_name_and_path():
@@ -64,3 +64,25 @@ def test_orbit_diagram_of_a_system_by_nested_name_and_path():
     for first, second in zip(by_name.points, by_path.points, strict=True):
         np.testing.assert_allclose(first, second, atol=1e-12)
     assert by_name.periods.tolist() == [1, 2]
+
+
+def test_orbit_diagram_gives_period_zero_to_aperiodic_orbits():
+    """Test that a chaotic orbit has period 0 while a cycle of two values has period 2."""
+    diagram = orbit_diagram(LogisticMapSystem(), 'r', [3.9, 3.2], 'map.x', transient=1000, keep=64)
+    assert diagram.periods.tolist() == [0, 2]
+
+
+def test_vectorised_orbit_diagram_scans_many_values():
+    """Test that a vectorised scan of a map over 1200 values keeps one orbit per value."""
+    values = np.linspace(2.5, 4.0, 1200)
+    diagram = orbit_diagram(
+        LogisticMapSystem(),
+        'logistic.r',
+        values,
+        'map.x',
+        transient=1000,
+        keep=64,
+        vectorized=True,
+    )
+    assert len(diagram.points) == 1200
+    assert diagram.periods[0] == 1

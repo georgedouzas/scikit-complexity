@@ -6,14 +6,14 @@ The combinations make new entities.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -21,7 +21,7 @@ from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class AdjacentPossibleElement(Element):
@@ -39,13 +39,10 @@ class AdjacentPossibleElement(Element):
         d:
             The share of new entities, the adjacent possible.
 
-        r:
-            The rule density, the number of productive pairs per entity.
-
     Examples:
         >>> from skcomplex.systems.economics.innovation import AdjacentPossibleElement
-        >>> AdjacentPossibleElement('system', r=2.0).r
-        2.0
+        >>> AdjacentPossibleElement('system', d=0.2).d
+        0.2
     """
 
     def __init__(
@@ -54,12 +51,10 @@ class AdjacentPossibleElement(Element):
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         d: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        r: float = 5.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.d = d
-        self.r = r
 
 
 class CombinationInteraction(Interaction):
@@ -67,26 +62,30 @@ class CombinationInteraction(Interaction):
 
     The share of existing entities grows by the adjacent possible, `x' = x + d`, and the new pairs of existing entities
     produce the next adjacent possible, `d' = r (1 - x') (x'^2 - x^2)`, at most the share `1 - x'` that does not exist
-    yet. The rule density `r` is a value of the system, the number of productive pairs per entity.
+    yet. The rule density `r` is the number of productive pairs per entity.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The combinatorial system, with the diversity `x`, the adjacent possible `d`, and the rule density `r`.
+            The combinatorial system, with the diversity `x` and the adjacent possible `d`.
+
+        r:
+            The rule density, the number of productive pairs per entity.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinationInteraction
-        >>> CombinationInteraction('combination').target
-        'system'
+        >>> CombinationInteraction('combination', r=2.0).r
+        2.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'system') -> None:
+    def __init__(self, label: str, *, target: Role = 'system', r: float = 5.0) -> None:
         super().__init__(label)
         self.target = target
+        self.r = r
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the diversity and the next adjacent possible as the laws.
@@ -96,7 +95,7 @@ class CombinationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, d, r = context.target.x, context.target.d, context.target.r
+        x, d, r = context.target.x, context.target.d, context.r
         current = x + d
         produced = r * (1 - current) * (current**2 - x**2)
         self.laws_: list[BaseLaw] = [
@@ -125,42 +124,82 @@ class CreativePhaseTransitionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thurner et al. 2018
+        - Hanel et al. 2005
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CreativePhaseTransitionSystem
-        >>> CreativePhaseTransitionSystem(r=2.0).prepare().system_.elements[0].r
+        >>> CreativePhaseTransitionSystem(r=2.0).prepare().system_.get_params()['combination__r']
         2.0
     """
 
-    field = 'economics/innovation'
-    topics = ('innovation', 'combinatorial evolution', 'phase transition', 'discrete map')
-    references = ('Thurner et al. 2018', 'Hanel et al. 2005')
-    until = 50
-    dt = 1
+    _topics = ('innovation', 'combinatorial evolution', 'phase transition', 'discrete map')
 
     def __init__(
         self,
-        x: float = 0.1,
         *,
+        x: float = 0.1,
         r: float = 5.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the combinatorial system and its combinations."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the combinatorial system and its combinations."""
+        return System(
             self.label,
-            elements=[AdjacentPossibleElement('system', x=self.x, d=self.r * self.x**2 * (1 - self.x), r=self.r)],
-            interactions=[CombinationInteraction('combination', target='system')],
+            elements=[AdjacentPossibleElement('system', x=self.x, d=self.r * self.x**2 * (1 - self.x))],
+            interactions=[CombinationInteraction('combination', target='system', r=self.r)],
         )

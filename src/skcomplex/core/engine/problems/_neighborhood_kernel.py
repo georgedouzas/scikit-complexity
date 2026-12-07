@@ -5,8 +5,9 @@
 
 import functools
 import itertools
-import math
 from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass, field
+from typing import cast
 
 import networkx as nx
 import numpy as np
@@ -14,45 +15,82 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 from scipy.sparse.csgraph import connected_components
 
-from ...components import EntrySpec
 from ...components.spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
     BaseSpace,
     CellComplexSpace,
-    CofaceNeighborhood,
     ContinuousSpace,
-    DelaunayNeighborhood,
-    LatticeNeighborhood,
     LatticeSpace,
-    NearestNeighborhood,
+    Neighborhood,
     NetworkSpace,
-    RadiusNeighborhood,
 )
 from ...errors import ValidationError
 from ...types import Array, Indices
 from ..types import Pairs
 from ._base import BaseKernel
-from ._direction_spec import _DirectionSpec
-from ._edge_row_search import EdgeRowSearch
+from ._compiled_element import _Variable
+from ._entry import Entry
 from ._expression_printer import ExpressionPrinter
-from ._metric_search import MetricSearch
-from ._pair_read_spec import _PairReadSpec
-from ._run_state_spec import RunStateSpec
-from ._static_search import StaticSearch
-from ._variable_spec import _VariableSpec
+from ._neighbor_search import NeighborSearch, _Direction
+from ._reduction_kernel import ReductionKernel, _Read
+from ._run_state import RunState
 
-SPACES_OF: tuple[tuple[type | tuple[type, ...], tuple[type, ...]], ...] = (
-    (AdjacencyNeighborhood, (NetworkSpace,)),
-    (LatticeNeighborhood, (LatticeSpace,)),
-    (RadiusNeighborhood, (ContinuousSpace, LatticeSpace)),
-    ((NearestNeighborhood, DelaunayNeighborhood), (ContinuousSpace,)),
-    (CofaceNeighborhood, (CellComplexSpace,)),
-)
+SPACES_OF: dict[str, tuple[type, ...]] = {
+    'adjacency': (NetworkSpace,),
+    'lattice': (LatticeSpace,),
+    'radius': (ContinuousSpace, LatticeSpace),
+    'nearest': (ContinuousSpace,),
+    'delaunay': (ContinuousSpace,),
+    'coface': (CellComplexSpace,),
+}
 PLANE = 2
 
 
-type NeighborSearch = StaticSearch | EdgeRowSearch | MetricSearch
+@dataclass(frozen=True)
+class _PairRead:
+    """A record of how a reduction over neighbours reads a symbol for each pair.
+
+    Args:
+        read:
+            The values of the symbol, one per member or one shared value.
+
+        side:
+            `'shared'` for one value, `'reader'` for the value of the member that reads the reduction, `'other'`
+            for the value of the neighbour, `'edge'` for the value of the member of a group on the edges of a
+            network layer that joins them, or `'pair'` for the value of the pair itself, the entry of a shaped
+            parameter at the position of the pair among the pairs of every member and every other member.
+
+        image:
+            Whether the symbol is a position component of the neighbour, read by its minimum image from the reader.
+
+        table:
+            The member that every neighbour stands for, for an `'other'` read whose neighbours are rows of a table,
+            such as one other member of the hyperedges around the reader, or `None` for the neighbour itself.
+
+        position:
+            The place among the other members of a set of current neighbours of the reader, for an `'other'` read of
+            a reduction over neighbour hyperedges, or `None` for a reduction over single neighbours.
+
+        axis:
+            The axis of the space a scalar position read by its minimum image runs along, such as 1 for `y` in a
+            plane, or `None` for a component of a vector position.
+
+        sites:
+            The member every pair reads, or the number of members for a site beyond fixed edges, for an `'other'` read
+            of a lattice state with edges of its own, such as `{'u': ('fixed', 0.5)}`, or `None` for the neighbour.
+
+        fill:
+            The value of the state beyond fixed edges.
+    """
+
+    read: _Read
+    side: str
+    image: bool = False
+    table: Indices | None = field(default=None, compare=False)
+    position: int | None = None
+    axis: int | None = None
+    sites: Indices | None = field(default=None, compare=False)
+    fill: float = 0.0
 
 
 class NeighborhoodKernel(BaseKernel):
@@ -110,18 +148,18 @@ class NeighborhoodKernel(BaseKernel):
 
     See Also:
         ReductionKernel: A reduction over the members of a group.
-        StaticSearch: The neighbours a reduction runs over.
+        NeighborSearch: The neighbours a reduction runs over.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> problem = BarabasiAlbertSystem().prepare().simulate(until=0).problem
+        >>> problem = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem
         >>> kernel = problem.topology.reductions.neighbourhoods[0]
         >>> kernel.kind, kernel.group
         ('sum', 'nodes')
     """
 
     values_: None
-    paths_: tuple[Indices, Indices, Array] | None = None
+    paths_: tuple[Indices, Indices, Array] | None
 
     def __init__(
         self,
@@ -129,11 +167,11 @@ class NeighborhoodKernel(BaseKernel):
         kind: str,
         argument: Expression,
         weight: Expression,
-        entry: EntrySpec,
+        entry: Entry,
         *,
         group: str,
         search: NeighborSearch,
-        reads: dict[Expression, _PairReadSpec],
+        reads: dict[Expression, _PairRead],
         time: Expression,
         coefficients: Array | None = None,
         hyperedge: int | None = None,
@@ -150,6 +188,10 @@ class NeighborhoodKernel(BaseKernel):
         self.coefficients = coefficients
         self.hyperedge = hyperedge
 
+    def _prepare(self, context: object | None) -> None:
+        """Start a run with no shortest paths reduction kept."""
+        self.paths_ = None
+
     @functools.cached_property
     def _symbols(self) -> list[Expression]:
         """Symbols the argument and the weight read, sorted by name."""
@@ -159,7 +201,7 @@ class NeighborhoodKernel(BaseKernel):
     def _function(self) -> Callable[..., object]:
         """NumPy function of the argument and the weight, compiled once."""
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(self._symbols)
-        return ExpressionPrinter._get_function_of(printer.run([self.argument, self.weight]).code_)
+        return ExpressionPrinter._get_function_of(printer.apply([self.argument, self.weight]).code_)
 
     @property
     def symbols(self) -> list[Expression]:
@@ -201,7 +243,7 @@ class NeighborhoodKernel(BaseKernel):
 
     def _gather_other(
         self,
-        pair: _PairReadSpec,
+        pair: _PairRead,
         column: Array,
         x: Array,
         readers: Indices,
@@ -214,7 +256,7 @@ class NeighborhoodKernel(BaseKernel):
         A position is read by its minimum image from the reader, and a state with edges of its own by its own sites.
         """
         if pair.image:
-            if not isinstance(self.search, MetricSearch):
+            if self.search.method != 'metric':
                 error_msg = f'The reduction {self.symbol} reads a periodic image, which only a metric search finds.'
                 raise ValidationError(error_msg)
             if pair.position not in differences:
@@ -227,7 +269,7 @@ class NeighborhoodKernel(BaseKernel):
             return np.append(column, pair.fill)[pair.sites]
         return column[neighbours]
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Write the reduction of every member into the extended parameter vector.
 
         The vector is the `p` of `inputs`.
@@ -235,7 +277,7 @@ class NeighborhoodKernel(BaseKernel):
         self.values_ = None
         state = self._get_state_of(inputs)
         t, x, q = state.t, state.x, state.p
-        indptr, others, edges = self.search.run(state).pairs_
+        indptr, others, edges = self.search.apply(state).pairs_
         size = self.size
         if self.hyperedge is not None:
             indptr, others = self._get_neighbor_sets(indptr, others, self.hyperedge - 1)
@@ -460,7 +502,7 @@ class NeighborhoodKernel(BaseKernel):
         raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_network_rows(space: NetworkSpace, neighborhood: AdjacencyNeighborhood) -> tuple[Indices, Indices, Indices]:
+    def _get_network_rows(space: NetworkSpace, neighborhood: Neighborhood) -> tuple[Indices, Indices, Indices]:
         """Return the neighbours of every node of a layer in CSR form, with their edges.
 
         On a directed graph, the neighbours are the successors.
@@ -477,13 +519,13 @@ class NeighborhoodKernel(BaseKernel):
                 The row starts and the neighbours of every node, in node order, and the edge of the layer that joins
                 every node to every neighbour, -1 for the node itself.
         """
-        indptr, others, edges = space.adjacency_[neighborhood.layer]
+        indptr, others, edges = space.adjacency_[cast(str | None, neighborhood._get_setting('layer'))]
         size = space.size_
-        if not neighborhood.center:
+        if not neighborhood._get_center():
             return indptr, others, edges
         readers = np.repeat(np.arange(size, dtype=np.intp), np.diff(indptr))
         keep = readers != others
-        readers, others = MetricSearch._copy_with_center(readers[keep], others[keep], size)
+        readers, others = NeighborSearch._copy_with_center(readers[keep], others[keep], size)
         edges = np.concatenate([edges[keep], np.full(size, -1, dtype=np.intp)])
         order = np.lexsort((others, readers))
         counts = np.bincount(readers, minlength=size)
@@ -533,7 +575,7 @@ class NeighborhoodKernel(BaseKernel):
         return None
 
     @staticmethod
-    def _get_position_state(states: Mapping[str, _VariableSpec]) -> str | None:
+    def _get_position_state(states: Mapping[str, _Variable]) -> str | None:
         """Return the position state of an element type.
 
         It is the first vector state with the role position or site.
@@ -549,7 +591,7 @@ class NeighborhoodKernel(BaseKernel):
         return next((name for name, item in states.items() if item.is_place), None)
 
     @staticmethod
-    def _get_axis_states(space: object, states: Mapping[str, _VariableSpec]) -> tuple[str, ...] | None:
+    def _get_axis_states(space: object, states: Mapping[str, _Variable]) -> tuple[str, ...] | None:
         """Return the scalar positions of the members on every axis, or `None`.
 
         A value named after an axis, such as `x` and `y` of walkers in a plane, is the position of a member along it.
@@ -573,8 +615,8 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_cone_direction(
-        cone: RadiusNeighborhood,
-        states: Mapping[str, _VariableSpec],
+        cone: Neighborhood,
+        states: Mapping[str, _Variable],
         n_dim: int,
         parameters: Collection[str] = (),
     ) -> str:
@@ -603,12 +645,13 @@ class NeighborhoodKernel(BaseKernel):
             ValidationError:
                 The members have no such state.
         """
-        if cone.direction is not None:
-            declaration = states.get(cone.direction)
-            if cone.direction in parameters or (declaration is not None and (declaration.vector or n_dim == PLANE)):
-                return cone.direction
+        given = cast(str | None, cone._get_setting('direction'))
+        if given is not None:
+            declaration = states.get(given)
+            if given in parameters or (declaration is not None and (declaration.vector or n_dim == PLANE)):
+                return given
             error_msg = (
-                f'The cone reads the direction {cone.direction!r}, which is not a vector state of the members, or a '
+                f'The cone reads the direction {given!r}, which is not a vector state of the members, or a '
                 'scalar angle state in two dimensions.'
             )
             raise ValidationError(error_msg)
@@ -617,7 +660,7 @@ class NeighborhoodKernel(BaseKernel):
             error_msg = (
                 'The cone has no direction: the position of the members has no first derivative. Give the position a '
                 "rate law on `x.diff(t, 2)` or a starting velocity `x'`, or name a direction state, such as "
-                "`RadiusNeighborhood(r, angle=angle, direction='theta')`."
+                "`Neighborhood('radius', {'radius': r, 'angle': angle, 'direction': 'theta'})`."
             )
             raise ValidationError(error_msg)
         return f'{position}_d1'
@@ -650,10 +693,10 @@ class NeighborhoodKernel(BaseKernel):
         over: BaseNeighborhood,
         space: object,
         rows: int,
-        entries: Mapping[str, EntrySpec],
-        states: Mapping[str, _VariableSpec],
+        entries: Mapping[str, Entry],
+        states: Mapping[str, _Variable],
         *,
-        changing: Mapping[str | None, tuple[EntrySpec, EntrySpec, EntrySpec]] | None = None,
+        changing: Mapping[str | None, tuple[Entry, Entry, Entry]] | None = None,
     ) -> NeighborSearch:
         """Return the search of the neighbours of the members of a group in its space.
 
@@ -692,29 +735,39 @@ class NeighborhoodKernel(BaseKernel):
             names = ' or '.join(item.__name__ for item in offered)
             error_msg = f'The neighbourhood {over!r} needs a {names}, but the group lives on {space!r}.'
             raise ValidationError(error_msg)
-        if isinstance(over, AdjacencyNeighborhood) and isinstance(space, NetworkSpace):
-            if changing is not None and over.layer in changing:
-                source, target, active = changing[over.layer]
-                directed = space.graphs_[over.layer].is_directed()
-                return EdgeRowSearch(source, target, active, rows, directed, center=over.center).prepare()
+        if isinstance(over, Neighborhood) and over.kind == 'adjacency' and isinstance(space, NetworkSpace):
+            layer = cast(str | None, over._get_setting('layer'))
+            if changing is not None and layer in changing:
+                source, target, active = changing[layer]
+                directed = space.graphs_[layer].is_directed()
+                return NeighborSearch(
+                    'edge_rows',
+                    source=source,
+                    target=target,
+                    active=active,
+                    size=rows,
+                    directed=directed,
+                    center=over._get_center(),
+                ).prepare()
             NeighborhoodKernel._check_rows(space, rows)
-            return StaticSearch(*NeighborhoodKernel._get_network_rows(space, over)).prepare()
+            indptr, indices, edges = NeighborhoodKernel._get_network_rows(space, over)
+            return NeighborSearch(indptr=indptr, indices=indices, edges=edges).prepare()
         if isinstance(space, BaseSpace) and space._has_sites():
             NeighborhoodKernel._check_rows(space, rows)
-            return StaticSearch(*NeighborhoodKernel._get_lattice_rows(space, over)).prepare()
-        if isinstance(over, RadiusNeighborhood) and over.metric != 'euclidean':
+            indptr, indices = NeighborhoodKernel._get_lattice_rows(space, over)
+            return NeighborSearch(indptr=indptr, indices=indices).prepare()
+        if isinstance(over, Neighborhood) and over.kind == 'radius' and over._get_setting('metric') != 'euclidean':
             error_msg = (
-                f'The neighbourhood {over!r} measures {over.metric} distances, but a continuous space measures '
-                'euclidean ones.'
+                f'The neighbourhood {over!r} measures {over._get_setting("metric")} distances, but a continuous space '
+                'measures euclidean ones.'
             )
             raise ValidationError(error_msg)
         position = NeighborhoodKernel._get_position_state(states)
         axes = NeighborhoodKernel._get_axis_states(space, states)
-        metric = RadiusNeighborhood | NearestNeighborhood | DelaunayNeighborhood
         if (
             (position is None and axes is None)
             or not isinstance(space, ContinuousSpace)
-            or not isinstance(over, metric)
+            or not (isinstance(over, Neighborhood) and over.kind in ('radius', 'nearest', 'delaunay'))
         ):
             error_msg = (
                 f'A reduction over {over!r} measures distances between positions, but the members have no position. '
@@ -725,14 +778,20 @@ class NeighborhoodKernel(BaseKernel):
         positions = entries[position] if position is not None else tuple(entries[name] for name in axes or ())
         periods = continuous.extent_ if continuous.periodic_ else None
         direction = None
-        if isinstance(over, RadiusNeighborhood) and float(over.angle) < math.pi:
+        if isinstance(over, Neighborhood) and over._is_cone():
             name = NeighborhoodKernel._get_cone_direction(over, states, continuous.n_dim_, set(entries) - set(states))
             angle = not states[name].vector if name in states else name in entries and entries[name].columns == 1
-            direction = _DirectionSpec(entries[name], angle, name in states) if name in entries else None
+            direction = _Direction(entries[name], angle, name in states) if name in entries else None
             if direction is None:
                 error_msg = f'The cone reads the direction {name!r}, which the members do not hold.'
                 raise ValidationError(error_msg)
-        return MetricSearch(over, positions, periods, direction).prepare()
+        return NeighborSearch(
+            'metric',
+            neighbourhood=over,
+            positions=positions,
+            periods=periods,
+            direction=direction,
+        ).prepare()
 
     @staticmethod
     def _get_spaces_of(neighborhood: BaseNeighborhood) -> tuple[type, ...]:
@@ -752,4 +811,104 @@ class NeighborhoodKernel(BaseKernel):
         named = neighborhood._get_spaces()
         if named:
             return named
-        return next(spaces for neighborhoods, spaces in SPACES_OF if isinstance(neighborhood, neighborhoods))
+        if not isinstance(neighborhood, Neighborhood):
+            return ()
+        return SPACES_OF[neighborhood.kind]
+
+
+@dataclass(frozen=True)
+class _ReductionSchedule:
+    """A record of the reductions of a problem, in the order they must run.
+
+    A reduction may read another, such as a variance that reads a mean, so the record lists every reduction over a group
+    or over neighbours after those it reads, and says where their values start after the parameters. The engine runs
+    them in that order before the laws at every evaluation. It orders the mean field of oscillators, the totals of a
+    market, and the counts of an epidemic.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        reductions:
+            The compiled reductions over groups, every one after the reductions it reads.
+
+        parameters:
+            The size of the parameter vector, where the reductions start.
+
+        neighbourhoods:
+            The compiled reductions over the neighbours of every member.
+
+        sequence:
+            Every reduction of both kinds in dependency order, or empty for the reductions over groups in their order.
+
+    See Also:
+        ReductionKernel: One reduction over a group.
+
+    Examples:
+        >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
+        >>> schedule = KuramotoSystem(until=0).prepare().simulate().problem.jacobian.reductions
+        >>> [kernel.kind for kernel in schedule.reductions]
+        ['count', 'sum', 'sum']
+    """
+
+    reductions: tuple[ReductionKernel, ...] = ()
+    parameters: int = 0
+    neighbourhoods: tuple[NeighborhoodKernel, ...] = ()
+    sequence: tuple[ReductionKernel | NeighborhoodKernel, ...] = ()
+
+    @property
+    def steps(self) -> tuple[ReductionKernel | NeighborhoodKernel, ...]:
+        """Every reduction in the order it is evaluated."""
+        return self.sequence or (*self.reductions, *self.neighbourhoods)
+
+    @property
+    def extent(self) -> int:
+        """Size of the extended parameter vector."""
+        return max((item.entry.start + item.entry.size for item in self.steps), default=self.parameters)
+
+    def extend(self, t: float, x: Array, p: Array) -> Array:
+        """Return the parameter vector followed by the value of every reduction at a state.
+
+        Args:
+            t:
+                The time.
+
+            x:
+                The state vector.
+
+            p:
+                The parameter vector.
+
+        Returns:
+            extended:
+                The extended parameter vector.
+        """
+        q = np.zeros(self.extent)
+        given = min(p.size, self.parameters)
+        q[:given] = p[:given]
+        for reduction in self.steps:
+            reduction.apply(RunState(t, x, q))
+        return q
+
+    def wrap[R](
+        self,
+        function: Callable[[float, Array, Array], R] | None,
+    ) -> Callable[[float, Array, Array], R] | None:
+        """Return a function of the state and the parameters.
+
+        The function reads the reductions at the state it receives.
+
+        Args:
+            function:
+                A function `f(t, x, q)` of the extended parameter vector, or `None`.
+
+        Returns:
+            wrapped:
+                The function `f(t, x, p)`, or the function itself without reductions.
+        """
+        if function is None or not self.steps:
+            return function
+
+        def reduced(t: float, x: Array, p: Array) -> R:
+            return function(t, x, self.extend(t, x, p))
+
+        return reduced

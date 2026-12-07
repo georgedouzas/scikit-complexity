@@ -1,8 +1,9 @@
 """
-# Brusselator patterns
+# Brusselator
 
 Small noise around the uniform steady state grows into a pattern of spots of the activator `u`, because the inhibitor
-`v` diffuses eight times faster: a Turing instability with a wavelength set by the reaction and the diffusion.
+`v` diffuses eight times faster: a Turing instability with a wavelength set by the reaction and the diffusion. In one
+well-mixed reactor the same reactions settle on a limit cycle instead.
 """
 
 # %%
@@ -48,4 +49,24 @@ spectrum_axes.set_ylabel('normalized value')
 spectrum_axes.set_title('The pattern selects the fastest growing mode')
 spectrum_axes.legend()
 fig.tight_layout()
+plt.show()
+
+# %%
+# One limit cycle in a well-mixed reactor
+# ---------------------------------------
+# With `shape=None` the Brusselator runs in one well-mixed reactor. Its fixed point `(a, b / a) = (1, 3)` is unstable
+# for `b > 1 + a^2`, so runs started inside and outside the cycle should all wind onto the same closed orbit.
+
+fig, ax = plt.subplots(figsize=(6, 5))
+for u0, v0 in [(1.0, 1.0), (1.0, 3.2), (0.5, 0.5), (4.0, 1.0), (3.0, 5.0)]:
+    run = BrusselatorSystem(shape=None, u=u0, v=v0, random_state=0, until=100, dt=0.05).prepare().simulate()
+    late = run.times > 30
+    ax.plot(run.get_values('reactor.u')[late], run.get_values('reactor.v')[late], color='black', linewidth=2)
+    ax.plot(run.get_values('reactor.u'), run.get_values('reactor.v'), linewidth=0.8, alpha=0.7)
+    ax.plot(u0, v0, 'o', color='gray', markersize=4)
+ax.plot(1.0, 3.0, 'x', color='red', markersize=10, label='unstable fixed point')
+ax.set_xlabel('u')
+ax.set_ylabel('v')
+ax.set_title('All initial states converge to the limit cycle')
+ax.legend()
 plt.show()

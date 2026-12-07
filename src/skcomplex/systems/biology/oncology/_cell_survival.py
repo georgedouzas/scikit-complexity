@@ -3,21 +3,21 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ConstraintLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class LinearQuadraticSurvivalElement(Element):
@@ -35,6 +35,41 @@ class LinearQuadraticSurvivalElement(Element):
 
         effective_dose:
             The initial guess of the biologically effective dose, which the equations replace.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import LinearQuadraticSurvivalElement
+        >>> LinearQuadraticSurvivalElement('cells', survival=0.5).survival
+        0.5
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        survival: float = 1.0,
+        protraction: float = 1.0,
+        effective_dose: float = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.survival = survival
+        self.protraction = protraction
+        self.effective_dose = effective_dose
+
+
+class LinearQuadraticSurvivalInteraction(Interaction):
+    """Linear-quadratic survival, Lea-Catcheside factor, and effective dose of irradiated cells.
+
+    The survival is `S = exp(-alpha D - beta G D^2)`, where `D` is the total dose. The Lea-Catcheside factor of `n`
+    fractions, each delivered at a constant rate in a time `T` with repair at the rate `mu`, far enough apart to repair
+    between them, is `G = 2 (mu T - 1 + exp(-mu T)) / (n (mu T)^2)`, which tends to `1 / n` as `T` tends to 0. The
+    biologically effective dose is `BED = D (1 + G D beta / alpha)`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the cells, whose values are `survival`, `protraction`, and `effective_dose`.
 
         alpha:
             The linear coefficient, per Gy.
@@ -55,18 +90,18 @@ class LinearQuadraticSurvivalElement(Element):
             The time to deliver one fraction, in hours.
 
     Examples:
-        >>> from skcomplex.systems.biology.oncology import LinearQuadraticSurvivalElement
-        >>> LinearQuadraticSurvivalElement('cells', dose=60.0, fractions=30.0).fractions
-        30.0
+        >>> from skcomplex.systems.biology.oncology import LinearQuadraticSurvivalInteraction
+        >>> LinearQuadraticSurvivalInteraction('survival', target='cells').target
+        'cells'
     """
+
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        survival: float = 1.0,
-        protraction: float = 1.0,
-        effective_dose: float = 0.0,
+        target: Role,
         alpha: Annotated[float, RealSet.open(0, oo)] = 0.3,
         beta: Annotated[float, RealSet.open(0, oo)] = 0.03,
         dose: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
@@ -75,44 +110,13 @@ class LinearQuadraticSurvivalElement(Element):
         delivery_time: Annotated[float, RealSet.open(0, oo)] = 1e-3,
     ) -> None:
         super().__init__(label)
-        self.survival = survival
-        self.protraction = protraction
-        self.effective_dose = effective_dose
+        self.target = target
         self.alpha = alpha
         self.beta = beta
         self.dose = dose
         self.fractions = fractions
         self.repair_rate = repair_rate
         self.delivery_time = delivery_time
-
-
-class LinearQuadraticSurvivalInteraction(Interaction):
-    """Linear-quadratic survival, Lea-Catcheside factor, and effective dose of irradiated cells.
-
-    The survival is `S = exp(-alpha D - beta G D^2)`, where `D` is the total dose. The Lea-Catcheside factor of `n`
-    fractions, each delivered at a constant rate in a time `T` with repair at the rate `mu`, far enough apart to repair
-    between them, is `G = 2 (mu T - 1 + exp(-mu T)) / (n (mu T)^2)`, which tends to `1 / n` as `T` tends to 0. The
-    biologically effective dose is `BED = D (1 + G D beta / alpha)`.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the cells, whose values are `survival`, `protraction`, `effective_dose`, `alpha`, `beta`,
-            `dose`, `fractions`, `repair_rate`, and `delivery_time`.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import LinearQuadraticSurvivalInteraction
-        >>> LinearQuadraticSurvivalInteraction('survival', target='cells').target
-        'cells'
-    """
-
-    law_classes = (ConstraintLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the equations of the Lea-Catcheside factor, the survival, and the biologically effective dose.
@@ -123,16 +127,16 @@ class LinearQuadraticSurvivalInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        repaired = s.repair_rate * s.delivery_time
-        protraction = 2 * (repaired - 1 + exp(-repaired)) / (s.fractions * repaired**2)
+        repaired = context.repair_rate * context.delivery_time
+        protraction = 2 * (repaired - 1 + exp(-repaired)) / (context.fractions * repaired**2)
         self.laws_ = [
             ConstraintLaw(s.protraction == protraction, target=s.protraction),
             ConstraintLaw(
-                s.survival == exp(-s.alpha * s.dose - s.beta * protraction * s.dose**2),
+                s.survival == exp(-context.alpha * context.dose - context.beta * protraction * context.dose**2),
                 target=s.survival,
             ),
             ConstraintLaw(
-                s.effective_dose == s.dose * (1 + protraction * s.dose * s.beta / s.alpha),
+                s.effective_dose == context.dose * (1 + protraction * context.dose * context.beta / context.alpha),
                 target=s.effective_dose,
             ),
         ]
@@ -170,37 +174,80 @@ class LQCellSurvivalSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Fowler 1989
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import LQCellSurvivalSystem
-        >>> trajectory = LQCellSurvivalSystem(60.0, fractions=30.0).prepare().simulate(until=1.0)
+        >>> trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0, until=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('cells.effective_dose')[0]), 1)
         72.0
     """
 
-    field = 'biology/oncology'
-    topics = ('radiotherapy', 'static', 'dose response')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Fowler 1989')
+    _topics = ('radiotherapy', 'static', 'dose response')
 
     def __init__(
         self,
-        dose: float = 2.0,
         *,
+        dose: float = 2.0,
         fractions: float = 1.0,
         alpha: float = 0.3,
         beta: float = 0.03,
         repair_rate: float = 0.46,
-        delivery_time: float = 1e-3,
+        delivery_time: float = 0.001,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.dose = dose
         self.fractions = fractions
         self.alpha = alpha
@@ -208,16 +255,12 @@ class LQCellSurvivalSystem(BaseSystem):
         self.repair_rate = repair_rate
         self.delivery_time = delivery_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the linear-quadratic survival of cells after a total dose.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        cells = LinearQuadraticSurvivalElement(
-            'cells',
+    def _build_system(self) -> System:
+        """Return the system of the linear-quadratic survival of cells after a total dose."""
+        cells = LinearQuadraticSurvivalElement('cells')
+        survival = LinearQuadraticSurvivalInteraction(
+            'survival',
+            target='cells',
             alpha=self.alpha,
             beta=self.beta,
             dose=self.dose,
@@ -225,8 +268,8 @@ class LQCellSurvivalSystem(BaseSystem):
             repair_rate=self.repair_rate,
             delivery_time=self.delivery_time,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
-            interactions=[LinearQuadraticSurvivalInteraction('survival', target='cells')],
+            interactions=[survival],
         )

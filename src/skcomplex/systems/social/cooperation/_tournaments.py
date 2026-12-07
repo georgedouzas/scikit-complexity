@@ -6,7 +6,7 @@ The iterated dilemma is the prisoner's dilemma.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -15,15 +15,14 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import EvolutionInteraction
 
 PAIR = 2
@@ -57,17 +56,17 @@ class StrategistElement(Element):
         fitness:
             The mean score per round of the last tournament.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import StrategistElement
-        >>> group = StrategistElement('agents', genome=[1.0] * 7, size=10)
-        >>> group.label, group.size
+        >>> group = StrategistElement('agents', genome=[1.0] * 7, n_members=10)
+        >>> group.label, group.n_members
         ('agents', 10)
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'fitness'})
+    _visual = ('histograms', {'color_by': 'fitness'})
 
     def __init__(
         self,
@@ -75,9 +74,9 @@ class StrategistElement(Element):
         *,
         genome: npt.ArrayLike = 1.0,
         fitness: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.genome = genome
         self.fitness = fitness
 
@@ -158,8 +157,8 @@ class TournamentInteraction(Interaction):
         6
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -187,7 +186,7 @@ class TournamentInteraction(Interaction):
     def _play(self, system: SystemView) -> None:
         """Play the games of one step, the groups in random order."""
         groups = self._get_groups(system)
-        for index in system.rng.permutation(len(groups)):
+        for index in system.random_state.permutation(len(groups)):
             self._score(groups[int(index)])
 
     @staticmethod
@@ -196,7 +195,7 @@ class TournamentInteraction(Interaction):
         agents = [agent for agent in cast(list[StrategistView], system.get_agents('target')) if agent.alive]
         if len(agents) < PAIR:
             return []
-        ring = [agents[int(index)] for index in system.rng.permutation(len(agents))]
+        ring = [agents[int(index)] for index in system.random_state.permutation(len(agents))]
         return [[agent, ring[position - 1], ring[(position + 1) % len(ring)]] for position, agent in enumerate(ring)]
 
     def _score(self, members: list[StrategistView]) -> None:
@@ -225,54 +224,90 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         mutation:
             The probability that an offspring has one gene flipped.
 
-        random_state:
-            The seed or generator of the initial genomes.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Axelrod 1984
+        - Downey 2018
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import PrisonersDilemmaTournamentSystem
-        >>> PrisonersDilemmaTournamentSystem(10, random_state=0).prepare().system_.elements[0].size
+        >>> PrisonersDilemmaTournamentSystem(n_agents=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'social/cooperation'
-    topics = ('agents', 'games', 'cooperation', 'evolution')
-    references = ('Axelrod 1984', 'Downey 2018')
-    until = 50
+    _topics = ('agents', 'games', 'cooperation', 'evolution')
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         rounds: int = 6,
         death: float = 0.1,
         mutation: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.rounds = rounds
         self.death = death
         self.mutation = mutation
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        genomes = np.random.default_rng(self.random_state).integers(0, 2, (self.n_agents, GENES)).astype(float)
-        agents = StrategistElement('agents', genome=genomes, size=self.n_agents)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        genomes = check_random_state(self.random_state).integers(0, 2, (self.n_agents, GENES)).astype(float)
+        agents = StrategistElement('agents', genome=genomes, n_members=self.n_agents)
+        return System(
             self.label,
             elements=[agents],
             interactions=[

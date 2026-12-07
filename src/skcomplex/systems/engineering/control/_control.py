@@ -3,26 +3,29 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, cos, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, EventLaw
 from ....core.components.laws.utils import clip, sign, step, where
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.electrical import BranchInteraction, GroundInteraction, VoltageSourceInteraction
 
+PENDULUM_SWING_UP_SOLVER = RungeKuttaSolver(dt=0.01)
+SATELLITE_TRANSFER_SOLVER = RungeKuttaSolver(dt=0.005)
 DISTURBANCE_TIME = 10.0
 CHANGE_TIME = 20.0
 HOURS_PER_DAY = 24.0
@@ -51,7 +54,7 @@ class HeatCapacityInteraction(Interaction):
         200000.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, node: Role, C: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
@@ -92,7 +95,7 @@ class ThermalConductorInteraction(Interaction):
         2.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, a: Role, b: Role, G: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
@@ -135,7 +138,7 @@ class ConvectionInteraction(Interaction):
         5.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -250,7 +253,7 @@ class SwitchInteraction(Interaction):
         1
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
 
     def __init__(
         self,
@@ -314,38 +317,79 @@ class ThermostatSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.engineering.control import ThermostatSystem
-        >>> ThermostatSystem(leak=0.3).prepare().system_.elements[0].values['leak']
+        >>> ThermostatSystem(leak=0.3).prepare().system_.get_params()['equations__leak']
         0.3
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'feedback', 'stocks and flows', 'ode')
-    references = ('Meadows 2008',)
-    until = 24.0
-    dt = 0.25
+    _topics = ('control', 'feedback', 'stocks and flows', 'ode')
 
     def __init__(
         self,
-        T: float = 10.0,
         *,
+        T: float = 10.0,
         setting: float = 18.0,
         furnace: float = 5.0,
         leak: float = 0.1,
         outside: float = 10.0,
         swing: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 24.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='room',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.T = T
         self.setting = setting
         self.furnace = furnace
@@ -353,23 +397,24 @@ class ThermostatSystem(DynamicalSystem):
         self.outside = outside
         self.swing = swing
 
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'room'
-
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
         return {
             'T': self.T,
         }
 
-    def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
-        return {
-            'furnace': RealSet.closed_open(0, oo),
-            'leak': RealSet.closed_open(0, oo),
-            'swing': RealSet.closed_open(0, oo),
-        }
+    def _check(self) -> None:
+        """Raise an error for a negative power of the furnace, leak, or swing.
+
+        Raises:
+            ValidationError:
+                The furnace, the leak, or the swing is negative, named in the message.
+        """
+        super()._check()
+        for name, value in (('furnace', self.furnace), ('leak', self.leak), ('swing', self.swing)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -385,13 +430,8 @@ class ThermostatSystem(DynamicalSystem):
         """Return the saturated heating and the leak of the temperature `T`."""
         return {
             'T': lambda s: (
-                clip(s.target.setting - s.target.T, 0, s.target.furnace)
-                - s.target.leak
-                * (
-                    s.target.T
-                    - s.target.outside
-                    - s.target.swing * cos(2 * pi * (s.t - HOURS_PER_DAY / 2) / HOURS_PER_DAY)
-                )
+                clip(s.setting - s.target.T, 0, s.furnace)
+                - s.leak * (s.target.T - s.outside - s.swing * cos(2 * pi * (s.t - HOURS_PER_DAY / 2) / HOURS_PER_DAY))
             ),
         }
 
@@ -437,28 +477,51 @@ class PidLoopSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Mobus 2022
+        - Åström and Murray 2008
 
     Examples:
         >>> from skcomplex.systems.engineering.control import PidLoopSystem
-        >>> PidLoopSystem(Ki=0.0).prepare().system_.elements[0].values['Ki']
+        >>> PidLoopSystem(Ki=0.0).prepare().system_.get_params()['equations__Ki']
         0.0
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'feedback', 'pid', 'governance', 'ode')
-    references = ('Mobus 2022', 'Åström and Murray 2008')
-    until = 40.0
-    dt = 0.1
+    _topics = ('control', 'feedback', 'pid', 'governance', 'ode')
 
     def __init__(
         self,
-        y: float = 0.0,
         *,
+        y: float = 0.0,
         tau: float = 1.0,
         gain: float = 1.0,
         Kp: float = 2.0,
@@ -468,10 +531,29 @@ class PidLoopSystem(DynamicalSystem):
         change: float = 0.0,
         disturbance: float = -0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='process',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.y = y
         self.tau = tau
         self.gain = gain
@@ -482,10 +564,6 @@ class PidLoopSystem(DynamicalSystem):
         self.change = change
         self.disturbance = disturbance
 
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'process'
-
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
         return {
@@ -493,14 +571,22 @@ class PidLoopSystem(DynamicalSystem):
             'integral': 0.0,
         }
 
-    def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
-        return {
-            'tau': RealSet.open(0, oo),
-            'Kp': RealSet.closed_open(0, oo),
-            'Ki': RealSet.closed_open(0, oo),
-            'Kd': RealSet.closed_open(0, oo),
-        }
+    def _check(self) -> None:
+        """Raise an error for a time constant that is not positive or a negative gain of the controller.
+
+        Raises:
+            ValidationError:
+                The time constant `tau` is not positive, or a gain `Kp`, `Ki`, or `Kd` is negative, named in the
+                message.
+        """
+        super()._check()
+        if self.tau <= 0:
+            error_msg = f'The tau of the system {self.label!r} must be positive, not {self.tau!r}.'
+            raise ValidationError(error_msg)
+        for name, value in (('Kp', self.Kp), ('Ki', self.Ki), ('Kd', self.Kd)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -521,10 +607,10 @@ class PidLoopSystem(DynamicalSystem):
             'y': lambda s: (
                 (
                     -s.target.y
-                    + s.target.gain * (s.target.Kp * PidLoopSystem._get_error(s) + s.target.Ki * s.target.integral)
-                    + s.target.disturbance * step(s.t, DISTURBANCE_TIME)
+                    + s.gain * (s.Kp * PidLoopSystem._get_error(s) + s.Ki * s.target.integral)
+                    + s.disturbance * step(s.t, DISTURBANCE_TIME)
                 )
-                / (s.target.tau + s.target.gain * s.target.Kd)
+                / (s.tau + s.gain * s.Kd)
             ),
             'integral': PidLoopSystem._get_error,
         }
@@ -535,7 +621,7 @@ class PidLoopSystem(DynamicalSystem):
 
         It is the set point after its change less the output.
         """
-        return s.target.setpoint + s.target.change * step(s.t, CHANGE_TIME) - s.target.y
+        return s.setpoint + s.change * step(s.t, CHANGE_TIME) - s.target.y
 
 
 class PendulumSwingUpSystem(DynamicalSystem):
@@ -563,48 +649,82 @@ class PendulumSwingUpSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Åström and Furuta 2000
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.control import PendulumSwingUpSystem
-        >>> PendulumSwingUpSystem(mu=0.2).prepare().system_.elements[0].values['mu']
+        >>> PendulumSwingUpSystem(mu=0.2).prepare().system_.get_params()['equations__mu']
         0.2
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'bang-bang', 'pendulum', 'energy', 'ode')
-    references = ('Åström and Furuta 2000', 'Dilão 2023')
-    until = 100.0
-    dt = 0.1
+    _topics = ('control', 'bang-bang', 'pendulum', 'energy', 'ode')
 
     def __init__(
         self,
+        *,
         theta: float = 0.0,
         omega0: float = 0.5,
-        *,
         omega: float = 1.5652475842498528,
         mu: float = 0.1,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = PENDULUM_SWING_UP_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='pendulum',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.theta = theta
         self.omega0 = omega0
         self.omega = omega
         self.mu = mu
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.01)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'pendulum'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -615,12 +735,20 @@ class PendulumSwingUpSystem(DynamicalSystem):
             "f'": 0.0,
         }
 
-    def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
-        return {
-            'omega': RealSet.open(0, oo),
-            'mu': RealSet.closed_open(0, oo),
-        }
+    def _check(self) -> None:
+        """Raise an error for a frequency that is not positive or a negative bound of the control.
+
+        Raises:
+            ValidationError:
+                The frequency `omega` is not positive, or the bound `mu` is negative, named in the message.
+        """
+        super()._check()
+        if self.omega <= 0:
+            error_msg = f'The omega of the system {self.label!r} must be positive, not {self.omega!r}.'
+            raise ValidationError(error_msg)
+        if self.mu < 0:
+            error_msg = f'The mu of the system {self.label!r} must not be negative, not {self.mu!r}.'
+            raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -633,8 +761,7 @@ class PendulumSwingUpSystem(DynamicalSystem):
         """Return the controlled rate of the angle and the rate of the control integral."""
         return {
             "theta''": lambda s: (
-                -(s.target.omega**2) * sin(s.target.theta)
-                - PendulumSwingUpSystem._swing_up_control(s) * cos(s.target.theta)
+                -(s.omega**2) * sin(s.target.theta) - PendulumSwingUpSystem._swing_up_control(s) * cos(s.target.theta)
             ),
             "f''": PendulumSwingUpSystem._swing_up_control,
         }
@@ -642,7 +769,7 @@ class PendulumSwingUpSystem(DynamicalSystem):
     @staticmethod
     def _get_pendulum_energy(s: SimpleNamespace) -> Expression:
         """Return the energy per unit inertia of the pendulum, `θ'^2 / 2 - ω^2 cos θ`."""
-        return s.target.theta.diff(s.t) ** 2 / 2 - s.target.omega**2 * cos(s.target.theta)
+        return s.target.theta.diff(s.t) ** 2 / 2 - s.omega**2 * cos(s.target.theta)
 
     @staticmethod
     def _swing_up_control(s: SimpleNamespace) -> Expression:
@@ -650,14 +777,14 @@ class PendulumSwingUpSystem(DynamicalSystem):
 
         It is `u = -μ sign(θ' cos θ) sign(E_s - E)`.
         """
-        gap = s.target.omega**2 - PendulumSwingUpSystem._get_pendulum_energy(s)
-        return -s.target.mu * sign(s.target.theta.diff(s.t) * cos(s.target.theta)) * sign(gap)
+        gap = s.omega**2 - PendulumSwingUpSystem._get_pendulum_energy(s)
+        return -s.mu * sign(s.target.theta.diff(s.t) * cos(s.target.theta)) * sign(gap)
 
 
 def _get_energy_of_satellite(s: SimpleNamespace) -> Expression:
-    """Return the total effective energy of the satellite of the system."""
-    satellite = s.satellite
-    return satellite.s.diff(s.t) ** 2 / 2 + satellite.Lz**2 / (2 * satellite.s**2) - 1 / satellite.s
+    """Return the total effective energy of the satellite of the system, with the momentum of the equations."""
+    satellite, momentum = s.satellite, s.equations.Lz
+    return satellite.s.diff(s.t) ** 2 / 2 + momentum**2 / (2 * satellite.s**2) - 1 / satellite.s
 
 
 class SatelliteTransferSystem(DynamicalSystem):
@@ -694,53 +821,87 @@ class SatelliteTransferSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão et al. 2022
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.control import SatelliteTransferSystem
-        >>> SatelliteTransferSystem().prepare().system_.elements[0].values['Lz']
+        >>> SatelliteTransferSystem().prepare().system_.get_params()['equations__Lz']
         0.7
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'orbits', 'celestial mechanics', 'ode')
-    references = ('Dilão et al. 2022', 'Dilão 2023')
-    until = 20.0
-    dt = 0.05
-    observables = (Observable('energy', _get_energy_of_satellite),)
+    _topics = ('control', 'orbits', 'celestial mechanics', 'ode')
+    _observables = (Observable('energy', _get_energy_of_satellite),)
 
     def __init__(
         self,
+        *,
         s: float = 0.314,
         velocity: float = 0.0,
         theta: float = 0.0,
-        *,
         Lz: float = 0.7,
         epsilon: float = 0.1,
         H_final: float = -0.2,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SATELLITE_TRANSFER_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='satellite',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.s = s
         self.velocity = velocity
         self.theta = theta
         self.Lz = Lz
         self.epsilon = epsilon
         self.H_final = H_final
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.005)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'satellite'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -751,12 +912,25 @@ class SatelliteTransferSystem(DynamicalSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
+        """Return the allowed values of the distance."""
         return {
             's': RealSet.open(0, oo),
-            'Lz': RealSet.open(0, oo),
-            'epsilon': RealSet.closed_open(0, oo),
         }
+
+    def _check(self) -> None:
+        """Raise an error for a momentum that is not positive or a negative thrust.
+
+        Raises:
+            ValidationError:
+                The angular momentum `Lz` is not positive, or the thrust `epsilon` is negative, named in the message.
+        """
+        super()._check()
+        if self.Lz <= 0:
+            error_msg = f'The Lz of the system {self.label!r} must be positive, not {self.Lz!r}.'
+            raise ValidationError(error_msg)
+        if self.epsilon < 0:
+            error_msg = f'The epsilon of the system {self.label!r} must not be negative, not {self.epsilon!r}.'
+            raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -770,11 +944,11 @@ class SatelliteTransferSystem(DynamicalSystem):
         """Return the radial rate under thrust and the rate of the angle."""
         return {
             "s''": lambda s: (
-                s.target.Lz**2 / s.target.s**3
+                s.Lz**2 / s.target.s**3
                 - 1 / s.target.s**2
-                - s.target.epsilon * SatelliteTransferSystem._get_thrust_direction(s)
+                - s.epsilon * SatelliteTransferSystem._get_thrust_direction(s)
             ),
-            'theta': lambda s: s.target.Lz / s.target.s**2,
+            'theta': lambda s: s.Lz / s.target.s**2,
         }
 
     @staticmethod
@@ -783,7 +957,7 @@ class SatelliteTransferSystem(DynamicalSystem):
 
         It is `s'^2 / 2 + L_z^2 / (2 s^2) - 1 / s`.
         """
-        return s.target.s.diff(s.t) ** 2 / 2 + s.target.Lz**2 / (2 * s.target.s**2) - 1 / s.target.s
+        return s.target.s.diff(s.t) ** 2 / 2 + s.Lz**2 / (2 * s.target.s**2) - 1 / s.target.s
 
     @staticmethod
     def _get_thrust_direction(s: SimpleNamespace) -> Expression:
@@ -792,7 +966,7 @@ class SatelliteTransferSystem(DynamicalSystem):
         It points inwards while the satellite falls, outwards while it rises, to the end energy.
         """
         return where(
-            SatelliteTransferSystem._get_satellite_energy(s) < s.target.H_final,
+            SatelliteTransferSystem._get_satellite_energy(s) < s.H_final,
             where(s.target.s.diff(s.t) < 0, 1, -1),
             0,
         )
@@ -846,11 +1020,37 @@ class HeatedRoomSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fritzson 2015
 
     Examples:
         >>> from skcomplex.systems.engineering.control import HeatedRoomSystem
@@ -858,17 +1058,13 @@ class HeatedRoomSystem(BaseSystem):
         21.5
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
-    references = ('Fritzson 2015',)
-    until = 14400.0
-    dt = 10.0
-    observables = (Observable('power', _get_heating_power),)
+    _topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
+    _observables = (Observable('power', _get_heating_power),)
 
     def __init__(
         self,
-        T: float = 10.0,
         *,
+        T: float = 10.0,
         setting: float = 20.0,
         band: float = 1.0,
         outside: float = 5.0,
@@ -879,10 +1075,28 @@ class HeatedRoomSystem(BaseSystem):
         wall_conductance: float = 100.0,
         surface_conductance: float = 50.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 14400.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.T = T
         self.setting = setting
         self.band = band
@@ -894,11 +1108,10 @@ class HeatedRoomSystem(BaseSystem):
         self.wall_conductance = wall_conductance
         self.surface_conductance = surface_conductance
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         upper, lower = self.setting + self.band / 2, self.setting - self.band / 2
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 Element('supply', values={'v': 0.0}),

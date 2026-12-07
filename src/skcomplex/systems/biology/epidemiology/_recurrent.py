@@ -10,10 +10,10 @@ from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
-from sage.all__sagemath_symbolics import NN, Expression, oo
+import numpy as np
+from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -21,6 +21,7 @@ from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 
 MAX_RECOVERY = 12
 
@@ -28,7 +29,7 @@ MAX_RECOVERY = 12
 class EpidemicCenterElement(Element):
     """City in a discrete-time SIRS epidemic.
 
-    An infection lasts one step and immunity `recovery` steps.
+    An infection lasts one step and immunity `recovery` steps, a parameter of the visits that update the city.
 
     The state keeps the infected fractions of the last 12 steps, so the recovery time is at most 12.
 
@@ -39,22 +40,13 @@ class EpidemicCenterElement(Element):
         x:
             The initial fraction of infected individuals.
 
-        a:
-            The rate of transmission per contact.
-
-        recovery:
-            The number of steps a recovered individual stays immune, at most 12.
-
-        e:
-            The fraction of the infected of the center who visit another center.
-
         values:
             Further values by name, such as the past fractions `'x[-1]'` that the immunity reads, or `None`.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import EpidemicCenterElement
-        >>> EpidemicCenterElement('city', x=0.01).recovery
-        6
+        >>> EpidemicCenterElement('city', x=0.01).x
+        0.01
     """
 
     def __init__(
@@ -62,16 +54,10 @@ class EpidemicCenterElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        a: Annotated[float, RealSet.closed_open(0, oo)] = 2.2,
-        recovery: Annotated[int, NN] = 6,
-        e: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
-        self.a = a
-        self.recovery = recovery
-        self.e = e
 
 
 class DelayedSIRSSystem(BaseSystem):
@@ -103,11 +89,38 @@ class DelayedSIRSSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - He and Stone 2003
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DelayedSIRSSystem
@@ -115,25 +128,39 @@ class DelayedSIRSSystem(BaseSystem):
         0.01
     """
 
-    field = 'biology/epidemiology'
-    topics = ('compartments', 'discrete map', 'delay', 'synchronization', 'relaxation oscillation')
-    references = ('Gros 2015', 'He and Stone 2003')
-    until = 200
-    dt = 1
+    _topics = ('compartments', 'discrete map', 'delay', 'synchronization', 'relaxation oscillation')
 
     def __init__(
         self,
+        *,
         first: float = 0.01,
         second: float = 0.0,
-        *,
-        a: float = 2.0,
-        recovery: int = 6,
-        e: float = 0.005,
+        a: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        recovery: Annotated[int, RealSet.closed(0, MAX_RECOVERY)] = 6,
+        e: Annotated[float, RealSet.closed(0, 1)] = 0.005,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.first = first
         self.second = second
         self.a = a
@@ -141,12 +168,13 @@ class DelayedSIRSSystem(BaseSystem):
         self.e = e
 
     @staticmethod
-    def _get_infected_or_immune(center: SimpleNamespace, t: Expression) -> Expression:
-        """Return the fraction of a center that cannot be infected.
+    def _get_infected_or_immune(s: SimpleNamespace) -> Expression:
+        """Return the fraction of the target center that cannot be infected.
 
         The fraction is the one infected now or in the last `recovery` steps.
         """
-        past = sum(where(step <= center.recovery, center.x(t=t - step), 0) for step in range(1, MAX_RECOVERY + 1))
+        center = s.target
+        past = sum(where(step <= s.recovery, center.x(t=s.t - step), 0) for step in range(1, MAX_RECOVERY + 1))
         return center.x + past
 
     def _get_next_infected(self, s: SimpleNamespace) -> list[BaseLaw]:
@@ -158,34 +186,31 @@ class DelayedSIRSSystem(BaseSystem):
         visit, and `s = 1 - x - x(t - 1) - ... - x(t - recovery)` is the susceptible fraction of the center.
         """
         home, away = s.target, s.other
-        infected = home.a * (home.x + away.e * away.x) * (1 - self._get_infected_or_immune(home, s.t))
+        infected = s.a * (home.x + s.e * away.x) * (1 - self._get_infected_or_immune(s))
         return [UpdateLaw(home.x, infected)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of two cities.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two cities."""
         past = {f'x[-{step}]': 0.0 for step in range(1, MAX_RECOVERY + 1)}
-        self.system_ = System(
+        params = {'a': self.a, 'recovery': self.recovery, 'e': self.e}
+        return System(
             self.label,
             elements=[
-                EpidemicCenterElement('first', x=self.first, a=self.a, recovery=self.recovery, e=self.e, values=past),
-                EpidemicCenterElement('second', x=self.second, a=self.a, recovery=self.recovery, e=self.e, values=past),
+                EpidemicCenterElement('first', x=self.first, values=past),
+                EpidemicCenterElement('second', x=self.second, values=past),
             ],
             interactions=[
                 Interaction(
                     'visits_first',
                     roles={'target': 'first', 'other': 'second'},
                     laws=self._get_next_infected,
+                    params=params,
                 ),
                 Interaction(
                     'visits_second',
                     roles={'target': 'second', 'other': 'first'},
                     laws=self._get_next_infected,
+                    params=params,
                 ),
             ],
         )

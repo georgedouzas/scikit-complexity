@@ -20,8 +20,8 @@ pelt records of the Hudson's Bay Company, run for a hundred years from the recor
 from skcomplex.core.analysis import applicable_analyses
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-trajectory = system.prepare().simulate(until=100, dt=0.1)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=100, dt=0.1)
+trajectory = system.prepare().simulate()
 found = applicable_analyses(trajectory)
 found.kinds, found.readings['series'], len(found.analyses['series']) > 10
 ```
@@ -45,7 +45,7 @@ reactions = {
 }
 jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
 try:
-    lyapunov(jumps, until=20)
+    lyapunov(jumps, kind_params={'until': 20})
 except TagError as error:
     message = str(error)
 message
@@ -94,7 +94,7 @@ oscillator = System(
     space=ContinuousSpace(n_dim=1),
 )
 equation = symbolic(oscillator).equations['p.x[0]']
-equation, symbolic(oscillator, kind='solve', use_initial_state=True).solutions['p.x[0]']
+equation, symbolic(oscillator, kind='solve', kind_params={'use_initial_state': True}).solutions['p.x[0]']
 ```
 
 The equation is `diff(x_p_0(t), t, t) == -4.0*x_p_0(t)`, and its solution from the initial position 1 is
@@ -102,8 +102,9 @@ The equation is `diff(x_p_0(t), t, t) == -4.0*x_p_0(t)`, and its solution from t
 
 - `symbolic(x, kind='equations')`, the default kind, returns the equations of a system as Sage relations.
 - `symbolic(x, kind='solve')` solves an ODE system exactly where Maxima can. It uses `desolve` for one equation and
-  `desolve_system` for linear systems with constant coefficients. With `use_initial_state=True`, the initial state of
-  the system gives the initial conditions at `t = 0`. Without it, the solution keeps its integration constants.
+  `desolve_system` for linear systems with constant coefficients. With `kind_params={'use_initial_state': True}`, the
+  initial state of the system gives the initial conditions at `t = 0`. Without it, the solution keeps its integration
+  constants.
 
 ## Fixed points and stability
 
@@ -127,6 +128,26 @@ The model has two fixed points.
 
 The imaginary part 0.663 is an angular frequency. Small cycles around the centre last `2 pi / 0.663`, about 9.5 years.
 The result also holds the Jacobian, the nullclines, where one rate is zero, and the divergence of the vector field.
+The fixed points come sorted by their values, so the order is the same in every run.
+
+A plain equation needs no system class of its own. The normal form `dm/dt = a m - b m^3` of a pitchfork bifurcation
+is a `DynamicalSystem` of one line:
+
+```python continuation
+from skcomplex.core.analysis import stability
+from skcomplex.systems.general.dynamics import DynamicalSystem
+
+pitchfork = DynamicalSystem(
+    states={'m': 0.1},
+    equations={'m': lambda s: s.a * s.target.m - s.b * s.target.m**3},
+    parameters={'a': 1.0, 'b': 1.0},
+)
+normal = stability(pitchfork)
+[str(point['state.m']) for point in normal.fixed_points], normal.classifications
+```
+
+The origin is unstable and the two branches `±sqrt(a / b)` are stable, as for the magnetisation of a magnet below its
+critical temperature.
 
 ## Chaos and long-term behaviour
 
@@ -134,7 +155,7 @@ The Lyapunov exponents measure how fast two nearby paths separate. A positive ex
 contraction, and zero a direction along which paths neither separate nor approach.
 
 ```python continuation
-lyapunov(system, until=200).exponents.round(2).tolist()
+lyapunov(system, kind_params={'until': 200}).exponents.round(2).tolist()
 ```
 
 Both exponents of the pelt model are zero to two decimals, 0.0 and -0.0, as for every closed orbit: the cycles neither
@@ -146,9 +167,9 @@ from skcomplex.core.analysis import lyapunov
 from skcomplex.core.experiments import orbit_diagram
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
 
-exponents = lyapunov(LorenzSystem(), until=200).exponents.round(2).tolist()
+exponents = lyapunov(LorenzSystem(), kind_params={'until': 200}).exponents.round(2).tolist()
 logistic_map = LogisticMapSystem()
-periods = orbit_diagram(logistic_map, 'map.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32, dt=1).periods
+periods = orbit_diagram(logistic_map, 'logistic.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32, dt=1).periods
 exponents, periods.tolist()
 ```
 
@@ -165,7 +186,7 @@ state crosses a value in a direction, here the hares crossing the 33.33 thousand
 ```python continuation
 from skcomplex.core.analysis import section
 
-crossings = section(system, kind='poincare', state='prey.x', value=33.33, until=100)
+crossings = section(system, kind='poincare', kind_params={'state': 'prey.x', 'value': 33.33, 'until': 100})
 gaps = crossings.times[1:] - crossings.times[:-1]
 crossings.states.round(2)[0].tolist(), gaps.round(2)[:3].tolist()
 ```
@@ -183,7 +204,7 @@ import numpy as np
 from skcomplex.core.analysis import section
 from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
 
-points = section(DuffingSystem(), kind='stroboscopic', period=2 * math.pi / 1.2, n_points=200)
+points = section(DuffingSystem(), kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
 len(np.unique(np.round(points.states, 4), axis=0))
 ```
 
@@ -210,8 +231,8 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 records = np.column_stack([hares, lynx])
-model = spectrum(system.prepare().simulate(until=200, dt=0.1), dt=0.1)
-data = spectrum(records, dt=1.0)
+model = spectrum(system.set_params(until=200, dt=0.1).prepare().simulate(), kind_params={'dt': 0.1})
+data = spectrum(records, kind_params={'dt': 1.0})
 [round(float(1 / result.frequencies[result.power[0].argmax()]), 2) for result in (model, data)]
 ```
 
@@ -231,9 +252,9 @@ Two more series analyses describe the shape of the cycle.
 ```python continuation
 from skcomplex.core.analysis import embedding, entropy, recurrence
 
-prey = system.prepare().simulate(until=100, dt=0.1).get_values('prey.x')
+prey = system.set_params(until=100, dt=0.1).prepare().simulate().get_values('prey.x')
 delayed = embedding(prey)
-order = entropy(prey, kind='permutation', dimension=4).entropy
+order = entropy(prey, kind='permutation', kind_params={'dimension': 4}).entropy
 delayed.delay, delayed.dimension, round(recurrence(delayed.points).determinism, 2), order.round(2).tolist()
 ```
 
@@ -266,14 +287,16 @@ lag at which the series stops resembling itself. The signature of each kind of d
 ## Equations learned from data
 
 A [surrogate](glossary.md#surrogate) is a system learned from data, which runs, forecasts, and is analysed like a system written by hand.
-Sparse identification of nonlinear dynamics fits the rates of every variable as a sparse sum of candidate terms, here
-the monomials of the hares and the lynx up to degree 2.
+Learning one is an experiment, [`identify`][skcomplex.core.experiments.identify] of
+`skcomplex.core.experiments`, which fits the data and scores the fit, as `cross_validate` of scikit-learn fits an
+estimator and scores it. Its method `'sindy'`, the sparse identification of nonlinear dynamics, fits the rates of every
+variable as a sparse sum of candidate terms, here the monomials of the hares and the lynx up to degree 2.
 
 ```python continuation
-from skcomplex.core.analysis import sparse_identification
+from skcomplex.core.experiments import identify
 
-learned = sparse_identification(trajectory, variables=['prey.x', 'predators.x'], degree=2, threshold=0.01, dt=0.1)
-learned.features, learned.coefficients.round(3).tolist()
+learned = identify(trajectory, method_params={'threshold': 0.01}, variables=['prey.x', 'predators.x'])
+learned['features'], learned['coefficients'].round(3).tolist()
 ```
 
 The features are `1`, `prey_x`, `predators_x`, `prey_x^2`, `prey_x predators_x`, and `predators_x^2`. The coefficients
@@ -282,66 +305,70 @@ and 0.024 for the product. The fit recovers the four rates of the model, and eve
 records are short and noisy, so the same fit is rougher.
 
 ```python continuation
-rough = sparse_identification(records, variables=['hares', 'lynx'], degree=2, threshold=0.005, dt=1.0)
-rough.coefficients.round(3).tolist(), round(rough.training_error, 2)
+rough = identify(records, method_params={'threshold': 0.005}, variables=['hares', 'lynx'])
+rough['coefficients'].round(3).tolist(), round(rough['score_r2'], 2)
 ```
 
 On the records the hares grow at 0.434 and are eaten at -0.019 per lynx, and the lynx die at -1.734 and gain 0.016 per
-hare. The signs match the model, but the fit adds constant terms, 1.662 and 1.187, and a square of the lynx, and its
-relative training error is 0.27. Twenty yearly points cannot pin down six terms per variable. The tutorial on
+hare. The signs match the model, but the fit adds constant terms, 1.662 and 1.187, a square of the lynx, and terms of
+the other population, and its rates explain only 38% of the variance of the rates of the last years, held out of the
+fit. Twenty yearly points cannot pin down six terms per variable. The tutorial on
 [calibration](glossary.md#calibration) fits the model itself to the records instead.
 
-Two more surrogates learn other forms. A decaying spiral shows them, since it is linear.
+Two more methods learn other forms. A decaying spiral shows them, since it is linear.
 
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import mode_decomposition, reservoir, sparse_identification
+from skcomplex.core.experiments import identify
 
 times = np.arange(0.0, 10.0, 0.01)
 spiral = np.exp(-0.1 * times)[:, None] * np.column_stack([np.cos(times), np.sin(times)])
-decomposition = mode_decomposition(spiral, variables=['x', 'y'], dt=0.01)
-surrogate_run = decomposition.system.prepare().simulate(until=1.0, dt=0.1)
-sparse = sparse_identification(spiral, variables=['x', 'y'], degree=1, threshold=0.05, horizon=50, dt=0.01)
-echo = reservoir(spiral, variables=['x', 'y'], horizon=50)
+decomposition = identify(spiral, method='dmd', variables=['x', 'y'], dt=0.01)
+surrogate_run = decomposition['system'].set_params(until=1.0, dt=0.1).prepare().simulate()
+sparse = identify(spiral, method_params={'degree': 1, 'threshold': 0.05}, variables=['x', 'y'], dt=0.01)
+echo = identify(spiral, method='reservoir', variables=['x', 'y'])
+forecast = echo['system'].set_params(until=50).prepare().simulate()
 (
-    np.sort(decomposition.eigenvalues.imag).round(3).tolist(),
+    np.sort(decomposition['eigenvalues'].imag).round(3).tolist(),
     len(surrogate_run.times),
-    sparse.coefficients.round(2).tolist(),
-    echo.system.prepare().form_,
-    echo.forecast.shape,
+    sparse['coefficients'].round(2).tolist(),
+    echo['system'].prepare().form_,
+    len(forecast.times),
 )
 ```
 
-The decomposition finds the frequencies -1.0 and 1.0 of the spiral, and its surrogate runs for 11 frames. Sparse
+The decomposition finds the frequencies -1.0 and 1.0 of the spiral, and its system runs for 11 frames. Sparse
 identification finds `dx/dt = -0.1 x - y` and `dy/dt = x - 0.1 y`. The reservoir prepares as a discrete map, since
-its law is an update, and forecasts 50 samples of both variables.
+its law is an update, and its run from the end of the spiral forecasts 50 samples of both variables after the first
+frame.
 
-`mode_decomposition`, `sparse_identification`, and `reservoir` take one or more trajectories or arrays sampled at a
-uniform step `dt`. Their results hold these fields:
+`identify` takes one or more trajectories or arrays sampled at a uniform step `dt`, and the settings of its method in
+`method_params`. It returns a dict, as `cross_validate` does, with these entries:
 
 - `system`, a `System` of one surrogate [element](glossary.md#element) and the interaction that holds its laws, which
-  `system.prepare().simulate(...)` runs like a hand-written system,
-- `training_error` and `validation_error`, the relative errors of the fit on the training samples and on the end of
-  every series held out by `validation`,
-- `forecast`, the variables over `horizon` samples after the last one.
+  `system.prepare().simulate(...)` runs like a hand-written system, and whose `initial_state` starts it elsewhere,
+- `labels`, the variables or observables the states hold, and `states`, the names of the states of the element, such
+  as `prey_x`,
+- `score_<name>`, the score of every metric of `scoring` on the one-step predictions of the end of every run held out
+  by `validation`, by default `r2`, `rmse`, and `mae`.
 
-The three differ in what they fit:
+The three methods differ in what they fit and add:
 
-- `mode_decomposition` fits dynamic mode decomposition with PyDMD. It sets the continuous eigenvalues
-  `ln(mu) / dt` in `eigenvalues`, the modes, their amplitudes, and a surrogate whose matrix rate law `dg/dt = L g`
-  flows in continuous time. A scikit-learn transformer passed as `dictionary`, such as `PolynomialFeatures(2)`, lifts the
-  variables to [observables](glossary.md#observable) first, which is extended DMD. With `inputs`, the names of the variables that are control
-  inputs, it fits dynamic mode decomposition with control, `g(t + dt) = A g(t) + B u(t)`, with the `DMDc` of PyDMD. It
-  then sets `operator` and `input_matrix`, and its surrogate takes every input as a parameter whose allowed values are
-  its range in the samples, which a `schedule` of `simulate` drives. The system `koopman_model_predictive_control` uses these matrices to predict.
-- `sparse_identification` fits sparse identification of nonlinear dynamics with PySINDy. It sets the monomials of
-  the variables in `features`, their coefficients in `coefficients`, and a surrogate with one symbolic rate law per
-  variable.
-- `reservoir` fits a next-generation reservoir or an echo state network from ReservoirPy, with a ridge readout
-  of the increments over one sample. It works on standardized variables unless `standardize` is false. Its surrogate
-  is an update law that steps once per sample, holds the memory of the reservoir as states, and starts at the last
-  sample. So a run of `system` is the autonomous forecast.
+- `'dmd'` fits dynamic mode decomposition with PyDMD. It adds the continuous eigenvalues `ln(mu) / dt` in
+  `eigenvalues`, the modes, their amplitudes, and a system whose matrix rate law `dg/dt = L g` flows in continuous
+  time. A scikit-learn transformer passed as the setting `dictionary`, such as `PolynomialFeatures(2)`, lifts the
+  variables to [observables](glossary.md#observable) first, which is extended DMD. With the setting `inputs`, the names
+  of the variables that are control inputs, it fits dynamic mode decomposition with control,
+  `g(t + dt) = A g(t) + B u(t)`, with the `DMDc` of PyDMD. It then adds `operator` and `input_matrix`, and its system
+  takes every input as a parameter whose allowed values are its range in the samples, which a `schedule` of
+  `simulate` drives. The system `koopman_model_predictive_control` uses these matrices to predict.
+- `'sindy'` fits sparse identification of nonlinear dynamics with PySINDy. It adds the monomials of the variables in
+  `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable.
+- `'reservoir'` fits a next-generation reservoir or an echo state network from ReservoirPy, with a ridge readout of
+  the increments over one sample. It works on standardized variables unless the setting `standardize` is false, and
+  adds the fitted `node` and `readout`. Its system is an update law that steps once per sample, holds the memory of the
+  reservoir as states, and starts at the last sample. So a run of `system` is the autonomous forecast.
 
 ## Kinds of data
 
@@ -355,7 +382,7 @@ import numpy as np
 from skcomplex.core.analysis import applicable_analyses, spectrum
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-spins = IsingSystem(size=32).prepare().simulate(until=20)
+spins = IsingSystem(shape=32, until=20).prepare().simulate()
 wavenumbers = spectrum(spins, kind='structure-factor').wavenumbers[:3].round(3).tolist()
 discovery = applicable_analyses(np.zeros((16, 16)))
 applicable_analyses(spins).kinds, wavenumbers, discovery.kinds
@@ -387,7 +414,7 @@ import numpy as np
 from skcomplex.core.analysis import distribution, events, fit_law
 
 samples = (1 - np.random.default_rng(0).random(5000)) ** (-1 / 1.5)
-fit = fit_law(samples, law='power', bootstrap=20, random_state=0)
+fit = fit_law(samples, kind='power', kind_params={'n_resamples': 20}, random_state=0)
 gini = distribution(samples, kind='gini').gini
 round(fit.exponent, 2), fit.p_value, round(gini, 2), events([0, 2, 3, 0, 0, 1, 0]).sizes.tolist()
 ```
@@ -399,7 +426,7 @@ value holding everything. The series `0, 2, 3, 0, 0, 1, 0` holds two bursts, of 
 - `distribution` describes heavy tails by its `kind`: a `'histogram'` with logarithmic bins, the `'ccdf'`, the
   Hill `'tail-index'`, and the `'gini'` coefficient.
 - `events` turns series into avalanches or bursts, with sizes, durations, and waiting times.
-- `fit_law(x, law='power')` adapts the `powerlaw` library. It chooses the lower cutoff by the Kolmogorov-Smirnov
+- `fit_law(x, kind='power')` adapts the `powerlaw` library. It chooses the lower cutoff by the Kolmogorov-Smirnov
   criterion of Clauset, Shalizi, and Newman, and accepts an upper cutoff. It uses the exact discrete [likelihood](glossary.md#likelihood) for
   integers, and gives a bootstrap p-value. It compares the power law with the exponential, log-normal, stretched
   exponential, and truncated power-law tails of `compare_with`.
@@ -416,7 +443,9 @@ from skcomplex.core.analysis import entropy, information, scaling
 noise = np.random.default_rng(1).standard_normal(20_000)
 exponents = scaling(np.column_stack([noise, np.cumsum(noise)])).exponent.round(2).tolist()
 periodic = [0, 0, 1, 1] * 200
-rates = [entropy(periodic, kind=kind, dimension=4).entropy.round(3).tolist() for kind in ('rate', 'excess')]
+rates = [
+    entropy(periodic, kind=kind, kind_params={'dimension': 4}).entropy.round(3).tolist() for kind in ('rate', 'excess')
+]
 driver = np.random.default_rng(2).integers(0, 2, 5000)
 transfer = information(np.column_stack([driver, np.roll(driver, 1)]), kind='transfer')
 exponents, rates, round(transfer.information[0, 1], 2)
@@ -431,8 +460,9 @@ phase. The second series copies the first with a lag of one, so 1.0 bit flows fr
   exponent and diffusion coefficient are fitted over a chosen range of lags.
 - The fluctuation analyses come from `nolds`. Detrended fluctuation analysis of any order gives `H + 1` for an
   integrated series such as a random walk, as above. The rescaled range is the other kind.
-- `rolling` gives the variance, the lag-one autocorrelation, or the skewness in rolling windows, with its trend.
-  A rising trend of these is an early warning of tipping.
+- `rolling` gives the variance, the lag-one autocorrelation, the skewness, or the reddening of the spectrum in rolling
+  windows, with its trend. A rising trend of these is an early warning of tipping, before a lake turns turbid, a
+  market crashes, a climate shifts, or a seizure starts.
 - `information` measures structure and information flow by its `kind`, such as `'mutual'` and `'transfer'`, as
   in Lindgren's information theory of complex systems.
 - `entropy` gives the Shannon, block, rate, excess, permutation, and Lempel-Ziv entropies by its `kind`. Its
@@ -477,12 +507,12 @@ import numpy as np
 from skcomplex.core.analysis import complexity, entropy, information
 
 rng = np.random.default_rng(0)
-renyi = entropy(np.full(8, 1 / 8), kind='renyi', order=2, probabilities=True)
-sample = entropy(rng.standard_normal(2000), kind='sample', dimension=2)
+renyi = entropy(np.full(8, 1 / 8), kind='renyi', kind_params={'order': 2, 'probabilities': True})
+sample = entropy(rng.standard_normal(2000), kind='sample', kind_params={'dimension': 2})
 plane = complexity(rng.standard_normal(20_000), dimension=4)
 x = rng.standard_normal(5000)
 y = np.concatenate([[0.0], 0.8 * x[:-1]]) + 0.6 * rng.standard_normal(5000)
-transfer = information(np.column_stack([x, y]), kind='transfer', estimator='knn', base=math.e)
+transfer = information(np.column_stack([x, y]), kind='transfer', kind_params={'method': 'knn'}, base=math.e)
 (
     renyi.entropy.round(3).tolist(),
     sample.entropy.round(1).tolist(),
@@ -519,14 +549,18 @@ Many variables may share information redundantly, when each tells the same, or s
 combination tells it. The measures of many variables take one row per sample and one column per variable.
 
 ```python continuation
-from skcomplex.core.analysis import bind_analysis, partial_information, surrogate_test
+from functools import partial
+
+from skcomplex.core.analysis import partial_information, surrogate_test
 
 bits = rng.integers(0, 2, (5000, 2))
 xor = np.column_stack([bits, bits[:, 0] ^ bits[:, 1]])
 gate = np.column_stack([bits, bits[:, 0] & bits[:, 1]])
 parts = partial_information(gate)
-measure = bind_analysis(information, kind='o-information')
-test = surrogate_test(xor, analysis=measure, attribute='information', n=19, alternative='less', random_state=0)
+measure = partial(information, kind='o-information')
+test = surrogate_test(
+    xor, analysis=measure, attribute='information', n_surrogates=19, alternative='less', random_state=0
+)
 synergy = information(xor, kind='o-information').information
 round(synergy, 2), round(parts.redundancy, 2), round(parts.synergy, 2), test.p_value
 ```
@@ -562,8 +596,8 @@ from skcomplex.core.analysis import emergence, epsilon_machine
 
 parity = rng.integers(0, 2, (5000, 4))
 parity[:, -1] = (parity[:, :-1].sum(axis=1) + np.arange(5000) // 100) % 2
-criteria = emergence(parity, kind='criteria', partition=lambda micro: micro.sum(axis=1) % 2)
-closure = emergence(rng.integers(0, 4, 5000), kind='closure', partition=[0, 0, 1, 1])
+criteria = emergence(parity, kind='criteria', kind_params={'partition': lambda micro: micro.sum(axis=1) % 2})
+closure = emergence(rng.integers(0, 4, 5000), kind='closure', kind_params={'partition': [0, 0, 1, 1]})
 golden = [1]
 for _ in range(20_000):
     golden.append(1 if golden[-1] == 0 else int(rng.random() < 0.5))
@@ -600,10 +634,11 @@ import numpy as np
 from skcomplex.core.analysis import embedding, ergodicity, lyapunov, recurrence, scaling
 
 points = np.random.default_rng(1).random((3000, 2))
-dimension = round(scaling(points, kind='correlation-dimension').exponent, 1)
+dimension = round(scaling(points, kind='correlation-dimension', random_state=0).exponent, 1)
 kaplan_yorke = round(lyapunov([0.906, 0.0, -14.572]).kaplan_yorke_dimension, 2)
-chain = ergodicity(lambda x: 4 * x * (1 - x), kind='ulam', edges=np.linspace(0, 1, 21), samples=200)
-sine = embedding(np.sin(np.arange(1000) * 0.1), delay=15, dimension=2).points
+cells = {'bins': np.linspace(0, 1, 21), 'n_samples': 200}
+chain = ergodicity(lambda x: 4 * x * (1 - x), kind='ulam', kind_params=cells)
+sine = embedding(np.sin(np.arange(1000) * 0.1), delay=15, kind_params={'dimension': 2}).points
 dimension, kaplan_yorke, chain.density.round(1)[:3].tolist(), round(recurrence(sine).determinism, 2)
 ```
 
@@ -631,10 +666,12 @@ import numpy as np
 from skcomplex.core.analysis import irreversibility, large_deviations, markov
 
 ring = 2 * np.roll(np.eye(5), 1, axis=1) + np.roll(np.eye(5), -1, axis=1)
-stationary = markov(ring, kind='stationary', matrix='rate').stationary
+stationary = markov(ring, kind='stationary', kind_params={'matrix': 'rate'}).stationary
 production = irreversibility(ring).entropy_production
-gap = markov([[0.9, 0.1], [0.2, 0.8]], kind='spectral-gap', matrix='transition')
-tilted = large_deviations([[2.0]], weights=[[1.0]], tilts=np.linspace(-3, 3, 601), values=3.0)
+gap = markov([[0.9, 0.1], [0.2, 0.8]], kind='spectral-gap', kind_params={'matrix': 'transition'})
+tilted = large_deviations(
+    [[2.0]], kind_params={'weights': [[1.0]], 'tilts': np.linspace(-3, 3, 601), 'values': 3.0}
+)
 stationary.round(2).tolist(), round(production, 4), round(gap.spectral_gap, 2), round(float(tilted.rate_function[0]), 3)
 ```
 
@@ -679,11 +716,10 @@ from skcomplex.core.systems import System
 
 tick = Interaction('tick', roles={'target': 'counter'}, laws=lambda s: [JumpLaw(1.0, {s.target.n: 1})])
 counter = System(elements=[Element('counter', values={'n': 0.0})], interactions=[tick])
-cloning = large_deviations(
-    counter, kind='cloning', observable='counter.n', tilts=0.5, population=200, until=10.0, random_state=0
-)
+settings = {'observable': 'counter.n', 'tilts': 0.5, 'n_clones': 200, 'until': 10.0}
+cloning = large_deviations(counter, kind='cloning', kind_params=settings, random_state=0)
 currents = np.random.default_rng(0).normal(10.0, np.sqrt(30.0), 5000)
-holds = irreversibility(currents, kind='uncertainty-relation', entropy=10.0, random_state=0).holds
+holds = irreversibility(currents, kind='uncertainty-relation', kind_params={'entropy': 10.0}, random_state=0).holds
 cloning.scgf.round(2).tolist(), round(float(np.exp(0.5) - 1), 2), holds
 ```
 
@@ -787,7 +823,7 @@ in a disordered phase.
 - `clusters` with the kinds `'sizes'`, `'percolation'`, and `'spanning'` describes clusters of grids and
   components of graphs.
 - `distribution(x, kind='moment-ratio')`, with `data_collapse` of the kinds `'crossings'` and `'scaling'`, locates
-  transitions by finite-size scaling. The variance from `distribution(x, kind='moments', absolute=True)` of an order
+  transitions by finite-size scaling. The variance from `distribution(x, kind='moments', kind_params={'absolute': True})` of an order
   parameter, scaled by the system size, is the susceptibility. Its peak over a temperature [sweep](glossary.md#sweep) of a spin system
   locates the transition too.
 
@@ -806,9 +842,9 @@ import numpy as np
 from skcomplex.core.analysis import alignment, coarse_grain, neighbors
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 
-flock = BoidsSystem().prepare().simulate(until=5)
+flock = BoidsSystem(until=5).prepare().simulate()
 positions = np.random.default_rng(4).random((1000, 2))
-ratio = neighbors(positions, kind='clark-evans', box=[1.0, 1.0]).ratio
+ratio = neighbors(positions, kind='clark-evans', kind_params={'box': [1.0, 1.0]}).ratio
 field = coarse_grain(positions, shape=[8, 8], box=[1.0, 1.0]).field
 alignment(flock, kind='mean-vector').order.shape, ratio.round(1).tolist(), float(field.sum())
 ```
@@ -819,11 +855,12 @@ The flock has one polar order per frame, 6 frames in five time units. Uniform ra
 - `alignment` measures the alignment of every frame of agents, of a field of angles or vectors, or of series of
   phases. It uses the length of the mean vector, the mean rotation, the axial order, or the mean phase. The active
   matter systems name them the polar, milling, and nematic orders, and the synchronization systems the Kuramoto order.
-- `distribution` and `fit_law` read the speeds of moving agents. So `fit_law(x, law='maxwell')` in three
-  dimensions and `fit_law(x, law='rayleigh')` in two compare the speeds of a gas, such as the system `ideal_gas`, with
+- `distribution` and `fit_law` read the speeds of moving agents. So `fit_law(x, kind='maxwell')` in three
+  dimensions and `fit_law(x, kind='rayleigh')` in two compare the speeds of a gas, such as the system `ideal_gas`, with
   the Maxwell-Boltzmann law.
 - `neighbors` describes point patterns in open or periodic boxes by their nearest-neighbour `'distances'`, their
-  `'clark-evans'` ratio, and their `'radial-distribution'`.
+  `'clark-evans'` ratio, and their `'radial-distribution'`. Its kind `'radius'` gives the pairs within `r_max` and
+  the degree of every agent at every frame, the interaction graph of a flock.
 - `coarse_grain` turns agents into density or polarization fields for the field analyses.
 - `neighbors(x, kind='like-share')` and `domains(x, kind='interface-density')` measure segregation on grids and
   networks. `distribution(x, kind='total-variation')` gives the distance between the distributions of two groups across
@@ -852,7 +889,7 @@ The series holds two avalanches, of sizes 6 and 5 and durations 3 and 2. The act
 mean number of events each event causes, which the estimate recovers. A ratio of 1 is critical.
 
 - `events(x, kind='excursions')` extracts avalanches from activity series or relaxation records, and
-  `fit_law(x, law='power')` fits their size and duration laws.
+  `fit_law(x, kind='power')` fits their size and duration laws.
 - `events(x, kind='branching')` estimates the branching ratio by the multistep regression of `mrestimator`, which stays
   unbiased under subsampling.
 - The exponents `tau_S` of the sizes and `tau_T` of the durations predict the mean size against the duration,
@@ -881,10 +918,55 @@ triangles.
 
 `network_measures` measures the network of a graph, or of every frame of a trajectory, by its `kind`:
 
-- the `'degrees'`, with their moments and tail exponent,
-- the `'assortativity'`, the `'centrality'`, the `'neighbor-degree'`, and the `'summary'`,
-- the `'communities'`, by Louvain modularity maximization or label propagation, with their agreement with a reference
-  partition.
+- the `'degrees'`, with their moments and tail exponent, and the in and out degrees of a directed graph,
+- the `'assortativity'`, the `'centrality'`, Katz and edge betweenness among them, and the `'neighbor-degree'`,
+- the `'summary'`, of the `measures` chosen, with the transitivity and the reciprocity, and with the mean path length
+  estimated from `n_samples` seeded sources on a large graph,
+- the `'spectrum'`, the adjacency eigenvalues, whose largest modulus is the spectral radius and its inverse the
+  epidemic threshold, the Laplacian eigenvalues, whose second is the algebraic connectivity, the Fiedler vector, and
+  the modularity matrix,
+- the `'communities'`, by Louvain modularity maximization, label propagation, Girvan-Newman, or the leading eigenvector
+  of the modularity matrix, with their agreement with a reference partition,
+- the `'modularity'` of a given `partition`.
+
+The settings of a kind go in `kind_params`. The communities, the modularity, and the spectrum read the edge attribute
+`weight`, and `kind_params={'weight': None}` treats the graph as unweighted.
+
+```python
+import networkx as nx
+import numpy as np
+
+from skcomplex.core.analysis import network_measures
+
+club = nx.karate_club_graph()
+factions = network_measures(club, kind='modularity', kind_params={'partition': 'club', 'weight': None})
+spectrum = network_measures(club, kind='spectrum', kind_params={'weight': None})
+factions.modularity.round(2).tolist(), round(1 / np.abs(spectrum.adjacency_spectrum[0]).max(), 2)
+```
+
+The two factions that split the club have modularity 0.36, and an epidemic spreads on the unweighted club above the
+threshold 0.15 of the ratio of the infection rate to the recovery rate.
+
+`correlation_network` builds a network from many series, one node per series and one link per significant
+correlation, as for stocks, brain regions, or climate grid points. Its `method` is `'pearson'`, `'spearman'`, or
+`'kendall'`, and the `correction` in `kind_params` of the p-values of all pairs is `'benjamini-hochberg'`,
+`'bonferroni'`, or `None`. `kind='spanning-tree'` keeps instead the maximum spanning tree of the correlations, and
+`kind='disparity'` the pairs the disparity filter finds significant at `alpha`. Its `graph` carries the absolute
+correlation as `weight`.
+
+```python
+import numpy as np
+
+from skcomplex.core.analysis import correlation_network, network_measures
+
+rng = np.random.default_rng(1)
+series = np.repeat(rng.standard_normal((500, 2)), 5, axis=1) + rng.standard_normal((500, 10))
+network = correlation_network(series)
+len(network.links), network_measures(network.graph, kind='communities', random_state=0).modularity.round(2).tolist()
+```
+
+Two groups of 5 series, each sharing a common signal, give the 20 links within the groups and two communities of
+modularity 0.5.
 
 `motifs` counts motifs of three and four nodes, and scores them against degree-preserving edge switches or the
 configuration model. The system `network_structure_analysis` records a network with these measures.
@@ -899,7 +981,7 @@ from skcomplex.core.analysis import renormalization
 
 blocks = nx.disjoint_union(nx.complete_graph(20), nx.complete_graph(20))
 blocks.add_edge(0, 20)
-scale = renormalization(blocks, steps=1).graphs[1]
+scale = renormalization(blocks, n_steps=1).graphs[1]
 scale.number_of_nodes(), scale.number_of_edges()
 ```
 
@@ -920,10 +1002,10 @@ from a network snapshot or from chosen `frames` of a trajectory.
 import numpy as np
 
 from skcomplex.core.analysis import autocatalytic_sets
-from skcomplex.core.engine.problems import NetworkSnapshotSpec
+from skcomplex.core.engine.problems import NetworkSnapshotResult
 
 reactions = np.array([[0, 1, 2], [2, 0, 3], [3, 1, 4]])
-snapshot = NetworkSnapshotSpec(np.arange(5), np.array([3, 4, 0]), np.array([2, 3, 4]), np.arange(3), reactions)
+snapshot = NetworkSnapshotResult(np.arange(5), np.array([3, 4, 0]), np.array([2, 3, 4]), np.arange(3), reactions)
 autocatalytic_sets(snapshot).reactions[0].tolist()
 ```
 
@@ -948,7 +1030,7 @@ from skcomplex.core.analysis import scaling
 
 rng = np.random.default_rng(0)
 samples = {size: size**1.15 * rng.lognormal(0.0, 0.3, 4) for size in np.geomspace(100, 1e5, 50)}
-fit = scaling(samples, kind='allometric')
+fit = scaling(samples, kind='allometric', random_state=0)
 round(fit.exponent, 1), bool(fit.interval[0] < 1.15 < fit.interval[1])
 ```
 

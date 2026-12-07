@@ -3,22 +3,21 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli
+from ....core.components.laws.utils import draw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class RandomBranchMapElement(Element):
@@ -31,7 +30,7 @@ class RandomBranchMapElement(Element):
         x:
             The initial value, between 0 and 1, one per orbit or shared.
 
-        size:
+        n_members:
             The number of orbits, or `None` for one.
 
     Examples:
@@ -45,9 +44,9 @@ class RandomBranchMapElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed(0, 1)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -73,9 +72,9 @@ class RandomBranchMapInteraction(Interaction):
         0.3
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'orbits', p1: float = 0.5, mu: float = 1.0) -> None:
         super().__init__(label)
@@ -92,7 +91,7 @@ class RandomBranchMapInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        first = bernoulli('branch', context.p1)
+        first = draw('branch', 'bernoulli', p=context.p1)
         self.laws_: list[BaseLaw] = [UpdateLaw(x, first * (1 + x) / 2 + (1 - first) * context.mu * x**2)]
 
 
@@ -119,53 +118,87 @@ class RandomBranchMapSystem(BaseSystem):
         mu:
             The coefficient of the branch `mu x²`, between 0 and 1.
 
-        random_state:
-            The seed or generator of the initial values, uniform on `[0, 1]`.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomBranchMapSystem
-        >>> RandomBranchMapSystem(10, p1=0.3).prepare().system_.elements[0].size
+        >>> RandomBranchMapSystem(n_orbits=10, p1=0.3, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('random map', 'iterated function system', 'interval map', 'stationary distribution')
-    references = ('Dilão 2023',)
-    until = 200
-    dt = 1
+    _topics = ('random map', 'iterated function system', 'interval map', 'stationary distribution')
 
     def __init__(
         self,
-        n_orbits: int = 200,
         *,
+        n_orbits: int = 200,
         p1: float = 0.5,
         mu: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_orbits = n_orbits
         self.p1 = p1
         self.mu = mu
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the orbits and their random map."""
-        super()._prepare(context)
-        start = np.random.default_rng(self.random_state).uniform(0.0, 1.0, self.n_orbits)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the orbits and their random map."""
+        start = check_random_state(self.random_state).uniform(0.0, 1.0, self.n_orbits)
+        return System(
             self.label,
-            elements=[RandomBranchMapElement('orbits', x=start, size=self.n_orbits)],
+            elements=[RandomBranchMapElement('orbits', x=start, n_members=self.n_orbits)],
             interactions=[RandomBranchMapInteraction('map', target='orbits', p1=self.p1, mu=self.mu)],
         )

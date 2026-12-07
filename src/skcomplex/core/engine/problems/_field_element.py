@@ -3,39 +3,48 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import cast
 
 import numpy as np
 from sage.structure.element import Matrix
 
-from ...components import TensorSpec
-from ...components._state_spec import _StateSpec
-from ...components.elements import BaseElement, VisualSpec
-from ...components.spaces import BaseSpace, CellComplexSpace, FiniteVolumeSpec, LatticeSpace, NetworkSpace
+from ...components.elements import BaseElement
+from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
 from ...errors import ValidationError
-from ._group_element import _GroupElement
+from ._group_element import GroupElement
+from ._tensor_entries import TensorEntries
 
 FIELD_BOUNDARIES = ('periodic', 'zero-flux', 'fixed')
 MATRIX_RANK = 2
 DISCRETIZATIONS = ('finite-difference', 'spectral', 'finite-volume', 'finite-element')
 
 
-class _FieldElement(_GroupElement):
-    """An element that holds a field, with one value per site of a space.
+@dataclass(frozen=True)
+class _FiniteVolumeScheme:
+    """How a finite-volume field moves its values between cells.
+
+    The field builds it from the scheme of its lattice. `limiter` is the slope limiter of the MUSCL reconstruction,
+    `riemann` the numerical flux, and `speed` the wave speed of the Rusanov flux, one function per dimension, or `None`
+    for the eigenvalues of the flux Jacobians.
+    """
+
+    limiter: str | None = 'minmod'
+    riemann: str = 'rusanov'
+    speed: Callable[..., object] | tuple[Callable[..., object], ...] | None = None
+
+
+class FieldElement(GroupElement):
+    """A field element, which holds one value per site of a space.
 
     A field is a quantity spread over space, such as the temperature of a plate. Its members sit on the sites of a
     lattice, the nodes of a network, or the nodes of a mesh, and the laws of the element class are written for one site.
-    The operators `laplacian`, `gradient`, `divergence`, and `advection` of `skcomplex.core.components.laws.utils` read
-    the neighbouring sites, and `discretization` says how they become numbers. Each state takes a boundary condition at
-    the edges of a lattice.
+    The operators of `skcomplex.core.components.laws.utils`, such as `laplacian`, read the neighbouring sites,
+    `discretization` says how they become numbers, and each state takes a boundary condition at the edges of a lattice.
+    Heat in a metal plate, chemicals that react and diffuse in a gel, and the vorticity of an ocean gyre are fields.
 
-    Unlike `_GroupElement`, it places one member at every site and gives its states spatial operators and boundary
-    conditions. Choose it when a model is a partial differential equation, a law for how a quantity changes in both time
-    and space, solved on a grid, a network, or a mesh.
-
-    It appears in many fields. Heat flowing through a metal plate, chemicals that react and diffuse in a gel, a
-    pollutant carried along a river, and the vorticity of an ocean gyre are fields.
+    Read more in the user guide, under Extend the library.
 
     Args:
         label:
@@ -71,8 +80,11 @@ class _FieldElement(_GroupElement):
             - `'finite-element'`: stiffness and mass matrices assembled on a `CellComplexSpace` of points and cells.
 
         scheme:
-            The limiter, numerical flux, and wave speed of a finite-volume field, or `None` for the minmod limiter and
-            the Rusanov flux. Fields of other discretizations take none.
+            The numerical flux of a finite-volume field, `'rusanov'` or `'godunov'`, as its lattice gives it, or `None`
+            for the minmod limiter and the Rusanov flux. Fields of other discretizations take none.
+
+        scheme_params:
+            The settings of the scheme, `limiter` and `speed`, as its lattice gives them, or `None` for the defaults.
 
         symmetry:
             The parity of each state by name along every axis of a periodic lattice, `'odd'`, `'even'`, or `None`, which
@@ -82,14 +94,24 @@ class _FieldElement(_GroupElement):
 
     Attributes:
         default_visual_:
-            The `visual` of the member class, or else an image on a lattice, a coloured mesh on a mesh, and the sites
+            The `_visual` of the member class, or else an image on a lattice, a coloured mesh on a mesh, and the sites
             of a network.
 
-        size_:
+        n_members_:
             The number of sites of the space.
 
         values_:
             The values with one row per site, or one value shared by every site.
+
+    See Also:
+        GroupElement: A group of members tied to no site.
+
+    Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.engine.problems import FieldElement
+        >>> FieldElement('plate', element=Element, space=LatticeSpace((4,))).prepare().n_members_
+        4
     """
 
     def __init__(
@@ -101,28 +123,35 @@ class _FieldElement(_GroupElement):
         boundary: Mapping[str, object] | None = None,
         values: Mapping[str, object] | None = None,
         discretization: str = 'finite-difference',
-        scheme: FiniteVolumeSpec | None = None,
+        scheme: str | None = None,
+        scheme_params: Mapping[str, object] | None = None,
         symmetry: Mapping[str, Sequence[object]] | None = None,
     ) -> None:
         super().__init__(label, element=element, values=values, space=space, on='sites')
         self.boundary = boundary
         self.discretization = discretization
         self.scheme = scheme
+        self.scheme_params = scheme_params
         self.symmetry = symmetry
 
-    def _get_scheme(self) -> FiniteVolumeSpec:
+    def _get_scheme(self) -> _FiniteVolumeScheme:
         """Return the scheme of a finite-volume field, the default one without a scheme."""
-        return FiniteVolumeSpec() if self.scheme is None else self.scheme
+        if self.scheme is None:
+            return _FiniteVolumeScheme()
+        params = dict(self.scheme_params or {})
+        limiter = cast(str | None, params.get('limiter', 'minmod'))
+        speed = cast(Callable[..., object] | tuple[Callable[..., object], ...] | None, params.get('speed'))
+        return _FiniteVolumeScheme(limiter, self.scheme, speed)
 
-    def _get_tensor_of(self, state: str) -> TensorSpec | None:
+    def _get_tensor_of(self, state: str) -> TensorEntries | None:
         """Return the independent components of a tensor state of the element.
 
         The result is `None` for any other state.
         """
-        spec = self._get_member_specs().get(state)
-        if not isinstance(spec, _StateSpec) or spec.tensor is None:
+        fields = self._get_member_declarations().get(state)
+        if fields is None or fields['kind'] != 'state' or fields['tensor'] is None:
             return None
-        tensor = TensorSpec(spec.tensor, int(cast(BaseSpace, self.space).prepare().n_dim_))
+        tensor = TensorEntries(str(fields['tensor']), int(cast(BaseSpace, self.space).prepare().n_dim_))
         tensor._check()
         return tensor
 
@@ -147,7 +176,7 @@ class _FieldElement(_GroupElement):
         default = {
             'periodic': 'periodic',
             'reflecting': 'zero-flux',
-            'fixed': ('fixed', getattr(self.space, 'fill', 0.0)),
+            'fixed': ('fixed', self.space.fill if self.space is not None else 0.0),
         }
         mesh = isinstance(self.space, CellComplexSpace) and self.space._is_mesh()
         edges = 'periodic'
@@ -164,11 +193,11 @@ class _FieldElement(_GroupElement):
         return str(condition), 0.0
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `size_`, `values_`, and `default_visual_`.
+        """Set `n_members_`, `values_`, and `default_visual_`.
 
         It first raises an error for an unknown discretization or boundary condition.
 
-        The default visual is the `visual` of the member class, or else an image on a lattice and a colored mesh on a
+        The default visual is the `_visual` of the member class, or else an image on a lattice and a colored mesh on a
         mesh.
 
         Args:
@@ -184,14 +213,9 @@ class _FieldElement(_GroupElement):
         if self.discretization not in DISCRETIZATIONS:
             error_msg = f'Unknown discretization {self.discretization!r} of {self.label}. Use one of {DISCRETIZATIONS}.'
             raise ValidationError(error_msg)
-        if self.scheme is not None:
-            if not isinstance(self.scheme, FiniteVolumeSpec) or self.discretization != 'finite-volume':
-                error_msg = (
-                    f'The scheme of {self.label} is {self.scheme!r}. Give a `FiniteVolumeSpec` to a field with '
-                    "discretization='finite-volume'."
-                )
-                raise ValidationError(error_msg)
-            self.scheme._check()
+        if self.scheme is not None and self.discretization != 'finite-volume':
+            error_msg = f"The scheme of {self.label} goes only with a field of discretization='finite-volume'."
+            raise ValidationError(error_msg)
         for state in self.boundary or {}:
             try:
                 kind, _ = self._get_boundary(state)
@@ -204,9 +228,9 @@ class _FieldElement(_GroupElement):
                     "('fixed', value)."
                 )
                 raise ValidationError(error_msg)
-        if self._get_member()._get_visual() != VisualSpec():
+        if self._get_member()._get_visual() != ('scalars', {}):
             return
         if isinstance(self.space, LatticeSpace):
-            self.default_visual_ = VisualSpec('image')
+            self.default_visual_ = ('image', {})
         elif isinstance(self.space, CellComplexSpace) and self.space._is_mesh():
-            self.default_visual_ = VisualSpec('mesh')
+            self.default_visual_ = ('mesh', {})

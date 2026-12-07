@@ -20,7 +20,7 @@ def exterior_derivative(expression: object) -> Expression:
     The degree of a state is where its group lives, 0 on sites, 1 on edges, and 2 on faces, which a group holds as
     hyperedges. On a state of the sites it gives every edge the value at its head minus the value at its tail, and on a
     state of the edges it gives every face the sum around it, each edge signed by its direction, so applying it twice
-    gives exactly 0. Inside a reduction over `CofaceNeighborhood` it is the signed sum around the one face, such as
+    gives exactly 0. Inside a reduction over `Neighborhood('coface')` it is the signed sum around the one face, such as
     `exterior_derivative(sin(theta))` for the differences of phases along every edge. It gives the voltage across the
     wires of a circuit, the pressure drop along a pipe network, and the gradient of a field on a mesh.
 

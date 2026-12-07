@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=24)
-trajectory = TowelMapSystem().prepare().simulate(6000, observers=[observer])
+trajectory = TowelMapSystem().prepare().simulate(until=6000, observers=[observer])
 points = np.column_stack([trajectory.get_values(f'map.{name}') for name in 'xyz'])[50:]
 colors = plt.get_cmap('plasma')(points[:, 1] / np.ptp(points[:, 1]) - points[:, 1].min() / np.ptp(points[:, 1]))
 observer.recording_.log('attractor', rr.Points3D(points * [1, 4, 1], radii=0.004, colors=colors[:, :3]), static=True)
@@ -49,7 +49,7 @@ observer.recording_.flush()
 # The Lyapunov spectrum should have two positive exponents and one strongly negative one, about 0.4, 0.4, and
 # -3.3, and the Kaplan-Yorke dimension they give should lie between 2 and 3, a sheet folded on itself.
 
-found = lyapunov(TowelMapSystem(), until=20000)
+found = lyapunov(TowelMapSystem(), kind_params={'until': 20000})
 exponents = found.exponents
 fig, (sheet, spectrum) = plt.subplots(1, 2, figsize=(10, 4))
 sheet.scatter(points[:, 0], points[:, 2], s=0.3, c=colors)

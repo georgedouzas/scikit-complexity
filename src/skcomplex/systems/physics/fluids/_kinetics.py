@@ -7,7 +7,7 @@ The module covers wave-number conservation with breaking, and discrete-velocity 
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,15 +15,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import divergence
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, SSPRKSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
+
+FINITE_VOLUME_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)
 
 
 class CarlemanGasElement(Element):
@@ -33,7 +35,8 @@ class CarlemanGasElement(Element):
 
     Collisions turn two particles of one velocity into two of the other at the rate `kappa`, so
     `df_plus/dt + c df_plus/dx = kappa (f_minus^2 - f_plus^2)` and the opposite for `f_minus`, which conserves the
-    mass and relaxes to the equilibrium `f_plus = f_minus`.
+    mass and relaxes to the equilibrium `f_plus = f_minus`. The speed and the collision rate belong to the interactions
+    of the system.
 
     Args:
         label:
@@ -45,19 +48,13 @@ class CarlemanGasElement(Element):
         f_minus:
             The initial density of left-moving particles, one value per cell or one for all.
 
-        c:
-            The particle speed.
-
-        kappa:
-            The collision rate.
-
         space:
             The lattice of the cells, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import CarlemanGasElement
-        >>> CarlemanGasElement('site').kappa
-        1.0
+        >>> CarlemanGasElement('site', f_plus=2.0).f_plus
+        2.0
     """
 
     def __init__(
@@ -66,15 +63,11 @@ class CarlemanGasElement(Element):
         *,
         f_plus: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         f_minus: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        c: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        kappa: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.f_plus = f_plus
         self.f_minus = f_minus
-        self.c = c
-        self.kappa = kappa
 
 
 class WaveNumberElement(Element):
@@ -83,7 +76,8 @@ class WaveNumberElement(Element):
     The wave number is conserved as `dk/dt + d omega(k)/dx = 0` with `omega = sqrt(g k)`.
 
     The wave number travels at the group speed `C(k) = sqrt(g / k) / 2`, which falls as the waves shorten, so long
-    waves catch up with short ones and the wave number steepens until it breaks.
+    waves catch up with short ones and the wave number steepens until it breaks. The gravitational acceleration `g`
+    belongs to the interaction of the system.
 
     Args:
         label:
@@ -92,16 +86,13 @@ class WaveNumberElement(Element):
         k:
             The initial wave number, one value per cell or one for all.
 
-        g:
-            The gravitational acceleration.
-
         space:
             The lattice of the cells, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import WaveNumberElement
-        >>> WaveNumberElement('site').g
-        1.0
+        >>> WaveNumberElement('site', k=2.0).k
+        2.0
     """
 
     def __init__(
@@ -109,12 +100,10 @@ class WaveNumberElement(Element):
         label: str,
         *,
         k: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        g: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.k = k
-        self.g = g
 
 
 class WaveBreakingSystem(BaseSystem):
@@ -127,7 +116,7 @@ class WaveBreakingSystem(BaseSystem):
     of waves. The system has the wave number `train.k`.
 
     Args:
-        n:
+        n_cells:
             The number of cells.
 
         k0:
@@ -142,64 +131,99 @@ class WaveBreakingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for strong stability preserving Runge-Kutta steps.
+            The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
+            or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Whitham 1974
+        - Forrest 2018
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import WaveBreakingSystem
-        >>> WaveBreakingSystem(16).prepare().system_.elements[0].space.prepare().size_
+        >>> WaveBreakingSystem(n_cells=16, until=0).prepare().simulate().get_values('train.k').shape[1]
         16
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'waves', 'breaking', 'conservation law', 'finite volume', 'pde')
-    references = ('Whitham 1974', 'Forrest 2018')
-    until = 20.0
-    dt = 0.5
+    _topics = ('field', 'waves', 'breaking', 'conservation law', 'finite volume', 'pde')
 
     def __init__(
         self,
-        n: int = 200,
         *,
+        n_cells: int = 200,
         k0: float = 1.0,
         amplitude: float = 0.5,
         g: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.k0 = k0
         self.amplitude = amplitude
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a modulated wave train on a periodic interval of length 2 pi.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        spacing = 2 * math.pi / self.n
-        centers = (np.arange(self.n) + 0.5) * spacing
-        space = LatticeSpace(self.n, spacing=spacing, discretization='finite-volume')
-        train = WaveNumberElement('train', k=self.k0 * (1 + self.amplitude * np.sin(centers)), g=self.g, space=space)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a modulated wave train on a periodic interval of length 2 pi."""
+        spacing = 2 * math.pi / self.n_cells
+        centers = (np.arange(self.n_cells) + 0.5) * spacing
+        space = LatticeSpace(self.n_cells, spacing=spacing, discretization='finite-volume')
+        train = WaveNumberElement('train', k=self.k0 * (1 + self.amplitude * np.sin(centers)), space=space)
+        return System(
             self.label,
             elements=[train],
             interactions=[
                 Interaction(
                     'action',
                     roles={'target': 'train'},
-                    laws=lambda s: [RateLaw(s.target.k, -divergence([sqrt(s.target.g * s.target.k)]))],
+                    params={'g': self.g},
+                    laws=lambda s: [RateLaw(s.target.k, -divergence([sqrt(s.g * s.target.k)]))],
                 ),
             ],
-            solver=SSPRKSolver(),
         )
 
 
@@ -213,7 +237,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
     `gas.f_minus`.
 
     Args:
-        n:
+        n_cells:
             The number of cells.
 
         c:
@@ -228,37 +252,79 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for strong stability preserving Runge-Kutta steps.
+            The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
+            or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Carleman 1957
+        - Gatignol 1975
+        - Bellomo et al. 2017
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import DiscreteVelocityBoltzmannSystem
-        >>> DiscreteVelocityBoltzmannSystem(16).prepare().system_.elements[0].space.prepare().size_
+        >>> DiscreteVelocityBoltzmannSystem(n_cells=16, until=0).prepare().simulate().get_values('gas.f_plus').shape[1]
         16
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'kinetic theory', 'discrete velocities', 'finite volume', 'pde')
-    references = ('Carleman 1957', 'Gatignol 1975', 'Bellomo et al. 2017')
-    until = 5.0
-    dt = 0.1
+    _topics = ('field', 'kinetic theory', 'discrete velocities', 'finite volume', 'pde')
 
     def __init__(
         self,
-        n: int = 200,
         *,
+        n_cells: int = 200,
         c: float = 1.0,
         kappa: float = 1.0,
         length: float = 10.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.c = c
         self.kappa = kappa
         self.length = length
@@ -269,48 +335,42 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
 
         The rate is `kappa (f_minus^2 - f_plus^2)`.
         """
-        return s.target.kappa * (s.target.f_minus**2 - s.target.f_plus**2)
+        return s.kappa * (s.target.f_minus**2 - s.target.f_plus**2)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a gas on a periodic line that starts from a pulse of right movers.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        spacing = self.length / self.n
-        centers = (np.arange(self.n) + 0.5) * spacing
+    def _build_system(self) -> System:
+        """Return the system of a gas on a periodic line that starts from a pulse of right movers."""
+        spacing = self.length / self.n_cells
+        centers = (np.arange(self.n_cells) + 0.5) * spacing
         pulse = np.exp(-((centers - self.length / 2) ** 2))
-        space = LatticeSpace(self.n, spacing=spacing, discretization='finite-volume')
+        space = LatticeSpace(self.n_cells, spacing=spacing, discretization='finite-volume')
         gas = CarlemanGasElement(
             'gas',
             f_plus=0.5 + pulse,
-            f_minus=np.full(self.n, 0.5),
-            c=self.c,
-            kappa=self.kappa,
+            f_minus=np.full(self.n_cells, 0.5),
             space=space,
         )
-        self.system_ = System(
+        movers = {'c': self.c, 'kappa': self.kappa}
+        return System(
             self.label,
             elements=[gas],
             interactions=[
                 Interaction(
                     'right_movers',
                     roles={'target': 'gas'},
+                    params=movers,
                     laws=lambda s: [
-                        RateLaw(s.target.f_plus, -divergence([s.target.c * s.target.f_plus])),
+                        RateLaw(s.target.f_plus, -divergence([s.c * s.target.f_plus])),
                         RateLaw(s.target.f_plus, self._get_collisions(s)),
                     ],
                 ),
                 Interaction(
                     'left_movers',
                     roles={'target': 'gas'},
+                    params=movers,
                     laws=lambda s: [
-                        RateLaw(s.target.f_minus, -divergence([-s.target.c * s.target.f_minus])),
+                        RateLaw(s.target.f_minus, -divergence([-s.c * s.target.f_minus])),
                         RateLaw(s.target.f_minus, -self._get_collisions(s)),
                     ],
                 ),
             ],
-            solver=SSPRKSolver(),
         )

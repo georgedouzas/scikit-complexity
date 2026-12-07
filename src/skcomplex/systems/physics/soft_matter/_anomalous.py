@@ -6,7 +6,7 @@ The module covers random walks with power-law waiting times and flights, heterog
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,16 +14,19 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ....core.components.laws.utils import draw, normal
+from ....core.components.laws.utils import draw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, FractionalEulerMaruyamaSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, FractionalEulerMaruyamaSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
+
+LEVY_WALK_SOLVER = RungeKuttaSolver(dt=0.5)
+ANNEALED_TRANSIENT_TIME_MOTION_SOLVER = SDESolver(dt=0.5)
+FRACTIONAL_BROWNIAN_MOTION_SOLVER = FractionalEulerMaruyamaSolver(dt=0.01)
 
 
 class ContinuousTimeWalkerElement(Element):
@@ -36,17 +39,17 @@ class ContinuousTimeWalkerElement(Element):
         x:
             The initial position, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeWalkerElement
-        >>> ContinuousTimeWalkerElement('walkers', x=(1.0, 0.0), size=10).x
+        >>> ContinuousTimeWalkerElement('walkers', x=(1.0, 0.0), n_members=10).x
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -79,7 +82,7 @@ class WaitingJumpInteraction(Interaction):
         0.7
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -106,7 +109,9 @@ class WaitingJumpInteraction(Interaction):
         super()._prepare(context)
         s = context
         waiting = draw('wait', 'pareto', b=s.alpha, scale=s.tau0)
-        reset = {item: item + normal(f'jump{index}', 0, s.sigma) for index, item in enumerate(s.target.x)}
+        reset = {
+            item: item + draw(f'jump{index}', 'norm', loc=0, scale=s.sigma) for index, item in enumerate(s.target.x)
+        }
         self.laws_ = [JumpLaw(waiting=waiting, reset=reset, label=self.label)]
 
 
@@ -120,17 +125,17 @@ class FractionalWalkerElement(Element):
         x:
             The initial position, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalWalkerElement
-        >>> FractionalWalkerElement('walkers', x=(1.0, 0.0), size=10).x
+        >>> FractionalWalkerElement('walkers', x=(1.0, 0.0), n_members=10).x
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -159,7 +164,7 @@ class FractionalNoiseInteraction(Interaction):
         0.7
     """
 
-    law_classes = (NoiseLaw,)
+    _law_classes = (NoiseLaw,)
 
     def __init__(
         self,
@@ -195,17 +200,17 @@ class LevyFlierElement(Element):
         x:
             The initial position, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyFlierElement
-        >>> LevyFlierElement('walkers', x=(1.0, 0.0), size=10).x
+        >>> LevyFlierElement('walkers', x=(1.0, 0.0), n_members=10).x
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -234,8 +239,8 @@ class LevyJumpInteraction(Interaction):
         1.5
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -252,7 +257,7 @@ class LevyJumpInteraction(Interaction):
 
     def _get_direction(self, size: int) -> list[Expression]:
         """Return a unit vector of uniformly random direction, drawn from standard normal components."""
-        components = [normal(f'direction{index}') for index in range(size)]
+        components = [draw(f'direction{index}', 'norm') for index in range(size)]
         length = sqrt(sum(component**2 for component in components))
         return [component / length for component in components]
 
@@ -283,17 +288,24 @@ class LevyWalkerElement(Element):
         v:
             The initial velocity, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyWalkerElement
-        >>> LevyWalkerElement('walkers', v=(1.0, 0.0), size=10).v
+        >>> LevyWalkerElement('walkers', v=(1.0, 0.0), n_members=10).v
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), v: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: object = (0.0, 0.0),
+        v: object = (0.0, 0.0),
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.v = v
 
@@ -327,7 +339,7 @@ class LevyFlightTimeInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw, JumpLaw)
+    _law_classes = (RateLaw, JumpLaw)
 
     def __init__(
         self,
@@ -346,7 +358,7 @@ class LevyFlightTimeInteraction(Interaction):
 
     def _get_direction(self, size: int) -> list[Expression]:
         """Return a unit vector of uniformly random direction, drawn from standard normal components."""
-        components = [normal(f'direction{index}') for index in range(size)]
+        components = [draw(f'direction{index}', 'norm') for index in range(size)]
         length = sqrt(sum(component**2 for component in components))
         return [component / length for component in components]
 
@@ -379,17 +391,17 @@ class TransientWalkerElement(Element):
         D:
             The initial diffusion coefficient, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TransientWalkerElement
-        >>> TransientWalkerElement('walkers', D=0.2, size=10).D
+        >>> TransientWalkerElement('walkers', D=0.2, n_members=10).D
         0.2
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), D: object = 0.5, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), D: object = 0.5, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.D = D
 
@@ -421,7 +433,7 @@ class TransientDiffusionInteraction(Interaction):
         2.0
     """
 
-    law_classes = (NoiseLaw, JumpLaw)
+    _law_classes = (NoiseLaw, JumpLaw)
 
     def __init__(
         self,
@@ -479,54 +491,95 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Metzler and Klafter 2000
+        - Montroll and Weiss 1965
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> ContinuousTimeRandomWalkSystem(10, alpha=0.7).prepare().system_.interactions[0].alpha
+        >>> ContinuousTimeRandomWalkSystem(n_walkers=10, alpha=0.7).prepare().system_.interactions[0].alpha
         0.7
     """
 
-    field = 'physics/soft_matter'
-    topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
-    references = ('Argun et al. 2021', 'Metzler and Klafter 2000', 'Montroll and Weiss 1965', 'Bertin 2021')
-    until = 1000.0
-    dt = 5.0
+    _topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         alpha: float = 0.5,
         tau0: float = 1.0,
         sigma: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.alpha = alpha
         self.tau0 = tau0
         self.sigma = sigma
         self.n_dim = n_dim
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of walkers that wait power-law times and jump by Gaussian steps.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        walkers = ContinuousTimeWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), size=self.n_walkers)
+    def _build_system(self) -> System:
+        """Return the system of walkers that wait power-law times and jump by Gaussian steps."""
+        walkers = ContinuousTimeWalkerElement(
+            'walkers',
+            x=np.zeros((self.n_walkers, self.n_dim)),
+            n_members=self.n_walkers,
+        )
         jumps = WaitingJumpInteraction('jumps', target='walkers', alpha=self.alpha, tau0=self.tau0, sigma=self.sigma)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[jumps],
@@ -559,66 +612,97 @@ class LevyWalkSystem(BaseSystem):
         n_dim:
             The number of dimensions.
 
-        random_state:
-            The seed or generator of the directions of the first flights.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the directions of the first flights.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Zaburdaev, Denisov, and Klafter 2015
+        - Shlesinger, West, and Klafter 1987
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyWalkSystem
-        >>> LevyWalkSystem(10, sigma=1.2).prepare().system_.interactions[0].sigma
+        >>> LevyWalkSystem(n_walkers=10, sigma=1.2).prepare().system_.interactions[0].sigma
         1.2
     """
 
-    field = 'physics/soft_matter'
-    topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
-    references = ('Argun et al. 2021', 'Zaburdaev, Denisov, and Klafter 2015', 'Shlesinger, West, and Klafter 1987')
-    until = 500.0
-    dt = 2.5
+    _topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         sigma: float = 1.5,
         tau0: float = 1.0,
         speed: float = 1.0,
         n_dim: int = 2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 2.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = LEVY_WALK_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.sigma = sigma
         self.tau0 = tau0
         self.speed = speed
         self.n_dim = n_dim
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of walkers that fly at constant speed for power-law flight times.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        directions = np.random.default_rng(self.random_state).standard_normal((self.n_walkers, self.n_dim))
+    def _build_system(self) -> System:
+        """Return the system of walkers that fly at constant speed for power-law flight times."""
+        directions = check_random_state(self.random_state).standard_normal((self.n_walkers, self.n_dim))
         velocities = self.speed * directions / np.linalg.norm(directions, axis=1, keepdims=True)
         walkers = LevyWalkerElement(
             'walkers',
             x=np.zeros((self.n_walkers, self.n_dim)),
             v=velocities,
-            size=self.n_walkers,
+            n_members=self.n_walkers,
         )
         turns = LevyFlightTimeInteraction(
             'turns',
@@ -627,12 +711,11 @@ class LevyWalkSystem(BaseSystem):
             tau0=self.tau0,
             speed=self.speed,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[turns],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=RK4Solver(dt=0.5),
         )
 
 
@@ -659,71 +742,100 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         n_dim:
             The number of dimensions.
 
-        random_state:
-            The seed or generator of the first diffusion coefficients.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the first diffusion coefficients.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Massignan et al. 2014
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import AnnealedTransientTimeMotionSystem
-        >>> AnnealedTransientTimeMotionSystem(10, gamma=2.0).prepare().system_.interactions[0].gamma
+        >>> AnnealedTransientTimeMotionSystem(n_walkers=10, gamma=2.0).prepare().system_.interactions[0].gamma
         2.0
     """
 
-    field = 'physics/soft_matter'
-    topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
-    references = ('Argun et al. 2021', 'Massignan et al. 2014')
-    until = 500.0
-    dt = 2.5
+    _topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         sigma: float = 0.5,
         gamma: float = 1.0,
         n_dim: int = 2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 2.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ANNEALED_TRANSIENT_TIME_MOTION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.sigma = sigma
         self.gamma = gamma
         self.n_dim = n_dim
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of walkers whose diffusion coefficient changes at random times.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        coefficients = np.random.default_rng(self.random_state).beta(self.sigma, 1.0, self.n_walkers)
+    def _build_system(self) -> System:
+        """Return the system of walkers whose diffusion coefficient changes at random times."""
+        coefficients = check_random_state(self.random_state).beta(self.sigma, 1.0, self.n_walkers)
         walkers = TransientWalkerElement(
             'walkers',
             x=np.zeros((self.n_walkers, self.n_dim)),
             D=coefficients,
-            size=self.n_walkers,
+            n_members=self.n_walkers,
         )
         changes = TransientDiffusionInteraction('changes', target='walkers', sigma=self.sigma, gamma=self.gamma)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[changes],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=EulerMaruyamaSolver(dt=0.5),
         )
 
 
@@ -752,56 +864,90 @@ class FractionalBrownianMotionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Mandelbrot and Van Ness 1968
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
-        >>> FractionalBrownianMotionSystem(10, H=0.7).prepare().system_.interactions[0].H
+        >>> FractionalBrownianMotionSystem(n_walkers=10, H=0.7).prepare().system_.interactions[0].H
         0.7
     """
 
-    field = 'physics/soft_matter'
-    topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
-    references = ('Argun et al. 2021', 'Mandelbrot and Van Ness 1968')
-    until = 10.0
-    dt = 0.05
+    _topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         H: float = 0.3,
         D: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FRACTIONAL_BROWNIAN_MOTION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.H = H
         self.D = D
         self.n_dim = n_dim
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of walkers driven by fractional Brownian motion.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        walkers = FractionalWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), size=self.n_walkers)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of walkers driven by fractional Brownian motion."""
+        walkers = FractionalWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
+        return System(
             self.label,
             elements=[walkers],
             interactions=[FractionalNoiseInteraction('noise', target='walkers', D=self.D, H=self.H)],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=FractionalEulerMaruyamaSolver(dt=0.01),
         )
 
 
@@ -830,53 +976,88 @@ class LevyFlightSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Shlesinger, Zaslavsky, and Frisch 1995
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyFlightSystem
-        >>> LevyFlightSystem(10, mu=1.5).prepare().system_.interactions[0].mu
+        >>> LevyFlightSystem(n_walkers=10, mu=1.5).prepare().system_.interactions[0].mu
         1.5
     """
 
-    draws = True
+    _draws = True
 
-    field = 'physics/soft_matter'
-    topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
-    references = ('Bertin 2021', 'Shlesinger, Zaslavsky, and Frisch 1995')
-    until = 200.0
-    dt = 1.0
+    _topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         mu: float = 1.2,
         l0: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.mu = mu
         self.l0 = l0
         self.n_dim = n_dim
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of walkers that jump with power-law lengths in random directions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        walkers = LevyFlierElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), size=self.n_walkers)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of walkers that jump with power-law lengths in random directions."""
+        walkers = LevyFlierElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
+        return System(
             self.label,
             elements=[walkers],
             interactions=[LevyJumpInteraction('flights', target='walkers', mu=self.mu, l0=self.l0)],

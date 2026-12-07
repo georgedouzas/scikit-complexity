@@ -7,18 +7,14 @@ import math
 
 import numpy as np
 
-from ...components.laws import ObjectiveLaw
-from ...components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
-from ._objective import BaseObjectiveSolver
+from ..problems import Problem
+from ._solver import Solver
 
 
-class GradientFlowSolver(BaseObjectiveSolver):
+class GradientFlowSolver(Solver):
     """A solver that follows the steepest descent of an objective over time.
 
     It steps the flow `x' = -grad U(x)` of the objective `U` over its target states with explicit steps of size `dt`,
@@ -42,53 +38,50 @@ class GradientFlowSolver(BaseObjectiveSolver):
         self,
         *,
         dt: float = 0.01,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
         """Store the settings of the solver.
 
         Args:
             dt:
                 The size of a step of the flow, the learning rate of gradient descent.
-
-            random_state:
-                The seed or generator of the solver, which draws nothing.
-
-            until:
-                The end time of the run the solver prepares for.
         """
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.dt = dt
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_StaticTime},
-            space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
-            laws={ObjectiveLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'static solution',
+                time=frozenset({'static'}),
+                space=frozenset(
+                    {'cell complex', 'continuous', 'hypergraph', 'lattice', 'network', 'none', 'phase space'},
+                ),
+                law_forms=frozenset({'objective'}),
+                orders=frozenset({'integer'}),
+            ),
         )
 
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.STATIC
-
-    def _prepare(self, context: ProblemSpec | None) -> None:
-        """Prepare the solver for a problem, reading the objective and its gradient.
-
-        Args:
-            context:
-                The compiled problem.
+    def _check(self) -> None:
+        """Raise an error for a step that is not positive.
 
         Raises:
             ValidationError:
                 The step is not positive.
         """
+        super()._check()
         if not self.dt > 0:
             error_msg = f'The step dt of GradientFlowSolver must be positive, but it is {self.dt!r}.'
             raise ValidationError(error_msg)
+
+    def _prepare(self, context: Problem | None) -> None:
+        """Prepare the solver for a problem, reading the objective and its gradient.
+
+        Args:
+            context:
+                The compiled problem.
+        """
         super()._prepare(context)
         self.evaluate_ = self._get_objective_function(self.problem_)
 

@@ -19,7 +19,7 @@ from skcomplex.systems.biology.epidemiology import SISSystem
 SYSTEM = 'sis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SISSystem(stochastic=True).prepare().simulate(observers=[observer], random_state=0)
+trajectory = SISSystem(mode='jump', random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Logistic growth of the infected

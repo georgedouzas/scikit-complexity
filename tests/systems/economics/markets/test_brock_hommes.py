@@ -25,8 +25,8 @@ def test_brock_hommes_bifurcation():
     """The price converges to the fundamental for low intensity and fluctuates for high, as the mean-field map."""
     spreads = {}
     for intensity in (1.0, 6.0):
-        system = BrockHommesSystem(200, intensity=intensity).prepare().system_
-        deviations = system.prepare().simulate(until=120, random_state=0).get_values('pricing.deviation')
+        system = BrockHommesSystem(n_traders=200, intensity=intensity).prepare().system_
+        deviations = system.set_params(random_state=0).prepare().simulate(until=120).get_values('pricing.deviation')
         spreads[intensity] = (deviations[-50:].std(), _mean_field(intensity, 400)[-200:].std())
     assert max(spreads[1.0]) < 0.1
     assert min(spreads[6.0]) > 0.3

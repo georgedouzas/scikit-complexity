@@ -1,4 +1,4 @@
-"""Coarse-grain agents into fields, or members into densities."""
+"""Coarse-grain agents into fields, members into densities, or lattices."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -9,38 +9,31 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
-from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import SNAPSHOT_DIMENSIONS, _read_snapshots
+from ..types import Array, check_random_state
+from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_snapshots, _validate_source
 from .types import DataSource
 
-TAGS = AnalysisTags(DataKind.AGENTS)
+METHODS = ('majority', 'mean')
 
 
 @dataclass(frozen=True)
 class CoarseGrainResult:
-    """A result of `coarse_grain`, agents counted on a grid or spread over values.
+    """A result of `coarse_grain`, agents on a grid, members over values, or blocks.
 
-    It holds the counts of agents in every cell of a grid, one grid per frame, with the positions and the box, or the
-    share of members at every value, which sums to 1. It reports the density of a herd, the spread of wealth, and the
-    density of a fluid.
+    It holds the counts of agents in every cell of a grid, one grid per frame, the share of members at every value,
+    which sums to 1, or the value of every block of a lattice. It reports the density of a herd, the spread of wealth,
+    the density of a fluid, and the block spins of a magnet.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        positions:
-            The positions, one row per agent, with one leading axis of frames for a trajectory, or the values of the
-            state of every member with `over`.
-
-        box:
-            The sides of the box, or `None` with `over`.
-
         field:
             The grid of counts, or of sums with the value components last, with one grid per frame for a trajectory,
-            ready for field analyses, or the fractions of members at every value of `over`, one row per frame.
+            ready for field analyses, the fractions of members at every value of `over`, one row per frame, or the
+            lattice of blocks with `blocks`, one per frame for a trajectory.
 
     See Also:
         coarse_grain: Returns this result.
@@ -51,11 +44,10 @@ class CoarseGrainResult:
         [0.4, 0.4, 0.2]
     """
 
-    positions: Array
-    box: Array | None
     field: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents')))
 def coarse_grain(
     source: DataSource,
     *,
@@ -64,14 +56,20 @@ def coarse_grain(
     values: npt.ArrayLike | None = None,
     over: npt.ArrayLike | None = None,
     state: str | None = None,
+    blocks: int | Sequence[int] | None = None,
+    method: str = 'majority',
+    tie: float | str = 'random',
+    random_state: int | np.random.Generator | None = None,
 ) -> CoarseGrainResult:
-    """Return agents counted on a grid, or members spread over the values of a state.
+    """Return agents on a grid, members over values of a state, or lattice blocks.
 
     It counts the agents in every cell of a grid of `shape` over the box, one grid per frame, such as two agents in one
     corner and one in the other of a box of side 1. With `over`, it counts every member at the given value nearest to
     its own instead, and returns the share at every value. An array holds one snapshot, one row per agent, and a
-    trajectory gives the first group at every frame. It turns animals into the density of a herd, traders into the
-    spread of wealth, and particles into the density of a fluid.
+    trajectory gives the first group at every frame. With `blocks`, it replaces every block of a lattice by the value
+    most of its sites hold, or by their mean, as the block spins of a renormalization group step. It turns animals
+    into the density of a herd, traders into the spread of wealth, particles into the density of a fluid, and the spins
+    of a magnet into block spins.
 
     Read more in the user guide, under Analyse.
 
@@ -93,11 +91,25 @@ def coarse_grain(
             The increasing values of a state to coarse-grain the members over, or `None` to coarse-grain positions.
 
         state:
-            The dotted name of the state whose values a trajectory gives, such as `traders.wealth`, with `over`.
+            The dotted name of the state whose values a trajectory gives, such as `traders.wealth`, with `over`, or the
+            lattice state with `blocks`, `None` for the first one.
+
+        blocks:
+            The side of the blocks, one for every axis or one per axis, or `None` to coarse-grain agents or members.
+            Every side of the lattice must be a multiple of it.
+
+        method:
+            `'majority'` for the value most sites of a block hold, or `'mean'` for their mean, with `blocks`.
+
+        tie:
+            The value of a block whose most frequent values tie under `'majority'`, or `'random'` to draw one of them.
+
+        random_state:
+            The seed or generator of the draws of ties.
 
     Returns:
         result:
-            The positions or values, the box, and the field.
+            The field.
 
     Raises:
         AnalysisError:
@@ -113,14 +125,26 @@ def coarse_grain(
         >>> coarse_grain(positions, shape=[2, 2], box=[1.0, 1.0]).field.tolist()
         [[2.0, 0.0], [0.0, 1.0]]
     """
+    _validate_source(coarse_grain, source)
+    if blocks is not None:
+        return _coarse_grain_blocks(
+            source,
+            blocks,
+            method=method,
+            tie=tie,
+            random_state=random_state,
+            state=state,
+            over=over,
+            values=values,
+        )
     _check(shape, box, values, over, state)
     if over is not None:
         positions = _read_state(source, state)
         grid = np.asarray(over, dtype=float)
         frames = positions if positions.ndim == SNAPSHOT_DIMENSIONS else positions[None]
         densities = np.asarray([_get_density(row, grid) for row in frames])
-        return CoarseGrainResult(positions, None, densities if positions.ndim == SNAPSHOT_DIMENSIONS else densities[0])
-    if isinstance(source, Trajectory):
+        return CoarseGrainResult(densities if positions.ndim == SNAPSHOT_DIMENSIONS else densities[0])
+    if isinstance(source, TrajectoryResult):
         snapshots = _read_snapshots(source)
         if snapshots.positions is None:
             error_msg = 'The agents of the trajectory have no positions with coordinates to coarse-grain.'
@@ -141,7 +165,64 @@ def coarse_grain(
         field = np.asarray([_get_field(frame, shape, read_box, values) for frame in positions])
     else:
         field = _get_field(positions, shape, read_box, values)
-    return CoarseGrainResult(positions, read_box, field)
+    return CoarseGrainResult(field)
+
+
+def _coarse_grain_blocks(
+    source: DataSource,
+    blocks: int | Sequence[int],
+    *,
+    method: str,
+    tie: float | str,
+    random_state: int | np.random.Generator | None,
+    state: str | None,
+    over: npt.ArrayLike | None,
+    values: npt.ArrayLike | None,
+) -> CoarseGrainResult:
+    """Return a lattice coarse-grained over blocks, for one snapshot or every frame."""
+    if over is not None or values is not None:
+        error_msg = 'coarse_grain over blocks reads the values of a lattice, so it takes no `over` or `values`.'
+        raise AnalysisError(error_msg)
+    if method not in METHODS:
+        error_msg = f'coarse_grain has method={method!r}. Use one of {", ".join(METHODS)}.'
+        raise AnalysisError(error_msg)
+    if isinstance(tie, str) and tie != 'random':
+        error_msg = f"coarse_grain has tie={tie!r}. Use 'random' or a value."
+        raise AnalysisError(error_msg)
+    lattice = _read_fields(source, state)
+    frames = lattice if isinstance(source, TrajectoryResult) else lattice[None]
+    sides = frames.shape[1:]
+    sizes = (blocks,) * len(sides) if isinstance(blocks, int) else tuple(blocks)
+    if len(sizes) != len(sides) or any(size < 1 or side % size for side, size in zip(sides, sizes, strict=False)):
+        error_msg = (
+            f'coarse_grain has blocks={blocks!r} for a lattice of sides {sides}. Use blocks whose sides divide those of'
+            ' the lattice, one for every axis or one per axis.'
+        )
+        raise AnalysisError(error_msg)
+    split = [length for side, size in zip(sides, sizes, strict=True) for length in (side // size, size)]
+    grouped = frames.reshape(len(frames), *split)
+    axes = tuple(range(2, grouped.ndim, 2))
+    if method == 'mean':
+        field = grouped.mean(axis=axes)
+    else:
+        field = _get_majority(grouped, axes, tie, check_random_state(random_state))
+    return CoarseGrainResult(field if isinstance(source, TrajectoryResult) else field[0])
+
+
+def _get_majority(grouped: Array, axes: tuple[int, ...], tie: float | str, rng: np.random.Generator) -> Array:
+    """Return the value most sites of every block hold.
+
+    A tie between the most frequent values takes `tie`, or one of them drawn at random.
+    """
+    candidates = np.unique(grouped)
+    counts = np.stack([(grouped == value).sum(axis=axes) for value in candidates], axis=-1)
+    best = counts == counts.max(axis=-1, keepdims=True)
+    tied = best.sum(axis=-1) > 1
+    noise = rng.random(best.shape) if tie == 'random' else np.zeros(best.shape)
+    field = candidates[np.argmax(np.where(best, 1.0 + noise, 0.0), axis=-1)].astype(float)
+    if tie != 'random':
+        field[tied] = float(tie)
+    return field
 
 
 def _check(
@@ -177,7 +258,7 @@ def _read_state(source: DataSource, state: str | None) -> Array:
 
     They come from an array or from a trajectory.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         if state is None:
             error_msg = 'coarse_grain reads a trajectory with `over` at the state it names. Set `state`.'
             raise AnalysisError(error_msg)

@@ -6,7 +6,7 @@ They compromise in pairs or all at once.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -16,17 +16,16 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from scipy.special import expit
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, where
-from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, NetworkSpace
+from ....core.components.spaces import BaseSpace, Neighborhood, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ._random_pairs import RandomPairsInteraction
 
 PAIR = 2
@@ -35,9 +34,8 @@ PAIR = 2
 class ConfidentElement(Element):
     """Agent of the Hegselmann-Krause system.
 
-    It holds an opinion and the confidence within which it trusts neighbours. `ConfidenceCouplingInteraction` moves
-    every agent each step to the mean opinion of the neighbours, itself included, whose opinions differ from its own by
-    less than `confidence`.
+    It holds an opinion. `ConfidenceCouplingInteraction` moves every agent each step to the mean opinion of the
+    neighbours, itself included, whose opinions differ from its own by less than the confidence it holds.
 
     Args:
         label:
@@ -46,46 +44,38 @@ class ConfidentElement(Element):
         opinion:
             The opinion, between 0 and 1.
 
-        confidence:
-            The largest opinion difference of a neighbour an agent still listens to.
-
         space:
             The space with one member per site, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ConfidentElement
-        >>> ConfidentElement('people', confidence=0.1).confidence
+        >>> ConfidentElement('people', opinion=0.1).opinion
         0.1
     """
 
-    visual = VisualSpec('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
+    _visual = ('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,
         label: str,
         *,
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        confidence: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.opinion = opinion
-        self.confidence = confidence
 
 
 class DiscussantView(AgentViewProtocol, Protocol):
-    """View of an agent of the Deffuant bounded confidence system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the Deffuant bounded confidence system, with its `opinion`."""
 
     opinion: float
-    confidence: float
-    convergence: float
 
 
 class DiscussantElement(Element):
-    """Agent of the Deffuant system, with a continuous opinion and a confidence bound.
+    """Agent of the Deffuant system, with a continuous opinion.
+
+    The encounters hold the confidence bound and the convergence.
 
     Args:
         label:
@@ -94,44 +84,34 @@ class DiscussantElement(Element):
         opinion:
             The initial opinion, between 0 and 1.
 
-        confidence:
-            The largest opinion difference at which two agents still compromise.
-
-        convergence:
-            The fraction of the opinion difference by which each agent of a compromising pair moves.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import DiscussantElement
-        >>> group = DiscussantElement('people', opinion=0.5, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = DiscussantElement('people', opinion=0.5, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'DiscussantElement', 10)
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
+    _visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,
         label: str,
         *,
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        confidence: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
-        convergence: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.confidence = confidence
-        self.convergence = convergence
 
 
 class ConfidenceCouplingInteraction(Interaction):
     """Hegselmann-Krause coupling of the opinions of agents.
 
     Every step every agent takes at once the mean opinion of its neighbours, itself included, whose opinions differ from
-    its own by less than its parameter `confidence`. It is the map form of coupling with the normalized mean over the
+    its own by less than the parameter `confidence`. It is the map form of coupling with the normalized mean over the
     neighbours of the network weighted by the indicator of the confidence.
 
     Args:
@@ -144,6 +124,9 @@ class ConfidenceCouplingInteraction(Interaction):
         state:
             The name of the state that holds the opinions.
 
+        confidence:
+            The largest opinion difference of a neighbour an agent still listens to.
+
     Examples:
         >>> import networkx as nx
         >>> import numpy as np
@@ -151,20 +134,28 @@ class ConfidenceCouplingInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.social.opinion_dynamics import ConfidenceCouplingInteraction, ConfidentElement
         >>> network = NetworkSpace(nx.complete_graph(3))
-        >>> people = ConfidentElement('people', opinion=[0.1, 0.2, 0.9], confidence=0.2, space=network)
-        >>> coupling = ConfidenceCouplingInteraction('compromise', target='people')
-        >>> system = System(elements=[people], interactions=[coupling])
-        >>> opinions = system.prepare().simulate(until=1).get_values('people.opinion')
+        >>> people = ConfidentElement('people', opinion=[0.1, 0.2, 0.9], space=network)
+        >>> coupling = ConfidenceCouplingInteraction('compromise', target='people', confidence=0.2)
+        >>> system = System(elements=[people], interactions=[coupling], until=1)
+        >>> opinions = system.prepare().simulate().get_values('people.opinion')
         >>> np.round(opinions[-1], 6).tolist()
         [0.15, 0.15, 0.9]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, state: str = 'opinion') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        state: str = 'opinion',
+        confidence: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.state = state
+        self.confidence = confidence
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next opinion, the mean of the trusted opinions of the agent and its neighbours, as the law.
@@ -176,8 +167,13 @@ class ConfidenceCouplingInteraction(Interaction):
         super()._prepare(context)
         member = context.target
         opinion, other = getattr(member, self.state), getattr(member.other, self.state)
-        trust = where(abs(other - opinion) < member.confidence, 1, 0)
-        mean = neighbors(other, over=AdjacencyNeighborhood(center=True), reduce='normalized-mean', weight=trust)
+        trust = where(abs(other - opinion) < context.confidence, 1, 0)
+        mean = neighbors(
+            other,
+            kind='normalized-mean',
+            neighborhood=Neighborhood('adjacency', {'center': True}),
+            weights=trust,
+        )
         self.laws_: list[BaseLaw] = [UpdateLaw(opinion, mean)]
 
 
@@ -203,6 +199,12 @@ class EncountersInteraction(RandomPairsInteraction):
         steepness:
             The steepness `rho` of the probability of a compromise, or `None` for the deterministic threshold.
 
+        confidence:
+            The largest opinion difference at which two agents still compromise.
+
+        convergence:
+            The fraction of the opinion difference by which each agent of a compromising pair moves.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import EncountersInteraction
         >>> EncountersInteraction('meetings', target='people', steepness=20.0).steepness
@@ -216,11 +218,15 @@ class EncountersInteraction(RandomPairsInteraction):
         target: Role,
         phase: str | None = None,
         steepness: float | None = None,
+        confidence: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        convergence: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label, target=target, phase=phase)
         self.steepness = steepness
+        self.confidence = confidence
+        self.convergence = convergence
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Move the opinions of a pair towards each other when their drawn outcome is 1.
 
         Args:
@@ -232,11 +238,12 @@ class EncountersInteraction(RandomPairsInteraction):
         """
         first, second = cast(list[DiscussantView], members)
         difference = second.opinion - first.opinion
-        gap = first.confidence - abs(difference)
+        gap = system.get_parameter('confidence') - abs(difference)
         probability = float(gap > 0) if self.steepness is None else float(expit(self.steepness * gap))
         if system.draw('outcome', 'bernoulli', p=probability):
-            first.opinion += first.convergence * difference
-            second.opinion -= first.convergence * difference
+            convergence = system.get_parameter('convergence')
+            first.opinion += convergence * difference
+            second.opinion -= convergence * difference
 
 
 class DeffuantSystem(BaseSystem):
@@ -258,61 +265,99 @@ class DeffuantSystem(BaseSystem):
             The steepness of the probability that a pair compromises, after Lenti et al. (2023), or `None` for the
             deterministic threshold of the confidence.
 
-        random_state:
-            The seed or generator of the uniform initial opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Deffuant et al. 2000
+        - Castellano, Fortunato, and Loreto 2009
+        - Gros 2015
+        - Lenti et al. 2023
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
-        >>> DeffuantSystem(20, random_state=0).prepare().system_.elements[0].size
+        >>> DeffuantSystem(n_agents=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'bounded confidence', 'clusters')
-    references = ('Deffuant et al. 2000', 'Castellano, Fortunato, and Loreto 2009', 'Gros 2015', 'Lenti et al. 2023')
-    until = 50
+    _topics = ('opinion', 'agents', 'bounded confidence', 'clusters')
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         confidence: float = 0.2,
         convergence: float = 0.5,
         steepness: float | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.confidence = confidence
         self.convergence = convergence
         self.steepness = steepness
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        opinions = np.random.default_rng(self.random_state).random(self.n_agents)
-        people = DiscussantElement(
-            'people',
-            opinion=opinions,
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        opinions = check_random_state(self.random_state).random(self.n_agents)
+        people = DiscussantElement('people', opinion=opinions, n_members=self.n_agents)
+        encounters = EncountersInteraction(
+            'meetings',
+            target='people',
+            steepness=self.steepness,
             confidence=self.confidence,
             convergence=self.convergence,
-            size=self.n_agents,
         )
-        encounters = EncountersInteraction('meetings', target='people', steepness=self.steepness)
-        self.system_ = System(self.label, elements=[people], interactions=[encounters])
+        return System(self.label, elements=[people], interactions=[encounters])
 
 
 class HegselmannKrauseSystem(BaseSystem):
@@ -333,53 +378,92 @@ class HegselmannKrauseSystem(BaseSystem):
         graph:
             The network of the agents, or `None` for the complete graph.
 
-        random_state:
-            The seed or generator of the uniform initial opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hegselmann and Krause 2002
+        - Castellano, Fortunato, and Loreto 2009
 
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.social.opinion_dynamics import HegselmannKrauseSystem
-        >>> trajectory = HegselmannKrauseSystem(50, confidence=0.3).prepare().simulate(until=20, random_state=0)
+        >>> trajectory = HegselmannKrauseSystem(
+        ...     n_agents=50, confidence=0.3, random_state=0, until=20
+        ... ).prepare().simulate()
         >>> len(np.unique(np.round(trajectory.get_values('people.opinion')[-1], 6))) <= 3
         True
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'bounded confidence', 'clusters', 'network', 'synchronous')
-    references = ('Hegselmann and Krause 2002', 'Castellano, Fortunato, and Loreto 2009')
-    until = 30
+    _topics = ('opinion', 'bounded confidence', 'clusters', 'network', 'synchronous')
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         confidence: float = 0.15,
         graph: nx.Graph | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.confidence = confidence
         self.graph = graph
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         space = NetworkSpace(self.graph if self.graph is not None else nx.complete_graph(self.n_agents)).prepare()
-        opinions = np.random.default_rng(self.random_state).random(space.size_)
-        people = ConfidentElement('people', opinion=opinions, confidence=self.confidence, space=space)
-        coupling = ConfidenceCouplingInteraction('compromise', target='people')
-        self.system_ = System(self.label, elements=[people], interactions=[coupling])
+        opinions = check_random_state(self.random_state).random(space.size_)
+        people = ConfidentElement('people', opinion=opinions, space=space)
+        coupling = ConfidenceCouplingInteraction('compromise', target='people', confidence=self.confidence)
+
+        return System(self.label, elements=[people], interactions=[coupling])

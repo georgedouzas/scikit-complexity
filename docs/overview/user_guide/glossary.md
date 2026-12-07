@@ -124,7 +124,7 @@ total rate and picks the event in proportion to its rate. See [Simulate](simulat
 
 ## Group
 
-A group holds many members of one element class, such as `Element('walkers', values={'x': 0.0}, size=1000)`, or one
+A group holds many members of one element class, such as `Element('walkers', values={'x': 0.0}, n_members=1000)`, or one
 per site of a lattice or node of a network with `space=`. Rules may add and remove members as the run goes. See
 [Element](core_components/elements.md#element).
 
@@ -315,8 +315,8 @@ kinds of element and the states it reads. See [Check a system](check.md#what-an-
 
 ## Run settings
 
-The run settings are the arguments of `simulate`, such as `until`, `dt`, and `random_state`. A system class tunes
-defaults for those a call leaves out. See [Simulate](simulate.md#run-settings).
+The run settings are the parameters of a system that set its runs, such as `random_state`, `until`, and `dt`, which
+`simulate` reads for those a call leaves out. See [Simulate](simulate.md#run-settings).
 
 ## Scenario
 
@@ -349,12 +349,6 @@ Gillespie algorithm for jumps. The tags of a system choose the default solver. S
 
 A space places the members of a group and says who neighbours whom, such as a lattice, a network, or continuous space.
 See [Spaces and neighbourhoods](core_components/spaces.md).
-
-## Spec
-
-A spec is a small frozen record that describes a value, such as a `VisualSpec` that gives the drawing of an element.
-Components read specs for their settings. See
-[How the components fit](core_components/index.md#the-elements).
 
 ## State
 

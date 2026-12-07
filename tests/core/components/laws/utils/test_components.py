@@ -47,7 +47,7 @@ class ComponentsInteraction(Interaction):
         active = s.links.a
         if self.sites:
             active = both(s.links.a != 0, both(s.nodes.a > 0.5, s.nodes.other.a > 0.5))
-        self.laws_ = [RateLaw(s.nodes.a, components(active, reduce=self.reduce))]
+        self.laws_ = [RateLaw(s.nodes.a, components(active, kind=self.reduce))]
 
 
 def _random_network(seed, directed=False):
@@ -93,13 +93,13 @@ def _drift(graph, weights, occupied, backend, reduce, *, sites=False):
 
 def test_components_prints_its_reduction():
     """Test that a components reduction prints its activity and reduction."""
-    assert str(components(var('a') > 0, reduce='largest')) == "components(a > 0, reduce='largest')"
+    assert str(components(var('a') > 0, kind='largest')) == "components(a > 0, kind='largest')"
 
 
 def test_neighborhoods_in_finds_the_components_reductions():
     """Test that the components reductions of an expression are found with their kinds and activities."""
     a = var('a')
-    (found,) = neighborhoods_in(1 + components(a, reduce='size'))
+    (found,) = neighborhoods_in(1 + components(a, kind='size'))
     assert found.kind == 'component-size'
     assert found.argument == a
     assert found.over is None
@@ -108,7 +108,7 @@ def test_neighborhoods_in_finds_the_components_reductions():
 def test_components_rejects_an_unknown_reduction():
     """Test that an unknown reduction raises an error naming the known ones."""
     with pytest.raises(ValidationError, match='label, size, largest, giant'):
-        components(var('a'), reduce='sum')
+        components(var('a'), kind='sum')
 
 
 @BACKENDS

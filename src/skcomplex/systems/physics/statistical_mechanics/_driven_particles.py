@@ -6,7 +6,7 @@ The module covers zero-range processes, the energy cascade on a tree, and exclus
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,8 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import JumpLaw
 from ....core.components.laws.utils import shift_member, where
@@ -23,7 +22,7 @@ from ....core.components.spaces import ContinuousSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 TREE_ASPECT = 0.7
 
@@ -69,7 +68,7 @@ class TreeNodeElement(Element):
         x:
             The position of the node in the drawing of the tree, or one position per node.
 
-        size:
+        n_members:
             The number of nodes, or `None` for one.
 
     Examples:
@@ -78,13 +77,13 @@ class TreeNodeElement(Element):
         0.0
     """
 
-    visual = VisualSpec(
+    _visual = (
         'points',
         {'position': 'x', 'radius': 0.04, 'color_by': 'n', 'color_range': (0.0, 2.0), 'states': (), 'trail': 0},
     )
 
-    def __init__(self, label: str, *, n: object = 0.0, x: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, n: object = 0.0, x: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.n = n
         self.x = x
 
@@ -367,51 +366,87 @@ class ZeroRangeProcessSystem(BaseSystem):
         q:
             The rate scale of hops to the left.
 
-        random_state:
-            The seed or generator of the initial sites of the particles.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial sites of the particles.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Evans and Hanney 2005
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ZeroRangeProcessSystem
-        >>> system = ZeroRangeProcessSystem(10, density=2.0).prepare().system_
+        >>> system = ZeroRangeProcessSystem(n_sites=10, density=2.0).prepare().system_
         >>> float(system.elements[0].values['n'].sum()), len(system.interactions)
         (20.0, 1)
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('zero-range process', 'condensation', 'nonequilibrium', 'jump process')
-    references = ('Evans and Hanney 2005', 'Bertin 2021')
-    until = 2000.0
-    dt = 10.0
+    _topics = ('zero-range process', 'condensation', 'nonequilibrium', 'jump process')
 
     def __init__(
         self,
-        n_sites: int = 50,
         *,
+        n_sites: int = 50,
         density: float = 3.0,
         b: float = 4.0,
         p: float = 1.0,
         q: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_sites = n_sites
         self.density = density
         self.b = b
         self.p = p
         self.q = q
-        self.random_state = random_state
 
     @staticmethod
     def _scatter(n_particles: int, n_sites: int, random_state: int | np.random.Generator | None) -> Array:
@@ -419,19 +454,13 @@ class ZeroRangeProcessSystem(BaseSystem):
 
         The particles arrive one at a time on random sites.
         """
-        sites = np.random.default_rng(random_state).integers(0, n_sites, n_particles)
+        sites = check_random_state(random_state).integers(0, n_sites, n_particles)
         return np.bincount(sites, minlength=n_sites).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the zero-range process on a ring, with the particles scattered on random sites, run on Numba.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the zero-range process on a ring, with the particles scattered on random sites, run on Numba."""
         occupations = self._scatter(round(self.density * self.n_sites), self.n_sites, self.random_state)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('sites', values={'n': occupations}, space=LatticeSpace(self.n_sites))],
             interactions=[ZeroRangeHopsInteraction('hops', sites='sites', p=self.p, q=self.q, b=self.b)],
@@ -478,29 +507,52 @@ class DissipativeZeroRangeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Bertin 2005
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DissipativeZeroRangeSystem
-        >>> system = DissipativeZeroRangeSystem(3, branches=3).prepare().system_
-        >>> system.elements[0].size, len(system.interactions)
+        >>> system = DissipativeZeroRangeSystem(n_levels=3, branches=3).prepare().system_
+        >>> system.elements[0].n_members, len(system.interactions)
         (13, 14)
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('zero-range process', 'energy cascade', 'nonequilibrium', 'tree', 'jump process')
-    references = ('Bertin 2021', 'Bertin 2005')
-    until = 200.0
-    dt = 1.0
+    _topics = ('zero-range process', 'energy cascade', 'nonequilibrium', 'tree', 'jump process')
 
     def __init__(
         self,
-        n_levels: int = 5,
         *,
+        n_levels: int = 5,
         branches: int = 2,
         nu: float = 1.0,
         alpha: float = 0.5,
@@ -508,10 +560,28 @@ class DissipativeZeroRangeSystem(BaseSystem):
         epsilon0: float = 1.0,
         dissipation: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_levels = n_levels
         self.branches = branches
         self.nu = nu
@@ -542,16 +612,10 @@ class DissipativeZeroRangeSystem(BaseSystem):
             rings.append(radius * np.column_stack([np.cos(angles), TREE_ASPECT * np.sin(angles)]))
         return np.concatenate(rings)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the nodes of the tree, the transfers between levels, the injection, and the dissipation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the nodes of the tree, the transfers between levels, the injection, and the dissipation."""
         n_nodes = self._get_level_start(self.n_levels + 1, self.branches)
-        nodes = TreeNodeElement('nodes', x=self._get_tree_layout(self.n_levels, self.branches), size=n_nodes)
+        nodes = TreeNodeElement('nodes', x=self._get_tree_layout(self.n_levels, self.branches), n_members=n_nodes)
         interactions: list[BaseInteraction] = []
         for level in range(1, self.n_levels):
             rate = self.nu * float(self.branches ** (level - 1)) ** self.alpha
@@ -575,7 +639,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
             ),
             ReservoirInteraction('dissipation', sites=leaves, outflow=self.dissipation),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes],
             interactions=interactions,
@@ -612,67 +676,97 @@ class ASEPSystem(BaseSystem):
         density:
             The initial fraction of occupied sites.
 
-        random_state:
-            The seed or generator of the initial occupations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial occupations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Derrida, Evans, Hakim, and Pasquier 1993
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ASEPSystem
-        >>> len(ASEPSystem(10).prepare().system_.interactions)
+        >>> len(ASEPSystem(n_sites=10).prepare().system_.interactions)
         3
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('exclusion', 'nonequilibrium', 'phase transition', 'traffic', 'jump process')
-    references = ('Derrida, Evans, Hakim, and Pasquier 1993', 'Bertin 2021')
-    until = 500.0
-    dt = 2.0
+    _topics = ('exclusion', 'nonequilibrium', 'phase transition', 'traffic', 'jump process')
     backend = NumbaBackend()
 
     def __init__(
         self,
-        n_sites: int = 100,
         *,
+        n_sites: int = 100,
         alpha: float = 0.3,
         gamma: float = 0.7,
         p: float = 1.0,
         q: float = 0.0,
         density: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_sites = n_sites
         self.alpha = alpha
         self.gamma = gamma
         self.p = p
         self.q = q
         self.density = density
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the asymmetric simple exclusion process on an open line, in continuous time.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        occupied = (np.random.default_rng(self.random_state).random(self.n_sites) < self.density).astype(float)
+    def _build_system(self) -> System:
+        """Return the asymmetric simple exclusion process on an open line, in continuous time."""
+        occupied = (check_random_state(self.random_state).random(self.n_sites) < self.density).astype(float)
         lane = Element('lane', values={'n': occupied}, space=LatticeSpace(self.n_sites, boundary='fixed'))
         interactions = [
             ExclusionHopsInteraction('hops', sites='lane', p=self.p, q=self.q),
             ReservoirInteraction('entry', sites=('lane[0]',), inflow=self.alpha, exclusion=True),
             ReservoirInteraction('exit', sites=(f'lane[{self.n_sites - 1}]',), outflow=self.gamma, exclusion=True),
         ]
-        self.system_ = System(self.label, elements=[lane], interactions=interactions)
+        return System(self.label, elements=[lane], interactions=interactions)

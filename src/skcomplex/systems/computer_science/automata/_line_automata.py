@@ -6,21 +6,20 @@ They are a nilpotent automaton and an involution.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 
 MIN_NILPOTENT_CLASS = 2
@@ -73,7 +72,7 @@ class NilpotentRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        window = LatticeNeighborhood(tuple((offset,) for offset in range(-1, self.n)))
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n))})
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [UpdateLaw(alive, self._get_next, neighborhood=window, label=self.label)]
 
@@ -127,7 +126,7 @@ class InvolutiveRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        window = LatticeNeighborhood(tuple((offset,) for offset in range(-1, self.n + 1)))
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n + 1))})
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [UpdateLaw(alive, self._get_next, neighborhood=window, label=self.label)]
 
@@ -146,7 +145,7 @@ class NilpotentAutomatonSystem(BaseSystem):
         n:
             The nilpotency class, at least 2.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
         density:
@@ -155,69 +154,104 @@ class NilpotentAutomatonSystem(BaseSystem):
         initial:
             The initial cells, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The class is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
-        >>> trajectory = NilpotentAutomatonSystem(3, size=12, density=1.0).prepare().simulate(until=3)
+        >>> trajectory = (
+        ...     NilpotentAutomatonSystem(n=3, n_cells=12, density=1.0, random_state=0, until=3).prepare().simulate()
+        ... )
         >>> trajectory.get_values('cells.alive').sum(axis=1).tolist()
         [12, 0, 0, 0]
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'cellular automaton', 'nilpotent')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 6
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('lattice', 'cellular automaton', 'nilpotent')
 
     def __init__(
         self,
-        n: int = 4,
         *,
-        size: int = 80,
+        n: int = 4,
+        n_cells: int = 80,
         density: float = 0.7,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n = n
-        self.size = size
+        self.n_cells = n_cells
         self.density = density
         self.initial = initial
-        self.random_state = random_state
 
     def _get_cells(self) -> Array:
         """Return the initial cells, given or 1 with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
+        return (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring of cells and their nilpotent rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells and their nilpotent rule."""
         if self.n < MIN_NILPOTENT_CLASS:
             error_msg = f'The nilpotency class of the automaton is at least 2, but it is {self.n}.'
             raise ParameterError(error_msg)
         cells = self._get_cells()
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=LatticeSpace(cells.size))],
             interactions=[NilpotentRuleInteraction('rule', target='cells', n=self.n)],
@@ -237,7 +271,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
         n:
             The length of the runs of ones, at least 3.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
         density:
@@ -246,69 +280,104 @@ class InvolutiveAutomatonSystem(BaseSystem):
         initial:
             The initial cells, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The run length is below 3.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import InvolutiveAutomatonSystem
-        >>> values = InvolutiveAutomatonSystem(3, size=20).prepare().simulate(until=2).get_values('cells.alive')
+        >>> values = InvolutiveAutomatonSystem(
+        ...     n=3, n_cells=20, random_state=0, until=2
+        ... ).prepare().simulate().get_values('cells.alive')
         >>> bool((values[2] == values[0]).all())
         True
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'cellular automaton', 'invertible', 'involution')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 10
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('lattice', 'cellular automaton', 'invertible', 'involution')
 
     def __init__(
         self,
-        n: int = 3,
         *,
-        size: int = 80,
+        n: int = 3,
+        n_cells: int = 80,
         density: float = 0.6,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n = n
-        self.size = size
+        self.n_cells = n_cells
         self.density = density
         self.initial = initial
-        self.random_state = random_state
 
     def _get_cells(self) -> Array:
         """Return the initial cells, given or 1 with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
+        return (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring of cells and their involutive rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells and their involutive rule."""
         if self.n < MIN_INVOLUTION_RUN:
             error_msg = f'The run length of the involutive automaton is at least 3, but it is {self.n}.'
             raise ParameterError(error_msg)
         cells = self._get_cells()
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=LatticeSpace(cells.size))],
             interactions=[InvolutiveRuleInteraction('rule', target='cells', n=self.n)],

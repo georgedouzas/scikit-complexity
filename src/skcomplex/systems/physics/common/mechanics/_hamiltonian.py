@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -51,6 +51,10 @@ class HamiltonianInteraction(Interaction):
         hamiltonian:
             A function of the namespace that returns the Hamiltonian.
 
+        params:
+            The model parameters the Hamiltonian reads, by name, such as `{'G': 1.0}`, or `None`. The Hamiltonian reads
+            them as `s.<name>`, and a system lists them as `<label>__<name>`.
+
     Raises:
         ValidationError:
             A state is not a name, the coordinates and the momenta differ in count, the Hamiltonian is not callable,
@@ -63,13 +67,15 @@ class HamiltonianInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
         >>> energy = lambda s: (s.target.p**2 + s.target.q**2) / 2
         >>> spring = HamiltonianInteraction('spring', target='mass', hamiltonian=energy)
-        >>> system = System(elements=[Element('mass', values={'q': 1.0, 'p': 0.0})], interactions=[spring]).prepare()
-        >>> trajectory = system.simulate(until=3.14159, dt=0.01)
+        >>> system = System(
+        ...     elements=[Element('mass', values={'q': 1.0, 'p': 0.0})], interactions=[spring], until=3.14159, dt=0.01
+        ... ).prepare()
+        >>> trajectory = system.simulate()
         >>> round(float(trajectory.get_values('mass.q')[-1]), 3)
         -1.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -79,8 +85,9 @@ class HamiltonianInteraction(Interaction):
         coordinates: str | Sequence[str] = 'q',
         momenta: str | Sequence[str] = 'p',
         hamiltonian: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.coordinates = coordinates
         self.momenta = momenta
@@ -90,7 +97,7 @@ class HamiltonianInteraction(Interaction):
         """Return the names of the states of one side of the canonical pairs."""
         return (names,) if isinstance(names, str) else tuple(names)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -98,11 +105,11 @@ class HamiltonianInteraction(Interaction):
                 The type declares states, a state is not a name, the coordinates and the momenta differ in count, or
                 the Hamiltonian is not callable.
         """
-        super()._check_arguments()
-        for side in ('coordinates', 'momenta'):
-            names = self._get_names(getattr(self, side))
+        super()._check()
+        for side, value in (('coordinates', self.coordinates), ('momenta', self.momenta)):
+            names = self._get_names(value)
             if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
-                error_msg = f'The {side} of {self.label!r} are {getattr(self, side)!r}. Give names of states.'
+                error_msg = f'The {side} of {self.label!r} are {value!r}. Give names of states.'
                 raise ValidationError(error_msg)
         coordinates, momenta = self._get_names(self.coordinates), self._get_names(self.momenta)
         if len(coordinates) != len(momenta):

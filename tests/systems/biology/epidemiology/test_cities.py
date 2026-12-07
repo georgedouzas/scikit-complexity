@@ -8,7 +8,11 @@ from skcomplex.systems.biology.epidemiology import EpisimsCitySystem
 def _final_size(closed: bool, seed: int) -> float:
     """Return the share of recovered people after 200 half days."""
     trajectory = (
-        EpisimsCitySystem(500, closed=closed, seed=seed).prepare().system_.simulate(until=200, random_state=seed)
+        EpisimsCitySystem(people=500, closed=closed, random_state=seed)
+        .prepare()
+        .system_.set_params(random_state=seed)
+        .prepare()
+        .simulate(until=200)
     )
     return float((trajectory.get_agents('people', 200).values['health'] == 2).mean())
 
@@ -23,8 +27,10 @@ def test_workplaces_spread_the_disease_between_households():
 
 def test_people_alternate_between_home_and_work():
     """Test that people are at home in even half days and at the workplace in odd ones."""
-    trajectory = EpisimsCitySystem(50).prepare().simulate(random_state=0, until=4)
+    system = EpisimsCitySystem(people=50, random_state=0).prepare()
+    trajectory = system.simulate(until=4)
+    params = system.system_.get_params()
     agents = trajectory.get_agents('people', 3)
-    np.testing.assert_array_equal(np.asarray(agents.locations).ravel(), agents.values['work'])
+    np.testing.assert_array_equal(np.asarray(agents.locations).ravel(), params['contacts__work'][agents.members])
     agents = trajectory.get_agents('people', 4)
-    np.testing.assert_array_equal(np.asarray(agents.locations).ravel(), agents.values['home'])
+    np.testing.assert_array_equal(np.asarray(agents.locations).ravel(), params['contacts__home'][agents.members])

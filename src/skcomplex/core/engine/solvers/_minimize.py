@@ -9,18 +9,14 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR
 from scipy.optimize import minimize
 
-from ...components.laws import ConstraintLaw, ObjectiveLaw
-from ...components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
-from ._objective import BaseObjectiveSolver
+from ..problems import Problem
+from ._solver import Solver
 
 
-class MinimizeSolver(BaseObjectiveSolver):
+class MinimizeSolver(Solver):
     """A solver that finds the minimum of the objective of a static system once.
 
     It minimises the sum of the objective laws over their target states with `scipy.optimize.minimize` and the exact
@@ -40,8 +36,8 @@ class MinimizeSolver(BaseObjectiveSolver):
 
     Examples:
         >>> from skcomplex.core.engine.solvers import MinimizeSolver
-        >>> from skcomplex.core.engine.solvers._objective import BaseObjectiveSolver
-        >>> isinstance(MinimizeSolver(), BaseObjectiveSolver)
+        >>> from skcomplex.core.engine.solvers import Solver
+        >>> isinstance(MinimizeSolver(), Solver)
         True
     """
 
@@ -50,8 +46,6 @@ class MinimizeSolver(BaseObjectiveSolver):
         *,
         method: str | None = None,
         tolerance: float = 1e-9,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
         """Store the settings of the solver.
 
@@ -61,35 +55,29 @@ class MinimizeSolver(BaseObjectiveSolver):
 
             tolerance:
                 The tolerance of the minimisation, and the largest residual of a constraint at the minimum.
-
-            random_state:
-                The seed or generator of the solver, which draws nothing.
-
-            until:
-                The end time of the run the solver prepares for, which a static system does not read.
         """
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.method = method
         self.tolerance = tolerance
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_StaticTime},
-            space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
-            laws={ObjectiveLaw, ConstraintLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'static solution',
+                time=frozenset({'static'}),
+                space=frozenset(
+                    {'cell complex', 'continuous', 'hypergraph', 'lattice', 'network', 'none', 'phase space'},
+                ),
+                law_forms=frozenset({'constraint', 'objective'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.STATIC
 
     def _get_constraints(
         self,
-        problem: ProblemSpec,
+        problem: Problem,
         variables: Array,
         p: Array,
         x: Array,
@@ -107,7 +95,7 @@ class MinimizeSolver(BaseObjectiveSolver):
         return [residuals]
 
     @staticmethod
-    def _get_determined(problem: ProblemSpec) -> Array:
+    def _get_determined(problem: Problem) -> Array:
         """Return the positions of the states that explicit constraints determine."""
         if problem.update is None:
             return np.zeros(0, dtype=np.intp)
@@ -128,7 +116,7 @@ class MinimizeSolver(BaseObjectiveSolver):
     def _get_minimum(self, x: Array, p: Array) -> Array:
         """Return the state vector at the minimum of the objective."""
         problem = self.problem_
-        if not isinstance(problem, ProblemSpec):
+        if not isinstance(problem, Problem):
             error_msg = f'{type(self).__name__} solves a static problem, not a {type(problem).__name__}.'
             raise SolverError(error_msg)
         evaluate = self._get_objective_function(problem)
@@ -166,7 +154,7 @@ class MinimizeSolver(BaseObjectiveSolver):
         solution[variables] = result.x
         return self._get_completed(solution, p)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver for a problem and minimise its objective.
 
         Args:

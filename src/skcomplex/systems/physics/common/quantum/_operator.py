@@ -12,21 +12,16 @@ import qutip
 import scipy.sparse as sp
 from qutip.solver import solver_base
 
-from .....core.components.laws import RateLaw
-from .....core.components.spaces import BaseSpace
-from .....core.engine.backends import SupportSpec
-from .....core.engine.problems import OperatorKernel, OperatorProblemSpec, RunStateSpec
+from .....core import SolverTags, Tags
+from .....core.engine.problems import OperatorKernel, OperatorProblem, RunState
 from .....core.engine.solvers import BaseSolver
-from .....core.enums import FormKind, OrderKind
 from .....core.errors import SolverError
 from .....core.types import Array
-from ._dissipator import DissipatorLaw
-from ._generator import GeneratorLaw
 
 MAX_DIMENSION = 2**20
 
 
-class OperatorSolver(BaseSolver[OperatorProblemSpec]):
+class OperatorSolver(BaseSolver[OperatorProblem]):
     """An abstract solver of operator problems, such as evolutions on a Hilbert space.
 
     They use a stepwise QuTiP solver. The solver is created at the first frame and again whenever the parameters change,
@@ -45,28 +40,19 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
 
         max_dimension:
             The largest dimension of the Hilbert space the solver accepts, which compiling checks.
-
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time=frozenset(RateLaw.get_requirements().time),
-            space={None, BaseSpace},
-            laws={GeneratorLaw, DissipatorLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'operator dynamics',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'operator'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.OPERATOR
 
     def __init__(
         self,
@@ -74,16 +60,11 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
         rtol: float = 1e-10,
         nsteps: int = 100_000,
         max_dimension: int = MAX_DIMENSION,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.atol = atol
         self.rtol = rtol
         self.nsteps = nsteps
         self.max_dimension = max_dimension
-        self.random_state = random_state
-        self.until = until
 
     def _get_operator(self, terms: Sequence[OperatorKernel], p: Array) -> qutip.Qobj | qutip.QobjEvo:
         """Return the QuTiP operator of terms at fixed parameters.
@@ -100,7 +81,7 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
             if term.time_dependent:
                 varying.append([matrix, self._get_coefficient(term, p)])
             else:
-                constant = constant + term.run(RunStateSpec(0.0, np.zeros(0), p)).values_ * matrix
+                constant = constant + term.apply(RunState(0.0, np.zeros(0), p)).values_ * matrix
         return qutip.QobjEvo([constant, *varying]) if varying else constant
 
     def _get_ket(self, vector: npt.NDArray[np.complex128]) -> qutip.Qobj:
@@ -153,7 +134,7 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
         """Start a QuTiP solver from a state at a time."""
         solver.start(self._start_state(x), t)
 
-    def _get_unsupported(self, problem: OperatorProblemSpec) -> list[str]:
+    def _get_unsupported(self, problem: OperatorProblem) -> list[str]:
         """Return a description of every component of an operator problem the solver skips.
 
         These are the components the solver does not run.
@@ -161,7 +142,7 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
         del problem
         return []
 
-    def _prepare(self, context: OperatorProblemSpec | None) -> None:
+    def _prepare(self, context: OperatorProblem | None) -> None:
         """Check that the solver runs the operator problem.
 
         Its QuTiP solver is created at the first frame.
@@ -177,12 +158,12 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
         super()._prepare(context)
         problem = self.problem_
         unsupported = (
-            self._get_unsupported(problem) if isinstance(problem, OperatorProblemSpec) else ['a classical problem']
+            self._get_unsupported(problem) if isinstance(problem, OperatorProblem) else ['a classical problem']
         )
         if unsupported:
             error_msg = f'{type(self).__name__} cannot run this system. Unsupported: {", ".join(unsupported)}.'
             raise SolverError(error_msg)
-        self.operator_: OperatorProblemSpec = problem
+        self.operator_: OperatorProblem = problem
         self.solver_: solver_base.Solver | None = None
         self.parameters_: Array | None = None
 
@@ -218,6 +199,6 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
         parameters = p.copy()
 
         def value(t: float) -> complex:
-            return term.run(RunStateSpec(t, np.zeros(0), parameters)).values_
+            return term.apply(RunState(t, np.zeros(0), parameters)).values_
 
         return value

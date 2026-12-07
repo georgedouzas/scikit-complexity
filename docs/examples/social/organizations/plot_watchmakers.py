@@ -19,7 +19,7 @@ from skcomplex.systems.social.organizations import WatchmakersSystem
 SYSTEM = 'watchmakers'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=100)
-trajectory = WatchmakersSystem().prepare().simulate(until=20000, observers=[observer], random_state=0)
+trajectory = WatchmakersSystem().prepare().simulate(until=20000, observers=[observer])
 
 # %%
 # Watches finished

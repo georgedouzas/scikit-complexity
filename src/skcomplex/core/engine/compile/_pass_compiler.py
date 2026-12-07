@@ -5,11 +5,11 @@
 
 import copy
 import dataclasses
+import functools
 import heapq
 import inspect
-import math
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
@@ -18,45 +18,32 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shapely import Polygon
 from sklearn.base import clone
 
+from ..._tags import STOCHASTIC_LAWS, SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import EntrySpec, Observable, RoleSpec
+from ...components.base import BaseComponent
 from ...components.elements import BaseElement
-from ...components.interactions import (
-    BaseInteraction,
-    WienerProcessSpec,
-)
+from ...components.interactions import BaseInteraction
 from ...components.laws import (
     ConstraintLaw,
     JumpLaw,
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    TopologyRequestSpec,
     UpdateLaw,
 )
-from ...components.laws._draw_spec import RELAXED_KINDS
-from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.laws._neighbor_reduction_spec import _NeighborReductionSpec
-from ...components.laws._reduction_spec import _ReductionSpec
-from ...components.laws._sample import _SampleLaw
 from ...components.laws.utils._cells import cell_operations_in
-from ...components.laws.utils._draws import draws_in
+from ...components.laws.utils._draws import RELAXED_KINDS
 from ...components.laws.utils._phase import COORDINATE_PREFIX
-from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
     BaseSpace,
     CellComplexSpace,
-    CofaceNeighborhood,
     ContinuousSpace,
     LatticeSpace,
+    Neighborhood,
     NetworkSpace,
     PhaseSpace,
-    RadiusNeighborhood,
 )
-from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import DomainKind, ElementKind, FormKind, NoiseKind, SeverityKind, VariableKind
 from ...errors import (
     AlgebraicStateError,
@@ -68,50 +55,56 @@ from ...errors import (
     RoleElementError,
     RoleError,
     SkcomplexError,
-    SolverError,
     SpaceError,
     SpaceTooLargeError,
+    TagError,
     ValidationError,
 )
-from ...types import Array, ProcessKey, VectorFunction
-from .._utils import binding_of, bound_labels, declarations_of, default_of, symbol
+from ...types import Array, Declaration, Observable, ProcessKey, VectorFunction
+from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, default_of, symbol
 from ..backends import BaseBackend
-from ..problems import BaseProblemSpec, CompiledElementSpec, ProblemSpec
-from ..problems._bilinear_law import BilinearLaw
-from ..problems._composite_system import _CompositeSystem
-from ..problems._field_element import _FieldElement
-from ..problems._group_element import _GroupElement
-from ..problems._layout_spec import LayoutSpec
+from ..compile._laws import _BilinearLaw
+from ..problems import BaseProblem, CompiledElement, Entry, Problem
+from ..problems._composite_system import CompositeSystem
+from ..problems._draw_recorder import _Draw
+from ..problems._field_element import FieldElement
+from ..problems._group_element import GroupElement
+from ..problems._layout import Layout
 from ..problems._neighborhood_kernel import NeighborhoodKernel
-from ..problems._node_spec import _NodeSpec
-from ..problems._partition_spec import PartitionSpec
-from ..problems._topology_kernel import TopologyKernel
+from ..problems._partition import Partition
+from ..problems._topology_kernel import TopologyKernel, _TopologyRequest
 from ._base import FIXES, BaseCompiler, BasePass
-from ._census_record_spec import _CensusRecordSpec
-from ._census_spec import _CensusSpec
-from ._compilation import Compilation
+from ._cells import DEGREES
+from ._census import CensusPass
+from ._check_fractional_noise import BROWNIAN_HURST
+from ._compilation import (
+    Compilation,
+    _Census,
+    _CensusRecord,
+    _HyperedgeReduction,
+    _NeighborReduction,
+    _Node,
+    _Reduction,
+)
+from ._compile_encounters import CompileEncountersPass
+from ._conserved_noise import ConservedNoisePass
+from ._core import PASSES
 from ._field_lowering import FieldLowering
-from ._held_reduction_spec import _HeldReductionSpec
-from ._issue_spec import IssueSpec
+from ._flatten import FlattenPass
+from ._fractional_form import FractionalFormPass
+from ._issue import Issue
+from ._kernels import KernelsPass
+from ._lattices import LatticeProblemPass
+from ._laws import _FlowTermLaw, _LinearProgramLaw, _SampleLaw
+from ._layout import LayoutPass
 from ._learning_compiler import _LearningCompiler
-from ._observables import ObservableEvaluator
+from ._linear_programs import LinearProgramsPass
+from ._noise import NoisePass
+from ._observables import ObservableEvaluator, _HeldReduction
+from ._operator_compiler import OperatorCompiler
+from ._orders import OrdersPass
+from ._reduction_lowering import ReductionLowering
 from ._state_inference import _StateInference
-from .passes._cells import DEGREES
-from .passes._census import CensusPass
-from .passes._check_fractional_noise import BROWNIAN_HURST
-from .passes._compile_encounters import CompileEncountersPass
-from .passes._conserved_noise import ConservedNoisePass
-from .passes._core import PASSES
-from .passes._flatten import FlattenPass
-from .passes._fractional_form import FractionalFormPass
-from .passes._kernels import KernelsPass
-from .passes._lattices import LatticeProblemPass
-from .passes._layout import LayoutPass
-from .passes._linear_programs import LinearProgramsPass
-from .passes._noise import NoisePass
-from .passes._operator_compiler import OperatorCompiler
-from .passes._orders import OrdersPass
-from .passes._reduction_lowering import ReductionLowering
 
 COVARIANCE_TOLERANCE = 1e-12
 PROBABILITY_TOLERANCE = 1e-9
@@ -129,7 +122,6 @@ POLYGON_COORDINATES = 2
 NONLOCAL_OPERATORS = ('convolve', 'shifted', 'inverse_helmholtz', 'integral_transform', 'cumulative_integral')
 LOCAL_OPERATORS = ('laplacian', 'partial', 'upwind')
 KERNEL_OPERATORS = ('convolve', 'integral_transform')
-NEIGHBOR_SET_BACKENDS = ('numpy', 'numba')
 PLANNING = frozenset({'nodes', 'census', 'plan'})
 FIELDS = (
     'system',
@@ -147,7 +139,7 @@ class PassCompiler(BaseCompiler):
     Each pass does one step, such as finding the states of every element or writing the equations, and the passes run in
     the order of the fields they share. `prepare(system)` checks the system: every law against the states it changes,
     the space, and the time of the system, and the solver and backend against what they support. It lists every problem
-    it finds in `report_`, each with its path and fix, and keeps the compilation so far in `compilation_`, which `run`
+    it finds in `report_`, each with its path and fix, and keeps the compilation so far in `compilation_`, which `apply`
     finishes into `problem_`. A group is compiled once, whatever its size, and a law written for one member runs for
     every member. It compiles growing populations, networks of reactions, flocks, and markets alike.
 
@@ -186,8 +178,8 @@ class PassCompiler(BaseCompiler):
             system.
 
         learning_:
-            The compiler of a system that holds a `TrainingInteraction`, which compiles its nested system into the
-            inner problem of a `LearningProblemSpec`, or `None` for other systems.
+            The compiler of a system whose solver is `GradientDescentSolver`, which compiles its nested system into the
+            inner problem of a `LearningProblem`, or `None` for other systems.
 
         probed_:
             The failures of the probe that infers the states of plain elements, by the path of the component.
@@ -208,7 +200,7 @@ class PassCompiler(BaseCompiler):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
         >>> compiler = PassCompiler().prepare(ExponentialGrowthSystem())
-        >>> compiler.report_.ok, compiler.run().problem_.equations
+        >>> compiler.report_.ok, compiler.apply().problem_.equations
         (True, {'population.x': r_growth*x_population})
     """
 
@@ -216,7 +208,7 @@ class PassCompiler(BaseCompiler):
     compilation_: Compilation | None
     learning_: _LearningCompiler | None
     probed_: dict[str, SkcomplexError]
-    nodes_: list[_NodeSpec] | None
+    nodes_: list[_Node] | None
     nested_: dict[str, BaseCompiler]
 
     def __init__(
@@ -234,7 +226,7 @@ class PassCompiler(BaseCompiler):
         self.partition = partition
         self.trained = trained
 
-    def _prepare(self, context: _CompositeSystem | None) -> None:
+    def _prepare(self, context: CompositeSystem | None) -> None:
         """Raise an error for passes that are not passes or an unknown partition.
 
         The partition must be one of the choices.
@@ -257,10 +249,10 @@ class PassCompiler(BaseCompiler):
 
     def _set_passes(self) -> None:
         """Set `passes_`, copies of the passes of the compiler or of the default ones."""
-        passes = self.passes if self.passes is not None else [item() for item in PASSES]
+        passes = self.passes if self.passes is not None else PASSES
         self.passes_ = tuple(clone(item) for item in passes)
 
-    def _get_census_of(self, system: _CompositeSystem, nodes: list[_NodeSpec] | None = None) -> Compilation:
+    def _get_census_of(self, system: CompositeSystem, nodes: list[_Node] | None = None) -> Compilation:
         """Return a compilation of a system run up to its census of laws and its layout.
 
         The system is flattened unless its nodes are given. An observable that a role binds and that is read only at
@@ -275,37 +267,38 @@ class PassCompiler(BaseCompiler):
         compilation = self._run_passes(compilation, until='census')
         return self._run_passes(compilation, until='layout')
 
-    def _get_declared_system(self, system: _CompositeSystem) -> _CompositeSystem:
-        """Return the system with the declarations of its plain elements inferred.
+    def _set_declared_system(self, system: CompositeSystem) -> None:
+        """Set `system_`, the system with the declarations of its plain elements inferred.
 
-        The tree is flattened once, and the elements that the probe and then the inference declare take the place of
-        the plain elements in its nodes, which go to `nodes_`. The failures of the probe are kept in `probed_` by path.
-        A tree that cannot be flattened raises its error when it holds plain elements, whose states cannot be inferred,
+        The tree is flattened once, and the elements that the probe and then the inference declare take the place of the
+        plain elements in its nodes, which go to `nodes_`. The failures of the probe are kept in `probed_` by path. A
+        tree that cannot be flattened raises its error when it holds plain elements, whose states cannot be inferred,
         and is left for the compilation to report otherwise, as is a space that cannot be prepared.
         """
         self.probed_ = {}
+        self.system_ = system
 
-        def census(tree: _CompositeSystem, declared: Mapping[str, list[BaseElement]]) -> Compilation:
+        def census(tree: CompositeSystem, declared: Mapping[str, list[BaseElement]]) -> Compilation:
             return self._get_census_of(tree, FlattenPass._get_declared_nodes(flat, tree, declared))
 
         inference = _StateInference(census)
         plain = inference._has_plain(system)
         try:
-            flat = FlattenPass._flatten_system(system)
+            flat = FlattenPass.flatten_system(system)
         except SkcomplexError as error:
             if plain and not isinstance(error, SpaceError):
                 raise
             self.nodes_ = None
-            return system
+            return
         tree, declared = inference.get_declared(system)
+        self.system_ = tree
         self.probed_ = dict(inference.errors_)
         try:
             self.nodes_ = FlattenPass._get_declared_nodes(flat, tree, declared)
         except SkcomplexError:
             self.nodes_ = None
-        return tree
 
-    def _get_probed_issues(self, issues: list[IssueSpec]) -> list[IssueSpec]:
+    def _get_probed_issues(self, issues: list[Issue]) -> list[Issue]:
         """Return the issues with a failure of the probe in place of a later one.
 
         The later failure is that of the same component.
@@ -322,11 +315,11 @@ class PassCompiler(BaseCompiler):
                 replaced.append(issue)
                 continue
             code, fix = FIXES.get(type(failure), ('value', 'Correct the component as the message describes.'))
-            replaced.append(IssueSpec(code, issue.path, str(failure), fix, error=type(failure)))
+            replaced.append(Issue(code, issue.path, str(failure), fix, error=type(failure)))
         return replaced
 
     @staticmethod
-    def _get_named_compiler(system: _CompositeSystem, *, nested: bool = True) -> BaseCompiler | None:
+    def _get_named_compiler(system: CompositeSystem, *, nested: bool = True) -> BaseCompiler | None:
         """Return the compiler an element of a system names, or `None` for this one.
 
         A word, for example, names the compiler of rewriting systems. With `nested`, the elements of its child systems
@@ -338,13 +331,13 @@ class PassCompiler(BaseCompiler):
             named = element._get_compiler()
             if isinstance(named, BaseCompiler) and not isinstance(named, PassCompiler):
                 return named
-        children = [child for child in system.systems if isinstance(child, _CompositeSystem)] if nested else []
+        children = [child for child in system.systems if isinstance(child, CompositeSystem)] if nested else []
         return next(
             (named for child in children if (named := PassCompiler._get_named_compiler(child)) is not None),
             None,
         )
 
-    def _get_nested_issues(self, system: _CompositeSystem) -> tuple[_CompositeSystem, list[IssueSpec]]:
+    def _get_nested_issues(self, system: CompositeSystem) -> tuple[CompositeSystem, list[Issue]]:
         """Return the system without the children other compilers take, and their issues.
 
         Each such child is prepared on its compiler in `nested_`, and its issues are named by its path.
@@ -352,7 +345,7 @@ class PassCompiler(BaseCompiler):
         self.nested_ = {}
         kept = []
         for child in system.systems:
-            named = self._get_named_compiler(child) if isinstance(child, _CompositeSystem) else None
+            named = self._get_named_compiler(child) if isinstance(child, CompositeSystem) else None
             if named is None:
                 kept.append(child)
                 continue
@@ -366,7 +359,7 @@ class PassCompiler(BaseCompiler):
             return system, issues
         return copy.copy(system).set_params(systems=kept), issues
 
-    def _get_issues(self, system: _CompositeSystem) -> list[IssueSpec]:
+    def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return every issue of a system, of its solver, and of its backend.
 
         A system whose own elements name a compiler, such as a system of words, is compiled by that compiler, and a
@@ -400,12 +393,12 @@ class PassCompiler(BaseCompiler):
             return nested
         return nested + self._get_own_issues(system)
 
-    def _get_own_issues(self, system: _CompositeSystem) -> list[IssueSpec]:
+    def _get_own_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issues of a system this compiler compiles, its solver, and backend.
 
         The compilation is planned along the way.
         """
-        if _LearningCompiler._find_training(system) is not None:
+        if _LearningCompiler._is_learning(self.solver):
             inner = PassCompiler(passes=self.passes)
             self.learning_ = _LearningCompiler(inner, self.backend, self.solver).prepare(system)
             self.compilation_ = None
@@ -422,7 +415,7 @@ class PassCompiler(BaseCompiler):
             issues += self._plan_issues(self.compilation_)
         return issues
 
-    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblemSpec:
+    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
         """Compile the prepared system into one problem or several partitions.
 
         There is one partition per planned subsystem or per child system.
@@ -436,16 +429,16 @@ class PassCompiler(BaseCompiler):
                 The compiled problem.
         """
         if self.learning_ is not None:
-            return self.learning_.run(initial_state).problem_
+            return self.learning_.apply(initial_state).problem_
         if '' in self.nested_:
-            return self.nested_[''].run(initial_state).problem_
+            return self.nested_[''].apply(initial_state).problem_
         own = {name: value for name, value in initial_state.items() if name.partition('/')[0] not in self.nested_}
         main = self._get_own_problem(own) if self.compilation_ is not None else None
         if not self.nested_:
             return Compilation._get_required(main, 'problem')
         return self._get_nested_problem(main)
 
-    def _get_own_problem(self, initial_state: Mapping[str, object]) -> BaseProblemSpec:
+    def _get_own_problem(self, initial_state: Mapping[str, object]) -> BaseProblem:
         """Return the problem of the elements the pass compiler compiles."""
         compilation = self.compilation_
         if compilation is None:
@@ -457,7 +450,7 @@ class PassCompiler(BaseCompiler):
         ObservableEvaluator._check_held_reads(problem, list(compilation.held))
         return self._copy_with_initial_state(problem, initial_state)
 
-    def _get_solver(self, problem: BaseProblemSpec) -> object:
+    def _get_solver(self, problem: BaseProblem) -> object:
         """Return the solver the compiler of the whole system names, or `None`.
 
         `None` stands for the default solver of the form.
@@ -465,7 +458,7 @@ class PassCompiler(BaseCompiler):
         return self.nested_['']._get_solver(problem) if '' in self.nested_ else None
 
     @staticmethod
-    def _get_renamed(entries: Sequence[EntrySpec], prefix: str, offset: int) -> list[EntrySpec]:
+    def _get_renamed(entries: Sequence[Entry], prefix: str, offset: int) -> list[Entry]:
         """Return entries named under the path of a nested system and moved by an offset.
 
         The offset is their place in the vector of the whole system.
@@ -473,7 +466,7 @@ class PassCompiler(BaseCompiler):
         return [dataclasses.replace(item, name=f'{prefix}{item.name}', start=item.start + offset) for item in entries]
 
     @staticmethod
-    def _get_renamed_element(element: CompiledElementSpec, prefix: str) -> CompiledElementSpec:
+    def _get_renamed_element(element: CompiledElement, prefix: str) -> CompiledElement:
         """Return a compiled element named under the path of a nested system."""
         return dataclasses.replace(
             element,
@@ -482,18 +475,18 @@ class PassCompiler(BaseCompiler):
             parameters={name: f'{prefix}{value}' for name, value in element.parameters.items()},
         )
 
-    def _get_nested_problem(self, main: BaseProblemSpec | None) -> ProblemSpec:
+    def _get_nested_problem(self, main: BaseProblem | None) -> Problem:
         """Return the co-simulation of the main problem and of the nested systems.
 
         Each nested system is a partition with its own layout, whose states and parameters follow those of the main
         problem in the vectors of the whole system, named by the path of the nested system, such as `pond/algae.size`.
         """
         problems = [('', main)] if main is not None else []
-        problems += [(f'{label}/', compiler.run().problem_) for label, compiler in self.nested_.items()]
-        states: list[EntrySpec] = []
-        parameters: list[EntrySpec] = []
-        partitions: list[PartitionSpec] = []
-        elements: list[CompiledElementSpec] = []
+        problems += [(f'{label}/', compiler.apply().problem_) for label, compiler in self.nested_.items()]
+        states: list[Entry] = []
+        parameters: list[Entry] = []
+        partitions: list[Partition] = []
+        elements: list[CompiledElement] = []
         rows, columns = 0, 0
         for prefix, problem in problems:
             size, count = len(problem.initial_state), len(problem.initial_parameters)
@@ -503,7 +496,7 @@ class PassCompiler(BaseCompiler):
             parameters += self._get_renamed(problem.parameters.entries, prefix, columns)
             elements += [self._get_renamed_element(item, prefix) for item in problem.elements]
             rows, columns = rows + size, columns + count
-            if isinstance(problem, ProblemSpec) and problem.partitions:
+            if isinstance(problem, Problem) and problem.partitions:
                 partitions += [dataclasses.replace(item, states=owned, parameters=read) for item in problem.partitions]
                 continue
             label = prefix.removesuffix('/')
@@ -511,19 +504,19 @@ class PassCompiler(BaseCompiler):
             paths = frozenset(f'{prefix}{item.path}' for item in problem.elements)
             name = label or self.system_.label
             kept = solver if isinstance(solver, BaseConfig) else None
-            partitions.append(PartitionSpec(name, problem, owned, paths, kept, owned, read))
-        return ProblemSpec(
+            partitions.append(Partition(name, problem, owned, paths, kept, owned, read))
+        return Problem(
             form=FormKind.COUPLED,
-            states=LayoutSpec(tuple(states)),
-            parameters=LayoutSpec(tuple(parameters)),
+            states=Layout(tuple(states)),
+            parameters=Layout(tuple(parameters)),
             initial_state=np.concatenate([problem.initial_state for _, problem in problems]),
             initial_parameters=np.concatenate([problem.initial_parameters for _, problem in problems]),
             time=problems[0][1].time,
             symbols=dict(main.symbols) if main is not None else {},
-            equations=dict(main.equations) if isinstance(main, ProblemSpec) else {},
-            equation_symbols=dict(main.equation_symbols) if isinstance(main, ProblemSpec) else {},
-            has_callables=isinstance(main, ProblemSpec) and main.has_callables,
-            has_group_sums=isinstance(main, ProblemSpec) and main.has_group_sums,
+            equations=dict(main.equations) if isinstance(main, Problem) else {},
+            equation_symbols=dict(main.equation_symbols) if isinstance(main, Problem) else {},
+            has_callables=isinstance(main, Problem) and main.has_callables,
+            has_group_sums=isinstance(main, Problem) and main.has_group_sums,
             elements=tuple(elements),
             interactions=main.interactions if main is not None else (),
             system=self.system_,
@@ -533,7 +526,53 @@ class PassCompiler(BaseCompiler):
         )
 
     @staticmethod
-    def _copy_with_initial_state(problem: BaseProblemSpec, initial_state: Mapping[str, object]) -> BaseProblemSpec:
+    def _get_agent_state_names(problem: BaseProblem) -> dict[str, tuple[int, str]]:
+        """Return the group index and the state of every dotted agent state name.
+
+        A name joins the path of a group and one of its states, such as `voters.opinion` or `walkers.node`.
+        """
+        return {
+            f'{compiled.path}.{state}': (index, state)
+            for index, compiled in enumerate(problem.agents)
+            for state in compiled.states
+        }
+
+    @staticmethod
+    def _copy_with_agent_values(problem: BaseProblem, values: Mapping[str, object]) -> BaseProblem:
+        """Return a problem whose agent groups take given initial values of some states.
+
+        Args:
+            problem:
+                The compiled problem.
+
+            values:
+                The initial values by dotted agent state name, one per agent or one shared value.
+
+        Returns:
+            problem:
+                The problem with the new values of its agent groups.
+
+        Raises:
+            ValidationError:
+                A value has neither one entry per agent nor one shared value.
+        """
+        names = PassCompiler._get_agent_state_names(problem)
+        agents = list(problem.agents)
+        for name, value in values.items():
+            index, state = names[name]
+            compiled = agents[index]
+            entries = np.asarray(value, dtype=object)
+            if entries.ndim > 0 and len(entries) != compiled.n_members:
+                error_msg = (
+                    f'The initial value of {name} has {len(entries)} entries, but the group {compiled.path} has '
+                    f'{compiled.n_members} agents. Give one value per agent or one shared value.'
+                )
+                raise ValidationError(error_msg)
+            agents[index] = dataclasses.replace(compiled, values={**compiled.values, state: value})
+        return dataclasses.replace(problem, agents=tuple(agents))
+
+    @staticmethod
+    def _copy_with_initial_state(problem: BaseProblem, initial_state: Mapping[str, object]) -> BaseProblem:
         """Return a problem whose initial state takes given values of some states.
 
         Args:
@@ -541,7 +580,8 @@ class PassCompiler(BaseCompiler):
                 The compiled problem.
 
             initial_state:
-                The initial values by dotted state name.
+                The initial values by dotted state name. The states of agent groups, such as `voters.opinion`, take
+                one value per agent or one shared value.
 
         Returns:
             problem:
@@ -554,15 +594,20 @@ class PassCompiler(BaseCompiler):
         if not initial_state:
             return problem
         names = problem.states.names
-        unknown = set(initial_state) - set(names)
+        agent_names = PassCompiler._get_agent_state_names(problem)
+        unknown = set(initial_state) - set(names) - set(agent_names)
         if unknown:
             error_msg = (
                 f'The initial state names {", ".join(sorted(unknown))}, which are not states of the system. Use the '
-                f'dotted names of states, such as {", ".join(list(names)[:3])}.'
+                f'dotted names of states, such as {", ".join([*names, *agent_names][:3])}.'
             )
             raise ValidationError(error_msg)
+        given = {name: value for name, value in initial_state.items() if name in agent_names}
+        problem = PassCompiler._copy_with_agent_values(problem, given)
         state = problem.initial_state.copy()
         for name, value in initial_state.items():
+            if name in given:
+                continue
             entry = problem.states.get_entry(name)
             try:
                 state[entry.indices] = entry.encode(value)
@@ -573,9 +618,9 @@ class PassCompiler(BaseCompiler):
 
     def _get_new_compilation(
         self,
-        system: _CompositeSystem,
+        system: CompositeSystem,
         held: tuple[str, ...] = (),
-        nodes: list[_NodeSpec] | None = None,
+        nodes: list[_Node] | None = None,
     ) -> Compilation:
         """Return a new compilation of a system, with no pass run yet.
 
@@ -646,15 +691,15 @@ class PassCompiler(BaseCompiler):
         done = Compilation._get_required(compilation.done, 'done')
         for item in self._get_ordered(self.passes_, self._get_present(compilation)):
             if item in needed and item not in done:
-                item.prepare(compilation).run()
+                item.prepare(compilation).apply()
                 done.add(item)
         return compilation
 
-    def _get_compiled(self, compilation: Compilation) -> ProblemSpec:
+    def _get_compiled(self, compilation: Compilation) -> Problem:
         """Return the problem of a compilation, running every pass it has not run yet."""
         return Compilation._get_required(self._run_passes(compilation).problem, 'problem')
 
-    def _get_partitioned(self, compilation: Compilation, plan: list[tuple[str, frozenset[str]]]) -> ProblemSpec:
+    def _get_partitioned(self, compilation: Compilation, plan: list[tuple[str, frozenset[str]]]) -> Problem:
         """Return the problem of a system split into partitions.
 
         Each partition is compiled with the laws of its owners, and a partition of a nested system keeps its solver. The
@@ -669,7 +714,7 @@ class PassCompiler(BaseCompiler):
             indices = np.concatenate([np.arange(item.start, item.stop) for item in owned]) if owned else np.zeros(0)
             solver, holder = solvers.get(f'{name}/', (None, ''))
             kept = solver if isinstance(solver, BaseConfig) and holder else None
-            partitions.append(PartitionSpec(name, problem, indices.astype(np.intp), owners, kept))
+            partitions.append(Partition(name, problem, indices.astype(np.intp), owners, kept))
             problems.append(problem)
         first = problems[0]
         equations = {
@@ -681,7 +726,7 @@ class PassCompiler(BaseCompiler):
         symbols = {
             key: problem.equation_symbols[key] for problem in problems for key in problem.equations if key in equations
         }
-        return ProblemSpec(
+        return Problem(
             form=FormKind.COUPLED,
             states=first.states,
             parameters=first.parameters,
@@ -704,7 +749,7 @@ class PassCompiler(BaseCompiler):
         )
 
     @staticmethod
-    def _partition_algebraic(problems: Sequence[ProblemSpec]) -> VectorFunction | None:
+    def _partition_algebraic(problems: Sequence[Problem]) -> VectorFunction | None:
         """Return the function that sets the algebraic states of every partition.
 
         It is `None` without algebraic states.
@@ -721,20 +766,20 @@ class PassCompiler(BaseCompiler):
 
         return solve
 
-    def _get_planned_problem(self, compilation: Compilation) -> ProblemSpec:
+    def _get_planned_problem(self, compilation: Compilation) -> Problem:
         """Return the problem of a validated compilation.
 
         It is one problem, or one partition per planned subsystem. The owners of a partition are the elements and groups
         of its subsystem whose lowered laws it holds.
         """
-        plan = Compilation._get_required(compilation.plan, 'plan')
-        if len(plan.partitions) <= 1:
+        partitions, _ = Compilation._get_required(compilation.plan, 'plan')
+        if len(partitions) <= 1:
             return self._get_compiled(compilation)
         kinds = Compilation._get_required(self._run_passes(compilation, until='kinds').kinds, 'kinds')
-        owners = [(item.name, frozenset(owner for owner in kinds if item.holds(owner))) for item in plan.partitions]
+        owners = [(item.name, frozenset(owner for owner in kinds if item.holds(owner))) for item in partitions]
         return self._get_partitioned(compilation, owners)
 
-    def _get_subsystem_problem(self, compilation: Compilation) -> ProblemSpec:
+    def _get_subsystem_problem(self, compilation: Compilation) -> Problem:
         """Return the problem of a system as partitions of its root and children.
 
         There is one partition for the elements of its root and one per child system.
@@ -748,15 +793,15 @@ class PassCompiler(BaseCompiler):
         return self._get_partitioned(compilation, plan)
 
     @staticmethod
-    def _get_compiler_issue(system: _CompositeSystem, compiler: str) -> IssueSpec:
+    def _get_compiler_issue(system: CompositeSystem, compiler: str) -> Issue:
         """Return the issue of a system that another compiler compiles.
 
         The issue names that compiler.
         """
         message = f'The system {system.label} is compiled by {compiler}, not by PassCompiler.'
-        return IssueSpec('compiler', system.label, message, f'Prepare the system, which compiles it with {compiler}.')
+        return Issue('compiler', system.label, message, f'Prepare the system, which compiles it with {compiler}.')
 
-    def _get_counted(self, system: _CompositeSystem) -> tuple[Compilation | None, list[IssueSpec]]:
+    def _get_counted(self, system: CompositeSystem) -> tuple[Compilation | None, list[Issue]]:
         """Return the compilation of a system through the census of its laws.
 
         It returns the issues instead when they stop it before. The compilation stops after flattening for a system that
@@ -769,7 +814,7 @@ class PassCompiler(BaseCompiler):
             operator = OperatorCompiler._contains_operator(system)
         except PhaseSpaceTooLargeError as error:
             fix = 'Use fewer points on the axes of the phase space, or raise its limit.'
-            return None, [IssueSpec('space-size', system.label, str(error), fix, error=PhaseSpaceTooLargeError)]
+            return None, [Issue('space-size', system.label, str(error), fix, error=PhaseSpaceTooLargeError)]
         except SkcomplexError as error:
             fix = 'Pass elements, groups, interactions, and systems as children.'
             return None, [self._get_issue_of(error, system.label, 'structure', fix)]
@@ -792,7 +837,7 @@ class PassCompiler(BaseCompiler):
         compilation = self._get_new_compilation(tree, held=compilation.held)
         return self._run_passes(compilation, until='census'), []
 
-    def _get_program_issues(self, compilation: Compilation) -> list[IssueSpec]:
+    def _get_program_issues(self, compilation: Compilation) -> list[Issue]:
         """Return the issues of the linear program laws of a system.
 
         The laws are collected as needed.
@@ -807,7 +852,7 @@ class PassCompiler(BaseCompiler):
             return [self._get_issue_of(error, compilation.system.label, 'value', fix)]
         return LinearProgramsPass._get_issues_of(compilation, self._get_algebraic_names(compilation))
 
-    def _get_structure_issues(self, compilation: Compilation) -> list[IssueSpec]:
+    def _get_structure_issues(self, compilation: Compilation) -> list[Issue]:
         """Return the issue of equations that cannot be matched to their unknowns.
 
         The laws are lowered as needed.
@@ -836,7 +881,7 @@ class PassCompiler(BaseCompiler):
         }
 
     @staticmethod
-    def _get_algebraic_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _get_algebraic_issues(compilation: Compilation) -> list[Issue]:
         """Return the laws other than equations that target an algebraic state."""
         algebraic = PassCompiler._get_algebraic_names(compilation)
         issues = []
@@ -851,10 +896,10 @@ class PassCompiler(BaseCompiler):
                         'system determine this state.'
                     )
                     fix = f'State the value of {name} with an `ConstraintLaw`, or declare it as a state of order 1.'
-                    issues.append(IssueSpec('algebraic-law', record.path, message, fix, error=AlgebraicStateError))
+                    issues.append(Issue('algebraic-law', record.path, message, fix, error=AlgebraicStateError))
         return issues
 
-    def _plan_issues(self, compilation: Compilation) -> list[IssueSpec]:
+    def _plan_issues(self, compilation: Compilation) -> list[Issue]:
         """Return the issues of the partitions of a system.
 
         Its laws are lowered as far as their classes decide.
@@ -864,10 +909,11 @@ class PassCompiler(BaseCompiler):
         except SkcomplexError as error:
             fix = 'Correct the component as the message describes.'
             return [self._get_issue_of(error, compilation.system.label, 'value', fix)]
-        return list(Compilation._get_required(compilation.plan, 'plan').issues)
+        _, issues = Compilation._get_required(compilation.plan, 'plan')
+        return list(issues)
 
     @staticmethod
-    def _get_issues_of(compilation: Compilation) -> list[IssueSpec]:
+    def _get_issues_of(compilation: Compilation) -> list[Issue]:
         """Return the issues of a compilation planned past the census."""
         system, solver = compilation.system, compilation.solver
         nodes = Compilation._get_required(compilation.nodes, 'nodes')
@@ -891,9 +937,13 @@ class PassCompiler(BaseCompiler):
         issues += FractionalFormPass._get_order_issues(compilation)
         issues += PassCompiler._get_probability_issues(compilation)
         issues += PassCompiler._request_issues(compilation)
-        if solver is not None:
-            issues += PassCompiler._get_solver_issues(solver, census, system)
         issues += PassCompiler._get_noise_issues(compilation, records)
+        if any(issue.severity == SeverityKind.ERROR for issue in issues):
+            return issues
+        if solver is not None:
+            issues += PassCompiler._get_solver_issues(solver, compilation)
+        if compilation.backend is not None:
+            issues += PassCompiler._get_tag_issue(compilation.backend, 'backend', compilation)
         return issues
 
     @staticmethod
@@ -1017,7 +1067,7 @@ class PassCompiler(BaseCompiler):
                     heapq.heappush(ready, target)
         if len(ordered) < len(passes):
             names = ', '.join(type(item).__name__ for index, item in enumerate(passes) if index not in set(ordered))
-            error_msg = f'The passes {names} read each other\'s fields in a cycle. Split one of them.'
+            error_msg = f"The passes {names} read each other's fields in a cycle. Split one of them."
             raise PipelineError(error_msg)
         return [passes[index] for index in ordered]
 
@@ -1027,32 +1077,32 @@ class PassCompiler(BaseCompiler):
         return ' or '.join('no space' if item is None else item.__name__ for item in classes)
 
     @staticmethod
-    def _get_time_names(classes: tuple[type, ...]) -> str:
-        """Return the kinds of time classes joined by `or`, such as `discrete time`."""
-        return ' or '.join(f"{getattr(item, 'time_tag', '')} time" for item in classes)
+    def _get_space_tags(space: object) -> frozenset[str]:
+        """Return the space tags of the space of a component, `'none'` for no space."""
+        held = space.get_tags().system_tags if isinstance(space, BaseSpace) else None
+        if space is None or held is None:
+            return frozenset({'none'})
+        return held.space
 
     @staticmethod
-    def _get_layer_issues(node: _NodeSpec, space: BaseSpace | None) -> list[IssueSpec]:
+    def _get_layer_issues(node: _Node, space: BaseSpace | None) -> list[Issue]:
         """Return the issue of an interaction over neighbours with an unknown layer.
 
         The network of the interaction does not have the layer it names.
         """
         layer = node.component._get_layer() if isinstance(node.component, BaseInteraction) else None
-        labels = tuple(getattr(space, 'graphs_', (None,)))
+        labels = tuple(space.graphs_) if isinstance(space, NetworkSpace) else (None,)
         if layer is None or layer in labels:
             return []
         known = ', '.join(repr(label) for label in labels)
         message = (
             f'The interaction runs on the layer {layer!r}, which the network does not have. Its layers are {known}.'
         )
-        fix = (
-            f'Name one of the layers {known}, or add the layer with '
-            f'`NetworkSpace(graph, layers=[LayerSpec({layer!r}, ...)])`.'
-        )
-        return [IssueSpec('binding', node.path, message, fix)]
+        fix = f'Name one of the layers {known}, or add the layer with `NetworkSpace(graph, layers={{{layer!r}: ...}})`.'
+        return [Issue('binding', node.path, message, fix)]
 
     @staticmethod
-    def _get_hyperedge_issues(node: _NodeSpec, space: NetworkSpace, edges: _NodeSpec | None) -> list[IssueSpec]:
+    def _get_hyperedge_issues(node: _Node, space: NetworkSpace, edges: _Node | None) -> list[Issue]:
         """Return the issues of a hyperedge interaction its hyperedges do not fit.
 
         The hyperedges do not fit its size or its edge group.
@@ -1079,10 +1129,10 @@ class PassCompiler(BaseCompiler):
                 f'The interaction runs on hyperedges of size {size}, but the network has hyperedges of size {known}.'
             )
             fix = f'Give the interaction one of the sizes {known}, or add hyperedges of size {size}.'
-            return [IssueSpec('binding', node.path, message, fix)]
+            return [Issue('binding', node.path, message, fix)]
         if edges is None:
             return []
-        layer = getattr(edges.component, 'layer', None)
+        layer = edges.get_layer()
         graph = space.graphs_.get(layer)
         if graph is None:
             return []
@@ -1099,10 +1149,10 @@ class PassCompiler(BaseCompiler):
             f'{missing[:3]}.'
         )
         fix = 'Order every hyperedge so an edge of the layer of the edge group joins its first two members.'
-        return [IssueSpec('binding', node.path, message, fix)]
+        return [Issue('binding', node.path, message, fix)]
 
     @staticmethod
-    def _get_binding_issues(nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_binding_issues(nodes: list[_Node]) -> list[Issue]:
         """Return the interactions over hyperedges or edge groups a space lacks.
 
         They are interactions over hyperedges, or over neighbours with an edge group, on a space without them. An
@@ -1126,20 +1176,20 @@ class PassCompiler(BaseCompiler):
                 if value is not None
                 for label in (value if isinstance(value, list | tuple) else [value])
             ]
-            members = [item for item in bound if item is not None and getattr(item.component, 'on', None) != 'edges']
+            members = [item for item in bound if item is not None and item.get_placement() != 'edges']
             target = next(iter(members), None)
             space = target.space if target is not None else node.space
             offered = (
                 isinstance(space, BaseSpace) and space._has_sites()
                 if over == 'neighbors'
-                else bool(getattr(space, 'hyperedges_', ()))
+                else isinstance(space, NetworkSpace) and bool(space.hyperedges_)
             )
             if not offered and over == 'neighbors' and len(members) == len(bound):
                 continue
             if not offered:
                 needs = 'a lattice or network space' if over == 'neighbors' else 'a network space with hyperedges'
                 message = f'The binding over {over} needs {needs}, but the bound members live on {space!r}.'
-                issues.append(IssueSpec('binding', node.path, message, f'Give the bound group {needs}.'))
+                issues.append(Issue('binding', node.path, message, f'Give the bound group {needs}.'))
                 continue
             if over == 'hyperedges' and isinstance(space, NetworkSpace):
                 edges = next((item for item in bound if item is not None and item not in members), None)
@@ -1150,10 +1200,10 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_bound_nodes(
-        node: _NodeSpec,
+        node: _Node,
         role: str,
-        by_path: dict[str, _NodeSpec],
-    ) -> list[tuple[ElementKind, _NodeSpec]]:
+        by_path: dict[str, _Node],
+    ) -> list[tuple[ElementKind, _Node]]:
         """Return the kind and node of every element or group a role binds.
 
         A member of a group counts as an element.
@@ -1168,7 +1218,7 @@ class PassCompiler(BaseCompiler):
         return found
 
     @staticmethod
-    def _get_carried_issues(node: _NodeSpec, role: str, needs: RoleSpec, bound: _NodeSpec) -> list[IssueSpec]:
+    def _get_carried_issues(node: _Node, role: str, needs: Declaration, bound: _Node) -> list[Issue]:
         """Return the states a role reads that its bound element or group lacks.
 
         The element or group it binds does not carry these states.
@@ -1176,19 +1226,19 @@ class PassCompiler(BaseCompiler):
         kinds = (VariableKind.STATE, VariableKind.PARAMETER)
         carried = sorted(name for kind in kinds for name in declarations_of(bound.component_type, kind))
         issues = []
-        for state in needs.states:
-            if state in carried or LayoutSpec._get_internal_name(state) in carried:
+        for state in needs['states']:
+            if state in carried or Layout.get_internal_name(state) in carried:
                 continue
             message = (
                 f'The role {role!r} of {node.path} reads the state {state!r}, but the element {bound.path} bound to it '
                 f'carries {", ".join(carried) or "nothing"}.'
             )
             code, fix = FIXES[RoleElementError]
-            issues.append(IssueSpec(code, node.path, message, fix, error=RoleElementError))
+            issues.append(Issue(code, node.path, message, fix, error=RoleElementError))
         return issues
 
     @staticmethod
-    def _get_role_issues(nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_role_issues(nodes: list[_Node]) -> list[Issue]:
         """Return the roles bound to a wrong kind of element or one without a read state.
 
         A role is wrong when it does not accept the kind of the element, or the element lacks a state it reads.
@@ -1209,19 +1259,23 @@ class PassCompiler(BaseCompiler):
             for role, needs in node.component.get_requirements().roles.items():
                 for kind, bound in PassCompiler._get_bound_nodes(node, role, by_path):
                     issues += PassCompiler._get_carried_issues(node, role, needs, bound)
-                    if needs.accepts(kind):
+                    elements = needs['elements']
+                    if not elements or ElementKind.ANY in elements or kind in elements:
                         continue
-                    accepted = ', '.join(needs.elements)
+                    accepted = ', '.join(elements)
                     message = (
                         f'The role {role!r} of {node.path} accepts {accepted}, but {bound.path} is of kind {kind}.'
                     )
                     fix = f'Bind the role {role!r} to an element of kind {accepted}.'
-                    issues.append(IssueSpec('role-element', node.path, message, fix, error=RoleElementError))
+                    issues.append(Issue('role-element', node.path, message, fix, error=RoleElementError))
         return issues
 
     @staticmethod
-    def _get_shape_issues(nodes: list[_NodeSpec]) -> list[IssueSpec]:
-        """Return the shaped parameters whose roles are not bound to groups."""
+    def _get_shape_issues(nodes: list[_Node]) -> list[Issue]:
+        """Return the shaped parameters whose roles are not bound to groups.
+
+        A parameter per member whose role binds a single element holds its one value, so it raises no issue.
+        """
         groups = LayoutPass._get_group_sizes(nodes)
         issues = []
         for node in nodes:
@@ -1230,18 +1284,18 @@ class PassCompiler(BaseCompiler):
                 **declarations_of(node.component_type, VariableKind.PARAMETER),
             }
             for name, declaration in declarations.items():
-                if declaration.shape is None:
+                if declaration.shape is None or LayoutPass._binds_one(node, declaration, groups):
                     continue
                 try:
                     LayoutPass._get_role_shape(node, name, declaration, groups)
                 except ValidationError as error:
                     path = f'{node.path}.{name}'
                     fix = f'Bind every role of the shape {declaration.shape} of {path} to a group.'
-                    issues.append(IssueSpec('parameter-shape', path, str(error), fix, error=ParameterError))
+                    issues.append(Issue('parameter-shape', path, str(error), fix, error=ParameterError))
         return issues
 
     @staticmethod
-    def _get_bound_issues(nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_bound_issues(nodes: list[_Node]) -> list[Issue]:
         """Return the adaptive parameters whose initial values lie outside their bounds."""
         issues = []
         for node in nodes:
@@ -1257,16 +1311,16 @@ class PassCompiler(BaseCompiler):
                     f'The adaptive parameter {path} starts at {value.tolist()}, outside its bounds ({lower}, {upper}).'
                 )
                 fix = f'Give {path} an initial value inside its bounds ({lower}, {upper}).'
-                issues.append(IssueSpec('parameter-bounds', path, message, fix, error=ParameterError))
+                issues.append(Issue('parameter-bounds', path, message, fix, error=ParameterError))
         return issues
 
     @staticmethod
-    def _get_space_issues(system: _CompositeSystem, nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_space_issues(system: CompositeSystem, nodes: list[_Node]) -> list[Issue]:
         """Return the issues of the spaces that fail their own check."""
         issues = []
         spaces: dict[int, tuple[str, BaseSpace]] = {}
         for node in nodes:
-            space = getattr(node.component, 'space', None) or node.space
+            space = node.get_own_space() or node.space
             if space is not None:
                 spaces.setdefault(id(space), (node.path, space))
         if system.space is not None:
@@ -1276,15 +1330,15 @@ class PassCompiler(BaseCompiler):
                 space.prepare()
             except SpaceTooLargeError as error:
                 fix = 'Ask for a smaller ball, or raise max_sites.'
-                issues.append(IssueSpec('space-too-large', path, str(error), fix, error=SpaceTooLargeError))
+                issues.append(Issue('space-too-large', path, str(error), fix, error=SpaceTooLargeError))
             except ValidationError as error:
                 fix = f'Give the {type(space).__name__} a shape, a boundary, and a geometry that it supports.'
                 holder = path.rpartition('/')[0] or system.label
-                issues.append(IssueSpec('space-invalid', holder, str(error), fix, error=SpaceError))
+                issues.append(Issue('space-invalid', holder, str(error), fix, error=SpaceError))
         return issues
 
     @staticmethod
-    def _get_location_issue(path: str, group: _GroupElement, size: int, sides: int) -> IssueSpec | None:
+    def _get_location_issue(path: str, group: GroupElement, size: int, sides: int) -> Issue | None:
         """Return the first initial location of a group with a wrong coordinate count.
 
         Its number of coordinates differs from that of its space.
@@ -1297,11 +1351,11 @@ class PassCompiler(BaseCompiler):
                     f'The initial location of member {index} of {path} has {length} coordinates, and its continuous '
                     f'space has {sides} dimensions.'
                 )
-                return IssueSpec('location-dimension', path, message, f'Give {sides} coordinates.', error=SpaceError)
+                return Issue('location-dimension', path, message, f'Give {sides} coordinates.', error=SpaceError)
         return None
 
     @staticmethod
-    def _get_location_issues(nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_location_issues(nodes: list[_Node]) -> list[Issue]:
         """Return the groups whose initial locations do not fit their space.
 
         Each location must have one coordinate per dimension of the space.
@@ -1309,7 +1363,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for node in nodes:
             group, space = node.component, node.space
-            if not isinstance(group, _GroupElement) or group.location is None or not isinstance(space, ContinuousSpace):
+            if not isinstance(group, GroupElement) or group.location is None or not isinstance(space, ContinuousSpace):
                 continue
             sides = len(tuple(space.extent)) or space.n_dim
             issue = PassCompiler._get_location_issue(node.path, group, node.members or 1, sides) if sides else None
@@ -1317,40 +1371,37 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_law_issues(records: list[_CensusRecordSpec], times: dict[str, type | None]) -> list[IssueSpec]:
-        """Return the laws whose space or time their requirements do not accept."""
+    def _get_law_issues(records: list[_CensusRecord], times: dict[str, str | None]) -> list[Issue]:
+        """Return the laws whose space or time their tags do not accept."""
         issues = []
         for record in records:
             time = times.get(record.path.rpartition('/')[0])
-            law = record.law
-            requires = law._get_law_requirements()
+            tags = record.law._get_law_tags()
             name = PassCompiler._get_law_name(record)
-            sites = requires.sites and isinstance(record.space, BaseSpace) and record.space._has_sites()
-            if requires.space and not isinstance(record.space, requires.space) and not sites:
+            sites = tags.sites and isinstance(record.space, BaseSpace) and record.space._has_sites()
+            if tags.space and not tags.space & PassCompiler._get_space_tags(record.space) and not sites:
                 lives = type(record.space).__name__ if record.space is not None else 'no space'
-                needs = PassCompiler._get_names(requires.space)
-                message = f'The {name} needs a {needs}, but the component lives on {lives}.'
+                needs = ', '.join(sorted(tags.space))
+                message = f'The {name} needs a space among {needs}, but the component lives on {lives}.'
                 issues.append(
-                    IssueSpec('law-space', record.path, message, 'Give the system a space of a supported class.'),
+                    Issue('law-space', record.path, message, 'Give the system a space of a supported kind.'),
                 )
-            if time is not None and requires.time and not issubclass(time, requires.time):
-                needs = PassCompiler._get_time_names(requires.time)
-                given = PassCompiler._get_time_names((time,))
-                message = f'The {name} needs {needs}, but its system runs in {given}.'
-                fix = f'Use laws that run in {given}, or move the law to a nested system of its own.'
-                issues.append(IssueSpec('law-time', record.path, message, fix))
+            if time is not None and tags.time and time not in tags.time:
+                message = f'The {name} needs {" or ".join(sorted(tags.time))} time, but its system runs in {time} time.'
+                fix = f'Use laws that run in {time} time, or move the law to a nested system of its own.'
+                issues.append(Issue('law-time', record.path, message, fix))
             issues += PassCompiler._get_finite_rate_issues(record, name)
         return issues
 
     @staticmethod
-    def _get_finite_rate_issues(record: _CensusRecordSpec, name: str) -> list[IssueSpec]:
+    def _get_finite_rate_issues(record: _CensusRecord, name: str) -> list[Issue]:
         """Return the issues of a rate or noise law on a value of a finite set.
 
         A rate moves a value continuously, so it leaves any finite set of allowed values, such as `{0, 1}`. The
         increment a flow adds in one step of discrete time, such as a particle hopping to the next site, is no rate.
         """
         if not isinstance(record.law, RateLaw | NoiseLaw) or (
-            isinstance(record.law, FlowTermLaw) and record.law.increment
+            isinstance(record.law, _FlowTermLaw) and record.law.increment
         ):
             return []
         issues = []
@@ -1358,15 +1409,15 @@ class PassCompiler(BaseCompiler):
             if isinstance(entry.domain, FiniteEnumeratedSet):
                 values = ', '.join(map(str, entry.domain))
                 message = (
-                    f'The {name} changes {LayoutSpec._get_display_name(entry.name)} continuously, but its allowed '
+                    f'The {name} changes {Layout.get_display_name(entry.name)} continuously, but its allowed '
                     f'values are the finite set {{{values}}}.'
                 )
                 fix = 'Change the value with an UpdateLaw or a JumpLaw, or allow it a range of real numbers.'
-                issues.append(IssueSpec('law-domain', record.path, message, fix))
+                issues.append(Issue('law-domain', record.path, message, fix))
         return issues
 
     @staticmethod
-    def _get_equation_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _get_equation_issues(compilation: Compilation) -> list[Issue]:
         """Return the equations under static time with no target or a non-state target."""
         if not compilation.is_static():
             return []
@@ -1378,19 +1429,19 @@ class PassCompiler(BaseCompiler):
             problem = 'names no target' if law.target is None else f'names the target {law.target}, which is no state'
             message = f'The ConstraintLaw of {record.path} {problem}. Under static time it solves for one state.'
             fix = 'Pass the symbol of a state of the system as `target`.'
-            issues.append(IssueSpec('equation-target', record.path, message, fix))
+            issues.append(Issue('equation-target', record.path, message, fix))
         return issues
 
     @staticmethod
-    def _get_reductions_of(value: object) -> list[_NeighborReductionSpec]:
+    def _get_reductions_of(value: object) -> list[_NeighborReduction]:
         """Return every neighbourhood reduction of a law value, nested ones included."""
         found = []
-        stack = neighborhoods_in(value)
+        stack = _NeighborReduction._get_all_in(value)
         while stack:
             reduction = stack.pop()
             found.append(reduction)
-            stack += neighborhoods_in(reduction.argument)
-            stack += neighborhoods_in(reduction.weight) if reduction.weight is not None else []
+            stack += _NeighborReduction._get_all_in(reduction.argument)
+            stack += _NeighborReduction._get_all_in(reduction.weight) if reduction.weight is not None else []
         return found
 
     @staticmethod
@@ -1421,9 +1472,9 @@ class PassCompiler(BaseCompiler):
         """
         expression = SR(value)
         reached: set[int] = set()
-        found: list[_NeighborReductionSpec | _ReductionSpec] = [
-            *neighborhoods_in(expression),
-            *reductions_in(expression),
+        found: list[_NeighborReduction | _Reduction] = [
+            *_NeighborReduction._get_all_in(expression),
+            *_Reduction._get_all_in(expression),
         ]
         for reduction in found:
             problem = PassCompiler._get_degree_of(reduction.argument, degrees, top)[1]
@@ -1445,7 +1496,7 @@ class PassCompiler(BaseCompiler):
         return reached, None
 
     @staticmethod
-    def _sample_issue(record: _CensusRecordSpec, name: str) -> IssueSpec | None:
+    def _sample_issue(record: _CensusRecord, name: str) -> Issue | None:
         """Return the issue of a hyperedge group sampling or a misplaced coface reduction.
 
         A coface reduction is misplaced outside a cell complex.
@@ -1455,19 +1506,21 @@ class PassCompiler(BaseCompiler):
         if record.degrees.get(str(law.move.target)) == DEGREES['hyperedges']:
             message = f'The {name} samples a state on hyperedges, but a sampling changes a state on sites or edges.'
             fix = 'Sample a group on the sites or edges, and read the hyperedges through `exterior_derivative`.'
-            return IssueSpec('law-degree', record.path, message, fix)
+            return Issue('law-degree', record.path, message, fix)
         cofaces = [
-            item for item in neighborhoods_in(law.objective.expression) if isinstance(item.over, CofaceNeighborhood)
+            item
+            for item in _NeighborReduction._get_all_in(law.objective.expression)
+            if isinstance(item.over, Neighborhood) and item.over.kind == 'coface'
         ]
         if cofaces and not isinstance(record.space, CellComplexSpace):
             lives = type(record.space).__name__ if record.space is not None else 'no space'
             message = f'The {name} reduces over cofaces, which needs a CellComplexSpace, but it lives on {lives}.'
             fix = 'Give the group a `CellComplexSpace`.'
-            return IssueSpec('law-space', record.path, message, fix)
+            return Issue('law-space', record.path, message, fix)
         return None
 
     @staticmethod
-    def _get_degree_issues(records: list[_CensusRecordSpec]) -> list[IssueSpec]:
+    def _get_degree_issues(records: list[_CensusRecord]) -> list[Issue]:
         """Return the exterior operations and samplings of the wrong degree or place.
 
         They act on a state of the wrong degree, or outside a cell complex.
@@ -1489,7 +1542,7 @@ class PassCompiler(BaseCompiler):
             if not isinstance(record.space, CellComplexSpace):
                 lives = type(record.space).__name__ if record.space is not None else 'no space'
                 message = f'The {name} applies the exterior calculus, which needs a CellComplexSpace, not {lives}.'
-                issues.append(IssueSpec('law-space', record.path, message, 'Give the group a `CellComplexSpace`.'))
+                issues.append(Issue('law-space', record.path, message, 'Give the group a `CellComplexSpace`.'))
                 continue
             top = len(record.space.incidences_)
             own = {
@@ -1500,45 +1553,45 @@ class PassCompiler(BaseCompiler):
             for value in values:
                 reached, problem = PassCompiler._get_degree_of(value, record.degrees, top)
                 if problem is not None:
-                    issues.append(IssueSpec('law-degree', record.path, f'The {name} {problem[0]}.', problem[1]))
+                    issues.append(Issue('law-degree', record.path, f'The {name} {problem[0]}.', problem[1]))
                     break
                 if not isinstance(record.law, _SampleLaw) and reached - own:
                     message = (
                         f'The {name} changes a state of degree {own.pop()} with a value of degree {sorted(reached)}.'
                     )
                     fix = 'Apply `exterior_derivative` or `codifferential` until the value has the degree of the state.'
-                    issues.append(IssueSpec('law-degree', record.path, message, fix))
+                    issues.append(Issue('law-degree', record.path, message, fix))
                     break
         return issues
 
     @staticmethod
-    def _draw_issues(records: list[_CensusRecordSpec], backend: BaseBackend | None) -> list[IssueSpec]:
+    def _draw_issues(records: list[_CensusRecord], backend: BaseBackend | None) -> list[Issue]:
         """Return a warning per Bernoulli or categorical draw without temperature on JAX.
 
         The JAX backend runs such a draw exactly, so runs have no gradient through it, and differentiable runs stop at
         the warning.
         """
-        if backend is None or backend._get_name() != 'jax':
+        if backend is None or not BaseCompiler._get_backend_tags(backend).differentiable:
             return []
         issues = []
         for record in records:
             if not isinstance(record.law, UpdateLaw):
                 continue
-            found = {item.name: item for item in draws_in(record.law._get_values(include=('value',)))}
+            found = {item.name: item for item in _Draw._get_all_in(record.law._get_values(include=('value',)))}
             for draw in found.values():
-                if draw.kind in RELAXED_KINDS and draw.temperature is None:
+                if draw.distribution in RELAXED_KINDS and draw.temperature is None:
                     message = (
-                        f'The {record.law._get_name()} of {record.path} draws the {draw.kind} draw {draw.name!r} '
-                        'without a temperature, which has no gradient on JAX.'
+                        f'The {record.law._get_name()} of {record.path} draws the {draw.distribution} draw '
+                        f'{draw.name!r} without a temperature, which has no gradient on JAX.'
                     )
                     fix = f'Give the draw {draw.name!r} a temperature, such as `temperature=0.1`, to relax it.'
                     issues.append(
-                        IssueSpec('not-differentiable', record.path, message, fix, severity=SeverityKind.WARNING),
+                        Issue('not-differentiable', record.path, message, fix, severity=SeverityKind.WARNING),
                     )
         return issues
 
     @staticmethod
-    def _get_around_issues(records: list[_CensusRecordSpec], backend: BaseBackend | None) -> list[IssueSpec]:
+    def _get_around_issues(records: list[_CensusRecord], backend: BaseBackend | None) -> list[Issue]:
         """Return the hyperedge reductions of a component outside a fitting space.
 
         A fitting space comes with a fitting backend.
@@ -1551,9 +1604,9 @@ class PassCompiler(BaseCompiler):
             name = f'{record.law._get_name()} of {record.path}'
             include = ('rate',) if isinstance(record.law, JumpLaw) else ('value',)
             values = record.law._get_values(include=include)
-            reductions = {str(item.call): item for value in values for item in hyperedges_in(value)}
+            reductions = {str(item.call): item for value in values for item in _HyperedgeReduction._get_all_in(value)}
             space = record.space
-            sizes = sorted({len(item) for item in getattr(space, 'hyperedges_', ())})
+            sizes = sorted({len(item) for item in space.hyperedges_}) if isinstance(space, NetworkSpace) else []
             for reduction in reductions.values():
                 if reduction.over is not None:
                     issue = PassCompiler._get_neighbor_set_issue(name, record, reduction.over, backend)
@@ -1568,7 +1621,7 @@ class PassCompiler(BaseCompiler):
                         f'component lives on {lives}.'
                     )
                     fix = 'Give the group a network space with hyperedges, as `NetworkSpace(graph, hyperedges=...)`.'
-                    issues.append(IssueSpec('law-space', record.path, message, fix))
+                    issues.append(Issue('law-space', record.path, message, fix))
                     break
                 if reduction.size is not None and reduction.size not in sizes:
                     message = (
@@ -1576,42 +1629,46 @@ class PassCompiler(BaseCompiler):
                         f'network have the sizes {", ".join(map(str, sizes))}.'
                     )
                     fix = f'Reduce over hyperedges of one of the sizes {", ".join(map(str, sizes))}.'
-                    issues.append(IssueSpec('binding', record.path, message, fix))
+                    issues.append(Issue('binding', record.path, message, fix))
         return issues
 
     @staticmethod
-    def _get_field_symbols(nodes: list[_NodeSpec]) -> tuple[dict[str, _FieldElement], dict[str, float]]:
+    def _get_field_symbols(nodes: list[_Node]) -> tuple[dict[str, FieldElement], dict[str, float]]:
         """Return the field of every state symbol of a field and the parameter numbers.
 
         Every parameter symbol that has a number is included.
         """
-        fields: dict[str, _FieldElement] = {}
+        fields: dict[str, FieldElement] = {}
         numbers: dict[str, float] = {}
         for node in nodes:
             component = node.component
-            label = getattr(component, 'label', '')
-            if isinstance(component, _FieldElement):
+            label = component.label
+            if isinstance(component, FieldElement):
                 for name in declarations_of(node.component_type, VariableKind.STATE):
                     fields[f'{name}_{label}'] = component
-            values = component.values or {} if isinstance(component, _FieldElement) else {}
+            values = component.values or {} if isinstance(component, FieldElement) else {}
             for name in declarations_of(node.component_type, VariableKind.PARAMETER):
-                value = values.get(name, getattr(component, name, default_of(node.component_type, name)))
+                arguments = component._get_law_params() if isinstance(component, BaseComponent) else {}
+                value = values.get(
+                    name,
+                    arguments[name] if name in arguments else default_of(node.component_type, name),
+                )
                 if isinstance(value, int | float) and not isinstance(value, bool):
                     numbers[f'{name}_{label}'] = float(value)
         return fields, numbers
 
     @staticmethod
-    def _get_field_parameters(nodes: list[_NodeSpec]) -> dict[str, _FieldElement]:
+    def _get_field_parameters(nodes: list[_Node]) -> dict[str, FieldElement]:
         """Return the field of every parameter symbol of a field, such as `u_b`."""
         return {
             f'{name}_{node.component.label}': node.component
             for node in nodes
-            if isinstance(node.component, _FieldElement)
+            if isinstance(node.component, FieldElement)
             for name in declarations_of(node.component_type, VariableKind.PARAMETER)
         }
 
     @staticmethod
-    def _is_negative(screening: Expression, fields: Mapping[str, _FieldElement], numbers: Mapping[str, float]) -> bool:
+    def _is_negative(screening: Expression, fields: Mapping[str, FieldElement], numbers: Mapping[str, float]) -> bool:
         """Check whether a screening reads a state or has a negative square.
 
         The square is taken at the numbers of its parameters.
@@ -1624,12 +1681,12 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_operator_issue(
-        record: _CensusRecordSpec,
+        record: _CensusRecord,
         call: Expression,
-        fields: Mapping[str, _FieldElement],
+        fields: Mapping[str, FieldElement],
         numbers: Mapping[str, float],
-        owners: Mapping[str, _FieldElement],
-    ) -> IssueSpec | None:
+        owners: Mapping[str, FieldElement],
+    ) -> Issue | None:
         """Return the issue of one nonlocal operator call in a field law, or `None`.
 
         The fields an operand reads are those of its states and of its parameters, by `owners`.
@@ -1647,24 +1704,24 @@ class PassCompiler(BaseCompiler):
             return PassCompiler._place_issue(record, name, unsupported[0]) if unsupported else None
         if len({id(place.space) for place in places.values()}) > 1:
             message = f'The {law} applies {name} to {operands[0]}, which reads fields of more than one space.'
-            return IssueSpec('operator-spaces', record.path, message, 'Apply the operator to the states of one field.')
+            return Issue('operator-spaces', record.path, message, 'Apply the operator to the states of one field.')
         if name in KERNEL_OPERATORS:
             states = sorted(str(item) for item in operands[1].variables() if str(item) in fields)
             if states:
                 message = f'The {law} applies {name} with a kernel that reads the state {", ".join(states)}.'
                 fix = 'Write the kernel in the displacements or the coordinates, and the parameters only.'
-                return IssueSpec('kernel-state', record.path, message, fix)
+                return Issue('kernel-state', record.path, message, fix)
         if name == 'inverse_helmholtz' and PassCompiler._is_negative(SR(operands[1]), fields, numbers):
             message = (
                 f'The {law} inverts with the screening {operands[1]}, whose square can be negative or that reads a '
                 'state.'
             )
             fix = 'Use a screening of parameters whose square is non-negative.'
-            return IssueSpec('screening', record.path, message, fix)
+            return Issue('screening', record.path, message, fix)
         return PassCompiler._place_issue(record, name, next(iter(places.values()))) if places else None
 
     @staticmethod
-    def _place_issue(record: _CensusRecordSpec, name: str, place: _FieldElement) -> IssueSpec | None:
+    def _place_issue(record: _CensusRecord, name: str, place: FieldElement) -> Issue | None:
         """Return the issue of a nonlocal operator that its field cannot run.
 
         The space or discretization of its field lacks it, and the issue is `None` otherwise.
@@ -1678,28 +1735,28 @@ class PassCompiler(BaseCompiler):
                 'fluxes.'
             )
             fix = 'Write the transport as `-divergence(flux)` on a finite-volume field.'
-            return IssueSpec('law-space', record.path, message, fix)
+            return Issue('law-space', record.path, message, fix)
         if name == 'integral_transform' and not isinstance(space, PhaseSpace):
             message = (
                 f'The {law} integrates against a two-point kernel over class axes, but the field lives on '
                 f'{type(space).__name__}.'
             )
-            return IssueSpec('law-space', record.path, message, 'Give the field a `PhaseSpace` with the class axes.')
+            return Issue('law-space', record.path, message, 'Give the field a `PhaseSpace` with the class axes.')
         if name in {'convolve', 'shifted', 'cumulative_integral'} and not isinstance(space, LatticeSpace):
             verb = {'convolve': 'convolution', 'shifted': 'shifted read'}.get(name, 'cumulative integral')
             message = (
                 f'The {law} uses a {verb}, which needs a lattice space, but the field lives on {type(space).__name__}.'
             )
-            return IssueSpec('law-space', record.path, message, 'Give the field a lattice space.')
+            return Issue('law-space', record.path, message, 'Give the field a lattice space.')
         periodic = isinstance(space, LatticeSpace) and space._get_edges() == 'periodic'
         if place.discretization == 'spectral' and name in {'convolve', 'inverse_helmholtz'} and not periodic:
             message = f'The {law} applies the spectral {name} on a lattice without periodic edges.'
             fix = "Give the lattice periodic edges, or use the 'finite-difference' discretization."
-            return IssueSpec('law-space', record.path, message, fix)
+            return Issue('law-space', record.path, message, fix)
         return None
 
     @staticmethod
-    def _get_nonlocal_issues(records: list[_CensusRecordSpec], nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_nonlocal_issues(records: list[_CensusRecord], nodes: list[_Node]) -> list[Issue]:
         """Return the nonlocal operators of laws with a wrong space, kernel, or screening.
 
         They are convolutions, shifted reads, and inversions.
@@ -1722,7 +1779,7 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_held_axes(record: _CensusRecordSpec, nodes: Mapping[str, _NodeSpec]) -> list[str]:
+    def _get_held_axes(record: _CensusRecord, nodes: Mapping[str, _Node]) -> list[str]:
         """Return the class axes of the space of the group of a law and of its fields.
 
         The fields are those the roles of its interaction bind, such as a phase-space field whose moments a rate over
@@ -1737,12 +1794,12 @@ class PassCompiler(BaseCompiler):
                 for label in bound_labels(binding_of(node.component, role))
             ]
             found = [nodes.get(f'{node.scope}{label}'.partition('[')[0]) for label in labels]
-            spaces += [getattr(item.component, 'space', None) for item in found if item is not None]
-        axes = [axis.name for space in spaces if isinstance(space, PhaseSpace) for axis in space.axes]
+            spaces += [item.get_own_space() for item in found if item is not None]
+        axes = [name for space in spaces if isinstance(space, PhaseSpace) for name, *_ in space.axes]
         return list(dict.fromkeys(axes))
 
     @staticmethod
-    def _get_collision_issue(record: _CensusRecordSpec) -> IssueSpec | None:
+    def _get_collision_issue(record: _CensusRecord) -> Issue | None:
         """Return the issue of a collision law on a wrong phase space, or `None`.
 
         The phase space must have two interval class axes.
@@ -1754,17 +1811,17 @@ class PassCompiler(BaseCompiler):
         if not (isinstance(record.law, RateLaw) and reads):
             return None
         axes = space.axes if isinstance(space, PhaseSpace) else []
-        if len(axes) == COLLISION_AXES and not any(axis.periodic for axis in axes):
+        if len(axes) == COLLISION_AXES and not any(periodic for *_, periodic in axes):
             return None
         lives = type(space).__name__ if space is not None else 'no space'
         message = (
             f'The {PassCompiler._get_law_name(record)} needs two interval class axes, but the field lives on {lives}.'
         )
-        fix = "Declare two interval axes, each an `AxisSpec(name, size, low, high)`, such as 'vx' and 'vy'."
-        return IssueSpec('law-space', record.path, message, fix)
+        fix = "Declare two interval axes, each a tuple `(name, size, low, high, False)`, such as 'vx' and 'vy'."
+        return Issue('law-space', record.path, message, fix)
 
     @staticmethod
-    def _get_coordinate_issues(records: list[_CensusRecordSpec], nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_coordinate_issues(records: list[_CensusRecord], nodes: list[_Node]) -> list[Issue]:
         """Return the coordinates and axis reductions of laws off a fitting phase space.
 
         The group of the law is not on a phase space with them.
@@ -1789,7 +1846,7 @@ class PassCompiler(BaseCompiler):
                     f'whose class axes are {held}.'
                 )
                 fix = f'Give the field a `PhaseSpace` with the axes {", ".join(missing)}, or read one of its axes.'
-                issues.append(IssueSpec('law-space', record.path, message, fix))
+                issues.append(Issue('law-space', record.path, message, fix))
         return issues
 
     @staticmethod
@@ -1799,38 +1856,38 @@ class PassCompiler(BaseCompiler):
             return (
                 'Give the group a continuous space, such as `ContinuousSpace(extent=(10.0, 10.0))`, or reduce over the '
                 'neighbours of its network or lattice with `over=None`, or over a layer with '
-                '`AdjacencyNeighborhood(layer)`.'
+                "`Neighborhood('adjacency', {'layer': layer})`."
             )
         return (
-            'Give the group a network or lattice space, or reduce over a `RadiusNeighborhood`, a '
-            '`NearestNeighborhood`, or a `DelaunayNeighborhood` in a continuous space, or over a '
-            'layer of a network with `AdjacencyNeighborhood(layer)`.'
+            "Give the group a network or lattice space, or reduce over a `Neighborhood` of the kind 'radius', "
+            "'nearest', or 'delaunay' in a continuous space, or over a layer of a network with "
+            "`Neighborhood('adjacency', {'layer': layer})`."
         )
 
     @staticmethod
-    def _get_layer_reduction_issue(name: str, path: str, over: object, space: object) -> IssueSpec | None:
+    def _get_layer_reduction_issue(name: str, path: str, over: object, space: object) -> Issue | None:
         """Return the issue of a reduction over a layer its network lacks, or `None`."""
         if (
-            not isinstance(over, AdjacencyNeighborhood)
+            not (isinstance(over, Neighborhood) and over.kind == 'adjacency')
             or not isinstance(space, NetworkSpace)
-            or over.layer in space.graphs_
+            or over._get_setting('layer') in space.graphs_
         ):
             return None
         known = ', '.join(repr(label) for label in space.graphs_)
         message = (
-            f'The {name} reduces over the layer {over.layer!r}, which the network does not have. Its layers are '
-            f'{known}.'
+            f'The {name} reduces over the layer {over._get_setting("layer")!r}, which the network does not have. Its '
+            f'layers are {known}.'
         )
         fix = f'Reduce over one of the layers {known}, or add the layer to the network space.'
-        return IssueSpec('binding', path, message, fix)
+        return Issue('binding', path, message, fix)
 
     @staticmethod
     def _get_neighbor_set_issue(
         name: str,
-        record: _CensusRecordSpec,
+        record: _CensusRecord,
         over: object,
         backend: BaseBackend | None,
-    ) -> IssueSpec | None:
+    ) -> Issue | None:
         """Return the issue of a reduction over hyperedges of neighbours, or `None`.
 
         It needs a continuous space and the NumPy or Numba backend.
@@ -1859,23 +1916,23 @@ class PassCompiler(BaseCompiler):
                 f'space, but the component lives on {lives}.'
             )
             fix = 'Give the group a continuous space, or reduce over the hyperedges of a network without `over`.'
-            return IssueSpec('law-space', record.path, message, fix)
-        if backend is not None and backend._get_name() not in NEIGHBOR_SET_BACKENDS:
+            return Issue('law-space', record.path, message, fix)
+        if backend is not None and not BaseCompiler._get_backend_tags(backend).neighbor_sets:
             message = (
                 f'The {name} reduces over the hyperedges of current neighbours in {over!r}, which the backend '
                 f'{type(backend).__name__} does not search.'
             )
             fix = 'Pass the NumpyBackend or the NumbaBackend.'
-            return IssueSpec('backend-unsupported', record.path, message, fix, error=BackendError)
+            return Issue('backend-unsupported', record.path, message, fix, error=BackendError)
         return None
 
     @staticmethod
     def _get_distance_issue(
         name: str,
-        record: _CensusRecordSpec,
-        node: _NodeSpec,
+        record: _CensusRecord,
+        node: _Node,
         over: BaseNeighborhood,
-    ) -> IssueSpec | None:
+    ) -> Issue | None:
         """Return the issue of a reduction over distances in a continuous space.
 
         The members need a position, the distances are euclidean, and a cone needs a direction. It is `None` without an
@@ -1889,32 +1946,33 @@ class PassCompiler(BaseCompiler):
                 f'{record.owner} have no position.'
             )
             fix = 'Give the members a value named after every axis of the space, such as `x` and `y`.'
-            return IssueSpec('law-domain', record.path, message, fix)
-        if isinstance(over, RadiusNeighborhood) and over.metric != 'euclidean':
+            return Issue('law-domain', record.path, message, fix)
+        if isinstance(over, Neighborhood) and over.kind == 'radius' and over._get_setting('metric') != 'euclidean':
             message = (
-                f'The {name} reduces over {over!r}, which measures {over.metric} distances, but a continuous space '
-                'measures euclidean ones.'
+                f'The {name} reduces over {over!r}, which measures {over._get_setting("metric")} distances, but a '
+                'continuous space measures euclidean ones.'
             )
             fix = "Use `metric='euclidean'` in a continuous space, or place the members on a lattice."
-            return IssueSpec('law-domain', record.path, message, fix)
-        if isinstance(over, RadiusNeighborhood) and float(over.angle) < math.pi:
+            return Issue('law-domain', record.path, message, fix)
+        if isinstance(over, Neighborhood) and over._is_cone():
             try:
                 NeighborhoodKernel._get_cone_direction(
                     over,
                     states,
-                    getattr(record.space, 'n_dim_', 0),
+                    record.space.n_dim_ if isinstance(record.space, ContinuousSpace) else 0,
                     declarations_of(node.component_type, VariableKind.PARAMETER),
                 )
             except ValidationError as error:
                 fix = (
                     'Give the members a vector position whose second derivative a rate law sets, or name a '
-                    "direction state, such as `RadiusNeighborhood(r, angle=angle, direction='theta')`."
+                    'direction state, such as '
+                    "`Neighborhood('radius', {'radius': r, 'angle': angle, 'direction': 'theta'})`."
                 )
-                return IssueSpec('law-domain', record.path, f'The {name}: {error}', fix)
+                return Issue('law-domain', record.path, f'The {name}: {error}', fix)
         return None
 
     @staticmethod
-    def _get_neighborhood_issues(records: list[_CensusRecordSpec], nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_neighborhood_issues(records: list[_CensusRecord], nodes: list[_Node]) -> list[Issue]:
         """Return the unoffered neighbourhood reductions and the cones without a direction.
 
         A reduction is unoffered when its space does not offer it.
@@ -1941,7 +1999,7 @@ class PassCompiler(BaseCompiler):
                         'the '
                         f'component lives on {lives}.'
                     )
-                    issues.append(IssueSpec('law-space', record.path, message, PassCompiler._get_space_fix(spaces)))
+                    issues.append(Issue('law-space', record.path, message, PassCompiler._get_space_fix(spaces)))
                     continue
                 layered = PassCompiler._get_layer_reduction_issue(name, record.path, over, record.space)
                 if layered is not None:
@@ -1956,39 +2014,66 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_needs(census: _CensusSpec, system: _CompositeSystem) -> dict[str, Iterable[object]]:
-        """Return the times, law classes, and spaces a solver must support to run a system."""
+    def _get_learned_tags(compilation: Compilation) -> SystemTags:
+        """Return the system tags that the census of the laws of a system shows.
+
+        They are the kinds and forms of its laws, the times and spaces they run in, the structures of its noise, and its
+        randomness, so a solver and a backend are checked by tags alone.
+
+        Args:
+            compilation:
+                The compilation, run through the census.
+
+        Returns:
+            tags:
+                The tags the laws show.
+        """
+        census = Compilation._get_required(compilation.census, 'census')
         records = census.records
-        return {
-            'time': {kind for kind in FractionalFormPass._get_declared_times(system).values() if kind is not None},
-            'laws': {KernelsPass._get_kind_of(record.law) for record in records},
-            'space': {None if record.space is None else type(record.space) for record in records},
-        }
+        kinds = [KernelsPass._get_kind_of(record.law) for record in records]
+        laws = [tags for kind in kinds if (tags := kind.get_tags().law_tags) is not None]
+        times = FractionalFormPass._get_declared_times(compilation.system).values()
+        held = {time for time in times if time is not None}
+        spaces = frozenset().union(*(PassCompiler._get_space_tags(record.space) for record in records))
+        noise: frozenset[str] = frozenset()
+        if compilation.nodes is not None:
+            wieners = LayoutPass._get_noise_processes(compilation.nodes)
+            noise = frozenset(map(str, PassCompiler._get_noise_needs(records, wieners)))
+        drawn = any(item.kind in STOCHASTIC_LAWS or item.draws for item in laws)
+        known = [item.time for item in laws if item.time]
+        common = functools.reduce(frozenset.intersection, known) if known else frozenset()
+        return SystemTags(
+            time=frozenset(held) or common,
+            space=spaces,
+            laws=frozenset(item.kind for item in laws),
+            law_forms=frozenset(item.form for item in laws),
+            noise=noise,
+            randomness='stochastic' if drawn else 'deterministic',
+        )
 
     @staticmethod
-    def _get_solver_issues(solver: object, census: _CensusSpec, system: _CompositeSystem) -> list[IssueSpec]:
-        """Return the solver arguments rejected and the requirements it does not support.
+    def _get_tag_issue(runner: object, role: str, compilation: Compilation) -> list[Issue]:
+        """Return the issue of a runner whose tags do not fit those of the laws."""
+        learned = Tags('system', system_tags=PassCompiler._get_learned_tags(compilation))
+        try:
+            check_compatible(runner, learned)
+        except TagError as error:
+            fix = f'Pass a {role} whose tags fit the system, or none for the default.'
+            return [Issue(f'{role}-unsupported', compilation.system.label, str(error), fix, error=TagError)]
+        return []
 
-        They are the arguments the solver passed rejects and the requirements of a system it does not support.
-        """
-        stepper = type(solver)
-        needs = PassCompiler._get_needs(census, system)
+    @staticmethod
+    def _get_solver_issues(solver: object, compilation: Compilation) -> list[Issue]:
+        """Return the solver arguments rejected and the tags of the system it does not fit."""
         issues = []
         try:
             if isinstance(solver, BaseConfig):
                 clone(solver).prepare()
         except SkcomplexError as error:
             if not isinstance(error, ContextError):
-                fix = f'Correct the arguments of {stepper.__name__} as the message describes.'
-                issues.append(IssueSpec('solver-argument', system.label, str(error), fix, error=type(error)))
-        support = BaseCompiler._support_of(stepper)
-        for category, terms in needs.items():
-            missing = support.get_missing(category, terms)
-            if missing:
-                message = f'The solver {stepper.__name__} does not support the {category} {", ".join(missing)}.'
-                fix = f'Pass a solver that supports the {category} {", ".join(missing)}.'
-                issues.append(IssueSpec('solver-unsupported', system.label, message, fix, error=SolverError))
-        return issues
+                fix = f'Correct the arguments of {type(solver).__name__} as the message describes.'
+                issues.append(Issue('solver-argument', compilation.system.label, str(error), fix, error=type(error)))
+        return issues + PassCompiler._get_tag_issue(solver, 'solver', compilation)
 
     @staticmethod
     def _get_matrix_problem(matrix: np.ndarray) -> str | None:
@@ -2006,8 +2091,8 @@ class PassCompiler(BaseCompiler):
         return None
 
     @staticmethod
-    def _get_covariance_problem(wiener: WienerProcessSpec) -> str | None:
-        """Return why the dimension or covariance of a `WienerProcessSpec` is invalid.
+    def _get_covariance_problem(wiener: _WienerProcess) -> str | None:
+        """Return why the dimension or covariance of Wiener processes is invalid.
 
         It is `None` when they are valid.
         """
@@ -2025,7 +2110,7 @@ class PassCompiler(BaseCompiler):
         return PassCompiler._get_matrix_problem(matrix)
 
     @staticmethod
-    def _get_wiener_issues(system: _CompositeSystem, nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_wiener_issues(system: CompositeSystem, nodes: list[_Node]) -> list[Issue]:
         """Return the Wiener processes outside continuous time or with a bad covariance.
 
         A bad covariance is an invalid one.
@@ -2034,18 +2119,18 @@ class PassCompiler(BaseCompiler):
         issues = []
         for path, wiener in LayoutPass._get_noise_processes(nodes).items():
             time = times.get(path.rpartition('/')[0])
-            if time is not None and not issubclass(time, _ContinuousTime):
+            if time is not None and time != 'continuous':
                 message = f'The Wiener processes {path} exist only in continuous time.'
-                issues.append(IssueSpec('wiener-time', path, message, 'Declare continuous time for its system.'))
+                issues.append(Issue('wiener-time', path, message, 'Declare continuous time for its system.'))
             problem = PassCompiler._get_covariance_problem(wiener)
             if problem is not None:
                 message = f'The Wiener processes {path} are invalid. {problem}'
                 fix = 'Give a symmetric positive semidefinite covariance with one row and column per process.'
-                issues.append(IssueSpec('wiener-covariance', path, message, fix))
+                issues.append(Issue('wiener-covariance', path, message, fix))
         return issues
 
     @staticmethod
-    def _get_law_name(record: _CensusRecordSpec) -> str:
+    def _get_law_name(record: _CensusRecord) -> str:
         """Return the name of the law of a record with the path of its component."""
         return f'{record.law._get_name()} of {record.path}'
 
@@ -2060,12 +2145,12 @@ class PassCompiler(BaseCompiler):
         )
 
     @staticmethod
-    def _get_noise_records(records: list[_CensusRecordSpec]) -> list[_CensusRecordSpec]:
+    def _get_noise_records(records: list[_CensusRecord]) -> list[_CensusRecord]:
         """Return the records of noise laws."""
         return [record for record in records if isinstance(record.law, NoiseLaw)]
 
     @staticmethod
-    def _handle_issues(records: list[_CensusRecordSpec]) -> list[IssueSpec]:
+    def _handle_issues(records: list[_CensusRecord]) -> list[Issue]:
         """Return the laws that use a Wiener process handle outside a noise law.
 
         They use the handle outside the process of a noise law.
@@ -2078,13 +2163,13 @@ class PassCompiler(BaseCompiler):
                     'value, but a handle is only the process of a noise law.'
                 )
                 fix = 'Name the handle as the process of a noise law, `NoiseLaw(target, value, process=s.<role>.dW)`.'
-                issues.append(IssueSpec('wiener-handle', record.path, message, fix))
+                issues.append(Issue('wiener-handle', record.path, message, fix))
         return issues
 
     @staticmethod
-    def _get_convention_issues(records: list[_CensusRecordSpec]) -> list[IssueSpec]:
+    def _get_convention_issues(records: list[_CensusRecord]) -> list[Issue]:
         """Return the processes that noise laws of different conventions share."""
-        sharing: dict[ProcessKey, list[_CensusRecordSpec]] = {}
+        sharing: dict[ProcessKey, list[_CensusRecord]] = {}
         for record in PassCompiler._get_noise_records(records):
             for key in dict.fromkeys(record.processes):
                 if key is not None:
@@ -2101,15 +2186,15 @@ class PassCompiler(BaseCompiler):
                 shared = PassCompiler._get_process_name(process)
                 message = f'{laws[0].upper()}{laws[1:]} share {shared} with different conventions.'
                 fix = 'Declare one convention for every noise law of the process.'
-                issues.append(IssueSpec('noise-convention-mixed', sharers[0].path, message, fix))
+                issues.append(Issue('noise-convention-mixed', sharers[0].path, message, fix))
         return issues
 
     @staticmethod
     def _get_sharer(
-        record: _CensusRecordSpec,
-        noisy: list[_CensusRecordSpec],
-        wieners: dict[str, WienerProcessSpec],
-    ) -> _CensusRecordSpec | None:
+        record: _CensusRecord,
+        noisy: list[_CensusRecord],
+        wieners: dict[str, _WienerProcess],
+    ) -> _CensusRecord | None:
         """Return a noise law of another component that drives a state an amplitude reads.
 
         The amplitude of the law reads the state through its process.
@@ -2130,7 +2215,7 @@ class PassCompiler(BaseCompiler):
         return None
 
     @staticmethod
-    def _get_scope_issues(records: list[_CensusRecordSpec], wieners: dict[str, WienerProcessSpec]) -> list[IssueSpec]:
+    def _get_scope_issues(records: list[_CensusRecord], wieners: dict[str, _WienerProcess]) -> list[Issue]:
         """Return the noise laws whose drift correction needs another amplitude.
 
         The convention of the law has a drift correction that needs an amplitude of another component.
@@ -2148,7 +2233,7 @@ class PassCompiler(BaseCompiler):
                     'drives through a shared process, so its drift correction needs an amplitude outside its component.'
                 )
                 fix = 'Use the Itô convention, or write both laws in one component.'
-                issues.append(IssueSpec('noise-correction-scope', record.path, message, fix))
+                issues.append(Issue('noise-correction-scope', record.path, message, fix))
         return issues
 
     @staticmethod
@@ -2164,16 +2249,16 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_noise_needs(
-        records: list[_CensusRecordSpec],
-        wieners: dict[str, WienerProcessSpec],
-    ) -> dict[NoiseKind, _CensusRecordSpec]:
+        records: list[_CensusRecord],
+        wieners: dict[str, _WienerProcess],
+    ) -> dict[NoiseKind, _CensusRecord]:
         """Return the noise structures a system uses.
 
         Each comes with the first law that needs it.
         """
-        needs: dict[NoiseKind, _CensusRecordSpec] = {}
+        needs: dict[NoiseKind, _CensusRecord] = {}
         states: dict[object, set[tuple[str, int]]] = {}
-        first: dict[object, _CensusRecordSpec] = {}
+        first: dict[object, _CensusRecord] = {}
         spread: set[object] = set()
         for record in PassCompiler._get_noise_records(records):
             if isinstance(record.law, NoiseLaw) and record.law.conserved:
@@ -2198,68 +2283,18 @@ class PassCompiler(BaseCompiler):
         return needs
 
     @staticmethod
-    def _get_noise_runners(solver: object, backend: object) -> list[tuple[str, type]]:
-        """Return the classes of the solver and backend passed that run the noise.
-
-        It is the noise of a system.
-        """
-        runners: list[tuple[str, type]] = []
-        if solver is not None:
-            runners.append(('solver', type(solver)))
-        if backend is not None:
-            runners.append(('backend', type(backend)))
-        return runners
-
-    @staticmethod
-    def _get_noise_fix(term: NoiseKind) -> str:
-        """Return the fix of a noise structure the solver or backend passed lacks.
-
-        The solver or backend passed does not support the structure.
-        """
-        if term == NoiseKind.FRACTIONAL:
-            return 'Use the fractional Euler-Maruyama stepper, FractionalEulerMaruyamaSolver.'
-        return f'Pass a solver and a backend that support {term} noise.'
-
-    @staticmethod
-    def _get_noise_support_issues(
-        records: list[_CensusRecordSpec],
-        wieners: dict[str, WienerProcessSpec],
-        solver: object,
-        backend: object,
-    ) -> list[IssueSpec]:
-        """Return the noise structures of a system the solver or backend lacks.
-
-        The chosen solver or backend does not support them.
-        """
-        needs = PassCompiler._get_noise_needs(records, wieners)
-        if not needs:
-            return []
-        issues = []
-        for role, runner in PassCompiler._get_noise_runners(solver, backend):
-            supported = BaseCompiler._support_of(runner).noise
-            for term, record in needs.items():
-                if term not in supported:
-                    name = PassCompiler._get_law_name(record)
-                    message = f'The {name} needs {term} noise, which the {role} {runner.__name__} lacks.'
-                    fix = PassCompiler._get_noise_fix(term)
-                    issues.append(IssueSpec('noise-unsupported', record.path, message, fix, error=SolverError))
-        return issues
-
-    @staticmethod
-    def _get_noise_issues(compilation: Compilation, records: list[_CensusRecordSpec]) -> list[IssueSpec]:
+    def _get_noise_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:
         """Return the problems of the Wiener processes and the noise laws of a system."""
         nodes = Compilation._get_required(compilation.nodes, 'nodes')
-        solver, backend = compilation.solver, compilation.backend
         wieners = LayoutPass._get_noise_processes(nodes)
         issues = PassCompiler._get_wiener_issues(compilation.system, nodes) + PassCompiler._handle_issues(records)
         if any(issue.code == 'wiener-covariance' for issue in issues):
             return issues
         issues += PassCompiler._get_convention_issues(records)
-        issues += PassCompiler._get_scope_issues(records, wieners)
-        return issues + PassCompiler._get_noise_support_issues(records, wieners, solver, backend)
+        return issues + PassCompiler._get_scope_issues(records, wieners)
 
     @staticmethod
-    def _get_law_values(record: _CensusRecordSpec) -> Iterator[object]:
+    def _get_law_values(record: _CensusRecord) -> Iterator[object]:
         """Yield the symbolic values of the law of a census record.
 
         The items of vectors are included.
@@ -2271,26 +2306,26 @@ class PassCompiler(BaseCompiler):
                 yield value
 
     @staticmethod
-    def _get_held_reductions(census: _CensusSpec, time: Expression) -> list[_HeldReductionSpec]:
+    def _get_held_reductions(census: _Census, time: Expression) -> list[_HeldReduction]:
         """Return the reductions of agents that the laws of a census read.
 
         Each comes once, in the order they are read.
         """
-        found: dict[tuple[str, ...], _HeldReductionSpec] = {}
+        found: dict[tuple[str, ...], _HeldReduction] = {}
         for record in census.records:
             for value in PassCompiler._get_law_values(record):
-                for reduction in reductions_in(value):
+                for reduction in _Reduction._get_all_in(value):
                     held = ReductionLowering._get_held_reduction(reduction, census.agents, time, record.path)
                     if held is not None:
                         found.setdefault(held.key, held)
         return list(found.values())
 
     @staticmethod
-    def _get_cascaded_paths(nodes: list[_NodeSpec], errors: Sequence[tuple[str, SkcomplexError]]) -> set[str]:
+    def _get_cascaded_paths(nodes: list[_Node], errors: Sequence[tuple[str, SkcomplexError]]) -> set[str]:
         """Return the interactions whose role error comes from a failed element.
 
-        A tensor value without a space fails its element, and the interaction that binds that element then fails to
-        find it, which is no issue of its own.
+        A tensor value without a space fails its element, and the interaction that binds that element then fails to find
+        it, which is no issue of its own.
         """
         failed = {path for path, failure in errors if not isinstance(failure, RoleError)}
         by_path = {node.path: node for node in nodes}
@@ -2309,11 +2344,11 @@ class PassCompiler(BaseCompiler):
         return cascaded
 
     @staticmethod
-    def _get_census_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _get_census_issues(compilation: Compilation) -> list[Issue]:
         """Return the issues of the components that fail to declare or collect.
 
-        Components whose binding is the problem are left out, and so are interactions that fail to bind an element
-        which itself fails to declare.
+        Components whose binding is the problem are left out, and so are interactions that fail to bind an element which
+        itself fails to declare.
         """
         census = Compilation._get_required(compilation.census, 'census')
         nodes = Compilation._get_required(compilation.nodes, 'nodes')
@@ -2327,7 +2362,7 @@ class PassCompiler(BaseCompiler):
             if path in unbound:
                 continue
             code, fix = FIXES.get(type(failure), ('value', 'Correct the component as the message describes.'))
-            issues.append(IssueSpec(code, path, str(failure), fix, error=type(failure)))
+            issues.append(Issue(code, path, str(failure), fix, error=type(failure)))
         return issues + bindings + shapes + roles
 
     @staticmethod
@@ -2340,7 +2375,7 @@ class PassCompiler(BaseCompiler):
         return float(value) if value.is_numeric() else None
 
     @staticmethod
-    def _get_unnormalized(law: BilinearLaw) -> list[tuple[int, int, float]]:
+    def _get_unnormalized(law: _BilinearLaw) -> list[tuple[int, int, float]]:
         """Return the activities of the encounters whose probabilities do not sum to one.
 
         The activities are candidate and field activities, and the probabilities are those of the outcomes.
@@ -2361,7 +2396,7 @@ class PassCompiler(BaseCompiler):
         return found
 
     @staticmethod
-    def _get_probability_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _get_probability_issues(compilation: Compilation) -> list[Issue]:
         """Return the encounter laws whose outcome probabilities do not sum to one.
 
         The sum runs over the outcomes of an encounter.
@@ -2377,7 +2412,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for record in Compilation._get_required(compilation.census, 'census').records:
             law = record.law
-            if not isinstance(law, BilinearLaw):
+            if not isinstance(law, _BilinearLaw):
                 continue
             found = PassCompiler._get_unnormalized(law)
             if not found:
@@ -2392,14 +2427,14 @@ class PassCompiler(BaseCompiler):
                 f'outcomes of an encounter: {listed}{more}.'
             )
             fix = 'Give outcome probabilities that sum to one over the outcomes of every encounter with a nonzero rate.'
-            issues.append(IssueSpec('encounter-probabilities', record.path, message, fix))
+            issues.append(Issue('encounter-probabilities', record.path, message, fix))
         return issues
 
     @staticmethod
     def _get_fixed_groups(
-        request: TopologyRequestSpec,
-        owner: _NodeSpec | None,
-        groups: list[_NodeSpec],
+        request: _TopologyRequest,
+        owner: _Node | None,
+        groups: list[_Node],
     ) -> tuple[list[str], bool]:
         """Return the fixed groups a request changes and if its layer lacks an edge group."""
         edges = [node for node in groups if node.as_group.on == 'edges' and node.as_group.layer == request.layer]
@@ -2415,7 +2450,7 @@ class PassCompiler(BaseCompiler):
         return fixed, TopologyKernel._changes_edges(request) and not edges
 
     @staticmethod
-    def _get_fixed_group_issues(records: list[_CensusRecordSpec], nodes: list[_NodeSpec]) -> list[IssueSpec]:
+    def _get_fixed_group_issues(records: list[_CensusRecord], nodes: list[_Node]) -> list[Issue]:
         """Return the topology requests that change fixed groups or bad layers.
 
         A bad layer is one without a variable edge group whose edges they change.
@@ -2427,7 +2462,7 @@ class PassCompiler(BaseCompiler):
                 request = TopologyKernel._request_of(record.law)
             except ValidationError as error:
                 issues.append(
-                    IssueSpec('value', record.path, str(error), 'Fire one request per jump, with increment 1.'),
+                    Issue('value', record.path, str(error), 'Fire one request per jump, with increment 1.'),
                 )
                 continue
             if request is None:
@@ -2436,9 +2471,9 @@ class PassCompiler(BaseCompiler):
             if not isinstance(space, NetworkSpace):
                 spaces = {id(node.space): node.space for node in nodes if isinstance(node.space, NetworkSpace)}
                 space = next(iter(spaces.values())) if len(spaces) == 1 else space
-            groups = [node for node in nodes if isinstance(node.component, _GroupElement) and node.space is space]
+            groups = [node for node in nodes if isinstance(node.component, GroupElement) and node.space is space]
             owner = by_path.get(record.owner)
-            owner = owner if owner is not None and isinstance(owner.component, _GroupElement) else None
+            owner = owner if owner is not None and isinstance(owner.component, GroupElement) else None
             fixed, missing = PassCompiler._get_fixed_groups(
                 request,
                 owner,
@@ -2458,11 +2493,11 @@ class PassCompiler(BaseCompiler):
                 'Give the groups on the nodes and the edges of the network `variable=True`, with a group on the edges '
                 'of every layer the request changes, `Element(..., on="edges")`.'
             )
-            issues.append(IssueSpec('group-fixed', record.path, message, fix))
+            issues.append(Issue('group-fixed', record.path, message, fix))
         return issues
 
     @staticmethod
-    def _request_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _request_issues(compilation: Compilation) -> list[Issue]:
         """Return the topology requests that change fixed groups or bad layers.
 
         A bad layer is one without an edge group.

@@ -35,7 +35,7 @@ life = HighlifeSystem(shape=(100, 100), rule='B3/S23', density=0.3, random_state
 replicator = np.zeros((64, 64))
 replicator[30:35, 30:35] = [[0, 0, 1, 1, 1], [0, 1, 0, 0, 1], [1, 0, 0, 0, 1], [1, 0, 0, 1, 0], [1, 1, 1, 0, 0]]
 grown = {
-    rule: HighlifeSystem(shape=(64, 64), rule=rule, initial=replicator)
+    rule: HighlifeSystem(shape=(64, 64), rule=rule, initial=replicator, random_state=0)
     .prepare()
     .simulate(until=90)
     .get_lattice('cells.alive')

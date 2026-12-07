@@ -19,9 +19,9 @@ from skcomplex.systems.mathematics.networks import SpatialTriadicPercolationSyst
 
 SYSTEM = 'spatial_triadic_percolation'
 
-system = SpatialTriadicPercolationSystem()
+system = SpatialTriadicPercolationSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 active = trajectory.get_values('nodes.active').astype(float)
 positions = system.prepare().system_.elements[0].space.prepare().positions_
 

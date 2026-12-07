@@ -11,7 +11,7 @@ This section draws from any distribution of `scipy.stats`, such as a Lévy stabl
 `draw(name, distribution, **parameters)` takes the name of the distribution, such as `'pareto'`, `'lomax'`,
 `'expon'`, `'beta'`, or `'levy_stable'`, with its shape parameters, `loc`, and `scale` as keywords.
 
-Here 100 fliers, an [`Element`](../core_components/elements.md#element) with `size=100`, each take a step drawn
+Here 100 fliers, an [`Element`](../core_components/elements.md#element) with `n_members=100`, each take a step drawn
 from a symmetric stable law of index 1.5 on every step, through an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) of a one-off interaction.
 
@@ -28,9 +28,15 @@ def fly(s):
     return [UpdateLaw(x, x + draw('jump', 'levy_stable', alpha=1.5, beta=0.0))]
 
 
-fliers = Element('fliers', values={'x': 0.0}, size=100)
-system = System(elements=[fliers], interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)])
-flight = system.prepare().simulate(until=20, dt=1.0, random_state=0)
+fliers = Element('fliers', values={'x': 0.0}, n_members=100)
+system = System(
+    elements=[fliers],
+    interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)],
+    random_state=0,
+    until=20,
+    dt=1.0,
+)
+flight = system.prepare().simulate()
 flight.get_values('fliers.x').shape
 ```
 
@@ -67,7 +73,7 @@ Here 1000 walkers wait a Pareto time of index 0.5, which has no finite mean, and
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.components.laws.utils import draw, normal
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -81,12 +87,14 @@ class Trapping(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, waiting = s.target.x, draw('wait', 'pareto', b=s.alpha)
-        self.laws_ = [JumpLaw(waiting=waiting, reset={x: x + normal('jump', 0, 1)}, label='jumps')]
+        self.laws_ = [JumpLaw(waiting=waiting, reset={x: x + draw('jump', 'norm', loc=0, scale=1)}, label='jumps')]
 
 
-walkers = Element('walkers', values={'x': 0.0}, size=1000)
-system = System(elements=[walkers], interactions=[Trapping('trapping', target='walkers')]).prepare()
-walk = system.simulate(until=1000, dt=100.0, random_state=0)
+walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
+system = System(
+    elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0, until=1000, dt=100.0
+).prepare()
+walk = system.simulate()
 system.form_, bool(walk.get_values('jumps.renewals')[-1] > 1000)
 ```
 
@@ -97,13 +105,13 @@ The clocks follow these rules.
 - Draws in the waiting time and the reset take a fresh value at every renewal of every member, and every use of one
   name in a renewal reads the same value.
 - A waiting time that is a single draw must come from a distribution with nonnegative support. Compiling rejects one
-  that can be negative, such as `normal`.
+  that can be negative, such as `draw('x', 'norm')`.
 
 A system or partition whose only laws are such jumps compiles to the renewal form. `RenewalSolver` runs it exactly, from
 renewal to renewal with no time grid, and a frame holds the states the last renewal at or before its time set.
 
 These jumps also combine with rate and noise laws on the same states, which evolve them between renewals.
-`RK4Solver` and `EulerMaruyamaSolver` stop every member at its own renewals when the members do not interact. When a
+`RungeKuttaSolver` and `SDESolver` stop every member at its own renewals when the members do not interact. When a
 law sums over the group, they split the step at every renewal time for all members. Other steppers reject these jumps.
 
 The trajectory records every renewal pass as a `RenewalRecord` among its events, with the time and the member of every
@@ -126,10 +134,17 @@ from skcomplex.core.components.laws import NoiseLaw
 from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.core.systems import System
 
-walkers = Element('walkers', values={'x': 0.0}, size=500)
+walkers = Element('walkers', values={'x': 0.0}, n_members=500)
 roughness = Interaction('roughness', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1, hurst=0.3)])
-system = System(elements=[walkers], interactions=[roughness], solver=FractionalEulerMaruyamaSolver(dt=0.01))
-rough = system.prepare().simulate(until=1, dt=0.1, random_state=0)
+system = System(
+    elements=[walkers],
+    interactions=[roughness],
+    solver=FractionalEulerMaruyamaSolver(dt=0.01),
+    random_state=0,
+    until=1,
+    dt=0.1,
+)
+rough = system.prepare().simulate()
 round(float(rough.get_values('walkers.x')[-1].var()), 1)
 ```
 
@@ -164,7 +179,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import fractional
-from skcomplex.core.engine.solvers import L1Solver
+from skcomplex.core.engine.solvers import FractionalSolver
 from skcomplex.core.systems import System
 
 
@@ -174,10 +189,10 @@ def relax(s):
 
 
 relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)
-solver = L1Solver(dt=0.01, memory=10.0)
-system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver)
-relaxing = system.prepare().simulate(until=20, dt=1.0)
-solution = symbolic(system, kind='solve', use_initial_state=True).solutions['a.x'].rhs()
+solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
+system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver, until=20, dt=1.0)
+relaxing = system.prepare().simulate()
+solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['a.x'].rhs()
 exact = solution.subs({solution.variables()[0]: 20.0})
 system.form_, abs(float(relaxing.get_values('a.x')[-1]) - float(exact)) < 1e-3
 ```
@@ -193,10 +208,10 @@ A system with a state of a fractional order compiles to the fractional form, wit
 in `problem.orders`. The states of order 1 of the same system keep their ordinary equations. Three steppers integrate
 the fractional form on a fixed grid from the start of the run, so frames must fall on multiples of their `dt`.
 
-- `GrunwaldLetnikovSolver(dt, memory=None)` weighs the past states with the binomial weights
+- `FractionalSolver(method='grunwald-letnikov', dt=dt, method_params={'memory': None})` weighs the past states with the binomial weights
   `(-1)^j binomial(alpha, j)`.
-- `L1Solver(dt, memory=None)` interpolates the state linearly between grid points inside the Caputo integral.
-- `FractionalABMSolver(dt)` is the predictor-corrector of Diethelm, Ford, and Freed, of order `1 + alpha` for smooth
+- `FractionalSolver(method='l1', dt=dt, method_params={'memory': None})` interpolates the state linearly between grid points inside the Caputo integral.
+- `FractionalSolver(dt=dt)` is the predictor-corrector of Diethelm, Ford, and Freed, of order `1 + alpha` for smooth
   solutions, and the default.
 
 The two explicit schemes are of order 1. All three keep the whole history, so a run of `n` steps costs `n^2`
@@ -212,8 +227,8 @@ the changed state.
 - `order-unsupported`: a chosen solver or backend that does not integrate fractional orders.
 - `solver-unsupported`: a law on a fractional state that no fractional solver runs, such as a noise law.
 
-Solvers and backends declare the kinds of order they integrate in the `orders` field of their `SupportSpec`,
-`'integer'` or `'fractional'`. The NumPy and Numba backends run the fractional form.
+Solvers and backends declare the kinds of order they integrate in the `orders` field of the `solver_tags` or
+`backend_tags` of their `get_tags()`, `'integer'` or `'fractional'`. The NumPy and Numba backends run the fractional form.
 
 `symbolic(system, kind='solve')` solves one linear fractional relaxation `D^alpha x = c x` as
 `x(0) E_alpha(c t^alpha)`. It writes the solution with the symbolic function `mittag_leffler`, which evaluates
@@ -222,7 +237,6 @@ expansion for large ones.
 `symbolic(system)` writes a Caputo derivative as `caputo(x(t), t, alpha)`.
 
 The [`fractional`](../core_components/laws.md#fractional) section of the laws page shows the operator in full. These
-ready-made
-systems of `skcomplex.systems.mathematics.fractional_dynamics` are written this way and take the order as a model
-parameter: `FractionalRelaxationSystem`, `FractionalOscillatorSystem`, `FractionalVanDerPolSystem`, and
-`FractionalLorenzSystem`.
+ready-made systems of `skcomplex.systems.mathematics.fractional_dynamics` are written this way and take the order as a
+model parameter: `FractionalRelaxationSystem`, `FractionalOscillatorSystem`, and `FractionalLorenzSystem`, and so does
+`VanDerPolSystem` of `skcomplex.systems.physics.nonlinear_oscillators` with an `order` below 1.

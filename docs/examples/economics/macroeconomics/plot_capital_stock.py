@@ -21,8 +21,14 @@ SYSTEM = 'capital_stock'
 OUTPUT, LIFETIME, UNTIL = 1 / 3, 15.0, 50.0
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = CapitalStockSystem(capital=100.0, investment_fraction=0.25, output_per_capital=OUTPUT, lifetime=LIFETIME)
-trajectory = system.prepare().simulate(until=UNTIL, observers=[observer])
+system = CapitalStockSystem(
+    capital=100.0,
+    investment_fraction=0.25,
+    output_per_capital=OUTPUT,
+    lifetime=LIFETIME,
+    until=UNTIL,
+)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Loop dominance
@@ -40,8 +46,9 @@ for index, fraction in enumerate(fractions):
         investment_fraction=fraction,
         output_per_capital=OUTPUT,
         lifetime=LIFETIME,
+        until=UNTIL,
     )
-    trajectory = system.prepare().simulate(until=UNTIL)
+    trajectory = system.prepare().simulate()
     rate = fraction * OUTPUT - 1 / LIFETIME
     paths.semilogy(
         trajectory.times[::3],

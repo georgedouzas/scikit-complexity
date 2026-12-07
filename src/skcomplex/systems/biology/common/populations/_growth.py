@@ -74,13 +74,15 @@ class GrowthInteraction(Interaction):
         >>> system = System(
         ...     elements=[CompartmentElement('population', x=1.0)],
         ...     interactions=[GrowthInteraction('growth', target='population', r=1.0, K=100.0, form='logistic')],
+        ...     until=30,
+        ...     dt=1.0,
         ... )
-        >>> trajectory = system.prepare().simulate(until=30, dt=1.0)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('population.x')[-1]), 2)
         100.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -175,7 +177,7 @@ class GrowthInteraction(Interaction):
             )
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a form, a delay, or an exponent it cannot take.
 
         Raises:
@@ -183,7 +185,7 @@ class GrowthInteraction(Interaction):
                 The state is not a name, the form is unknown, a delay is given to a form without a limiting factor, or
                 the von Bertalanffy exponent is 1.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_state()
         self._check_form()
         self._check_settings()

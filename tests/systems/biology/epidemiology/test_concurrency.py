@@ -29,9 +29,11 @@ def test_pair_formation_concurrency_raises_the_prevalence():
         runs = []
         for seed in range(2):
             trajectory = (
-                PairFormationSISSystem(n=300, k=k, seed=seed)
+                PairFormationSISSystem(n_people=300, k=k, random_state=seed)
                 .prepare()
-                .system_.simulate(until=25, dt=0.5, random_state=seed)
+                .system_.set_params(random_state=seed)
+                .prepare()
+                .simulate(until=25, dt=0.5)
             )
             runs.append(trajectory.get_values('people.i')[20:].mean())
         return float(np.mean(runs))

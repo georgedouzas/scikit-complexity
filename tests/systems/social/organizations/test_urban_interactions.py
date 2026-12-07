@@ -14,18 +14,16 @@ SEEDS = [0, 1, 2]
 
 def _fit(internal: float) -> ScalingResult:
     """Return the allometric fit of the meetings of cities over a sweep of their size."""
-    observables = UrbanScalingInteractionsSystem.observables
     result = sweep(
-        lambda **arguments: UrbanScalingInteractionsSystem(**arguments).prepare().system_,
+        UrbanScalingInteractionsSystem,
         {'population': SIZES, 'internal': [internal], 'random_state': SEEDS},
         until=float(max(SIZES)),
-        outputs=['total_meetings'],
-        observables=observables,
+        scoring={'meetings': 'total_meetings'},
         random_state=0,
     )
-    meetings = result.get_series('total_meetings')[:, -1]
+    meetings = result['score_meetings']
     samples = dict(zip(SIZES, meetings.reshape(len(SIZES), len(SEEDS)), strict=True))
-    return scaling(samples, kind='allometric', resamples=300)
+    return scaling(samples, kind='allometric', kind_params={'n_resamples': 300}, random_state=0)
 
 
 def test_urban_scaling_interactions_meetings_are_superlinear_with_internal_links():
@@ -42,17 +40,25 @@ def test_urban_scaling_interactions_meetings_are_linear_without_internal_links()
 
 def test_urban_scaling_interactions_city_stops_growing_at_its_population():
     """Test that a run past the size of the city leaves its residents and links unchanged."""
-    system = UrbanScalingInteractionsSystem(30, internal=0.01).prepare().system_
-    trajectory = system.prepare().simulate(until=40, random_state=0)
+    system = UrbanScalingInteractionsSystem(population=30, internal=0.01, random_state=0).prepare().system_
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=40)
     grown, later = trajectory.get_network(27), trajectory.get_network(-1)
     assert grown.nodes.size == later.nodes.size == 30
     assert grown.sources.size == later.sources.size
 
 
+def test_urban_scaling_interactions_growth_holds_the_population():
+    """Test that the growth holds the population, so a smaller one set on it stops the city earlier."""
+    system = UrbanScalingInteractionsSystem(population=30, random_state=0).prepare().system_
+    assert system.get_params()['growth__population'] == 30
+    trajectory = system.set_params(growth__population=20, random_state=0).prepare().simulate(until=30)
+    assert trajectory.get_network(-1).nodes.size == 20
+
+
 def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
     """Test that no resident meets more residents than it had neighbours."""
-    system = UrbanScalingInteractionsSystem(30).prepare().system_
-    trajectory = system.prepare().simulate(until=30, random_state=0)
+    system = UrbanScalingInteractionsSystem(population=30, random_state=0).prepare().system_
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=30)
     meetings = np.asarray(trajectory.get_values('residents.meetings')[-1])
     degree = np.asarray(trajectory.get_values('residents.degree')[-2])
     present = ~np.isnan(meetings) & ~np.isnan(degree)
@@ -64,7 +70,7 @@ def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
 @pytest.mark.parametrize(
     ('settings', 'message'),
     [
-        ({'exponent': 2.0}, 'degree exponent'),
+        ({'exponent': 2.0}, 'exponent of UrbanScalingInteractionsSystem'),
         ({'temperature': 0.0}, 'temperature'),
         ({'temperature': 1.0}, 'temperature'),
     ],
@@ -72,4 +78,10 @@ def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
 def test_urban_scaling_interactions_rejects_invalid_settings(settings: dict[str, float], message: str):
     """Test that an exponent not above 2 and a temperature outside the unit interval raise an error."""
     with pytest.raises(ValidationError, match=message):
-        UrbanScalingInteractionsSystem(20, **settings).prepare()
+        UrbanScalingInteractionsSystem(population=20, **settings).prepare()
+
+
+def test_urban_scaling_interactions_hold_their_rates_on_the_interactions():
+    """Test that the bridging and the meeting probabilities are parameters of their interactions."""
+    params = UrbanScalingInteractionsSystem(population=20, random_state=0).prepare().system_.get_params()
+    assert {'bridging__internal', 'meetings__meeting'} <= set(params)

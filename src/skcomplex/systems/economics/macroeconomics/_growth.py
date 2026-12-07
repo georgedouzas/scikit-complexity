@@ -3,21 +3,21 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -75,7 +75,7 @@ class SolowGrowthInteraction(Interaction):
         0.3
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -125,11 +125,37 @@ class SolowSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Solow 1956
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import SolowSystem
@@ -137,33 +163,46 @@ class SolowSystem(BaseSystem):
         0.3
     """
 
-    field = 'economics/macroeconomics'
-    topics = ('growth', 'ode')
-    references = ('Solow 1956',)
-    until = 200.0
-    dt = 1.0
+    _topics = ('growth', 'ode')
 
     def __init__(
         self,
-        k: float = 1.0,
         *,
+        k: float = 1.0,
         s: float = 0.2,
         alpha: float = 0.3,
         delta: float = 0.05,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.k = k
         self.s = s
         self.alpha = alpha
         self.delta = delta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        return System(
             self.label,
             elements=[EconomyElement('economy', k=self.k)],
             interactions=[
@@ -197,37 +236,79 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Samuelson 1939
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import MultiplierAcceleratorSystem
-        >>> MultiplierAcceleratorSystem(v=0.5).prepare().system_.elements[0].values['v']
+        >>> MultiplierAcceleratorSystem(v=0.5).prepare().system_.get_params()['equations__v']
         0.5
     """
 
-    field = 'economics/macroeconomics'
-    topics = ('business cycle', 'discrete map', 'second order')
-    references = ('Samuelson 1939',)
-    until = 40
-    dt = 1
+    _topics = ('business cycle', 'discrete map', 'second order')
 
     def __init__(
         self,
+        *,
         income: float = 110.0,
         previous: float = 100.0,
-        *,
         c: float = 0.8,
         v: float = 1.5,
         G: float = 20.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='economy',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.income = income
         self.previous = previous
         self.c = c
@@ -238,24 +319,14 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
     def _get_next_income(s: SimpleNamespace) -> Expression:
         """Return the income of the next period, `c (1 + v) Y_t - c v Y_{t-1} + G`."""
         economy = s.target
-        income: Expression = (
-            economy.c * (1 + economy.v) * economy.Y - economy.c * economy.v * economy.Y(t=s.t - 1) + economy.G
-        )
+        income: Expression = s.c * (1 + s.v) * economy.Y - s.c * s.v * economy.Y(t=s.t - 1) + s.G
         return income
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'economy'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
         return {
             'Y': self.income,
-            'Y[-1]': 100.0,
+            'Y[-1]': self.previous,
         }
 
     def _get_parameters(self) -> dict[str, object]:

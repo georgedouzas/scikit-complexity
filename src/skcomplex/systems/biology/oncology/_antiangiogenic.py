@@ -4,14 +4,14 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, log, oo, pi
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -19,13 +19,14 @@ from ....core.components.laws.utils import logistic, pulse_train
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ...general.reactions import ReactionInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
 INHIBITOR_CLEARANCE = math.log(2) / 3.9
-BOOK_REFERENCE = 'Padmanabhan, Meskin, and Al Moustafa 2021'
+VASCULAR_CORE_PERIPHERY_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-08, atol=1e-08)
 
 
 class AngiogenicTumourElement(Element):
@@ -38,8 +39,7 @@ class AngiogenicTumourElement(Element):
     infusion `u` is `dose` for `width` time units every `period`, from `start` on. A `width` equal to the `period`
     is a continuous infusion.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `HahnfeldtSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `HahnfeldtSystem` hold the parameters.
 
     Args:
         label:
@@ -54,40 +54,10 @@ class AngiogenicTumourElement(Element):
         U:
             The initial concentration of the inhibitor.
 
-        lambda1:
-            The rate at which the tumour approaches its capacity.
-
-        lambda2:
-            The spontaneous loss rate of the vasculature.
-
-        xi_s:
-            The angiogenic stimulation by the tumour.
-
-        xi_i:
-            The angiogenic inhibition by the tumour.
-
-        a:
-            The vascular loss per unit of inhibitor.
-
-        du:
-            The clearance rate of the inhibitor.
-
-        dose:
-            The infusion rate during a dose.
-
-        period:
-            The time between the starts of doses.
-
-        width:
-            The duration of a dose.
-
-        start:
-            The time of the first dose.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import AngiogenicTumourElement
-        >>> AngiogenicTumourElement('tumour').xi_s
-        5.85
+        >>> AngiogenicTumourElement('tumour').A
+        17347.0
     """
 
     def __init__(
@@ -97,31 +67,11 @@ class AngiogenicTumourElement(Element):
         A: Annotated[float, RealSet.closed_open(0, oo)] = 17347.0,
         Vb: Annotated[float, RealSet.open(0, oo)] = 17347.0,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        lambda1: Annotated[float, RealSet.open(0, oo)] = 0.192,
-        lambda2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        xi_s: Annotated[float, RealSet.open(0, oo)] = 5.85,
-        xi_i: Annotated[float, RealSet.open(0, oo)] = 0.00873,
-        a: Annotated[float, RealSet.closed_open(0, oo)] = 0.66,
-        du: Annotated[float, RealSet.open(0, oo)] = 1.3,
-        dose: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
-        period: float = 1.0,
-        width: float = 1.0,
-        start: float = 0.0,
     ) -> None:
         super().__init__(label)
         self.A = A
         self.Vb = Vb
         self.U = U
-        self.lambda1 = lambda1
-        self.lambda2 = lambda2
-        self.xi_s = xi_s
-        self.xi_i = xi_i
-        self.a = a
-        self.du = du
-        self.dose = dose
-        self.period = period
-        self.width = width
-        self.start = start
 
 
 class HahnfeldtSystem(BaseSystem):
@@ -177,29 +127,52 @@ class HahnfeldtSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Hahnfeldt et al. 1999
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import HahnfeldtSystem
-        >>> HahnfeldtSystem(dose=0.0).prepare().system_.elements[0].dose
+        >>> HahnfeldtSystem(dose=0.0).prepare().system_.get_params()['dosing__dose']
         0.0
     """
 
-    field = 'biology/oncology'
-    topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'Gompertz', 'dosing')
-    references = (BOOK_REFERENCE, 'Hahnfeldt et al. 1999')
-    until = 30.0
-    dt = 0.1
+    _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'Gompertz', 'dosing')
 
     def __init__(
         self,
+        *,
         A: float = 17347.0,
         Vb: float = 17347.0,
-        *,
         lambda1: float = 0.192,
         lambda2: float = 0.0,
         xi_s: float = 5.85,
@@ -211,10 +184,28 @@ class HahnfeldtSystem(BaseSystem):
         width: float = 1.0,
         start: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.A = A
         self.Vb = Vb
         self.lambda1 = lambda1
@@ -228,75 +219,47 @@ class HahnfeldtSystem(BaseSystem):
         self.width = width
         self.start = start
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Hahnfeldt system.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Hahnfeldt system."""
         tumour = AngiogenicTumourElement(
             'tumour',
             A=self.A,
             Vb=self.Vb,
-            lambda1=self.lambda1,
-            lambda2=self.lambda2,
-            xi_s=self.xi_s,
-            xi_i=self.xi_i,
-            a=self.a,
-            du=self.du,
-            dose=self.dose,
-            period=self.period,
-            width=self.width,
-            start=self.start,
         )
         interactions = [
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.A, -s.target.lambda1 * s.target.A * log(s.target.A / s.target.Vb))],
+                params={'lambda1': self.lambda1},
+                laws=lambda s: [RateLaw(s.target.A, -s.lambda1 * s.target.A * log(s.target.A / s.target.Vb))],
             ),
-            ReactionInteraction(
-                'vessel_loss',
-                target='tumour',
-                reactants={'Vb': 1},
-                propensity=lambda s: s.target.lambda2 * s.target.Vb,
-            ),
+            ReactionInteraction('vessel_loss', target='tumour', reactants={'Vb': 1}, k=self.lambda2),
             Interaction(
                 'stimulation',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.Vb, s.target.xi_s * s.target.A)],
+                params={'xi_s': self.xi_s},
+                laws=lambda s: [RateLaw(s.target.Vb, s.xi_s * s.target.A)],
             ),
             ReactionInteraction(
                 'inhibition',
                 target='tumour',
                 reactants={'Vb': 1},
-                propensity=lambda s: s.target.xi_i * s.target.Vb * s.target.A ** (2 / 3),
+                propensity=lambda s: s.xi_i * s.target.Vb * s.target.A ** (2 / 3),
+                params={'xi_i': self.xi_i},
             ),
-            ReactionInteraction(
-                'pruning',
-                target='tumour',
-                reactants={'Vb': 1},
-                propensity=lambda s: s.target.a * s.target.Vb * s.target.U,
-            ),
+            ReactionInteraction('pruning', target='tumour', reactants={'Vb': 1}, modifiers={'U': 1}, k=self.a),
             DosingInteraction(
                 'dosing',
                 target='tumour',
                 state='U',
-                dose=lambda s: s.target.dose,
-                period=tumour.period,
-                width=tumour.width,
-                start=tumour.start,
+                dose=self.dose,
+                period=self.period,
+                width=self.width,
+                start=self.start,
             ),
-            ReactionInteraction(
-                'clearance',
-                target='tumour',
-                reactants={'U': 1},
-                propensity=lambda s: s.target.du * s.target.U,
-            ),
+            ReactionInteraction('clearance', target='tumour', reactants={'U': 1}, k=self.du),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class VascularCorePeripherySystem(DynamicalSystem):
@@ -340,23 +303,46 @@ class VascularCorePeripherySystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Csercsik et al. 2017
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import VascularCorePeripherySystem
-        >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.elements[0].values['dose']
+        >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.get_params()['equations__dose']
         0.0
     """
 
-    field = 'biology/oncology'
-    topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'necrosis', 'dosing')
-    references = (BOOK_REFERENCE, 'Csercsik et al. 2017')
-    until = 60.0
-    dt = 0.2
+    _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'necrosis', 'dosing')
 
     def __init__(
         self,
@@ -369,10 +355,29 @@ class VascularCorePeripherySystem(DynamicalSystem):
         width: float = 1.0,
         start: float = 0.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = VASCULAR_CORE_PERIPHERY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='tumour',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.Vx = Vx
         self.xi_e = xi_e
         self.du = du
@@ -380,14 +385,6 @@ class VascularCorePeripherySystem(DynamicalSystem):
         self.period = period
         self.width = width
         self.start = start
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-8)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'tumour'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -437,10 +434,10 @@ class VascularCorePeripherySystem(DynamicalSystem):
             'Ap': lambda s: -self._transfer(s) * s.target.Ap + self._get_proliferation(s),
             'An': self._get_necrosis,
             'Vbc': lambda s: self._get_internalization(s) + self._get_angiogenesis(s),
-            'Vbp': lambda s: s.target.Vx * self._get_volume_increment(s)
+            'Vbp': lambda s: s.Vx * self._get_volume_increment(s)
             - self._get_internalization(s)
             + self._get_angiogenesis(s),
-            'U': lambda s: self._get_infusion(s) - s.target.du * s.target.U,
+            'U': lambda s: self._get_infusion(s) - s.du * s.target.U,
         }
 
     def _get_ratio(self, s: SimpleNamespace) -> Expression:
@@ -461,7 +458,7 @@ class VascularCorePeripherySystem(DynamicalSystem):
 
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return `growth` from the namespace of an equation."""
-        return s.target.r1 * logistic(self._get_density(s), s.target.p_g, s.target.kappa_g)
+        return s.r1 * logistic(self._get_density(s), s.p_g, s.kappa_g)
 
     def _get_core_increment(self, s: SimpleNamespace) -> Expression:
         """Return `core_increment` from the namespace of an equation."""
@@ -483,44 +480,40 @@ class VascularCorePeripherySystem(DynamicalSystem):
 
     def _get_core_nutrient(self, s: SimpleNamespace) -> Expression:
         """Return `core_nutrient` from the namespace of an equation."""
-        return s.target.Vbc / (self._get_core(s) * s.target.rv_ref)
+        return s.target.Vbc / (self._get_core(s) * s.rv_ref)
 
     def _get_periphery_nutrient(self, s: SimpleNamespace) -> Expression:
         """Return `periphery_nutrient` from the namespace of an equation."""
-        return s.target.Vbp / (self._get_periphery(s) * s.target.rv_ref)
+        return s.target.Vbp / (self._get_periphery(s) * s.rv_ref)
 
     def _get_necrosis(self, s: SimpleNamespace) -> Expression:
         """Return `necrosis` from the namespace of an equation."""
-        return (
-            s.target.m
-            * logistic(self._get_core_nutrient(s), s.target.p3, s.target.kappa3) ** s.target.theta1
-            * s.target.Ac
-        )
+        return s.m * logistic(self._get_core_nutrient(s), s.p3, s.kappa3) ** s.theta1 * s.target.Ac
 
     def _get_proliferation(self, s: SimpleNamespace) -> Expression:
         """Return `proliferation` from the namespace of an equation."""
         return (
-            s.target.r2
-            * logistic(self._get_periphery_nutrient(s), s.target.p1, s.target.kappa1)
-            * logistic(self._get_density(s), s.target.p2, s.target.kappa2)
+            s.r2
+            * logistic(self._get_periphery_nutrient(s), s.p1, s.kappa1)
+            * logistic(self._get_density(s), s.p2, s.kappa2)
             * s.target.Ap
         )
 
     def _get_signal(self, s: SimpleNamespace) -> Expression:
         """Return `signal` from the namespace of an equation."""
-        return logistic(self._get_core_nutrient(s), s.target.p4, s.target.kappa4) ** s.target.theta2
+        return logistic(self._get_core_nutrient(s), s.p4, s.kappa4) ** s.theta2
 
     def _get_angiogenesis(self, s: SimpleNamespace) -> Expression:
         """Return `angiogenesis` from the namespace of an equation."""
-        return s.target.a1 * exp(-s.target.xi_e * s.target.U) * self._get_signal(s) * s.target.Vbp
+        return s.a1 * exp(-s.xi_e * s.target.U) * self._get_signal(s) * s.target.Vbp
 
     def _get_internalization(self, s: SimpleNamespace) -> Expression:
         """Return `internalization` from the namespace of an equation."""
-        return s.target.r3 * s.target.Ar**s.target.beta * self._transfer(s) * s.target.Vbp
+        return s.r3 * s.target.Ar**s.beta * self._transfer(s) * s.target.Vbp
 
     def _get_infusion(self, s: SimpleNamespace) -> Expression:
         """Return `infusion` from the namespace of an equation."""
-        return s.target.dose * pulse_train(s.t, self.period, self.width, start=self.start)
+        return s.dose * pulse_train(s.t, self.period, self.width, start=self.start)
 
     @staticmethod
     def _get_ball(radius: Expression) -> Expression:

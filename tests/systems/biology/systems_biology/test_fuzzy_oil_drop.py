@@ -87,14 +87,14 @@ def test_analysis_reads_the_replay_of_a_trajectory():
 def test_folding_lowers_the_relative_distance_and_compacts_the_chain():
     """Test that `RD` never grows at temperature zero, and that the radius of gyration falls from an extended start."""
     system = FuzzyOilDropSystem(dynamics='folding').prepare().system_
-    trajectory = system.prepare().simulate(random_state=0, until=300)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=300)
     relative_distance = trajectory.get_values('folding.score')[:, 0]
     assert np.all(np.diff(relative_distance) <= 1e-12)
     assert relative_distance[-1] < relative_distance[0]
     structure = read_structure('1L2Y')
     geometry = BackboneGeometry(structure).prepare()
     angles = trajectory.get_lattice('chain.angle').astype(float)[[0, -1], 0]
-    chains = np.array([geometry.run(row).read_effective_atoms() for row in angles])
+    chains = np.array([geometry.apply(row).read_effective_atoms() for row in angles])
     radii = chain_shape(chains).values
     assert radii[1] < radii[0]
 
@@ -102,7 +102,10 @@ def test_folding_lowers_the_relative_distance_and_compacts_the_chain():
 def test_folding_at_a_positive_temperature_records_rd():
     """Test that the folding at a positive temperature records the `RD` of its angles."""
     trajectory = (
-        FuzzyOilDropSystem(dynamics='folding', temperature=0.1, proposals=2).prepare().simulate(until=2, random_state=0)
+        FuzzyOilDropSystem(dynamics='folding', temperature=0.1, proposals=2)
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(until=2)
     )
     assert trajectory.get_values('RD') == pytest.approx(trajectory.get_values('folding.score')[:, 0], abs=1e-9)
 
@@ -138,7 +141,7 @@ def test_protein_chain_streams_points_and_one_strip(tmp_path):
     path = tmp_path / 'run.rrd'
     system = FuzzyOilDropSystem().prepare().system_
     observer = RerunObserver('fuzzy_oil_drop', save_path=path)
-    system.prepare().simulate(until=4, observers=[observer], random_state=0)
+    system.set_params(random_state=0).prepare().simulate(until=4, observers=[observer])
     points = _column_of(path, '/chain', ':positions')
     strips = _column_of(path, '/chain/strip', ':strips')
     assert len(points) == 5
@@ -154,7 +157,7 @@ def test_folding_chain_streams_rebuilt_points(tmp_path):
     path = tmp_path / 'run.rrd'
     system = FuzzyOilDropSystem(dynamics='folding').prepare().system_
     observer = RerunObserver('fuzzy_oil_drop', save_path=path)
-    system.prepare().simulate(until=2, observers=[observer], random_state=0)
+    system.set_params(random_state=0).prepare().simulate(until=2, observers=[observer])
     points = _column_of(path, '/chain', ':positions')
     assert len(points) == 3
     assert np.shape(points[0]) == (20, 3)
@@ -164,8 +167,8 @@ def test_sequences_stream_as_an_image_of_four_colors(tmp_path):
     """Test that 8 walkers of length 30 stream as an 8 by 30 image with four colors at every frame."""
     path = tmp_path / 'run.rrd'
     observer = RerunObserver('rna_neutral_networks', save_path=path)
-    system = RNANeutralNetworksSystem(start='GGGGAAACCCCAUCGAUAGCGGGAAACCGC').prepare().system_
-    system.prepare().simulate(until=40, observers=[observer], random_state=0)
+    system = RNANeutralNetworksSystem(start='GGGGAAACCCCAUCGAUAGCGGGAAACCGC', random_state=0).prepare().system_
+    system.set_params(random_state=0).prepare().simulate(until=40, observers=[observer])
     frames = _column_of(path, '/walkers/base', ':buffer')
     assert len(frames) == 41
     colors = set()
@@ -206,7 +209,7 @@ def test_projection_lies_on_the_path_and_is_the_closest_point():
     """Test that each projected pair of BPTI lies on the path, and no point of 3600 samples is closer to the native."""
     _, native = read_native_pairs(read_structure('5PTI'))
     path = EllipsePath().prepare()
-    path.run(native)
+    path.apply(native)
     samples = path.read_points(np.linspace(0, 2 * np.pi, 3600, endpoint=False))
     on_path = path.read_points(path.parameters_)
     assert np.abs(on_path - path.angles_).max() < 1e-9
@@ -218,7 +221,10 @@ def test_projection_lies_on_the_path_and_is_the_closest_point():
 
 
 def test_ellipse_starts_at_the_lower_right_and_turns_clockwise():
-    """Test the orientation of Fig. 3.43 of the book and the convention of this class for the origin of the path."""
+    """Test the orientation of Fig.
+
+    3.43 of the book and the convention of this class for the origin of the path.
+    """
     points = EllipsePath().prepare().read_points(np.array([0.0, np.pi / 2]))
     assert points[0, 0] > 0 > points[0, 1]
     assert points[1, 0] < 0
@@ -230,12 +236,12 @@ def test_ellipse_rejects_bad_settings_and_pairs():
     with pytest.raises(ValidationError, match='positive'):
         EllipsePath(long_diagonal=0.0).prepare()
     with pytest.raises(ValidationError, match='pairs'):
-        EllipsePath().prepare().run(np.zeros(3))
+        EllipsePath().prepare().apply(np.zeros(3))
 
 
 def test_sampled_cells_follow_the_probabilities_of_the_sequence():
     """Test that each residue's frequency of each cell over the last 200 frames matches the probability within 0.15."""
-    trajectory = EarlyStageFoldingIntermediateSystem().prepare().simulate(random_state=0, until=300)
+    trajectory = EarlyStageFoldingIntermediateSystem().set_params(random_state=0).prepare().simulate(until=300)
     cells = trajectory.get_lattice('residues.cell').astype(int)[-200:, 0]
     probabilities = read_cell_probabilities()
     names = [residue for _, _, residue in read_structure('5PTI').residues]

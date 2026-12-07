@@ -8,10 +8,9 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws import PartnerSpec
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -45,7 +44,7 @@ def _walkers(space: BaseSpace, places: Sequence[object], **values: object) -> El
     axes = space.prepare().axes_
     points = [place if isinstance(place, tuple) else (place,) for place in places]
     located = {axis: [point[index] for point in points] for index, axis in enumerate(axes)}
-    return Element('walkers', values={**values, **located}, size=len(places), space=space)
+    return Element('walkers', values={**values, **located}, n_members=len(places), space=space)
 
 
 def _budget_walkers(space: BaseSpace, places: Sequence[object], level: object = 10.0) -> Element:
@@ -53,12 +52,12 @@ def _budget_walkers(space: BaseSpace, places: Sequence[object], level: object = 
     return _walkers(space, places, level=np.broadcast_to(np.asarray(level, dtype=float), len(places)).copy())
 
 
-def _run(walkers: Element, walk: MovementInteraction, until: int) -> Trajectory:
+def _run(walkers: Element, walk: MovementInteraction, until: int) -> TrajectoryResult:
     """Return the trajectory of walkers under a movement run to a time."""
-    return System(elements=[walkers], interactions=[walk]).prepare().simulate(until, random_state=0)
+    return System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(until)
 
 
-def _lattice_walk(until: int, walk: MovementInteraction, size: int = 4) -> Trajectory:
+def _lattice_walk(until: int, walk: MovementInteraction, size: int = 4) -> TrajectoryResult:
     """Return the trajectory of walkers that start at the middle of a 9 by 9 lattice."""
     walkers = _budget_walkers(LatticeSpace((9, 9), metric='manhattan'), [(4, 4)] * size)
     return _run(walkers, walk, until)
@@ -299,7 +298,22 @@ def test_get_parameter_value_reads_a_fixed_move_probability():
     assert (np.abs(locations - 4).sum(axis=1) == 1).all()
 
 
-def test_step_refuses_a_spec_and_lists_what_it_takes():
-    """Test that a step refuses a spec, and lists its names and functions."""
+def test_step_refuses_an_unknown_value_and_lists_what_it_takes():
+    """Test that a step refuses a value that is no name and no function, and lists its names and functions."""
     with pytest.raises(ValidationError, match=r'Unknown step .*a function'):
-        MovementInteraction('a', target='b', step=PartnerSpec()).prepare()
+        MovementInteraction('a', target='b', step=object()).prepare()
+
+
+def test_move_functions_read_the_parameters_of_the_interaction():
+    """Test that a cost reads a parameter of the movement, which `set_params` changes."""
+
+    def pay(walker, system):
+        """Take the fare of the movement from the level of a walker."""
+        walker.level -= system.get_parameter('fare')
+
+    walk = MovementInteraction('walk', target='walkers', cost=pay, params={'fare': 1.5})
+    walkers = _budget_walkers(LatticeSpace((9, 9), metric='manhattan'), [(4, 4)] * 2)
+    system = System(elements=[walkers], interactions=[walk], random_state=0)
+    assert system.prepare().simulate(2).get_agents('walkers', 2).values['level'].tolist() == [7.0, 7.0]
+    system.set_params(walk__fare=0.5)
+    assert system.prepare().simulate(2).get_agents('walkers', 2).values['level'].tolist() == [9.0, 9.0]

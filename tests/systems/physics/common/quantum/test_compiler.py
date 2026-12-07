@@ -57,10 +57,10 @@ def _qubit(*interactions: Interaction) -> System:
 
 def test_quantum_compiler_adds_generators_and_dissipators():
     """Test that the compiler puts the generator law in the Hamiltonian and the dissipator law in the dissipators."""
-    compiler = QuantumCompiler().prepare(_qubit(DriveInteraction('drive', target='q'))).run()
+    compiler = QuantumCompiler().prepare(_qubit(DriveInteraction('drive', target='q'))).apply()
     problem = compiler.problem_
     assert issubclass(QuantumCompiler, OperatorCompiler)
-    assert np.allclose(problem._get_generator_at(0.0, problem.initial_parameters).toarray(), [[0, 1], [1, 0]])
+    assert np.allclose(problem.get_generator_at(0.0, problem.initial_parameters).toarray(), [[0, 1], [1, 0]])
     assert len(problem.dissipators) == 1
     assert not problem.pure
 
@@ -68,14 +68,14 @@ def test_quantum_compiler_adds_generators_and_dissipators():
 def test_quantum_compiler_names_the_lindblad_solver_unless_given_one():
     """Test that the compiler names `LindbladSolver` by default and keeps a solver it is given."""
     system = _qubit()
-    assert isinstance(QuantumCompiler().prepare(system).run().solver_, LindbladSolver)
-    assert isinstance(QuantumCompiler(solver=UnitarySolver()).prepare(system).run().solver_, UnitarySolver)
+    assert isinstance(QuantumCompiler().prepare(system).apply().solver_, LindbladSolver)
+    assert isinstance(QuantumCompiler(solver=UnitarySolver()).prepare(system).apply().solver_, UnitarySolver)
 
 
 def test_quantum_compiler_rejects_classical_laws():
     """Test that a law other than a generator or a dissipator raises an error that names it."""
     with pytest.raises(IncompatibleLawsError, match='RateLaw, which QuantumCompiler cannot compile'):
-        QuantumCompiler().prepare(_qubit(ClassicalInteraction('classical', target='q'))).run()
+        QuantumCompiler().prepare(_qubit(ClassicalInteraction('classical', target='q'))).apply()
 
 
 def test_systems_of_quantum_elements_compile_with_the_quantum_compiler():

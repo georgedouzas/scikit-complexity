@@ -10,9 +10,9 @@ from skcomplex.core.errors import AnalysisError
 THRESHOLD = 0.5927
 
 
-def _clusters(kind: str, source: object, **settings: object) -> ClustersResult:
+def _clusters(kind: str, source: object, diagonal: bool = False, **settings: object) -> ClustersResult:
     """Return the run cluster analysis of a source for one kind."""
-    return clusters(source, kind=kind, **settings)
+    return clusters(source, kind=kind, kind_params=settings, diagonal=diagonal)
 
 
 def _burnt_forest(rng: np.random.Generator, density: float, side: int) -> np.ndarray:
@@ -27,12 +27,12 @@ def test_cluster_sizes_at_the_threshold_on_two_kinds_of_data():
     rng = np.random.default_rng(0)
     grids = [rng.random((1024, 1024)) < THRESHOLD for _ in range(6)]
     sizes = np.concatenate([_clusters('sizes', grid, periodic=True).sizes[1:] for grid in grids])
-    fit = fit_law(sizes, minimum=100, maximum=100_000, discrete=True, bootstrap=0)
+    fit = fit_law(sizes, kind_params={'minimum': 100, 'maximum': 100_000, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(187 / 91, abs=0.1)
     components = np.concatenate(
         [_clusters('sizes', nx.fast_gnp_random_graph(100_000, 1 / 100_000, seed=seed)).sizes for seed in range(5)],
     )
-    fit = fit_law(components, minimum=5, discrete=True, bootstrap=0)
+    fit = fit_law(components, kind_params={'minimum': 5, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(2.5, abs=0.1)
 
 
@@ -115,8 +115,8 @@ def test_invalid_settings_and_sources_are_rejected():
     """Test an unknown kind, an ignored setting, and a graph for labels."""
     with pytest.raises(AnalysisError, match='labels, sizes'):
         clusters(np.zeros((3, 3)), kind='domains')
-    with pytest.raises(AnalysisError, match='does not read periodic'):
-        clusters(np.zeros((3, 3)), kind='percolation', periodic=True)
+    with pytest.raises(AnalysisError, match="does not read 'periodic'"):
+        clusters(np.zeros((3, 3)), kind='percolation', kind_params={'periodic': True})
     with pytest.raises(AnalysisError, match='not graphs'):
         _clusters('labels', nx.path_graph(3))
 
@@ -151,7 +151,7 @@ def test_run_isolated_points() -> None:
 def test_run_percolation_of_points() -> None:
     """Test the strength, mean size, and spanning of a chain of points and one point apart."""
     points = np.asarray([[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [2.0, 5.0]])
-    result = clusters(points, kind='percolation', axis=0, radius=0.6)
+    result = clusters(points, kind='percolation', kind_params={'axis': 0}, radius=0.6)
     assert result.sizes.tolist() == [3, 1]
     assert result.strength == 0.75
     assert result.mean_size == 1.0
@@ -162,3 +162,13 @@ def test_check_radius_rejects_grid_settings() -> None:
     """Test that a radius takes neither a periodic nor a diagonal setting."""
     with pytest.raises(AnalysisError, match='radius'):
         clusters(np.zeros((3, 3)), kind='sizes', radius=1.0, diagonal=True)
+
+
+def test_components_of_a_graph_list_their_members():
+    """Test the sizes, labels, and members of a path of 3 nodes and a separate edge."""
+    graph = nx.disjoint_union(nx.path_graph(3), nx.path_graph(2))
+    for kind in ('sizes', 'percolation'):
+        result = _clusters(kind, graph)
+        assert result.sizes.tolist() == [3, 2]
+        assert result.labels.tolist() == [1, 1, 1, 2, 2]
+        assert result.members == [[0, 1, 2], [3, 4]]

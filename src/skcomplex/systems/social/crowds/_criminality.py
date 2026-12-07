@@ -6,7 +6,7 @@ It includes the security forces that act against it.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -16,60 +16,18 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import moment
-from ....core.components.spaces import BaseSpace, LatticeSpace
+from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.kinetics import ActivityDensityElement
 
 CRIMINAL_THRESHOLD = 0.5
-CRIMINALITY_REFERENCES = ('Bellomo et al. 2017', 'Bellomo, Colasuonno, Knopoff, and Soler 2015')
-
-
-class SecurityAgentsElement(ActivityDensityElement):
-    """Density of security agents at one efficacy class.
-
-    It holds the share of new recruits that join the class.
-
-    Args:
-        label:
-            The label of the distribution.
-
-        x:
-            The initial density.
-
-        share:
-            The share of new recruits that join the efficacy class.
-
-        size:
-            The number of classes, or `None` for one or one per site of the space.
-
-        space:
-            The lattice whose sites are the efficacy classes, or `None` for none.
-
-    Examples:
-        >>> from skcomplex.systems.social.crowds import SecurityAgentsElement
-        >>> SecurityAgentsElement('security', share=[0.5, 0.3, 0.2], size=3).size
-        3
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        share: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, x=x, size=size, space=space)
-        self.share = share
 
 
 def contagion_table(classes: int, attraction: object, redemption: object) -> npt.NDArray[np.object_]:
@@ -284,7 +242,8 @@ class RecruitmentInteraction(Interaction):
 
     It is a macro-scale external action, a rate of the density `x` of the security forces that reads the citizens. The
     security forces grow at the rate `recruitment m share_k` in efficacy class `k`, where `m` is the mean criminality of
-    the citizens, a moment of their distribution, and retire at the rate `retirement`.
+    the citizens, a moment of their distribution, and `share_k` the share of new recruits that join the class, and
+    retire at the rate `retirement`.
 
     Args:
         label:
@@ -305,6 +264,9 @@ class RecruitmentInteraction(Interaction):
         retirement:
             The retirement rate.
 
+        share:
+            The share of new recruits that join every efficacy class.
+
     Examples:
         >>> from skcomplex.systems.social.crowds import RecruitmentInteraction
         >>> RecruitmentInteraction('recruitment', target='security', citizens='citizens').retirement
@@ -320,6 +282,7 @@ class RecruitmentInteraction(Interaction):
         classes: Annotated[int, RealSet.open(0, oo)] = 5,
         recruitment: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         retirement: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        share: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -327,6 +290,7 @@ class RecruitmentInteraction(Interaction):
         self.classes = classes
         self.recruitment = recruitment
         self.retirement = retirement
+        self.share = share
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the recruitment less the retirement of the security forces as the rate of their density.
@@ -345,7 +309,7 @@ class RecruitmentInteraction(Interaction):
         """
         security, citizens = s.target, s.citizens
         criminality = moment(citizens.x, 1, criminality_grid(int(self.classes)), normalized=True)
-        return s.recruitment * criminality * security.share - s.retirement * security.x
+        return s.recruitment * criminality * s.share - s.retirement * security.x
 
 
 def mean_criminality(s: SimpleNamespace, criminality: npt.NDArray[np.float64]) -> Expression:
@@ -473,11 +437,38 @@ class CriminalitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bellomo et al. 2017
+        - Bellomo, Colasuonno, Knopoff, and Soler 2015
 
     Examples:
         >>> from skcomplex.systems.social.crowds import CriminalitySystem
@@ -485,23 +476,19 @@ class CriminalitySystem(BaseSystem):
         ['contagion', 'deterrence', 'recruitment']
     """
 
-    field = 'social/crowds'
-    topics = ('criminality', 'security', 'kinetic', 'distribution')
-    references = CRIMINALITY_REFERENCES
-    until = 60
-    dt = 0.5
+    _topics = ('criminality', 'security', 'kinetic', 'distribution')
 
     @staticmethod
     def _get_sizes_of(system: System) -> tuple[int, int]:
         """Return the number of criminality classes and of efficacy classes of a system."""
-        sizes = {item.label: int(item.size or np.size(getattr(item, 'x', ()))) for item in system.elements}
+        sizes = {item.label: int(item.n_members or np.size(getattr(item, 'x', ()))) for item in system.elements}
         return sizes['citizens'], sizes['security']
 
     def __init__(
         self,
+        *,
         classes: int = 5,
         forces: int = 3,
-        *,
         criminals: float = 0.2,
         security: float = 0.05,
         attraction: float = 0.3,
@@ -510,10 +497,28 @@ class CriminalitySystem(BaseSystem):
         recruitment: float = 0.5,
         retirement: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.classes = classes
         self.forces = forces
         self.criminals = criminals
@@ -524,19 +529,17 @@ class CriminalitySystem(BaseSystem):
         self.recruitment = recruitment
         self.retirement = retirement
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         citizens = np.zeros(self.classes)
         citizens[0], citizens[-1] = 1.0 - self.criminals, self.criminals
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[
                 ActivityDensityElement('citizens', x=citizens, space=LatticeSpace(self.classes, boundary='fixed')),
-                SecurityAgentsElement(
+                ActivityDensityElement(
                     'security',
                     x=np.full(self.forces, self.security / self.forces),
-                    share=np.full(self.forces, 1.0 / self.forces),
                     space=LatticeSpace(self.forces, boundary='fixed'),
                 ),
             ],
@@ -564,9 +567,11 @@ class CriminalitySystem(BaseSystem):
                     classes=self.classes,
                     recruitment=self.recruitment,
                     retirement=self.retirement,
+                    share=np.full(self.forces, 1.0 / self.forces),
                 ),
             ],
             space=LatticeSpace(self.classes, boundary='fixed'),
         )
-        if not self.observables_:
-            self.observables_ = tuple(criminality_observables(*CriminalitySystem._get_sizes_of(self.system_)))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(criminality_observables(*CriminalitySystem._get_sizes_of(system))))

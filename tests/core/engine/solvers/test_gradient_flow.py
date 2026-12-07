@@ -8,7 +8,7 @@ from skcomplex.core.engine.solvers import GradientFlowSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
-from .test_objective import Well
+from .test_solver import Well
 
 
 def test_gradient_flow_descends_like_its_exact_solution():

@@ -13,23 +13,17 @@ import scipy.sparse
 import scipy.special
 from sage.all__sagemath_symbolics import SR, atan2, cos, exp, pi, sin, sqrt, tanh, var, vector
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import (
-    circular_mean,
-    count,
+    draw,
     hyperedges,
-    log_sum_exp,
     maximum,
-    mean,
     minimum,
     neighbors,
     reduction,
     shift_member,
-    total,
-    uniform,
-    variance,
 )
 from skcomplex.core.components.laws.utils._reductions import (
     NEIGHBOR_REDUCTIONS,
@@ -37,58 +31,47 @@ from skcomplex.core.components.laws.utils._reductions import (
     neighborhoods_in,
     reductions_in,
 )
-from skcomplex.core.components.spaces import (
-    BaseSpace,
-    ContinuousSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NearestNeighborhood,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._reduction_kernel import ReductionKernel
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.runtime import TrajectoryResult
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Period, Role
 
 BACKENDS = (NumpyBackend(), NumbaBackend())
 GAMMA = 0.5
 CRITICAL = 2 * GAMMA
 RADIUS = 1.0
 PAIRWISE = {
-    'mean': lambda g: mean(sin(g.other.x - g.x), over=g),
-    'total': lambda g: total(g.other.x * g.x, over=g),
-    'selected-mean': lambda g: mean(g.other.x - g.x, over=g, where=g.other.x > g.x),
-    'count': lambda g: count(over=g, where=g.other.x > g.x),
-    'maximum': lambda g: maximum(cos(g.other.x - g.x), over=g),
-    'minimum': lambda g: minimum(g.other.x - g.x, over=g),
+    'mean': lambda g: reduction(sin(g.other.x - g.x), kind='mean', over=g),
+    'total': lambda g: reduction(g.other.x * g.x, over=g),
+    'selected-mean': lambda g: reduction(g.other.x - g.x, kind='mean', over=g, where=g.other.x > g.x),
+    'count': lambda g: reduction(g.other.x > g.x, kind='count', over=g),
+    'maximum': lambda g: reduction(cos(g.other.x - g.x), kind='max', over=g),
+    'minimum': lambda g: reduction(g.other.x - g.x, kind='min', over=g),
 }
 NETWORK = nx.gnp_random_graph(12, 0.3, seed=5)
 KEYED = {
-    'total': (lambda g: total(g.other.x, over=g, by='k'), np.sum),
-    'mean': (lambda g: mean(g.other.x, over=g, by='k'), np.mean),
-    'count': (lambda g: count(over=g, by='k'), np.size),
+    'total': (lambda g: reduction(g.other.x, over=g, by='k'), np.sum),
+    'mean': (lambda g: reduction(g.other.x, kind='mean', over=g, by='k'), np.mean),
+    'count': (lambda g: reduction(1, kind='count', over=g, by='k'), np.size),
     'circular_mean': (
-        lambda g: circular_mean(g.other.x, over=g, by='k'),
+        lambda g: reduction(g.other.x, kind='circular-mean', over=g, by='k'),
         lambda shared: np.arctan2(np.sin(shared).sum(), np.cos(shared).sum()),
     ),
 }
 HYPEREDGES = [(0, 1, 2), (1, 2, 3, 4), (3, 4, 5), (0, 2, 4, 5), (2, 5)]
 
 
-@pytest.mark.parametrize(
-    ('function', 'kind'),
-    [(total, 'sum'), (mean, 'mean'), (maximum, 'max'), (minimum, 'min'), (variance, 'var')],
-    ids=['total', 'mean', 'maximum', 'minimum', 'variance'],
-)
-def test_reductions_stay_unevaluated(function, kind):
+@pytest.mark.parametrize('kind', ['sum', 'mean', 'max', 'min', 'var', 'logsumexp'])
+def test_reductions_stay_unevaluated(kind):
     """Test that a reduction of a member symbol stays an unevaluated call of its kind."""
     x = var('x')
-    found = reductions_in(1 + function(x**2))
+    found = reductions_in(1 + reduction(x**2, kind))
     assert [item.kind for item in found] == [kind]
     assert str(found[0].argument) == 'x^2'
 
@@ -97,7 +80,13 @@ def test_reductions_survive_simplify():
     """Test that reductions with weights and without conditions come back unchanged from Maxima."""
     x = var('x')
     weights = np.arange(9.0).reshape(3, 3)
-    expression = -x + tanh(total(x)) + 2 * mean(cos(x)) + total(x, weights=weights) + count()
+    expression = (
+        -x
+        + tanh(reduction(x))
+        + 2 * reduction(cos(x), kind='mean')
+        + reduction(x, weights=weights)
+        + reduction(1, kind='count')
+    )
     for simplified in (expression.simplify(), expression.simplify_full()):
         assert {str(item.call) for item in reductions_in(simplified)} == {
             str(item.call) for item in reductions_in(expression)
@@ -108,7 +97,9 @@ def test_reductions_record_condition_weights_and_group():
     """Test that a reduction holds its condition, its weights, and the group it names."""
     x, y = var('x'), var('y')
     weights = scipy.sparse.csr_matrix(np.eye(2))
-    (found,) = reductions_in(mean(x, over=SimpleNamespace(t=var('t'), y=y), where=x > 0, weights=weights))
+    (found,) = reductions_in(
+        reduction(x, kind='mean', over=SimpleNamespace(t=var('t'), y=y), where=x > 0, weights=weights),
+    )
     assert str(found.condition) == 'x > 0'
     assert str(found.over) == str(y)
     assert (found.weights != weights).nnz == 0
@@ -119,7 +110,7 @@ def test_reductions_record_condition_weights_and_group():
 def test_count_takes_no_expression():
     """Test that a count reads only its condition."""
     x = var('x')
-    (found,) = reductions_in(count(where=x > 0.5))
+    (found,) = reductions_in(reduction(x > 0.5, kind='count'))
     assert found.kind == 'count'
     assert found.argument == 1
 
@@ -127,8 +118,8 @@ def test_count_takes_no_expression():
 @pytest.mark.parametrize(
     ('call', 'match'),
     [
-        (lambda x: maximum(x, over='group'), 'namespace'),
-        (lambda x: total(x, weights=np.ones((3, 3, 3))), 'matrix'),
+        (lambda x: reduction(x, kind='max', over='group'), 'namespace'),
+        (lambda x: reduction(x, weights=np.ones((3, 3, 3))), 'matrix'),
     ],
     ids=['group name', 'tensor weights'],
 )
@@ -157,7 +148,7 @@ class ReducingInteraction(Interaction):
         """Set the update of `out` to the reduction."""
         super()._prepare(context)
         s = context.target
-        self.laws_ = [UpdateLaw(s.out, neighbors(s.other.w, over=self.over, reduce=self.reduce))]
+        self.laws_ = [UpdateLaw(s.out, neighbors(s.other.w, kind=self.reduce, neighborhood=self.over))]
 
 
 def _reducing(group, over=None, reduce='sum'):
@@ -191,7 +182,7 @@ def _expected(kind, values, weights):
 
 def _outputs(system, backend):
     """Return the values of `out` after one update of the first group of a system."""
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     after = problem.update(0.0, problem.initial_state, problem.initial_parameters)
     return problem.states.read(after, f'{system.elements[0].label}.out')
 
@@ -203,28 +194,37 @@ def _minimum_image(difference, side):
 
 def test_neighbors_keeps_the_values_at_lattice_offsets():
     """Test that a lattice neighbourhood without a reduction gives the values at every offset, for local energies."""
-    cross = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
-    values = neighbors(var('spin'), cross, reduce='each')
+    cross = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
+    values = neighbors(var('spin'), kind='each', neighborhood=cross)
     assert [str(item) for item in values] == [f'neighbor(spin, {index})' for index in range(4)]
-    assert len(neighbors(var('spin'), RadiusNeighborhood(1, metric='hexagonal'), reduce='each')) == 6
+    assert (
+        len(
+            neighbors(
+                var('spin'),
+                kind='each',
+                neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'}),
+            ),
+        )
+        == 6
+    )
 
 
 def test_neighbors_each_needs_offsets_known_before_the_lattice():
     """Test that the values at every offset need a neighbourhood whose offsets do not wait for a lattice."""
     with pytest.raises(ValidationError, match='known before its lattice'):
-        neighbors(var('spin'), RadiusNeighborhood(1, metric='manhattan'), reduce='each')
+        neighbors(var('spin'), kind='each', neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}))
 
 
 def test_neighbors_rejects_an_unknown_reduction():
     """Test that an unknown reduction raises an error that lists the reductions."""
     with pytest.raises(ValidationError, match='normalized-mean'):
-        neighbors(1, reduce='median')
+        neighbors(1, kind='median')
 
 
 def test_neighborhoods_in_finds_the_neighbourhood_and_the_weight():
     """Test that a reduction found in an expression keeps its neighbourhood, kind, and weight."""
-    over = RadiusNeighborhood(2.0, angle=math.pi / 3, direction='phi')
-    found = neighborhoods_in(1 + neighbors(2, over=over, reduce='normalized-mean', weight=3))
+    over = Neighborhood('radius', {'radius': 2.0, 'angle': math.pi / 3, 'direction': 'phi'})
+    found = neighborhoods_in(1 + neighbors(2, kind='normalized-mean', neighborhood=over, weights=3))
     assert [(item.over, item.kind, item.weight) for item in found] == [(over, 'normalized-mean', 3)]
 
 
@@ -248,7 +248,7 @@ def test_weighted_reduction_reads_the_member_and_its_neighbour(backend):
         """Return the update of `out` to the mean of the neighbours weighted by the member and the neighbour."""
         member = s.target
         weight = member.w + member.other.w
-        return [UpdateLaw(member.out, neighbors(member.other.w, reduce='normalized-mean', weight=weight))]
+        return [UpdateLaw(member.out, neighbors(member.other.w, kind='normalized-mean', weights=weight))]
 
     values = np.array([1.0, 2.0, 3.0, 4.0])
     group = Element('g', values={'out': 0.0, 'w': values}, space=NetworkSpace(nx.path_graph(4)))
@@ -265,7 +265,7 @@ def test_reduction_over_a_lattice_leaves_out_sites_outside_fixed_edges(backend):
     values = np.arange(12.0).reshape(3, 4)
     space = LatticeSpace((3, 4), boundary='fixed')
     group = Element('g', values={'out': 0.0, 'w': values}, space=space)
-    system = _reducing(group, over=RadiusNeighborhood(1, metric='manhattan'))
+    system = _reducing(group, over=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}))
     padded = np.pad(values, 1)
     expected = padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:]
     assert np.allclose(_outputs(system, backend), expected.ravel(), atol=1e-12)
@@ -294,8 +294,8 @@ def test_reduction_within_a_radius_matches_a_direct_search(boundary, center, bac
     side, radius = 4.0, 0.9
     positions, values, _ = _scattered(80, side, 3)
     space = ContinuousSpace(extent=(side, side), boundary=boundary)
-    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, size=80, space=space)
-    system = _reducing(group, over=RadiusNeighborhood(radius, center=center))
+    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, n_members=80, space=space)
+    system = _reducing(group, over=Neighborhood('radius', {'radius': radius, 'center': center}))
     difference = positions[:, None, :] - positions[None, :, :]
     if boundary == 'periodic':
         difference = _minimum_image(difference, side)
@@ -311,8 +311,8 @@ def test_reduction_over_the_nearest_members_matches_a_direct_search(boundary, ba
     side, k = 5.0, 6
     positions, values, _ = _scattered(70, side, 4)
     space = ContinuousSpace(extent=(side, side), boundary=boundary)
-    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, size=70, space=space)
-    system = _reducing(group, over=NearestNeighborhood(k), reduce='mean')
+    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, n_members=70, space=space)
+    system = _reducing(group, over=Neighborhood('nearest', {'k': k}), reduce='mean')
     difference = positions[:, None, :] - positions[None, :, :]
     if boundary == 'periodic':
         difference = _minimum_image(difference, side)
@@ -327,10 +327,10 @@ def test_reduction_inside_a_cone_keeps_the_members_ahead(backend):
     """Test that a count over a cone of a heading angle counts the members within the radius and the half-angle."""
     side, radius, angle = 4.0, 1.2, math.pi / 3
     positions, values, headings = _scattered(90, side, 5)
-    over = RadiusNeighborhood(radius, angle=angle, direction='phi')
+    over = Neighborhood('radius', {'radius': radius, 'angle': angle, 'direction': 'phi'})
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     given = {'out': 0.0, 'w': values, 'x': positions, 'phi': headings}
-    system = _reducing(Element('g', values=given, size=90, space=space), over=over, reduce='count')
+    system = _reducing(Element('g', values=given, n_members=90, space=space), over=over, reduce='count')
     direction = -_minimum_image(positions[:, None, :] - positions[None, :, :], side)
     distances = np.linalg.norm(direction, axis=2)
     heading = np.stack([np.cos(headings), np.sin(headings)], axis=1)
@@ -347,20 +347,25 @@ def test_neighbour_positions_are_read_by_minimum_image(backend):
     def reading(s):
         """Return the update of `out` to the sum of the first coordinates of the neighbours relative to the member."""
         member = s.target
-        return [UpdateLaw(member.out, neighbors(member.other.x[0] - member.x[0], over=RadiusNeighborhood(1.0)))]
+        return [
+            UpdateLaw(
+                member.out,
+                neighbors(member.other.x[0] - member.x[0], neighborhood=Neighborhood('radius', {'radius': 1.0})),
+            ),
+        ]
 
     positions = np.array([[0.2, 0.5], [9.9, 0.5]])
     space = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
-    group = Element('g', values={'out': 0.0, 'x': positions}, size=2, space=space)
+    group = Element('g', values={'out': 0.0, 'x': positions}, n_members=2, space=space)
     assert np.allclose(_outputs(_one_off(group, reading), backend), [-0.3, 0.3], atol=1e-12)
 
 
 def test_neighbourhood_reads_a_place_from_a_value_named_after_an_axis():
     """Test that a vector value not named after an axis gives a neighbourhood no position to measure from."""
     given = {'out': 0.0, 'w': 0.0, 'r': np.zeros((2, 2))}
-    group = Element('g', values=given, size=2, space=ContinuousSpace(extent=(10.0, 10.0)))
+    group = Element('g', values=given, n_members=2, space=ContinuousSpace(extent=(10.0, 10.0)))
     with pytest.raises(ValidationError, match='position'):
-        PassCompiler().prepare(_reducing(group, over=RadiusNeighborhood(1.0))).run()
+        PassCompiler().prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0}))).apply()
 
 
 def test_interaction_reduces_over_the_neighbours_of_its_group():
@@ -381,7 +386,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
 
     group = Element('g', values={'y': [0.0, 1.0, 4.0]}, space=NetworkSpace(nx.path_graph(3)))
     system = System(elements=[group], interactions=[BondExchangeInteraction('d', target='g')])
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [1.0, 2.0, -3.0]
 
 
@@ -390,13 +395,13 @@ def test_neighbour_symbols_outside_a_reduction_are_rejected():
     group = Element('g', values={'y': 0.0}, space=NetworkSpace(nx.path_graph(3)))
     system = _one_off(group, lambda s: [RateLaw(s.target.y, s.target.other.y)])
     with pytest.raises(ValidationError, match='neighbors'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_validate_reports_a_metric_neighbourhood_on_a_network():
     """Test that a law reducing over a radius in a system on a network space has a law-space issue."""
     group = Element('g', values={'out': 0.0, 'w': 0.0}, space=NetworkSpace(nx.cycle_graph(5)))
-    system = _reducing(group, over=RadiusNeighborhood(1.0))
+    system = _reducing(group, over=Neighborhood('radius', {'radius': 1.0}))
     issues = [issue for issue in PassCompiler().prepare(system).report_.issues if issue.code == 'law-space']
     assert len(issues) == 1
     assert 'continuous space' in issues[0].fix
@@ -406,15 +411,19 @@ def test_validate_reports_a_metric_neighbourhood_on_a_network():
 def test_validate_reports_a_network_neighbourhood_in_a_continuous_space():
     """Test that a reduction over the neighbours of the space in a continuous space has a law-space issue."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2))}
-    system = _reducing(Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0))))
+    system = _reducing(Element('g', values=given, n_members=5, space=ContinuousSpace(extent=(2.0, 2.0))))
     assert [issue.code for issue in PassCompiler().prepare(system).report_.issues] == ['law-space']
 
 
 def test_validate_reports_a_cone_without_a_heading():
     """Test that a cone over members without a velocity or heading state has a law-domain issue."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2))}
-    group = Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0)))
-    issues = PassCompiler().prepare(_reducing(group, over=RadiusNeighborhood(1.0, angle=1.0))).report_.issues
+    group = Element('g', values=given, n_members=5, space=ContinuousSpace(extent=(2.0, 2.0)))
+    issues = (
+        PassCompiler()
+        .prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})))
+        .report_.issues
+    )
     assert [issue.code for issue in issues] == ['law-domain']
     assert 'second derivative' in issues[0].fix
 
@@ -422,16 +431,18 @@ def test_validate_reports_a_cone_without_a_heading():
 def test_validate_accepts_a_cone_along_the_velocity():
     """Test that a cone reads the velocity `x'` of a moving position as the heading of every member."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2)), "x'": np.zeros((5, 2))}
-    group = Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0)))
-    over = RadiusNeighborhood(1.0, angle=1.0)
-    system = _one_off(group, lambda s: [RateLaw(s.target.out, neighbors(s.target.other.w, over=over))])
+    group = Element('g', values=given, n_members=5, space=ContinuousSpace(extent=(2.0, 2.0)))
+    over = Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})
+    system = _one_off(group, lambda s: [RateLaw(s.target.out, neighbors(s.target.other.w, neighborhood=over))])
     assert PassCompiler().prepare(system).report_.ok
 
 
 def _oscillate(s):
-    """Return the Kuramoto rate of the phase of every oscillator, its frequency plus the mean pull of its neighbours."""
+    """Return the Kuramoto rate of the phase of every oscillator, its frequency plus the mean pull of its
+    neighbours.
+    """
     member = s.target
-    pull = neighbors(sin(member.other.theta - member.theta), reduce='mean')
+    pull = neighbors(sin(member.other.theta - member.theta), kind='mean')
     return [RateLaw(member.theta, member.omega + member.K * pull)]
 
 
@@ -442,7 +453,7 @@ def _kuramoto(coupling, backend, size=1000):
     theta = np.random.default_rng(1).uniform(0, 2 * math.pi, size)
     values = {'theta': theta, 'omega': omega, 'K': coupling}
     oscillators = Element('oscillators', values=values, space=NetworkSpace(nx.complete_graph(size)))
-    return _one_off(oscillators, _oscillate, solver=RK4Solver(dt=0.1), backend=backend)
+    return _one_off(oscillators, _oscillate, solver=RungeKuttaSolver(dt=0.1), backend=backend)
 
 
 def _order(phases):
@@ -485,10 +496,10 @@ class MoverElement(Element):
         theta: Annotated[object, Period(2 * pi)] = 0.0,
         v0: object = 0.03,
         eta: object = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
         self.v0 = v0
@@ -502,10 +513,16 @@ def _move(s):
         UpdateLaw(
             member.theta,
             atan2(
-                neighbors(sin(member.other.theta), over=RadiusNeighborhood(RADIUS, center=True)),
-                neighbors(cos(member.other.theta), over=RadiusNeighborhood(RADIUS, center=True)),
+                neighbors(
+                    sin(member.other.theta),
+                    neighborhood=Neighborhood('radius', {'radius': RADIUS, 'center': True}),
+                ),
+                neighbors(
+                    cos(member.other.theta),
+                    neighborhood=Neighborhood('radius', {'radius': RADIUS, 'center': True}),
+                ),
             )
-            + uniform('noise', -member.eta / 2, member.eta / 2),
+            + draw('noise', 'uniform', loc=-member.eta / 2, scale=member.eta / 2 - (-member.eta / 2)),
         ),
         UpdateLaw(member.x, member.x + member.v0 * vector([cos(member.theta), sin(member.theta)])),
     ]
@@ -516,13 +533,13 @@ def _vicsek(backend, size=400, side=5.0):
     rng = np.random.default_rng(3)
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     x, theta = rng.uniform(0, side, (size, 2)), rng.uniform(-math.pi, math.pi, size)
-    movers = MoverElement('movers', x=x, theta=theta, size=size, space=space)
+    movers = MoverElement('movers', x=x, theta=theta, n_members=size, space=space)
     return _one_off(movers, _move, backend=backend)
 
 
 def test_vicsek_flocks_at_low_noise_and_high_density():
     """Test that the polar order parameter of the Vicsek system exceeds 0.9 at low noise and high density."""
-    trajectory = _vicsek(NumbaBackend()).prepare().simulate(until=100, dt=1.0, random_state=0)
+    trajectory = _vicsek(NumbaBackend()).set_params(random_state=0).prepare().simulate(until=100, dt=1.0)
     order = _order(trajectory.get_values('movers.theta'))
     assert order[0] < 0.2
     assert order[-1] > 0.9
@@ -530,7 +547,7 @@ def test_vicsek_flocks_at_low_noise_and_high_density():
 
 def test_vicsek_agrees_across_backends():
     """Test that the Vicsek system gives the same headings and positions on NumPy and Numba for one seed."""
-    runs = [_vicsek(backend).prepare().simulate(until=50, dt=1.0, random_state=0) for backend in BACKENDS]
+    runs = [_vicsek(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0) for backend in BACKENDS]
     turns = np.angle(np.exp(1j * (runs[0].get_values('movers.theta') - runs[1].get_values('movers.theta'))))
     assert np.abs(turns).max() < 1e-12
     assert np.allclose(runs[0].get_values('movers.x'), runs[1].get_values('movers.x'), rtol=0, atol=1e-12)
@@ -569,10 +586,10 @@ def _pairwise_expected(name, values):
 def _pairwise_drift(values, reduction, backend):
     """Return the rate of every member of a group whose rate is a reduction over the group."""
     system = System(
-        elements=[Element('g', values={'x': np.asarray(values, dtype=float)}, size=len(values))],
+        elements=[Element('g', values={'x': np.asarray(values, dtype=float)}, n_members=len(values))],
         interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)],
     )
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
 
 
@@ -596,28 +613,28 @@ def test_reductions_of_the_other_member_read_every_pair(name, backend):
 
 def test_reduction_of_the_other_member_alone_is_the_group_reduction():
     """Test that a mean of the other member alone equals the mean of the group, the same for every member."""
-    drift = _pairwise_drift([0.0, 1.0, 2.0, 5.0], lambda g: mean(g.other.x, over=g), NumpyBackend())
+    drift = _pairwise_drift([0.0, 1.0, 2.0, 5.0], lambda g: reduction(g.other.x, kind='mean', over=g), NumpyBackend())
     assert drift.tolist() == [2.0] * 4
 
 
 def test_reduction_of_the_other_member_rejects_constant_weights_of_pairs():
     """Test that a term of both members that does not factor, with a constant weight matrix, raises an error."""
     with pytest.raises(ValidationError, match='shaped parameter'):
-        _pairwise_drift([0.0, 1.0], lambda g: total(sin(g.other.x - g.x), weights=np.eye(2)), NumpyBackend())
+        _pairwise_drift([0.0, 1.0], lambda g: reduction(sin(g.other.x - g.x), weights=np.eye(2)), NumpyBackend())
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])
 def test_reduction_of_the_other_member_weights_terms_that_factor(backend):
     """Test that a weighted term of both members that factors gives `sum_j W_ij (x_j - x_i)`."""
     x, weights = np.array([0.0, 1.0, 3.0]), np.arange(9.0).reshape(3, 3)
-    drift = _pairwise_drift(x, lambda g: total(g.other.x - g.x, weights=weights), backend)
+    drift = _pairwise_drift(x, lambda g: reduction(g.other.x - g.x, weights=weights), backend)
     np.testing.assert_allclose(drift, weights @ x - x * weights.sum(axis=1), atol=1e-12)
 
 
 def _imitate(s):
     """Return the update of `out` to the strategy of the neighbour with the largest payoff."""
     member = s.target
-    return [UpdateLaw(member.out, neighbors(member.other.strategy, reduce='argmax', weight=member.other.payoff))]
+    return [UpdateLaw(member.out, neighbors(member.other.strategy, kind='argmax', weights=member.other.payoff))]
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])
@@ -641,9 +658,9 @@ def test_argmax_returns_the_strategy_of_the_neighbour_with_the_largest_payoff(sp
 
 def _keyed_drift(values, keys, reduction, backend):
     """Return the rate of every member of a group of keyed members whose rate is a reduction over the group."""
-    group = Element('g', values={'x': np.asarray(values), 'k': np.asarray(keys)}, size=len(values))
+    group = Element('g', values={'x': np.asarray(values), 'k': np.asarray(keys)}, n_members=len(values))
     system = System(elements=[group], interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)])
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
 
 
@@ -662,13 +679,13 @@ def test_reductions_keyed_by_a_state_reduce_over_the_members_sharing_its_value(n
 def test_keyed_reduction_combines_its_key_with_a_condition(backend):
     """Test that a keyed sum with a condition sums the members that share the key and meet the condition."""
     values, keys = np.array([1.0, -2.0, 3.0, 4.0, -5.0]), np.array([0.0, 0.0, 0.0, 1.0, 1.0])
-    drift = _keyed_drift(values, keys, lambda g: total(g.other.x, over=g, where=g.other.x > 0, by='k'), backend)
+    drift = _keyed_drift(values, keys, lambda g: reduction(g.other.x, over=g, where=g.other.x > 0, by='k'), backend)
     assert drift.tolist() == [4.0, 4.0, 4.0, 4.0, 4.0]
 
 
 @pytest.mark.parametrize(
     'call',
-    [lambda x: total(x, by='k'), lambda x: count(over=SimpleNamespace(k=x), by='k')],
+    [lambda x: reduction(x, by='k'), lambda x: reduction(1, kind='count', over=SimpleNamespace(k=x), by='k')],
     ids=['no group', 'no other member'],
 )
 def test_keyed_reduction_needs_the_namespace_of_its_group(call):
@@ -681,7 +698,7 @@ def test_keyed_reduction_needs_the_namespace_of_its_group(call):
 def test_circular_mean_is_the_direction_of_the_sum_of_unit_vectors(backend):
     """Test that the circular mean of angles near the cut at pi stays near pi, unlike their arithmetic mean."""
     values = np.array([3.0, -3.0, 3.1, -3.1, 2.9])
-    drift = _pairwise_drift(values, lambda g: circular_mean(g.other.x, over=g), backend)
+    drift = _pairwise_drift(values, lambda g: reduction(g.other.x, kind='circular-mean', over=g), backend)
     expected = np.arctan2(np.sin(values).sum(), np.cos(values).sum())
     assert np.allclose(drift, expected, atol=1e-12)
     assert abs(expected) > 3.0
@@ -707,11 +724,10 @@ def test_minimum_and_maximum_of_several_expressions_compare_member_by_member(fun
     assert np.allclose(drift, expected(expected(values, 0.1 - values), 0.2), atol=1e-12)
 
 
-def test_minimum_of_several_expressions_takes_no_group():
-    """Test that the minimum of several expressions with a condition raises an error."""
-    x = var('x')
+def test_minimum_takes_at_least_one_expression():
+    """Test that the minimum of no expression raises an error."""
     with pytest.raises(ValidationError, match='member by member'):
-        minimum(x, 2 * x, where=x > 0)
+        minimum()
 
 
 class AroundInteraction(Interaction):
@@ -728,13 +744,15 @@ class AroundInteraction(Interaction):
         s = context.target
         terms = {
             'triad': lambda: hyperedges(sin(s.others[0].x + s.others[1].x - 2 * s.x), size=3),
-            'pull': lambda: hyperedges(total(s.members.x, over=s.members) - count(over=s.members) * s.x),
-            'mean': lambda: hyperedges(mean(s.members.x, over=s.members) - s.x, reduce='mean'),
-            'largest': lambda: hyperedges(s.others[0].x, reduce='max', size=2),
+            'pull': lambda: hyperedges(
+                reduction(s.members.x, over=s.members) - reduction(1, kind='count', over=s.members) * s.x,
+            ),
+            'mean': lambda: hyperedges(reduction(s.members.x, kind='mean', over=s.members) - s.x, kind='mean'),
+            'largest': lambda: hyperedges(s.others[0].x, kind='max', size=2),
             'beyond': lambda: hyperedges(s.others[1].x, size=2),
-            'extremum': lambda: hyperedges(maximum(s.members.x, over=s.members), reduce='max'),
+            'extremum': lambda: hyperedges(reduction(s.members.x, kind='max', over=s.members), kind='max'),
             'missing': lambda: hyperedges(s.x, size=6),
-            'count': lambda: hyperedges(s.x, reduce='count'),
+            'count': lambda: hyperedges(s.x, kind='count'),
         }
         self.laws_ = [RateLaw(s.x, terms[self.term]())]
 
@@ -748,7 +766,7 @@ def _around(label, space, term, values=0.0):
 def _around_drift(term, values, backend):
     """Return the drift of the members of the network of the hyperedges under a reduction over hyperedges."""
     space = NetworkSpace(nx.complete_graph(6), hyperedges=HYPEREDGES)
-    problem = PassCompiler(backend=backend).prepare(_around('nodes', space, term, values)).run().problem_
+    problem = PassCompiler(backend=backend).prepare(_around('nodes', space, term, values)).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'nodes.x')
 
 
@@ -774,17 +792,17 @@ def _around_expected(term, values):
 def test_hyperedges_stays_unevaluated_with_its_size_and_weight():
     """Test that a reduction over hyperedges keeps its kind, size, and weight, and maps a vector by component."""
     x, w = var('x w')
-    (found,) = hyperedges_in(1 + hyperedges(x**2, reduce='mean', size=3, weight=w))
+    (found,) = hyperedges_in(1 + hyperedges(x**2, kind='mean', size=3, weights=w))
     assert (found.kind, found.size, str(found.argument), str(found.weight)) == ('mean', 3, 'x^2', 'w')
     (every,) = hyperedges_in(hyperedges(x))
     assert (every.size, every.weight) == (None, None)
     assert len(hyperedges(vector([x, w]))) == 2
-    assert 'arctan2' in str(hyperedges(x, reduce='circular-mean'))
+    assert 'arctan2' in str(hyperedges(x, kind='circular-mean'))
 
 
 @pytest.mark.parametrize(
     ('arguments', 'match'),
-    [({'reduce': 'median'}, 'Unknown hyperedge reduction'), ({'size': 1}, 'size of 2 or more')],
+    [({'kind': 'median'}, 'Unknown hyperedge reduction'), ({'size': 1}, 'size of 2 or more')],
 )
 def test_hyperedges_rejects_an_unknown_reduction_or_size(arguments, match):
     """Test that an unknown reduction or a size below two raises an error."""
@@ -828,8 +846,8 @@ def test_validate_reports_a_hyperedge_reduction_in_a_lattice():
 
 def test_hyperedges_over_a_neighbourhood_keeps_it():
     """Test that a reduction over neighbour hyperedges records its neighbourhood and its size."""
-    (found,) = hyperedges_in(hyperedges(var('x'), size=3, over=RadiusNeighborhood(1.5)))
-    assert (found.size, repr(found.over)) == (3, 'RadiusNeighborhood(radius=1.5)')
+    (found,) = hyperedges_in(hyperedges(var('x'), size=3, neighborhood=Neighborhood('radius', {'radius': 1.5})))
+    assert (found.size, repr(found.over)) == (3, "Neighborhood(kind='radius', kind_params={'radius': 1.5})")
     (network,) = hyperedges_in(hyperedges(var('x'), size=3))
     assert network.over is None
 
@@ -837,8 +855,8 @@ def test_hyperedges_over_a_neighbourhood_keeps_it():
 @pytest.mark.parametrize(
     ('arguments', 'match'),
     [
-        ({'over': RadiusNeighborhood(1.0)}, 'size of 2 or more'),
-        ({'size': 3, 'over': LatticeNeighborhood(((0, 1), (1, 0)))}, 'continuous space'),
+        ({'neighborhood': Neighborhood('radius', {'radius': 1.0})}, 'size of 2 or more'),
+        ({'size': 3, 'neighborhood': Neighborhood('lattice', {'offsets': ((0, 1), (1, 0))})}, 'continuous space'),
     ],
 )
 def test_hyperedges_over_a_neighbourhood_needs_a_size_and_a_metric_neighbourhood(arguments, match):
@@ -860,11 +878,11 @@ class NeighbourSetInteraction(Interaction):
         """Set the rate of `w`, a reduction over the sets of neighbours of the member."""
         super()._prepare(context)
         s = context.target
-        over = RadiusNeighborhood(self.radius)
+        over = Neighborhood('radius', {'radius': self.radius})
         terms = {
-            'flank': lambda: hyperedges(self._flank(s), size=3, over=over),
-            'count': lambda: hyperedges(SR(1), reduce='count', size=4, over=over),
-            'pairs': lambda: hyperedges(SR(1), size=3, over=over),
+            'flank': lambda: hyperedges(self._flank(s), size=3, neighborhood=over),
+            'count': lambda: hyperedges(SR(1), kind='count', size=4, neighborhood=over),
+            'pairs': lambda: hyperedges(SR(1), size=3, neighborhood=over),
         }
         self.laws_ = [RateLaw(s.w, terms[self.term]())]
 
@@ -877,7 +895,7 @@ class NeighbourSetInteraction(Interaction):
 
 def _neighbour_sets(positions, term, space, radius=1.5, backend=None):
     """Return the system of members at positions whose rate of `w` is a reduction over neighbour hyperedges."""
-    group = Element('g', values={'x': positions, 'w': 0.0}, size=len(positions), space=space)
+    group = Element('g', values={'x': positions, 'w': 0.0}, n_members=len(positions), space=space)
     interaction = NeighbourSetInteraction('sets', target='g', term=term, radius=radius)
     return System(elements=[group], interactions=[interaction], backend=backend or 'auto')
 
@@ -886,7 +904,7 @@ def _neighbour_set_drift(positions, term, side, backend, radius=1.5):
     """Return the drift of `w` of members at positions under a reduction over neighbour hyperedges."""
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     system = _neighbour_sets(positions, term, space, radius)
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.w')
 
 
@@ -929,7 +947,7 @@ def _drift_and_count(s):
     member = s.target
     return [
         UpdateLaw(member.x, member.x + vector([member.speed, 0])),
-        UpdateLaw(member.w, hyperedges(SR(1), size=3, over=RadiusNeighborhood(1.0))),
+        UpdateLaw(member.w, hyperedges(SR(1), size=3, neighborhood=Neighborhood('radius', {'radius': 1.0}))),
     ]
 
 
@@ -937,7 +955,7 @@ def _drift_and_count(s):
 def test_neighbour_hyperedges_follow_a_neighbour_that_leaves(backend):
     """Test that the three-body term of a member is 0 from the step after one of its two neighbours left."""
     values = {'x': np.array([[5.0, 5.0], [5.4, 5.0], [4.5, 5.0]]), 'w': 0.0, 'speed': [0.0, 0.0, -0.2]}
-    group = Element('g', values=values, size=3, space=ContinuousSpace(extent=(10.0, 10.0)))
+    group = Element('g', values=values, n_members=3, space=ContinuousSpace(extent=(10.0, 10.0)))
     trajectory = _one_off(group, _drift_and_count, backend=backend).prepare().simulate(until=6, dt=1.0)
     distance = 5.0 - trajectory.get_values('g.x')[:, 2, 0]
     left = int(np.argmax(distance > 1.0))
@@ -978,7 +996,7 @@ class LogPartitionInteraction(Interaction):
         """Set the equation of the reduction."""
         super()._prepare(context)
         s = context
-        value = log_sum_exp(s.energies.energy, over=s.energies)
+        value = reduction(s.energies.energy, kind='logsumexp', over=s.energies)
         self.laws_ = [ConstraintLaw(s.target.value == value, target=s.target.value)]
 
 
@@ -986,7 +1004,7 @@ class LogPartitionInteraction(Interaction):
 def test_log_sum_exp_large_values(backend: type) -> None:
     """Test that values of order 10^4 over 1000 members give the largest value plus at most `ln 1000`."""
     values = np.random.default_rng(0).uniform(1e4, 2e4, 1000)
-    group = Element('energies', values={'energy': values}, size=1000)
+    group = Element('energies', values={'energy': values}, n_members=1000)
     reader = LogPartitionInteraction('reader', target='reduced', energies='energies')
     reduced = Element('reduced', values={'value': 0.0})
     system = System(elements=[group, reduced], interactions=[reader], backend=backend())
@@ -1020,8 +1038,8 @@ class BoltzmannInteraction(Interaction):
         super()._prepare(context)
         s = context
         weight = -s.levels.energy / s.temperature
-        log_partition = log_sum_exp(weight, over=s.levels)
-        energy = total(s.levels.energy * exp(weight - log_partition), over=s.levels)
+        log_partition = reduction(weight, kind='logsumexp', over=s.levels)
+        energy = reduction(s.levels.energy * exp(weight - log_partition), over=s.levels)
         entropy = (s.target.log_partition + s.target.energy / s.temperature) / s.n_spins
         self.laws_ = [
             ConstraintLaw(s.target.log_partition == log_partition, target=s.target.log_partition),
@@ -1034,18 +1052,23 @@ def _random_levels(temperature: float = 1.0, random_state: int = 0) -> System:
     """Return 2^20 quenched Gaussian energies of variance N/2 and their Boltzmann sums at a temperature."""
     n_spins = 20
     energies = np.random.default_rng(random_state).normal(0.0, np.sqrt(n_spins / 2), 2**n_spins)
-    levels = Element('levels', values={'energy': energies}, size=2**n_spins)
+    levels = Element('levels', values={'energy': energies}, n_members=2**n_spins)
     sums = Element('sums', values={'log_partition': 0.0, 'energy': 0.0, 'entropy': 0.0})
     reader = BoltzmannInteraction('reader', target='sums', levels='levels', n_spins=n_spins, temperature=temperature)
     return System(elements=[levels, sums], interactions=[reader])
+
+
+def _first_entropy(trajectory: TrajectoryResult) -> float:
+    """Return the entropy of the first frame of a run of random levels."""
+    return float(np.ravel(trajectory.get_values('sums.entropy')[0])[0])
 
 
 @pytest.mark.slow
 def test_log_sum_exp_random_energy_system_entropy() -> None:
     """Test that the entropy of random levels over 10 seeds follows the theory above the glass temperature."""
     bounds = {'temperature': [1.0, 2.0, 0.3], 'random_state': list(range(10))}
-    result = sweep(_random_levels, bounds, until=1.0, outputs=['sums.entropy'])
-    entropies = result.get_series('sums.entropy')[:, 0].reshape(3, 10).mean(axis=1)
+    result = sweep(_random_levels, bounds, until=1.0, scoring={'entropy': _first_entropy})
+    entropies = result['score_entropy'].reshape(3, 10).mean(axis=1)
     assert entropies[0] == pytest.approx(math.log(2) - 1 / 4, abs=0.02)
     assert entropies[1] == pytest.approx(math.log(2) - 1 / 16, abs=0.02)
     assert entropies[2] < 0.1
@@ -1053,7 +1076,7 @@ def test_log_sum_exp_random_energy_system_entropy() -> None:
 
 def test_reduction_by_a_function_is_found_with_its_function():
     """Test that a reduction by a Python function is found as a reduction of the kind `function`."""
-    (found,) = reductions_in(reduction(np.median, var('x')))
+    (found,) = reductions_in(reduction(var('x'), kind=np.median))
     assert (found.kind, found.function) == ('function', np.median)
 
 
@@ -1061,25 +1084,27 @@ def test_reductions_print_their_condition_and_key():
     """Test that a condition prints as `where` and a key as a condition on the members that share its value."""
     x = var('x')
     members = SimpleNamespace(cell=var('cell'), other=SimpleNamespace(cell=var('cell_other')))
-    assert str(total(x, where=x > 0.5)) == 'total(x, where=x > 0.5)'
-    assert str(count(over=members, by='cell')) == 'count(over=cell, where=cell_other == cell)'
+    assert str(reduction(x, where=x > 0.5)) == 'reduction(x, where=x > 0.5)'
+    keyed = reduction(1, kind='count', over=members, by='cell')
+    assert str(keyed) == "reduction(1, kind='count', over=cell, where=cell_other == cell)"
 
 
 def test_minimum_and_maximum_of_two_expressions_print_as_choices():
-    """Test that the minimum and maximum of two expressions are choices, and of one expression reductions."""
+    """Test that the minimum and maximum of two expressions are choices, and the reductions name their kind."""
     x, y = var('x y')
-    assert (str(maximum(x)), str(maximum(x, y))) == ('maximum(x)', 'where(y > x, y, x)')
-    assert (str(minimum(x)), str(minimum(x, y))) == ('minimum(x)', 'where(y < x, y, x)')
+    assert (str(reduction(x, kind='max')), str(maximum(x, y))) == ("reduction(x, kind='max')", 'where(y > x, y, x)')
+    assert (str(reduction(x, kind='min')), str(minimum(x, y))) == ("reduction(x, kind='min')", 'where(y < x, y, x)')
 
 
 def test_neighbors_print_their_weight_and_hyperedges_their_neighbourhood():
     """Test that an argmax over neighbours prints its weight and a hyperedge reduction its neighbourhood."""
     first, second = var('first second')
-    argmax = neighbors(var('strategy_other'), reduce='argmax', weight=var('payoff_other'))
-    assert str(argmax) == "neighbors(strategy_other, reduce='argmax', weight=payoff_other)"
-    assert str(hyperedges(var('x'), reduce='mean')) == "hyperedges(x, reduce='mean')"
-    assert str(hyperedges(first * second, size=3, over=RadiusNeighborhood(1.5))) == (
-        "hyperedges(first*second, reduce='sum', size=3, over=RadiusNeighborhood(radius=1.5))"
+    argmax = neighbors(var('strategy_other'), kind='argmax', weights=var('payoff_other'))
+    assert str(argmax) == "neighbors(strategy_other, kind='argmax', weights=payoff_other)"
+    assert str(hyperedges(var('x'), kind='mean')) == "hyperedges(x, kind='mean')"
+    assert str(hyperedges(first * second, size=3, neighborhood=Neighborhood('radius', {'radius': 1.5}))) == (
+        "hyperedges(first*second, kind='sum', size=3, "
+        "neighborhood=Neighborhood(kind='radius', kind_params={'radius': 1.5}))"
     )
 
 

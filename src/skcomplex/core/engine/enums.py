@@ -17,7 +17,7 @@ class LinearProgramBound(IntEnum):
     Read more in the user guide, under Solvers.
 
     See Also:
-        LinearProgramSideSpec: Says which bound a computed value sets.
+        LinearProgramKernel: Solves the linear program of a problem.
 
     Examples:
         >>> from skcomplex.core.engine.enums import LinearProgramBound
@@ -42,7 +42,7 @@ class ReadKind(StrEnum):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        ReferenceSpec: Says which value a symbol stands for and how it is read.
+        Reference: Says which value a symbol stands for and how it is read.
 
     Examples:
         >>> from skcomplex.core.engine.enums import ReadKind
@@ -72,12 +72,12 @@ class LinearOperatorKind(StrEnum):
     Read more in the user guide, under Solvers.
 
     See Also:
-        LinearTermSpec: A term of the rate of a field built from these operators.
+        LinearTerm: A term of the rate of a field built from these operators.
 
     Examples:
         >>> from skcomplex.core.engine.enums import LinearOperatorKind
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> chain = HeatDiffusionSystem().prepare().simulate(until=0).problem.linear[0].chain
+        >>> chain = HeatDiffusionSystem(until=0).prepare().simulate().problem.linear[0].chain
         >>> LinearOperatorKind(chain[0][0])
         <LinearOperatorKind.LAPLACIAN: 'laplacian'>
     """
@@ -98,7 +98,7 @@ class ComplexComponentKind(StrEnum):
     Read more in the user guide, under Observe.
 
     See Also:
-        VisualSpec: Says how an element is drawn.
+        BaseElement: Says how an element is drawn in its private class attribute `_visual`.
 
     Examples:
         >>> from skcomplex.core.engine.enums import ComplexComponentKind

@@ -3,19 +3,34 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, Protocol, cast, runtime_checkable
 
-from sage.all__sagemath_symbolics import Expression, oo
+import networkx as nx
+import numpy as np
+from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
+from ....core.components.elements import Element
+from ....core.components.interactions import Interaction
+from ....core.components.laws import UpdateLaw
+from ....core.components.spaces import BaseSpace, NetworkSpace
+from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
-from ....core.types import Role
+from ....core.errors import ValidationError
+from ....core.systems import BaseSystem, System
+from ....core.types import Array, Observable, Role, check_random_state
+from ...general.agents import MovementInteraction
+from ...general.elements import NonnegativeElement
 from ...general.reactions import ReactionInteraction, ReactionNetworkSystem
 from ...general.reactions.types import Stoichiometry
 
-MODES = {False: 'rate', True: 'jump'}
+SUSCEPTIBLE, INFECTED, RECOVERED = 0.0, 2.0, 3.0
+SIR_MODES = ('rate', 'jump', 'langevin', 'agents')
+AGENTS = {'graph': None, 'n_nodes': 20, 'residents': 20, 'tau': 0.05, 'days': 14.0, 'm': 0.05}
 
 
 class InfectionInteraction(ReactionInteraction):
@@ -39,8 +54,9 @@ class InfectionInteraction(ReactionInteraction):
         beta:
             The transmission rate.
 
-        stochastic:
-            Whether infections are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
     Examples:
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
@@ -49,8 +65,10 @@ class InfectionInteraction(ReactionInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('S', x=99.0), CompartmentElement('I', x=1.0)],
         ...     interactions=[InfectionInteraction('infection', susceptible='S', infected='I', beta=0.01)],
+        ...     until=5.0,
+        ...     dt=0.1,
         ... )
-        >>> trajectory = system.prepare().simulate(until=5.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('S.x')[-1] + trajectory.get_values('I.x')[-1]), 6)
         100.0
     """
@@ -62,13 +80,13 @@ class InfectionInteraction(ReactionInteraction):
         susceptible: Role,
         infected: Role,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        stochastic: bool = False,
+        mode: str = 'rate',
     ) -> None:
         super().__init__(label)
         self.susceptible = susceptible
         self.infected = infected
         self.beta = beta
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_reactants(self) -> Stoichiometry:
         """Return the states `x` of the compartments the reaction consumes."""
@@ -77,13 +95,6 @@ class InfectionInteraction(ReactionInteraction):
     def _get_products(self) -> Stoichiometry:
         """Return the states `x` of the compartments the reaction produces."""
         return {(self.infected, 'x'): 2}
-
-    def _get_mode(self) -> str:
-        """Return the mode of the reaction.
-
-        The mode is random events when stochastic and a rate equation otherwise.
-        """
-        return MODES[self.stochastic]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the mass action of the reaction at the rate constant `beta`.
@@ -120,8 +131,9 @@ class ImmunityLossInteraction(ReactionInteraction):
         xi:
             The rate at which immunity wanes.
 
-        stochastic:
-            Whether losses of immunity are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ImmunityLossInteraction
@@ -136,13 +148,13 @@ class ImmunityLossInteraction(ReactionInteraction):
         recovered: Role,
         susceptible: Role,
         xi: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        stochastic: bool = False,
+        mode: str = 'rate',
     ) -> None:
         super().__init__(label)
         self.recovered = recovered
         self.susceptible = susceptible
         self.xi = xi
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_reactants(self) -> Stoichiometry:
         """Return the states `x` of the compartments the reaction consumes."""
@@ -151,13 +163,6 @@ class ImmunityLossInteraction(ReactionInteraction):
     def _get_products(self) -> Stoichiometry:
         """Return the states `x` of the compartments the reaction produces."""
         return {(self.susceptible, 'x'): 1}
-
-    def _get_mode(self) -> str:
-        """Return the mode of the reaction.
-
-        The mode is random events when stochastic and a rate equation otherwise.
-        """
-        return MODES[self.stochastic]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the mass action of the reaction at the rate constant `xi`.
@@ -194,8 +199,9 @@ class RecoveryInteraction(ReactionInteraction):
         gamma:
             The recovery rate.
 
-        stochastic:
-            Whether recoveries are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
     Examples:
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
@@ -204,8 +210,10 @@ class RecoveryInteraction(ReactionInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('I', x=10.0), CompartmentElement('R')],
         ...     interactions=[RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.5)],
+        ...     until=2.0,
+        ...     dt=0.01,
         ... )
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('I.x')[-1]), 3)
         3.679
     """
@@ -217,13 +225,13 @@ class RecoveryInteraction(ReactionInteraction):
         infected: Role,
         recovered: Role,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        stochastic: bool = False,
+        mode: str = 'rate',
     ) -> None:
         super().__init__(label)
         self.infected = infected
         self.recovered = recovered
         self.gamma = gamma
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_reactants(self) -> Stoichiometry:
         """Return the states `x` of the compartments the reaction consumes."""
@@ -232,13 +240,6 @@ class RecoveryInteraction(ReactionInteraction):
     def _get_products(self) -> Stoichiometry:
         """Return the states `x` of the compartments the reaction produces."""
         return {(self.recovered, 'x'): 1}
-
-    def _get_mode(self) -> str:
-        """Return the mode of the reaction.
-
-        The mode is random events when stochastic and a rate equation otherwise.
-        """
-        return MODES[self.stochastic]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the mass action of the reaction at the rate constant `gamma`.
@@ -254,93 +255,304 @@ class RecoveryInteraction(ReactionInteraction):
         return self._get_product_propensity(namespace, namespace.gamma)
 
 
-class SIRSystem(ReactionNetworkSystem):
+@runtime_checkable
+class TravellerView(AgentViewProtocol, Protocol):
+    """View of a traveller, with its health as an attribute.
+
+    The rules of `SIRSystem` read it with a checked type.
+    """
+
+    health: float
+
+
+class TravellerElement(Element):
+    """Residents of the cities at the nodes of a network.
+
+    The residents infect fellow residents and travel to neighbouring cities.
+
+    In its own activation, an infected traveller infects the susceptible travellers of its node, and it recovers after
+    a residence of a number of steps. A `MovementInteraction` moves it to a random neighbouring node. Health is 0
+    susceptible, 2 infected, or 3 recovered.
+
+    Args:
+        label:
+            The label of the agent or group.
+
+        health:
+            The health state.
+
+        values:
+            Further values by name, such as the node `node` of the members.
+
+        n_members:
+            The number of members, or `None` for one.
+
+        space:
+            The network the members live on, or `None`.
+
+    Examples:
+        >>> from skcomplex.systems.biology.epidemiology import TravellerElement
+        >>> TravellerElement('travellers', n_members=10).n_members
+        10
+    """
+
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 3.0)})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        health: Annotated[float | Array, NN] = SUSCEPTIBLE,
+        values: Mapping[str, object] | None = None,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, values=values, n_members=n_members, space=space)
+        self.health = health
+
+
+class SIRSystem(BaseSystem):
     """An epidemic that moves individuals from susceptible to infected to recovered.
 
-    The system has the compartments `S`, `I`, and `R`.
+    In the modes of the reactions the population is well mixed in the compartments `S`, `I`, and `R`, as rate
+    equations in the mode `'rate'`, random events of single individuals in the mode `'jump'`, or chemical Langevin
+    equations in the mode `'langevin'`.
+
+    In the mode `'agents'` the individuals are travellers in cities at the nodes of a network, and the system has the
+    group `travellers`. Every node starts with the same number of susceptible residents, and one resident of a random
+    node is infected. In its own activation an infected traveller infects every susceptible traveller of its node with
+    the probability `tau`, it recovers after `days` steps, and it moves to a random neighbouring node with the
+    probability `m`. The settings of the travellers are `mode_params`, whose keys and defaults are `AGENTS`: the
+    NetworkX `graph` of the cities, or `None` for a Barabási-Albert graph of `n_nodes` nodes drawn from the random
+    state, and `residents`, `tau`, `days`, and `m`.
 
     Args:
         susceptible:
-            The initial number of susceptible individuals.
+            The initial number of susceptible individuals of the compartments.
 
         infected:
-            The initial number of infected individuals.
+            The initial number of infected individuals of the compartments.
 
         recovered:
-            The initial number of recovered individuals.
+            The initial number of recovered individuals of the compartments.
 
         beta:
-            The infection rate per susceptible-infected pair.
+            The infection rate per susceptible-infected pair of the compartments.
 
         gamma:
-            The recovery rate.
+            The recovery rate of the compartments.
 
-        stochastic:
-            Whether infections and recoveries are random events of single individuals.
+        mode:
+            The form of the epidemic, `'rate'`, `'jump'`, or `'langevin'` for the reactions of the compartments, or
+            `'agents'` for travellers on a network.
+
+        mode_params:
+            The settings of the travellers by name, or `None` for the defaults of `AGENTS`. Only the mode `'agents'`
+            takes them.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kermack and McKendrick 1927
+        - Datseris and Parlitz 2022
+        - Thurner et al. 2018
 
     Examples:
+        >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
         >>> [element.label for element in SIRSystem().prepare().system_.elements]
         ['S', 'I', 'R']
+        >>> settings = {'graph': nx.cycle_graph(5), 'residents': 3}
+        >>> SIRSystem(mode='agents', mode_params=settings, random_state=0).prepare().system_.elements[0].n_members
+        15
     """
 
-    field = 'biology/epidemiology'
-    topics = ('compartments', 'ode', 'jump')
-    references = ('Kermack and McKendrick 1927',)
-    until = 160.0
-    dt = 1.0
+    _topics = ('compartments', 'ode', 'jump', 'agents', 'network', 'transport')
 
     def __init__(
         self,
+        *,
         susceptible: float = 990.0,
         infected: float = 10.0,
         recovered: float = 0.0,
-        *,
         beta: float = 0.0003,
         gamma: float = 0.1,
-        stochastic: bool = False,
+        mode: str = 'rate',
+        mode_params: Mapping[str, object] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 160.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.susceptible = susceptible
         self.infected = infected
         self.recovered = recovered
         self.beta = beta
         self.gamma = gamma
-        self.stochastic = stochastic
+        self.mode = mode
+        self.mode_params = mode_params
 
-    def _get_species(self) -> dict[str, float]:
-        """Return the initial numbers of susceptible, infected, and recovered individuals."""
-        return {'S': self.susceptible, 'I': self.infected, 'R': self.recovered}
+    def _check(self) -> None:
+        """Raise an error for an unknown mode, or settings of the travellers that do not fit the mode.
 
-    def _get_interactions(self) -> list[ReactionInteraction]:
-        """Return the infection and the recovery of an epidemic.
-
-        Returns:
-            interactions:
-                The infection and the recovery.
+        Raises:
+            ValidationError:
+                The mode is unknown, `mode_params` is given to a mode of the compartments, or it names an unknown
+                setting.
         """
-        return [
-            InfectionInteraction(
-                'infection',
-                susceptible='S',
-                infected='I',
-                beta=self.beta,
-                stochastic=self.stochastic,
-            ),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=self.gamma, stochastic=self.stochastic),
+        super()._check()
+        if self.mode not in SIR_MODES:
+            error_msg = f'The mode of SIRSystem {self.label!r} is {self.mode!r}. Use one of {", ".join(SIR_MODES)}.'
+            raise ValidationError(error_msg)
+        if self.mode_params is None:
+            return
+        if self.mode != 'agents':
+            error_msg = (
+                f"SIRSystem {self.label!r} has mode_params for the mode {self.mode!r}. Only the mode 'agents' takes "
+                'them.'
+            )
+            raise ValidationError(error_msg)
+        unknown = sorted(set(self.mode_params) - set(AGENTS))
+        if unknown:
+            error_msg = (
+                f'The mode_params of SIRSystem {self.label!r} name the unknown setting {unknown[0]!r}. Use one of '
+                f'{", ".join(AGENTS)}.'
+            )
+            raise ValidationError(error_msg)
+
+    @staticmethod
+    def _get_step(agent: AgentViewProtocol, destination: object, system: SystemViewProtocol) -> float:
+        """Return the probability `m` of the travel that a traveller moves to a neighbouring node."""
+        return float(cast(float, system.get_parameter('m'))) if isinstance(agent, TravellerView) else 0.0
+
+    @staticmethod
+    def _infect(traveller: TravellerView, system: SystemViewProtocol) -> None:
+        """Let an infected traveller infect every susceptible traveller of its node, with the probability `tau`."""
+        if not traveller.alive or float(traveller.health) != INFECTED:
+            return
+        tau = float(cast(float, system.get_parameter('tau')))
+        infected = [
+            other
+            for other in cast(list[TravellerView], traveller.get_agents_here(traveller.group))
+            if other is not traveller
+            and float(other.health) == SUSCEPTIBLE
+            and bool(system.random_state.random() < tau)
         ]
+        for other in infected:
+            other.health = INFECTED
+
+    @staticmethod
+    def _recover(traveller: TravellerView, system: SystemViewProtocol) -> None:
+        """Make an infected traveller recover after `days` whole steps of infection."""
+        if not traveller.alive:
+            return
+        value = float(traveller.health)
+        record = system.storage.get(f'recovery.{traveller.id}')
+        held = record[1] + 1 if isinstance(record, tuple) and record[0] == value else 0
+        system.storage[f'recovery.{traveller.id}'] = (value, held)
+        days = float(cast(float, system.get_parameter('days')))
+        if value == INFECTED and held + 1 >= math.floor(days) + 1:
+            traveller.health = RECOVERED
+
+    def _get_travellers(self, settings: Mapping[str, object]) -> System:
+        """Return the system of the travellers in the cities at the nodes of a network.
+
+        The rules read `tau`, `days`, and `m` as parameters of the infection, the recovery, and the travel.
+        """
+        rng = check_random_state(self.random_state)
+        graph = settings['graph']
+        if graph is None:
+            graph = nx.barabasi_albert_graph(int(cast(int, settings['n_nodes'])), 2, seed=rng)
+        nodes = list(nx.nodes(graph))
+        residents = int(cast(int, settings['residents']))
+        size = residents * len(nodes)
+        health = np.zeros(size)
+        health[rng.choice(size, size=1, replace=False)] = INFECTED
+        space = NetworkSpace(graph)
+        group = TravellerElement(
+            'travellers',
+            health=health,
+            values={'node': np.array([node for node in nodes for _ in range(residents)])},
+            n_members=size,
+            space=space,
+        )
+        infection = Interaction(
+            'infection',
+            roles={'target': 'travellers'},
+            params={'tau': settings['tau']},
+            laws=lambda s: [UpdateLaw(s.target, self._infect)],
+        )
+        recovery = Interaction(
+            'recovery',
+            roles={'target': 'travellers'},
+            params={'days': settings['days']},
+            laws=lambda s: [UpdateLaw(s.target, self._recover)],
+        )
+        travel = MovementInteraction('travel', target='travellers', accept=self._get_step, params={'m': settings['m']})
+        return System(self.label, elements=[group], interactions=[infection, recovery, travel], space=space)
+
+    def _build_system(self) -> System:
+        """Return the system of the compartments, or of the travellers in the mode `'agents'`."""
+        if self.mode == 'agents':
+            return self._get_travellers(AGENTS | dict(self.mode_params or {}))
+        species = {'S': self.susceptible, 'I': self.infected, 'R': self.recovered}
+        interactions = [
+            InfectionInteraction('infection', susceptible='S', infected='I', beta=self.beta, mode=self.mode),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=self.gamma, mode=self.mode),
+        ]
+        return System(
+            self.label,
+            elements=[NonnegativeElement(name, x=amount) for name, amount in species.items()],
+            interactions=interactions,
+        )
 
 
 class SISSystem(ReactionNetworkSystem):
@@ -364,17 +576,46 @@ class SISSystem(ReactionNetworkSystem):
         gamma:
             The recovery rate.
 
-        stochastic:
-            Whether infections and recoveries are random events of single individuals.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kermack and McKendrick 1932
+        - Argun et al. 2021
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SISSystem
@@ -382,30 +623,44 @@ class SISSystem(ReactionNetworkSystem):
         ['S', 'I']
     """
 
-    field = 'biology/epidemiology'
-    topics = ('compartments', 'ode', 'jump', 'endemic')
-    references = ('Kermack and McKendrick 1932', 'Argun et al. 2021', 'Datseris and Parlitz 2022')
-    until = 100.0
-    dt = 1.0
+    _topics = ('compartments', 'ode', 'jump', 'endemic')
 
     def __init__(
         self,
+        *,
         susceptible: float = 990.0,
         infected: float = 10.0,
-        *,
         beta: float = 0.0003,
         gamma: float = 0.1,
-        stochastic: bool = False,
+        mode: str = 'rate',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.susceptible = susceptible
         self.infected = infected
         self.beta = beta
         self.gamma = gamma
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of susceptible and infected individuals."""
@@ -426,9 +681,9 @@ class SISSystem(ReactionNetworkSystem):
                 susceptible='S',
                 infected='I',
                 beta=self.beta,
-                stochastic=self.stochastic,
+                mode=self.mode,
             ),
-            RecoveryInteraction('recovery', infected='I', recovered='S', gamma=self.gamma, stochastic=self.stochastic),
+            RecoveryInteraction('recovery', infected='I', recovered='S', gamma=self.gamma, mode=self.mode),
         ]
 
 
@@ -459,17 +714,45 @@ class SIRSSystem(ReactionNetworkSystem):
         xi:
             The rate at which immunity wanes.
 
-        stochastic:
-            Whether infections, recoveries, and losses of immunity are random events of single individuals.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kermack and McKendrick 1932
+        - Argun et al. 2021
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SIRSSystem
@@ -477,34 +760,48 @@ class SIRSSystem(ReactionNetworkSystem):
         0.1
     """
 
-    field = 'biology/epidemiology'
-    topics = ('compartments', 'ode', 'jump', 'endemic', 'waning immunity')
-    references = ('Kermack and McKendrick 1932', 'Argun et al. 2021')
-    until = 300.0
-    dt = 1.0
+    _topics = ('compartments', 'ode', 'jump', 'endemic', 'waning immunity')
 
     def __init__(
         self,
+        *,
         susceptible: float = 990.0,
         infected: float = 10.0,
         recovered: float = 0.0,
-        *,
         beta: float = 0.0003,
         gamma: float = 0.1,
         xi: float = 0.02,
-        stochastic: bool = False,
+        mode: str = 'rate',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.susceptible = susceptible
         self.infected = infected
         self.recovered = recovered
         self.beta = beta
         self.gamma = gamma
         self.xi = xi
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of susceptible, infected, and recovered individuals."""
@@ -525,10 +822,10 @@ class SIRSSystem(ReactionNetworkSystem):
                 susceptible='S',
                 infected='I',
                 beta=self.beta,
-                stochastic=self.stochastic,
+                mode=self.mode,
             ),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=self.gamma, stochastic=self.stochastic),
-            ImmunityLossInteraction('waning', recovered='R', susceptible='S', xi=self.xi, stochastic=self.stochastic),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=self.gamma, mode=self.mode),
+            ImmunityLossInteraction('waning', recovered='R', susceptible='S', xi=self.xi, mode=self.mode),
         ]
 
 
@@ -568,17 +865,45 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         zeta:
             The rate at which the removed rise as zombies.
 
-        stochastic:
-            Whether every event moves one individual at random times.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Munz et al. 2009
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ZombieOutbreakSystem
@@ -586,29 +911,43 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         ['S', 'Z', 'R']
     """
 
-    field = 'biology/epidemiology'
-    topics = ('compartments', 'ode', 'jump', 'outbreak', 'zombies')
-    references = ('Munz et al. 2009', 'Raman 2021')
-    until = 10.0
-    dt = 0.05
+    _topics = ('compartments', 'ode', 'jump', 'outbreak', 'zombies')
 
     def __init__(
         self,
+        *,
         susceptible: float = 500.0,
         zombies: float = 1.0,
         removed: float = 0.0,
-        *,
         birth: float = 0.0,
         beta: float = 0.0095,
         alpha: float = 0.005,
         delta: float = 0.0001,
         zeta: float = 0.0001,
-        stochastic: bool = False,
+        mode: str = 'rate',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.susceptible = susceptible
         self.zombies = zombies
         self.removed = removed
@@ -617,7 +956,7 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         self.alpha = alpha
         self.delta = delta
         self.zeta = zeta
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of humans, zombies, and removed."""
@@ -632,14 +971,14 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
             interactions:
                 The reactions of the outbreak.
         """
-        mode = MODES[self.stochastic]
+        mode = self.mode
         return [
             InfectionInteraction(
                 'bites',
                 susceptible='S',
                 infected='Z',
                 beta=self.beta,
-                stochastic=self.stochastic,
+                mode=self.mode,
             ),
             ReactionInteraction(
                 'destruction',

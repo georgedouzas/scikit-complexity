@@ -6,21 +6,20 @@ It is trained on the temporal XOR stream.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import exp
 
-from ....core.components import Observable
 from ....core.components.elements import Element
-from ....core.components.interactions import Interaction, TrainingInteraction
-from ....core.components.laws import BaseLaw, DatasetSpec, UpdateLaw
-from ....core.components.laws.utils import total
+from ....core.components.interactions import Interaction
+from ....core.components.laws import BaseLaw, UpdateLaw
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver
+from ....core.engine.solvers import BaseSolver, GradientDescentSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 WEIGHT_SCALE = 0.5
@@ -45,7 +44,7 @@ class HiddenUnitElement(Element):
         b:
             The bias.
 
-        size:
+        n_members:
             The number of units, or `None` for one.
 
     Examples:
@@ -61,9 +60,9 @@ class HiddenUnitElement(Element):
         s: float = 0.5,
         u: float = 0.0,
         b: float = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.s = s
         self.u = u
         self.b = b
@@ -81,7 +80,7 @@ class InputUnitElement(Element):
         x:
             The input.
 
-        size:
+        n_members:
             The number of units, or `None` for one.
 
     Examples:
@@ -90,8 +89,8 @@ class InputUnitElement(Element):
         0.0
     """
 
-    def __init__(self, label: str, *, x: float = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: float = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -113,7 +112,7 @@ class OutputUnitElement(Element):
         target:
             The value the prediction is compared with.
 
-        size:
+        n_members:
             The number of units, or `None` for one.
 
     Examples:
@@ -129,9 +128,9 @@ class OutputUnitElement(Element):
         y: float = 0.5,
         c: float = 0.0,
         target: float = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.y = y
         self.c = c
         self.target = target
@@ -163,6 +162,8 @@ class InputCouplingInteraction(Interaction):
         'inputs'
     """
 
+    _law_classes = (UpdateLaw,)
+
     def __init__(self, label: str, *, target: Role, source: Role, D: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
@@ -177,7 +178,7 @@ class InputCouplingInteraction(Interaction):
                 The namespace of the units, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        drive = total(context.source.x, weights=context.D)
+        drive = reduction(context.source.x, weights=context.D)
         self.laws_: list[BaseLaw] = [UpdateLaw(context.target.u, drive, phase='drive')]
 
 
@@ -204,6 +205,8 @@ class RecurrenceCouplingInteraction(Interaction):
         'hidden'
     """
 
+    _law_classes = (UpdateLaw,)
+
     def __init__(self, label: str, *, target: Role, A: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
@@ -218,7 +221,7 @@ class RecurrenceCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         hidden = context.target
-        recurrent = total(hidden.s, weights=context.A)
+        recurrent = reduction(hidden.s, weights=context.A)
         activity = 1 / (1 + exp(-(recurrent + hidden.u + hidden.b)))
         self.laws_: list[BaseLaw] = [UpdateLaw(hidden.s, activity, phase='hidden')]
 
@@ -248,6 +251,8 @@ class ReadoutCouplingInteraction(Interaction):
         'hidden'
     """
 
+    _law_classes = (UpdateLaw,)
+
     def __init__(self, label: str, *, target: Role, source: Role, W: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
@@ -263,7 +268,7 @@ class ReadoutCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         outputs = context.target
-        readout = total(context.source.s, weights=context.W)
+        readout = reduction(context.source.s, weights=context.W)
         prediction = 1 / (1 + exp(-(readout + outputs.c)))
         self.laws_: list[BaseLaw] = [UpdateLaw(outputs.y, prediction, phase='readout')]
 
@@ -274,12 +279,13 @@ class ElmanNetworkSystem(BaseSystem):
     It learns to predict the next bit of a temporal XOR stream. The nested discrete map `net` holds one input unit,
     `n_hidden` hidden units, and one output unit. The input sets the drive `u = D x` of the hidden units, the hidden
     units take `s <- sigmoid(A s + u + b)` (Gros 2015 Eq. 10.18), and the output predicts `y <- sigmoid(W s + c)`, in
-    three phases of every step, so the prediction of a step reads its input. The training interaction `training` trains
-    `D`, `A`, `W`, `b`, and `c` with Adam on the squared error of predicting the next input from the inputs so far, over
-    windows of `window` bits that start at every third bit of a stream in which every third bit is the exclusive or of
-    the two before it. Only those bits can be predicted, so the metric `xor_error` falls toward 0 while `random_error`,
-    the error on the other bits, stays near 0.25. One step of the system is one epoch. The system has the nested system
-    `net` and the training interaction `training`.
+    three phases of every step, so the prediction of a step reads its input. Its solver, a `GradientDescentSolver`,
+    trains `D`, `A`, `W`, `b`, and `c` with Adam on the squared error of predicting the next input from the inputs so
+    far, over windows of `window` bits that start at every third bit of a stream in which every third bit is the
+    exclusive or of the two before it. Only those bits can be predicted, so the metric `xor_error` falls toward 0 while
+    `random_error`, the error on the other bits, stays near 0.25. One step of the system is one epoch. The system has
+    the nested system `net`, and the loss and the metrics are recorded as `solver/loss`, `solver/xor_error`, and
+    `solver/random_error`.
 
     Args:
         n_hidden:
@@ -301,52 +307,88 @@ class ElmanNetworkSystem(BaseSystem):
             The number of steps the gradient flows back through the hidden activities, 1 for Elman's original rule
             that holds the previous activities as constant context, or `None` for full backpropagation through time.
 
-        random_state:
-            The seed or generator of the stream and of the initial weights.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015 §10.5.1
+        - Elman 1990
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-        >>> [item.label for item in ElmanNetworkSystem().prepare().system_.systems]
+        >>> [item.label for item in ElmanNetworkSystem(random_state=0).prepare().system_.systems]
         ['net']
     """
 
-    field = 'computer_science/neural_networks'
-    topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
-    references = ('Gros 2015 §10.5.1', 'Elman 1990')
-    until = 200
-    dt = 1
+    _topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
 
     def __init__(
         self,
-        n_hidden: int = 4,
         *,
+        n_hidden: int = 4,
         n_bits: int = 3000,
         window: int = 12,
         batch_size: int = 16,
         learning_rate: float = 0.05,
         truncation: int | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_hidden = n_hidden
         self.n_bits = n_bits
         self.window = window
         self.batch_size = batch_size
         self.learning_rate = learning_rate
         self.truncation = truncation
-        self.random_state = random_state
 
     @staticmethod
     def _get_squared_error(member: SimpleNamespace) -> object:
@@ -365,7 +407,7 @@ class ElmanNetworkSystem(BaseSystem):
         return bits
 
     @staticmethod
-    def _get_dataset(bits: Array, window: int) -> DatasetSpec:
+    def _get_dataset(bits: Array, window: int) -> dict[str, object]:
         """Return the windows of a stream, the next bits as targets, and the metric masks.
 
         The windows start at every third bit. The prediction of a step reads the input of that step, so the target of
@@ -375,22 +417,21 @@ class ElmanNetworkSystem(BaseSystem):
         inputs = np.stack([bits[start : start + window] for start in starts])
         targets = np.stack([bits[start + 1 : start + window + 1] for start in starts])
         xor = np.broadcast_to(np.arange(window) % 3 == 1, inputs.shape).astype(float)
-        return DatasetSpec(
-            {'inputs.x': inputs[..., np.newaxis], 'outputs.target': targets[..., np.newaxis]},
-            weights={'xor_error': xor, 'random_error': 1.0 - xor},
-        )
+        return {
+            'values': {'inputs.x': inputs[..., np.newaxis], 'outputs.target': targets[..., np.newaxis]},
+            'weights': {'xor_error': xor, 'random_error': 1.0 - xor},
+        }
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the network and the training that teaches it the temporal XOR stream."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the network and the solver that teaches it the temporal XOR stream."""
+        rng = check_random_state(self.random_state)
         data = self._get_dataset(self._get_temporal_xor(self.n_bits, rng), self.window)
         net = System(
             'net',
             elements=[
-                InputUnitElement('inputs', size=1),
-                HiddenUnitElement('hidden', size=self.n_hidden),
-                OutputUnitElement('outputs', size=1),
+                InputUnitElement('inputs', n_members=1),
+                HiddenUnitElement('hidden', n_members=self.n_hidden),
+                OutputUnitElement('outputs', n_members=1),
             ],
             interactions=[
                 InputCouplingInteraction(
@@ -412,18 +453,17 @@ class ElmanNetworkSystem(BaseSystem):
                 ),
             ],
         )
-        training = TrainingInteraction(
-            'training',
+        solver = GradientDescentSolver(
             system='net',
             trained=TRAINED,
-            loss=Observable('error', group='outputs', reduce='sum', expression=self._get_squared_error),
+            loss=Observable('error', group='outputs', kind='sum', expression=self._get_squared_error),
             data=data,
-            learning_rate=self.learning_rate,
+            optimizer_params={'learning_rate': self.learning_rate},
             batch_size=self.batch_size,
             truncation=self.truncation,
             metrics=(
-                Observable('xor_error', group='outputs', reduce='sum', expression=self._get_squared_error),
-                Observable('random_error', group='outputs', reduce='sum', expression=self._get_squared_error),
+                Observable('xor_error', group='outputs', kind='sum', expression=self._get_squared_error),
+                Observable('random_error', group='outputs', kind='sum', expression=self._get_squared_error),
             ),
         )
-        self.system_ = System(self.label, systems=[net], interactions=[training])
+        return System(self.label, systems=[net], solver=solver)

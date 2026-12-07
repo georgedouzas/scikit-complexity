@@ -6,7 +6,7 @@ It is the diffusion of good working conditions from buyers to suppliers.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, runtime_checkable
 
 import networkx as nx
@@ -15,8 +15,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import NetworkSpace
@@ -24,6 +23,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, check_random_state
 
 
 @runtime_checkable
@@ -56,7 +56,7 @@ class SupplierElement(Element):
         outflow:
             The total value `w_j->` of the goods that flow out of the firm to its buyers.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -65,7 +65,7 @@ class SupplierElement(Element):
         6.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -74,9 +74,9 @@ class SupplierElement(Element):
         adopted: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         inflow: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         outflow: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.adopted = adopted
         self.inflow = inflow
         self.outflow = outflow
@@ -92,8 +92,8 @@ class SupplyChainDiffusionSystem(BaseSystem):
     total value that flows out of `j`, with a strict inequality since factories resist by default (Chesney 2021 sections
     4.9 and 4.10). A seed group of buyers adopts at the start, and in every time period the firms that adopted in the
     previous one push their suppliers. Since the condition reads `w_->i > w_j->`, a buyer with a single supplier never
-    forces it, so diffusion needs buyers with two or more suppliers (section 4.11). The default network has `buyers`
-    buyers and `factories` factories, every factory supplying one to three random firms listed before it with values
+    forces it, so diffusion needs buyers with two or more suppliers (section 4.11). The default network has `n_buyers`
+    buyers and `n_factories` factories, every factory supplying one to three random firms listed before it with values
     from 1 to 10.
 
     The system has the group `firms` on the nodes of the network.
@@ -103,56 +103,93 @@ class SupplyChainDiffusionSystem(BaseSystem):
             A NetworkX directed graph of the supply network with the values of the goods as the edge attribute
             `weight`, or `None` for a random network.
 
-        buyers:
+        n_buyers:
             The number of buyers, the first nodes, of the default network.
 
-        factories:
+        n_factories:
             The number of factories of the default network.
 
-        seeds:
+        n_seeds:
             The number of the first nodes that adopt at the start.
-
-        random_state:
-            The seed or generator of the default network.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Chesney 2021
+        - Gold, Chesney, Gruchmann, and Trautrims 2020
 
     Examples:
         >>> from skcomplex.systems.social.organizations import SupplyChainDiffusionSystem
-        >>> SupplyChainDiffusionSystem(factories=10).prepare().system_.elements[0].size
+        >>> SupplyChainDiffusionSystem(n_factories=10, random_state=0).prepare().system_.elements[0].n_members
         13
     """
 
-    field = 'social/organizations'
-    topics = ('agents', 'network', 'supply chains', 'diffusion', 'labour standards')
-    references = ('Chesney 2021', 'Gold, Chesney, Gruchmann, and Trautrims 2020')
-    until = 10
+    _topics = ('agents', 'network', 'supply chains', 'diffusion', 'labour standards')
 
     def __init__(
         self,
-        graph: object = None,
         *,
-        buyers: int = 3,
-        factories: int = 40,
-        seeds: int = 2,
-        random_state: int | np.random.Generator | None = 0,
+        graph: object = None,
+        n_buyers: int = 3,
+        n_factories: int = 40,
+        n_seeds: int = 2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
-        self.buyers = buyers
-        self.factories = factories
-        self.seeds = seeds
-        self.random_state = random_state
+        self.n_buyers = n_buyers
+        self.n_factories = n_factories
+        self.n_seeds = n_seeds
 
     @staticmethod
     def _adopt(firm: SupplierView, system: SystemViewProtocol) -> float:
@@ -190,22 +227,21 @@ class SupplyChainDiffusionSystem(BaseSystem):
                 graph.add_edge(factory, client, weight=float(rng.integers(1, 11)))
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        network = self._supply_network(self.buyers, self.factories, rng) if self.graph is None else self.graph
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        network = self._supply_network(self.n_buyers, self.n_factories, rng) if self.graph is None else self.graph
         if not isinstance(network, nx.DiGraph):
             network = nx.DiGraph(network)
         nodes = list(network.nodes)
         adopted = np.zeros(len(nodes))
-        adopted[: self.seeds] = 1.0
+        adopted[: self.n_seeds] = 1.0
         firms = SupplierElement(
             'firms',
             adopted=adopted,
             inflow=[float(network.in_degree(node, weight='weight')) for node in nodes],
             outflow=[float(network.out_degree(node, weight='weight')) for node in nodes],
-            size=len(nodes),
+            n_members=len(nodes),
         )
         adoption = Interaction('adoption', roles={'target': 'firms'}, laws=lambda s: [UpdateLaw(s, self._spread)])
-        self.system_ = System(self.label, elements=[firms], interactions=[adoption], space=NetworkSpace(network))
+        return System(self.label, elements=[firms], interactions=[adoption], space=NetworkSpace(network))

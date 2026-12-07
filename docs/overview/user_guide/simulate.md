@@ -29,14 +29,14 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-trajectory = system.prepare().simulate(until=20, dt=1.0)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
+trajectory = system.prepare().simulate()
 trajectory.get_values('prey.x').round(1)[:6].tolist()
 ```
 
 [prepare][skcomplex.core.systems.System.prepare] checks the system, compiles its [laws](glossary.md#law) into one
 problem, and picks a solver. [simulate][skcomplex.core.systems.System.simulate] advances the problem from time 0 to
-`until` in [frames](glossary.md#frame) of `dt`. Here a frame is one year. The simulated hares rise from 30.0 to 81.2
+the end time `until` of the system in [frames](glossary.md#frame) of `dt`. Here a frame is one year. The simulated hares rise from 30.0 to 81.2
 thousand in 1903 and fall to 18.6 thousand in 1905, as the records do.
 
 ```python continuation
@@ -49,9 +49,9 @@ of the highest count. The system itself does not change in a run, so the same in
 
 ## The trajectory
 
-A [Trajectory][skcomplex.core.engine.runtime.Trajectory] holds the frames of a run. Every [state](glossary.md#state) and
-parameter has a [dotted name](glossary.md#dotted-name), the [label](glossary.md#label) of its component and the name of
-the value, such as `prey.x` or `predation.a`.
+A [TrajectoryResult][skcomplex.core.engine.runtime.TrajectoryResult] holds the frames of a run. Every
+[state](glossary.md#state) and parameter has a [dotted name](glossary.md#dotted-name), the [label](glossary.md#label)
+of its component and the name of the value, such as `prey.x` or `predation.a`.
 
 ```python continuation
 trajectory.names, trajectory.times[:3].tolist(), trajectory.states.shape, trajectory.parameters.shape
@@ -66,13 +66,18 @@ trajectory.names, trajectory.times[:3].tolist(), trajectory.states.shape, trajec
 `get_values(name)` returns the column of one name, a state or a parameter. A parameter is recorded at every frame,
 because a [schedule](glossary.md#schedule) may change it during the run, as the next section shows.
 
+A state of a group of [agents](glossary.md#agent), such as `herd.age`, is one row per frame while the group keeps its
+members. When agents are born or die, `get_values` returns a list of one array per frame instead, in the order of the
+agents at that frame, the values that `get_agents(group, frame)` gives.
+
 ## Run settings
 
-The arguments of `simulate` set how a run starts and evolves. Each one left out comes from the tuned run settings of
-the class of the system, its class attributes such as `until` and `dt`.
+The arguments of `simulate` set how a run starts and evolves. Each one left out comes from the run settings of the
+system, its parameters such as `until` and `dt`, which default to tuned values.
 
 ```python continuation
-system.until, system.dt, len(system.prepare().simulate().times)
+tuned = LotkaVolterraSystem()
+tuned.until, tuned.dt, len(tuned.prepare().simulate().times)
 ```
 
 `LotkaVolterraSystem` tunes `until=50.0` and `dt=0.1`, so a call without them runs fifty years in 501 frames. The
@@ -85,10 +90,14 @@ settings are these.
   keeps the run at most 1000 frames long. So a plain `System` run with `until=1000` takes frames of 1.
 - `initial_state` replaces initial values of the [elements](glossary.md#element) for one run, by dotted name.
 - `schedule` sets parameters from functions of time at every frame, such as a slow ramp of a control parameter.
-- `solver` and `backend` choose how the run steps and evaluates its laws, as the section on solvers shows.
-- `random_state` makes a [stochastic](glossary.md#stochastic) run reproducible.
-- `observables` adds quantities computed at every frame, `invariants` names those that must stay constant, and
-  `observers` stream the run to a viewer, as the tutorial [Observe](observe.md) shows.
+- `solver` and `backend`, parameters of the system, choose how the run steps and evaluates its laws, as the section
+  on solvers shows.
+- `observers` stream the run to a viewer, as the tutorial [Observe](observe.md) shows.
+
+The seed and what a run records are parameters of the system, set in its constructor or with `set_params`.
+`random_state` makes a [stochastic](glossary.md#stochastic) run reproducible, `observables` adds quantities computed at
+every frame, and `invariants` names those that must stay constant. `until` and `dt` are parameters too, which a call
+of `simulate` overrides for one run.
 
 ### Changing a run
 
@@ -96,9 +105,9 @@ A schedule changes a parameter while the system runs, and `initial_state` contin
 Here the first run covers 1900 to 1910, and the second starts from its last frame with predation switched off.
 
 ```python continuation
-first = system.prepare().simulate(until=10, dt=1.0)
+first = system.set_params(until=10).prepare().simulate()
 last = {name: first.get_values(name)[-1] for name in ('prey.x', 'predators.x')}
-second = system.prepare().simulate(until=10, dt=1.0, initial_state=last, schedule={'predation.a': lambda t: 0.0})
+second = system.simulate(initial_state=last, schedule={'predation.a': lambda t: 0.0})
 second.get_values('prey.x')[0] == first.get_values('prey.x')[-1], second.get_values('prey.x').round(1)[-1]
 ```
 
@@ -106,6 +115,26 @@ The second run starts at the 23.4 thousand hares where the first stopped, and it
 predation the hares grow at the rate 0.55 a year and reach 5735.6 thousand in ten years, the exponential growth the
 lynx hold back. A ramp works the same way: `schedule={'growth.r': lambda t: 0.55 + 0.01 * t}` raises the birth rate
 from 0.55 to 0.75 over twenty years.
+
+The states of agents take initial values the same way, one per agent or one shared value. Here the hub and five leaves
+of a star of eleven voters start with opinion 1.
+
+```python continuation
+import networkx as nx
+
+from skcomplex.systems.social.opinion_dynamics import VoterSystem
+
+opinions = [1.0] * 6 + [0.0] * 5
+voters = (
+    VoterSystem(graph=nx.star_graph(10), random_state=0, until=1)
+    .prepare()
+    .simulate(initial_state={'voters.opinion': opinions})
+)
+voters.get_agents('voters', 0).values['opinion'].tolist()
+```
+
+The first frame holds the given opinions. The node of an agent on a network, such as `walkers.node`, and the
+coordinates of an agent on a lattice are states too, so the same mapping chooses where the agents start.
 
 A changed [model parameter](glossary.md#model-parameter), such as `LotkaVolterraSystem(r=0.65)` or `set_params(r=0.65)`,
 builds a new set of components, which compile again. A schedule changes a value of the built components, so it names
@@ -117,7 +146,7 @@ An [observable](glossary.md#observable) is a value computed from the states at e
 `V = b H - d ln H + a L - r ln L` constant along every orbit, so it serves as a check of the numerical integration.
 
 ```python continuation
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 
 
 def get_constant(t, values):
@@ -126,11 +155,13 @@ def get_constant(t, values):
 
 
 constant = Observable('constant', function=get_constant)
-observed = system.prepare().simulate(until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3})
+observed = (
+    system.set_params(observables=[constant], invariants={'constant': 1e-3}, until=20, dt=1.0).prepare().simulate()
+)
 observed.get_values('constant').round(4)[[0, -1]].tolist()
 ```
 
-The [Observable][skcomplex.core.components.Observable] reads the dotted names of the states and returns a number,
+The [Observable][skcomplex.core.types.Observable] reads the dotted names of the states and returns a number,
 which the trajectory records under its label. The constant is -2.6514 at the start and at the end, and the run raises
 no error, because it stays within the tolerance of 0.001 that `invariants` gives it. The section on solvers below shows
 a run that leaves it.
@@ -141,7 +172,7 @@ The tags of a system choose its default solver before anything compiles. A solve
 time, and a backend turns its laws into numeric functions. This section reads which ones a run used and replaces them.
 
 ```python continuation
-tags = system.get_tags()
+tags = system.prepare().get_tags().system_tags
 sorted(tags.time), sorted(tags.laws), trajectory.problem.form.value, trajectory.problem.backend
 ```
 
@@ -155,19 +186,28 @@ it, as the tutorial [Check a system](check.md#the-solver) shows. A fixed-step so
 Euler with a step of 0.1 drifts off the orbit, and the [invariant](glossary.md#invariant) catches it.
 
 ```python continuation
-from skcomplex.core.engine.solvers import EulerSolver, RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ConservationError
 
-rk4 = system.set_params(solver=RK4Solver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
-euler = EulerSolver(dt=0.1)
+rk4 = (
+    system.set_params(solver=RungeKuttaSolver(), until=20, dt=1.0)
+    .prepare()
+    .simulate()
+    .get_values('prey.x')
+    .round(1)[:6]
+    .tolist()
+)
+euler = RungeKuttaSolver(method='euler', dt=0.1)
 try:
-    system.set_params(solver=euler).prepare().simulate(until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3})
+    system.set_params(
+        solver=euler, observables=[constant], invariants={'constant': 1e-3}, until=20, dt=1.0
+    ).prepare().simulate()
 except ConservationError as error:
     message = str(error)
 rk4, message
 ```
 
-`RK4Solver`, the classical Runge-Kutta method of order four, gives the same hares as the default solver. The message
+`RungeKuttaSolver`, the classical Runge-Kutta method of order four, gives the same hares as the default solver. The message
 says that the invariant changed from -2.65142 to -2.64349 at frame 1, time 1, beyond its tolerance. Forward Euler gains
 a little on every turn of the cycle, so a smaller step or a solver of higher order fixes it.
 
@@ -192,9 +232,9 @@ bind = Interaction(
     laws=lambda s: [JumpLaw(0.01 * s.a.n * s.b.n, {s.a.n: -1, s.b.n: -1, s.c.n: +1})],
 )
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
-network = System(elements=molecules, interactions=[bind]).prepare()
-counted = network.simulate(until=5, dt=1, random_state=0).get_values('C.n').tolist()
-averaged = network.set_params(solver=ScipyODESolver()).prepare().simulate(until=5, dt=1).get_values('C.n')
+network = System(elements=molecules, interactions=[bind], random_state=0, until=5, dt=1).prepare()
+counted = network.simulate().get_values('C.n').tolist()
+averaged = network.set_params(solver=ScipyODESolver(), until=5, dt=1).prepare().simulate().get_values('C.n')
 counted, averaged.round(1).tolist()
 ```
 
@@ -208,7 +248,7 @@ The library has three backends.
 
 - `NumpyBackend` evaluates every law with NumPy arrays.
 - `NumbaBackend` generates one compiled function per form. It adds compiled cell lists for pair [interactions](glossary.md#interaction) and
-  compiled loops for `RK4Solver`, `EulerMaruyamaSolver`, `GillespieSolver`, and `IterationSolver`.
+  compiled loops for `RungeKuttaSolver`, `SDESolver`, `GillespieSolver`, and `IterationSolver`.
 - `JaxBackend` writes discrete maps and ordinary differential equations as pure JAX functions, which JAX traces,
   compiles, and differentiates. It is the backend of the inner system of a system that trains, and a forward backend
   that agrees with NumPy within 1e-10 in double precision.
@@ -239,8 +279,11 @@ reactions = {
     'deaths': ({'lynx': 1}, {}, 0.80),
 }
 jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
-runs = [jumps.prepare().simulate(until=20, dt=1.0, random_state=seed).get_values('hares.x')[:6].tolist() for seed in (0, 0, 1)]
-jumps.get_tags().randomness, runs
+runs = [
+    jumps.set_params(random_state=seed, until=20, dt=1.0).prepare().simulate().get_values('hares.x')[:6].tolist()
+    for seed in (0, 0, 1)
+]
+jumps.get_tags().system_tags.randomness, runs
 ```
 
 The tags call the system `stochastic`, so the default solver is `GillespieSolver`, the exact [algorithm of Gillespie](glossary.md#gillespie-algorithm) for
@@ -248,10 +291,17 @@ random events in continuous time. The `random_state` fixes its random numbers. T
 hares, 30, 41, 58, 78, 44, and 9, and the seed 1 gives another path, 30, 49, 64, 48, 35, and 43. A run without a
 `random_state` draws a fresh path each time.
 
+A ready-made system can draw values of its own when it is prepared, such as the initial headings of a flock or a
+random network. Its parameter `random_state`, as in `VicsekSystem(random_state=4)`, seeds those draws and the run, so
+a run repeats exactly when it is fixed.
+
 A random run answers a question the equations cannot, such as how often the lynx die out within ten years.
 
 ```python continuation
-ends = [jumps.prepare().simulate(until=10, dt=1.0, random_state=seed).get_values('lynx.x')[-1] for seed in range(20)]
+ends = [
+    jumps.set_params(random_state=seed, until=10, dt=1.0).prepare().simulate().get_values('lynx.x')[-1]
+    for seed in range(20)
+]
 sum(end == 0 for end in ends)
 ```
 
@@ -267,7 +317,7 @@ number of equal steps on NumPy and Numba, and the Gillespie solver draws its eve
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 
 paths = [
-    jumps.set_params(backend=backend).prepare().simulate(until=20, dt=1.0, random_state=0).get_values('hares.x')
+    jumps.set_params(backend=backend, random_state=0, until=20, dt=1.0).prepare().simulate().get_values('hares.x')
     for backend in (NumpyBackend(), NumbaBackend())
 ]
 bool((paths[0] == paths[1]).all())
@@ -287,12 +337,14 @@ distribution from its own parameters and states, and its trajectory holds the to
 draws as `log_probability`.
 
 ```python continuation
-recorded = jumps.prepare().simulate(until=20, dt=1.0, random_state=0, record_draws=True)
+recorded = jumps.set_params(random_state=0, until=20, dt=1.0).prepare().simulate(record_draws=True)
 scores = {}
 for birth_rate in (0.45, 0.55, 0.65):
     changed = {**reactions, 'births': ({'hares': 1}, {'hares': 2}, birth_rate)}
-    candidate = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=changed, mode='jump')
-    replayed = candidate.prepare().simulate(until=20, dt=1.0, random_state=0, replay=recorded)
+    candidate = ReactionNetworkSystem(
+        species={'hares': 30, 'lynx': 4}, reactions=changed, mode='jump', random_state=0, until=20, dt=1.0
+    )
+    replayed = candidate.prepare().simulate(replay=recorded)
     scores[birth_rate] = round(float(replayed.log_probability), 1)
 len(recorded.draws.firing_times), bool((replayed.states == recorded.states).all()), scores
 ```
@@ -300,8 +352,8 @@ len(recorded.draws.firing_times), bool((replayed.states == recorded.states).all(
 The recorded run fires 614 reactions in twenty years. Every replay follows the same path, and its log-probability is
 1537.1 for a birth rate of 0.45, 1538.8 for 0.55, and 1535.9 for 0.65. The rate that drew the path scores highest.
 
-- The draws of the laws of stochastic maps, such as `normal('kick', 0, s)`, and the named draws that agent rules make
-  through `system.draw(name, distribution, **arguments)` are recorded. A draw from `system.rng` is not, so rules draw
+- The draws of the laws of stochastic maps, such as `draw('kick', 'norm', loc=0, scale=s)`, and the named draws that agent rules make
+  through `system.draw(name, distribution, **arguments)` are recorded. A draw from `system.random_state` is not, so rules draw
   every random outcome that matters to a likelihood by name.
 - A replayed Gillespie run fires the recorded laws at the recorded times and adds the log propensity of every firing
   minus the integral of the total propensity, the exact log-likelihood of the path.
@@ -317,11 +369,13 @@ example, a gas of 50,000 molecules, shows one.
 
 ```python
 from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
-gas = IdealGasSystem(n_molecules=50_000, random_state=0, solver=RK4Solver(dt=0.01), backend=NumbaBackend())
-trajectory = gas.prepare().simulate(until=0.5, dt=0.01)
+gas = IdealGasSystem(
+    n_molecules=50_000, random_state=0, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend(), until=0.5, dt=0.01
+)
+trajectory = gas.prepare().simulate()
 trajectory.get_values('gas.x').shape
 ```
 
@@ -329,7 +383,7 @@ The positions of the molecules form an array of 51 frames, 50,000 molecules, and
 
 ### Compiled functions in laws
 
-A law can call a fast function of its own, once per member, with `CallSpec(function, arguments)`. Here a herd of 2000
+A law can call a fast function of its own, once per member, with `Call(function, arguments)`. Here a herd of 2000
 groups grows at a rate that saturates with its size.
 
 ```python
@@ -337,7 +391,8 @@ import numba
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, RateLaw
+from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.types import Call
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -355,12 +410,12 @@ class Saturation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.n, CallSpec(saturating, (s.target.n, s.r)))]
+        self.laws_ = [RateLaw(s.target.n, Call(saturating, (s.target.n, s.r)))]
 
 
-herds = Element('herds', values={'n': 1.0}, size=2000)
-system = System(elements=[herds], interactions=[Saturation('growth', target='herds')])
-round(float(system.prepare().simulate(until=1, dt=0.1).get_values('herds.n')[-1, 0]), 4)
+herds = Element('herds', values={'n': 1.0}, n_members=2000)
+system = System(elements=[herds], interactions=[Saturation('growth', target='herds')], until=1, dt=0.1)
+round(float(system.prepare().simulate().get_values('herds.n')[-1, 0]), 4)
 ```
 
 Each herd grows from 1 to 1.5571 in one time unit. A function compiled with Numba runs inside the compiled kernels,
@@ -383,7 +438,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine.solvers import LammpsSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -403,7 +458,8 @@ class LennardJones(Interaction):
         separation = x - s.target.other.x
         r = sqrt(separation.dot_product(separation))
         force = 24 * s.epsilon * (2 * (s.sigma / r) ** 12 - (s.sigma / r) ** 6) / r**2 * separation
-        self.laws_ = [RateLaw(x.diff(s.t, 2), neighbors(force, RadiusNeighborhood(self.cutoff)))]
+        within = Neighborhood('radius', {'radius': self.cutoff})
+        self.laws_ = [RateLaw(x.diff(s.t, 2), neighbors(force, neighborhood=within))]
 
 
 class Drag(Interaction):
@@ -422,8 +478,8 @@ def get_pair_coefficients(value):
     return f'{float(value("epsilon")[0])} {float(value("sigma")[0])}'
 
 
-def get_drag_fix(fix):
-    return f'fix {fix.name} {fix.group} viscous {float(fix.value("gamma")[0])}'
+def get_drag_fix(name, group, value, **kwargs):
+    return f'fix {name} {group} viscous {float(value("gamma")[0])}'
 
 
 side = np.arange(10) * 1.2
@@ -431,12 +487,15 @@ grid = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 pairs = {LennardJones: ('lj/cut', get_pair_coefficients)}
 fixes = {Drag: get_drag_fix}
 atoms = System(
-    elements=[Element('atoms', values={'x': grid}, size=100)],
+    elements=[Element('atoms', values={'x': grid}, n_members=100)],
     interactions=[LennardJones('lj', target='atoms'), Drag('air', target='atoms', gamma=1.0)],
     space=ContinuousSpace(n_dim=2),
     solver=LammpsSolver(dt=0.005, pairs=pairs, fixes=fixes),
+    random_state=0,
+    until=1,
+    dt=0.05,
 )
-trajectory = atoms.prepare().simulate(until=1, dt=0.05, random_state=0)
+trajectory = atoms.prepare().simulate()
 trajectory.get_values('atoms.x').shape
 ```
 
@@ -444,18 +503,19 @@ The positions come back from LAMMPS as 21 frames of 100 atoms in 2 dimensions. T
 the interactions in LAMMPS.
 
 - `pairs` maps pair potential classes to native LAMMPS pair styles, with a function that writes their coefficients.
-- `fixes` maps interaction classes to native fixes, with a function that writes the fix.
+- `fixes` maps interaction classes to native fixes, with a function that writes the fix. It is called with the keyword
+  arguments `name`, `group`, `value`, `mass`, and `seed`, and takes `**kwargs` for those it ignores.
 
 Both maps are written for each class of one's own, as above, and the ready-made particle systems come with theirs. A
-function in `fixes` reads a seed from the random state of the run with `fix.seed()`, for a stochastic fix such as
+function in `fixes` reads a seed from the random state of the run with `seed()`, for a stochastic fix such as
 `fix langevin`.
 
 Before the first frame the solver checks the system. It raises one error that lists every element, interaction, and
 law it cannot run. The library translates a system to LAMMPS as follows.
 
 - Elements and groups with a vector position whose laws set its second derivative, such as `atoms`, become one atom
-  type per element or group. The velocities of the atoms are the first derivatives of the positions. Their mass is their value `m`, or 1
-  without one.
+  type per element or group. The velocities of the atoms are the first derivatives of the positions. Their mass is
+  the parameter `mass` of the interaction that binds them, such as an `InertiaInteraction`, or 1 without one.
 - Two or three dimensions become `dimension 2` with `fix enforce2d`, or `dimension 3`.
 - `ContinuousSpace(extent, boundary='reflecting')` becomes `fix wall/reflect` at `0` and the extent.
 - `ContinuousSpace(extent, boundary='periodic')` becomes periodic boundaries of the extent, shared by every group.
@@ -473,7 +533,7 @@ systems](glossary.md#nested-system), and each partition runs with its own solver
 ```python
 from skcomplex.systems.economics.resources import HarvestingSystem
 
-trajectory = HarvestingSystem(farmers=10, effort=0.05).prepare().simulate(until=50, random_state=0)
+trajectory = HarvestingSystem(n_farmers=10, effort=0.05, until=50).prepare().simulate()
 round(trajectory.get_values('land/stock.n')[-1]), trajectory.get_agents('village/farmers', 50).values['wealth'].size
 trajectory.get_values('village/farmers_count.value')[-1]
 ```
@@ -526,8 +586,10 @@ house = System(
         Thermostat('thermostat', heater='control/heater', room='house/room'),
         Heating('heating', room='house/room', heater='control/heater'),
     ],
+    until=60,
+    dt=1,
 ).prepare()
-trajectory = house.simulate(until=60, dt=1)
+trajectory = house.simulate()
 house.form_, set(trajectory.get_values('control/heater.power').tolist())
 ```
 
@@ -542,7 +604,7 @@ The partitions exchange values in these ways.
 - Every partition holds the states of the other partitions as inputs. They keep their values from the last
   synchronisation point while it advances.
 - A law of one partition reads a reduction of a group of another through a [role](glossary.md#role) bound to the group, such as
-  `count(s.farmers)` or `total(s.farmers.wealth)`. The [co-simulation](glossary.md#co-simulation) computes every reduction of agents at each
+  `reduction(1, kind='count', over=s.farmers)` or `reduction(s.farmers.wealth)`. The [co-simulation](glossary.md#co-simulation) computes every reduction of agents at each
   synchronisation point and holds it until the next, in the state `value` of an element next to the group, such as
   `village/farmers_count.value`. A reduction of an element group reads the states of the other partition, which keep
   their values from the last synchronisation point too.

@@ -7,7 +7,7 @@ The module covers chains of masses on springs, guitar strings, and standing wave
 # License: MIT
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -17,18 +17,20 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, sin, sqrt, vector
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, VelocityVerletSolver
+from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+from ...general.elements import PointElement
 from ...general.gradients import GradientInteraction
-from ..common.particles import MassPointElement
+from ..common.particles import InertiaInteraction
+
+SPRING_CHAIN_SOLVER = SymplecticSolver(dt=0.01)
 
 
 class WaveStringElement(Element):
@@ -74,7 +76,7 @@ class WaveTensionInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -105,8 +107,8 @@ class PotentialEnergyInteraction(GradientInteraction):
     Its force on every particle changes its velocity.
 
     The force `-dU/dx` on every particle, divided by its mass `m`, gives the second derivative of its position,
-    `x'' = -dU/dx / m`. A subclass binds one role per particle and returns the energy from `_get_potential`, or a user
-    passes the energy as `potential`.
+    `x'' = -dU/dx / m`, with the mass `s.<inertia>.mass` of the interaction that holds it. A subclass binds one role
+    per particle and returns the energy from `_get_potential`, or a user passes the energy as `potential`.
 
     Args:
         label:
@@ -121,15 +123,21 @@ class PotentialEnergyInteraction(GradientInteraction):
         states:
             The name of the vector state that holds the position of every particle.
 
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`, or
+            the labels of the interactions that hold the masses of the first and of the second body of a pair.
+
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
+        >>> from skcomplex.systems.general.elements import PointElement
+        >>> from skcomplex.systems.physics.common.particles import InertiaInteraction
         >>> from skcomplex.systems.physics.waves import PotentialEnergyInteraction
-        >>> ball = Element('ball', values={'x': np.array([1.0]), 'm': 2.0})
+        >>> ball = PointElement('ball', x=np.array([1.0]))
+        >>> inertia = InertiaInteraction('inertia', target='ball', mass=2.0)
         >>> trap = PotentialEnergyInteraction('trap', target='ball', potential=lambda s: s.target.x[0] ** 2)
-        >>> system = System(elements=[ball], interactions=[trap]).prepare()
-        >>> round(float(system.simulate(until=np.pi, dt=np.pi).get_values('ball.x')[-1][0]), 3)
+        >>> system = System(elements=[ball], interactions=[inertia, trap], until=np.pi, dt=np.pi).prepare()
+        >>> round(float(system.simulate().get_values('ball.x')[-1][0]), 3)
         -1.0
     """
 
@@ -140,8 +148,9 @@ class PotentialEnergyInteraction(GradientInteraction):
         target: Role,
         potential: Callable[[SimpleNamespace], object] | None = None,
         states: str | tuple[str, ...] = 'x',
+        inertia: str | tuple[str, str] = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, states=states, potential=potential, inertia=True)
+        super().__init__(label, target=target, states=states, potential=potential, inertia=inertia)
 
 
 class HarmonicPotentialInteraction(PotentialEnergyInteraction):
@@ -165,6 +174,9 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         states:
             The name of the vector state that holds the position of the particle.
 
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
         >>> from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
         >>> HarmonicPotentialInteraction('trap', target='ball', k=2.0).k
@@ -179,8 +191,9 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: npt.ArrayLike = 0.0,
         states: str = 'x',
+        inertia: str = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, states=states)
+        super().__init__(label, target=target, states=states, inertia=inertia)
         self.k = k
         self.center = center
 
@@ -230,6 +243,8 @@ class SpringInteraction(PotentialEnergyInteraction):
         states:
             The name of the vector state that holds the positions of the particles.
 
+        inertia:
+            The labels of the interactions that hold the masses of the first and of the second particle.
 
     Examples:
         >>> from skcomplex.systems.physics.waves import SpringInteraction
@@ -246,8 +261,9 @@ class SpringInteraction(PotentialEnergyInteraction):
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         states: str = 'x',
+        inertia: tuple[str, str] = ('inertia', 'inertia'),
     ) -> None:
-        super().__init__(label, target=first, states=states)
+        super().__init__(label, target=first, states=states, inertia=inertia)
         self.first = first
         self.second = second
         self.k = k
@@ -294,6 +310,9 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
         omega:
             The angular frequency of the anchor.
 
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
         >>> from skcomplex.systems.physics.waves import DrivenAnchorInteraction
         >>> DrivenAnchorInteraction('end', target='mass_0', center=[0.0, 0.0], amplitude=0.1).amplitude
@@ -309,8 +328,9 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
         center: npt.ArrayLike = 0.0,
         amplitude: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        inertia: str = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, k=k, center=center)
+        super().__init__(label, target=target, k=k, center=center, inertia=inertia)
         self.amplitude = amplitude
         self.omega = omega
 
@@ -329,7 +349,7 @@ class SpringChainSystem(BaseSystem):
     pluck of a guitar string. With `amplitude`, the left anchor moves transversally as `amplitude sin(omega t)` and
     sends a transverse wave along the chain. Springs of zero rest length are linear, so the transverse modes are
     independent, with frequencies `2 sqrt(k / m) sin(n pi / (2 (N + 1)))`. The system has the masses `mass_<i>` and
-    their positions `mass_<i>.x` in two dimensions.
+    their positions `mass_<i>.x` in two dimensions, and the interaction `inertia_<i>` holds the mass of `mass_<i>`.
 
     Args:
         n_masses:
@@ -359,28 +379,50 @@ class SpringChainSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for velocity Verlet with the step 0.01.
+            The solver of the problem: `'auto'` for velocity Verlet with the step 0.01, the name of a solver, or a
+            solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
 
     Examples:
         >>> from skcomplex.systems.physics.waves import SpringChainSystem
-        >>> len(SpringChainSystem(4).prepare().system_.interactions)
-        5
+        >>> len(SpringChainSystem(n_masses=4).prepare().system_.interactions)
+        9
     """
 
-    field = 'physics/waves'
-    topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
-    references = ('Argun et al. 2021',)
-    until = 20.0
-    dt = 0.05
+    _topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
 
     def __init__(
         self,
-        n_masses: int = 15,
         *,
+        n_masses: int = 15,
         length: float = 1.0,
         k: float = 1.0,
         mass: float = 0.01,
@@ -389,10 +431,28 @@ class SpringChainSystem(BaseSystem):
         amplitude: float = 0.0,
         omega: float = 2.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SPRING_CHAIN_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_masses = n_masses
         self.length = length
         self.k = k
@@ -411,29 +471,29 @@ class SpringChainSystem(BaseSystem):
         peak = at * length
         return np.where(positions <= peak, height * positions / peak, height * (length - positions) / (length - peak))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to masses joined in a row by springs of zero rest length between two anchors.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return masses joined in a row by springs of zero rest length between two anchors."""
         spacing = self.length / (self.n_masses + 1)
         positions = spacing * np.arange(1, self.n_masses + 1)
         heights = (
             self._pluck(positions, self.length, self.pluck, self.pluck_at) if self.pluck else np.zeros(self.n_masses)
         )
         masses = [
-            MassPointElement(
-                f'mass_{index}',
-                x=[float(positions[index]), float(heights[index])],
-                m=self.mass,
-            )
+            PointElement(f'mass_{index}', x=[float(positions[index]), float(heights[index])])
+            for index in range(self.n_masses)
+        ]
+        inertias = [
+            InertiaInteraction(f'inertia_{index}', target=f'mass_{index}', mass=self.mass)
             for index in range(self.n_masses)
         ]
         springs = [
-            SpringInteraction(f'spring_{index}', first=f'mass_{index}', second=f'mass_{index + 1}', k=self.k)
+            SpringInteraction(
+                f'spring_{index}',
+                first=f'mass_{index}',
+                second=f'mass_{index + 1}',
+                k=self.k,
+                inertia=(f'inertia_{index}', f'inertia_{index + 1}'),
+            )
             for index in range(self.n_masses - 1)
         ]
         anchors = [
@@ -444,20 +504,21 @@ class SpringChainSystem(BaseSystem):
                 center=[0.0, 0.0],
                 amplitude=self.amplitude,
                 omega=self.omega,
+                inertia='inertia_0',
             ),
             DrivenAnchorInteraction(
                 'right_end',
                 target=f'mass_{self.n_masses - 1}',
                 k=self.k,
                 center=[self.length, 0.0],
+                inertia=f'inertia_{self.n_masses - 1}',
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=masses,
-            interactions=[*anchors, *springs],
+            interactions=[*anchors, *springs, *inertias],
             space=ContinuousSpace(n_dim=2),
-            solver=VelocityVerletSolver(dt=0.01),
         )
 
 
@@ -467,8 +528,8 @@ class StandingWavesSystem(BaseSystem):
     The string vibrates as a standing wave.
 
     The displacement follows the wave equation `u'' = c² laplacian(u)` on a lattice whose edges hold the string at
-    zero. The string starts at rest in the mode `amplitude sin(mode pi (x +
-    length / 2) / length)`, which oscillates in place with the period `2 length / (mode c)`, up to the discretization.
+    zero. The string starts at rest in the mode `amplitude sin(harmonic pi (x + length / 2) / length)`, which oscillates
+    in place with the period `2 length / (harmonic c)`, up to the discretization.
     The system has the displacement `string.u` and the velocity `string.u'`.
 
     Args:
@@ -481,7 +542,7 @@ class StandingWavesSystem(BaseSystem):
         c:
             The speed of the waves.
 
-        mode:
+        harmonic:
             The number of half wavelengths along the string.
 
         amplitude:
@@ -490,57 +551,91 @@ class StandingWavesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Starkovich 2021
 
     Examples:
         >>> from skcomplex.systems.physics.waves import StandingWavesSystem
-        >>> trajectory = StandingWavesSystem(9).prepare().simulate(until=0.1)
+        >>> trajectory = StandingWavesSystem(n_sites=9, until=0.1).prepare().simulate()
         >>> trajectory.get_lattice('string.u').shape
         (3, 9)
     """
 
-    field = 'physics/waves'
-    topics = ('waves', 'field', 'pde', 'normal modes')
-    references = ('Starkovich 2021',)
-    until = 4.0
-    dt = 0.05
+    _topics = ('waves', 'field', 'pde', 'normal modes')
 
     def __init__(
         self,
-        n_sites: int = 99,
         *,
+        n_sites: int = 99,
         length: float = 2.0,
         c: float = 1.0,
-        mode: int = 1,
+        harmonic: int = 1,
         amplitude: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 4.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_sites = n_sites
         self.length = length
         self.c = c
-        self.mode = mode
+        self.harmonic = harmonic
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a string with fixed ends that vibrates as a standing wave.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a string with fixed ends that vibrates as a standing wave."""
         spacing = self.length / (self.n_sites + 1)
         positions = spacing * np.arange(1, self.n_sites + 1)
-        shape = self.amplitude * np.sin(self.mode * math.pi * positions / self.length)
+        shape = self.amplitude * np.sin(self.harmonic * math.pi * positions / self.length)
         space = LatticeSpace(self.n_sites, spacing=spacing, boundary='fixed', fill=0.0)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[WaveStringElement('string', u=shape, space=space)],
             interactions=[WaveTensionInteraction('tension', target='string', c=self.c)],

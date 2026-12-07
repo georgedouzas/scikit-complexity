@@ -3,22 +3,128 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, EventLaw, RateLaw
+from ....core.components.laws.utils import laplacian
+from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ..common.excitable import FitzHughNagumoInteraction
+from ....core.types import Observable, Role
+from ...general.dynamics import EquationInteraction
 from .types import GateRates
+
+LATTICE_RANK = 2
+
+
+class FitzHughNagumoInteraction(Interaction):
+    """FitzHugh-Nagumo kinetics of a fast variable `v` and a slow recovery `w`.
+
+    The fast variable and the recovery are states of a target.
+
+    The fast variable follows `v' = v - v³/3 - w + I` and the recovery `w' = epsilon (v + a - b w)`. On a field the
+    kinetics act on every cell, and a diffusion of the fast variable makes the medium excitable.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the element or field whose states follow the kinetics.
+
+        fast:
+            The name of the fast state, such as a membrane potential.
+
+        slow:
+            The name of the slow recovery state.
+
+        a:
+            The offset of the recovery.
+
+        b:
+            The damping of the recovery.
+
+        epsilon:
+            The time scale of the recovery.
+
+        I:
+            The applied current.
+
+    Raises:
+        ValidationError:
+            A state name is not a name, or the fast and the slow state are the same.
+
+    Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.systems.biology.neuroscience import FitzHughNagumoInteraction
+        >>> kinetics = FitzHughNagumoInteraction('kinetics', target='cell', I=0.5)
+        >>> cell = Element('cell', values={'v': -1.2, 'w': -0.6})
+        >>> system = System(elements=[cell], interactions=[kinetics], until=100.0, dt=0.1).prepare()
+        >>> trajectory = system.simulate()
+        >>> bool(trajectory.get_values('cell.v').max() > 1.5)
+        True
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        fast: str = 'v',
+        slow: str = 'w',
+        a: float = 0.7,
+        b: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
+        epsilon: Annotated[float, RealSet.open(0, oo)] = 0.08,
+        I: float = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.fast = fast
+        self.slow = slow
+        self.a = a
+        self.b = b
+        self.epsilon = epsilon
+        self.I = I
+
+    def _check(self) -> None:
+        """Raise an error for an argument the interaction cannot take.
+
+        Raises:
+            ValidationError:
+                A state name is not a name, or the fast and the slow state are the same.
+        """
+        super()._check()
+        names = (self.fast, self.slow)
+        if not all(isinstance(name, str) and name.isidentifier() for name in names) or self.fast == self.slow:
+            error_msg = f'{self.label!r} reads the states {names!r}. Give two different names of states.'
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the cubic fast kinetics and the slow linear recovery.
+
+        Args:
+            context:
+                The namespace of the target.
+        """
+        super()._prepare(context)
+        v, w, t = getattr(context.target, self.fast), getattr(context.target, self.slow), context.t
+        self.laws_: list[BaseLaw] = [
+            RateLaw(v.diff(t), v - v**3 / 3 - w + context.I),
+            RateLaw(w.diff(t), context.epsilon * (v + context.a - context.b * w)),
+        ]
 
 
 class FitzHughNagumoNeuronElement(Element):
@@ -62,8 +168,8 @@ class HodgkinHuxleyElement(Element):
     The potential follows `C v' = I - g_Na m³ h (v - E_Na) - g_K n⁴ (v - E_K) - g_L (v - E_L)`, and each gate `x` of
     `n`, `m`, and `h` relaxes as `x' = alpha_x(v) (1 - x) - beta_x(v) x`, in the modern convention with rest near -65
     mV. Upward crossings of 0 mV are recorded as `spike` events. Units are mV, ms, mS/cm², and µA/cm². The element holds
-    the states and parameters and has no laws of its own: the current, gating, and crossing interactions of
-    `HodgkinHuxleySystem` read its parameters.
+    the states and has no laws of its own. The current, gating, and crossing interactions of `HodgkinHuxleySystem` hold
+    the parameters.
 
     Args:
         label:
@@ -81,34 +187,10 @@ class HodgkinHuxleyElement(Element):
         h:
             The initial sodium inactivation.
 
-        C:
-            The membrane capacitance.
-
-        g_na:
-            The maximal sodium conductance.
-
-        g_k:
-            The maximal potassium conductance.
-
-        g_l:
-            The leak conductance.
-
-        e_na:
-            The sodium reversal potential.
-
-        e_k:
-            The potassium reversal potential.
-
-        e_l:
-            The leak reversal potential.
-
-        I:
-            The applied current.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import HodgkinHuxleyElement
-        >>> HodgkinHuxleyElement('axon', I=10.0).g_na
-        120.0
+        >>> HodgkinHuxleyElement('axon', v=-65.0).v
+        -65.0
     """
 
     def __init__(
@@ -119,28 +201,12 @@ class HodgkinHuxleyElement(Element):
         n: Annotated[float, RealSet.closed_open(0, oo)] = 0.3177,
         m: Annotated[float, RealSet.closed_open(0, oo)] = 0.0529,
         h: Annotated[float, RealSet.closed_open(0, oo)] = 0.5961,
-        C: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        g_na: Annotated[float, RealSet.closed_open(0, oo)] = 120.0,
-        g_k: Annotated[float, RealSet.closed_open(0, oo)] = 36.0,
-        g_l: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        e_na: float = 50.0,
-        e_k: float = -77.0,
-        e_l: float = -54.387,
-        I: float = 10.0,
     ) -> None:
         super().__init__(label)
         self.v = v
         self.n = n
         self.m = m
         self.h = h
-        self.C = C
-        self.g_na = g_na
-        self.g_k = g_k
-        self.g_l = g_l
-        self.e_na = e_na
-        self.e_k = e_k
-        self.e_l = e_l
-        self.I = I
 
 
 class HodgkinHuxleySystem(BaseSystem):
@@ -172,14 +238,52 @@ class HodgkinHuxleySystem(BaseSystem):
         g_l:
             The leak conductance in mS/cm².
 
+        e_na:
+            The sodium reversal potential.
+
+        e_k:
+            The potassium reversal potential.
+
+        e_l:
+            The leak reversal potential.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hodgkin and Huxley 1952
+        - Rinzel and Miller 1980
+        - Trzaska 2023
+        - arXiv:2112.12147
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import HodgkinHuxleySystem
@@ -187,32 +291,52 @@ class HodgkinHuxleySystem(BaseSystem):
         0.5961
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neuron', 'excitability', 'spiking', 'conductance')
-    references = ('Hodgkin and Huxley 1952', 'Rinzel and Miller 1980', 'Trzaska 2023', 'arXiv:2112.12147')
-    until = 50.0
-    dt = 0.1
+    _topics = ('neuron', 'excitability', 'spiking', 'conductance')
 
     def __init__(
         self,
-        v: float = -65.0,
         *,
+        v: float = -65.0,
         I: float = 10.0,
         C: float = 1.0,
         g_na: float = 120.0,
         g_k: float = 36.0,
         g_l: float = 0.3,
+        e_na: float = 50.0,
+        e_k: float = -77.0,
+        e_l: float = -54.387,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.v = v
         self.I = I
         self.C = C
         self.g_na = g_na
         self.g_k = g_k
         self.g_l = g_l
+        self.e_na = e_na
+        self.e_k = e_k
+        self.e_l = e_l
 
     @staticmethod
     def _get_gate_rates(v: Expression) -> GateRates:
@@ -245,26 +369,15 @@ class HodgkinHuxleySystem(BaseSystem):
             gate: float(opening / (opening + closing)) for gate, (opening, closing) in self._get_gate_rates(v).items()
         }
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Hodgkin-Huxley neuron.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Hodgkin-Huxley neuron."""
         gates = self._get_resting_gates(self.v)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 HodgkinHuxleyElement(
                     'neuron',
                     v=self.v,
-                    I=self.I,
-                    C=self.C,
-                    g_na=self.g_na,
-                    g_k=self.g_k,
-                    g_l=self.g_l,
                     n=gates['n'],
                     m=gates['m'],
                     h=gates['h'],
@@ -274,29 +387,33 @@ class HodgkinHuxleySystem(BaseSystem):
                 Interaction(
                     'applied_current',
                     roles={'target': 'neuron'},
-                    laws=lambda s: [RateLaw(s.target.v, s.target.I / s.target.C)],
+                    params={'I': self.I, 'C': self.C},
+                    laws=lambda s: [RateLaw(s.target.v, s.I / s.C)],
                 ),
                 Interaction(
                     'sodium_current',
                     roles={'target': 'neuron'},
+                    params={'g_na': self.g_na, 'e_na': self.e_na, 'C': self.C},
                     laws=lambda s: [
                         RateLaw(
                             s.target.v,
-                            -s.target.g_na * s.target.m**3 * s.target.h * (s.target.v - s.target.e_na) / s.target.C,
+                            -s.g_na * s.target.m**3 * s.target.h * (s.target.v - s.e_na) / s.C,
                         ),
                     ],
                 ),
                 Interaction(
                     'potassium_current',
                     roles={'target': 'neuron'},
+                    params={'g_k': self.g_k, 'e_k': self.e_k, 'C': self.C},
                     laws=lambda s: [
-                        RateLaw(s.target.v, -s.target.g_k * s.target.n**4 * (s.target.v - s.target.e_k) / s.target.C),
+                        RateLaw(s.target.v, -s.g_k * s.target.n**4 * (s.target.v - s.e_k) / s.C),
                     ],
                 ),
                 Interaction(
                     'leak_current',
                     roles={'target': 'neuron'},
-                    laws=lambda s: [RateLaw(s.target.v, -s.target.g_l * (s.target.v - s.target.e_l) / s.target.C)],
+                    params={'g_l': self.g_l, 'e_l': self.e_l, 'C': self.C},
+                    laws=lambda s: [RateLaw(s.target.v, -s.g_l * (s.target.v - s.e_l) / s.C)],
                 ),
                 *[
                     Interaction(f'{gate}_gating', roles={'target': 'neuron'}, laws=self._get_gate_kinetics(gate))
@@ -311,21 +428,29 @@ class HodgkinHuxleySystem(BaseSystem):
         )
 
 
-class FitzhughNagumoODESystem(BaseSystem):
-    """The FitzHugh-Nagumo neuron.
+class FitzhughNagumoSystem(BaseSystem):
+    """The FitzHugh-Nagumo neuron, alone or as the sites of an excitable medium.
 
     It is the two-variable reduction of Hodgkin and Huxley's excitable membrane.
 
     Without current the neuron rests on a stable fixed point and answers a large enough kick with one spike. A current
-    `I` between about 0.33 and 1.42 destabilizes the rest and the neuron fires periodically. The system has the
+    `I` between about 0.33 and 1.42 destabilizes the rest and the neuron fires periodically. Alone, the system has the
     potential `neuron.v` and the recovery `neuron.w`.
 
+    Given a `shape`, every site of a lattice with zero-flux edges holds a neuron and the potential diffuses, as in
+    cardiac tissue. The upper half starts excited and the left half refractory, so the free end of the broken wave
+    rotates into a spiral. The system then has the potential `medium.v` and the recovery `medium.w`, and a lattice of
+    100 by 100 sites runs fast with `solver=RungeKuttaSolver(dt=0.05)`.
+
     Args:
+        shape:
+            The number of rows and columns of the lattice of the medium, or `None` for one neuron.
+
         v:
-            The initial potential.
+            The initial potential, or the potential at rest outside the excited half of the medium.
 
         w:
-            The initial recovery.
+            The initial recovery, or the recovery at rest outside the refractory half of the medium.
 
         a:
             The offset of the recovery.
@@ -339,66 +464,159 @@ class FitzhughNagumoODESystem(BaseSystem):
         I:
             The applied current.
 
+        D:
+            The diffusion of the potential in the medium.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - FitzHugh 1961
+        - Nagumo, Arimoto, and Yoshizawa 1962
+        - Trzaska 2023
+        - Datseris and Parlitz 2022
+        - Gros 2015
 
     Examples:
-        >>> from skcomplex.systems.biology.neuroscience import FitzhughNagumoODESystem
-        >>> FitzhughNagumoODESystem(I=0.0).prepare().system_.interactions[0].I
+        >>> from skcomplex.systems.biology.neuroscience import FitzhughNagumoSystem
+        >>> FitzhughNagumoSystem(I=0.0).prepare().system_.interactions[0].I
         0.0
+        >>> FitzhughNagumoSystem(shape=(20, 20), epsilon=0.02).prepare().system_.space.shape
+        (20, 20)
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neuron', 'excitability', 'relaxation oscillations')
-    references = ('FitzHugh 1961', 'Nagumo, Arimoto, and Yoshizawa 1962', 'Trzaska 2023', 'Datseris and Parlitz 2022')
-    until = 100.0
-    dt = 0.2
+    _topics = ('neuron', 'excitability', 'relaxation oscillations', 'field', 'excitable media', 'spirals', 'pde')
 
     def __init__(
         self,
+        *,
+        shape: Sequence[int] | None = None,
         v: float = -1.2,
         w: float = -0.6,
-        *,
         a: float = 0.7,
         b: float = 0.8,
         epsilon: float = 0.08,
         I: float = 0.5,
+        D: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.v = v
         self.w = w
         self.a = a
         self.b = b
         self.epsilon = epsilon
         self.I = I
+        self.D = D
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the FitzHugh-Nagumo neuron.
+    def _check(self) -> None:
+        """Raise an error for a lattice that is not two positive sizes or a negative diffusion.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The shape is not two positive integers, or the diffusion is negative.
         """
-        super()._prepare(context)
+        super()._check()
+        if self.shape is not None and (
+            len(self.shape) != LATTICE_RANK or not all(isinstance(size, int) and size > 0 for size in self.shape)
+        ):
+            error_msg = (
+                f'The shape of FitzhughNagumoSystem {self.label!r} is {self.shape!r}. Give two positive integers or '
+                '`None` for one neuron.'
+            )
+            raise ValidationError(error_msg)
+        if self.D < 0:
+            error_msg = (
+                f'The diffusion D of FitzhughNagumoSystem {self.label!r} is {self.D!r}. Give a nonnegative number.'
+            )
+            raise ValidationError(error_msg)
+
+    @staticmethod
+    def _get_diffusion(namespace: SimpleNamespace) -> Expression:
+        """Return the diffusion `D laplacian(v)` of the potential of the medium, with `D` of the interaction."""
+        return namespace.D * laplacian(namespace.target.v)
+
+    def _build_system(self) -> System:
+        """Return the system of the FitzHugh-Nagumo neuron or medium."""
+        target = 'neuron' if self.shape is None else 'medium'
         kinetics = FitzHughNagumoInteraction(
             'kinetics',
-            target='neuron',
+            target=target,
             a=self.a,
             b=self.b,
             epsilon=self.epsilon,
             I=self.I,
         )
-        self.system_ = System(
+        if self.shape is None:
+            return System(
+                self.label,
+                elements=[FitzHughNagumoNeuronElement('neuron', v=self.v, w=self.w)],
+                interactions=[kinetics],
+            )
+        rows, columns = self.shape
+        space = LatticeSpace((rows, columns), boundary='reflecting')
+        v, w = np.full((rows, columns), float(self.v)), np.full((rows, columns), float(self.w))
+        v[: rows // 2, :] = 1.5
+        w[:, : columns // 2] = 1.0
+        diffusion = EquationInteraction(
+            'v_diffusion',
+            target='medium',
+            equations={'v': self._get_diffusion},
+            params={'D': self.D},
+        )
+        return System(
             self.label,
-            elements=[FitzHughNagumoNeuronElement('neuron', v=self.v, w=self.w)],
-            interactions=[kinetics],
+            elements=[Element('medium', values={'v': v, 'w': w}, space=space)],
+            interactions=[kinetics, diffusion],
+            space=space,
         )

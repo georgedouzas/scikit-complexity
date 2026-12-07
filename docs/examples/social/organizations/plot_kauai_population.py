@@ -19,9 +19,9 @@ from skcomplex.systems.social.organizations import KauaiPopulationSystem
 
 SYSTEM = 'kauai_population'
 
-system = KauaiPopulationSystem()
+system = KauaiPopulationSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Where the residents stand

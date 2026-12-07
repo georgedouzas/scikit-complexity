@@ -6,7 +6,7 @@ The shape and velocity of self-propelled particles drive each other.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,16 +14,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, identity_matrix, matrix, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.particles import POINTS
+
+DEFORMABLE_ACTIVE_PARTICLES_SOLVER = SDESolver(dt=0.01)
 
 
 class DeformableParticleElement(Element):
@@ -45,7 +46,7 @@ class DeformableParticleElement(Element):
         S:
             The initial deformations, given by their two independent components, one row per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -57,7 +58,7 @@ class DeformableParticleElement(Element):
         (1.0, 0.0)
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -66,10 +67,10 @@ class DeformableParticleElement(Element):
         x: object = (0.0, 0.0),
         v: object = (0.0, 0.0),
         S: object = (0.0, 0.0),
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.v = v
         self.S = S
@@ -111,7 +112,7 @@ class ShapeVelocityCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -187,68 +188,99 @@ class DeformableActiveParticlesSystem(BaseSystem):
         noise:
             The amplitude of the noise of the velocity.
 
-        random_state:
-            The seed or generator of the initial positions and velocities.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and velocities.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ohta and Ohkuma 2009
+        - Ohta 2017
+        - Tarama 2017
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import DeformableActiveParticlesSystem
-        >>> DeformableActiveParticlesSystem(5).prepare().system_.elements[0].size
+        >>> DeformableActiveParticlesSystem(n_particles=5).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'deformable particles', 'tensor', 'circular motion', 'bifurcation')
-    references = ('Ohta and Ohkuma 2009', 'Ohta 2017', 'Tarama 2017')
-    until = 100.0
-    dt = 0.25
+    _topics = ('active matter', 'deformable particles', 'tensor', 'circular motion', 'bifurcation')
 
     def __init__(
         self,
-        n_particles: int = 20,
         *,
+        n_particles: int = 20,
         gamma: float = 1.0,
         a: float = 1.0,
         b: float = 1.0,
         kappa: float = 0.5,
         noise: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DEFORMABLE_ACTIVE_PARTICLES_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.gamma = gamma
         self.a = a
         self.b = b
         self.kappa = kappa
         self.noise = noise
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of deformable self-propelled particles of Ohta and Ohkuma.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of deformable self-propelled particles of Ohta and Ohkuma."""
+        rng = check_random_state(self.random_state)
         cells = DeformableParticleElement(
             'cells',
             x=rng.uniform(0.0, 20.0, (self.n_particles, 2)),
             v=rng.normal(0.0, 0.1, (self.n_particles, 2)),
             S=np.zeros((self.n_particles, 2)),
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         coupling = ShapeVelocityCouplingInteraction(
@@ -260,9 +292,8 @@ class DeformableActiveParticlesSystem(BaseSystem):
             kappa=self.kappa,
             noise=self.noise,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[coupling],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )

@@ -5,27 +5,27 @@
 
 import functools
 import itertools
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import networkx as nx
 import numpy as np
 import numpy.typing as npt
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _read_networks
+from ..types import check_random_state
+from ._base import _check_choice, _get_kind_params, _read_networks, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
 TRIAD_SIZE = 3
-KINDS = ('counts', 'z-scores')
+KINDS: dict[str, dict[str, object]] = {
+    'counts': {},
+    'z-scores': {'null': 'switch', 'n_samples': 100},
+}
 NULLS = ('switch', 'configuration')
 SIZES = (3, 4)
-SETTINGS = {
-    'counts': {'size'},
-    'z-scores': {'size', 'null', 'samples', 'random_state'},
-}
 SWAPS_PER_EDGE = 3
 UNDIRECTED_THREE = {2: 'path', 3: 'triangle'}
 UNDIRECTED_FOUR = {
@@ -38,23 +38,19 @@ UNDIRECTED_FOUR = {
 }
 ISOCLASSES = {(3, False): 4, (3, True): 16, (4, False): 11, (4, True): 218}
 PERMUTATIONS = tuple(itertools.permutations(range(4)))
-TAGS = AnalysisTags(DataKind.NETWORK, space=frozenset({'network'}))
 
 
 @dataclass(frozen=True)
 class MotifsResult:
     """A result of `motifs`, the counts and scores of small subgraphs.
 
-    It holds the graph of every frame, the count of every motif, and for z-scores how far each count lies from those
-    of random graphs with the same degrees, such as the four triangles of four nodes all joined. It reports the
-    feedforward loops of a gene network, the triangles of a social network, and the circuits of a food web.
+    It holds the count of every motif of every frame, and for z-scores how far each count lies from those of random
+    graphs with the same degrees, such as the four triangles of four nodes all joined. It reports the feedforward loops
+    of a gene network, the triangles of a social network, and the circuits of a food web.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        graphs:
-            The graph of every frame.
-
         counts:
             The count of every motif of every frame.
 
@@ -77,21 +73,20 @@ class MotifsResult:
         [{'clique': 1}]
     """
 
-    graphs: list[nx.Graph]
     counts: list[dict[str, int]]
     null_mean: list[dict[str, float]] | None = None
     null_std: list[dict[str, float]] | None = None
     z_scores: list[dict[str, float]] | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
 def motifs(
     source: DataSource,
     *,
     kind: str = 'counts',
+    kind_params: Mapping[str, object] | None = None,
     size: int = 3,
-    null: str = 'switch',
-    samples: int = 100,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> MotifsResult:
     """Return the motifs of three or four nodes of a graph or of the networks of a run.
 
@@ -112,26 +107,24 @@ def motifs(
             the counts against random graphs that keep the degrees, `(count - null_mean) / null_std` of every motif,
             `nan` where the null count never varies.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `null` is
+            `'switch'` for degree-preserving edge switches, or `'configuration'` for the configuration system with
+            self-loops and multiple edges removed, and `n_samples` the number of random graphs.
+
         size:
             The number of nodes of the motifs, 3 or 4.
 
-        null:
-            `'switch'` for degree-preserving edge switches, or `'configuration'` for the configuration system with
-            self-loops and multiple edges removed.
-
-        samples:
-            The number of random graphs.
-
         random_state:
-            The seed of the ensemble.
+            The seed or the generator of the ensemble.
 
     Returns:
         result:
-            The graphs and the counts or scores of their motifs.
+            The counts or scores of the motifs of every frame.
 
     Raises:
         AnalysisError:
-            The kind, size, or null ensemble is unknown, a setting the kind does not read is changed, or the number of
+            The kind, size, or null ensemble is unknown, a setting the kind does not read is given, or the number of
             samples is below 1.
 
         TagError:
@@ -147,29 +140,19 @@ def motifs(
         >>> motifs(nx.complete_graph(4)).counts
         [{'path': 0, 'triangle': 4}]
     """
-    _check_choice('motifs', 'kind', kind, KINDS)
-    _check_tags(motifs, source, kind)
+    _validate_source(motifs, source)
+    params = _get_kind_params('motifs', kind, kind_params, KINDS)
     _check_choice('motifs', 'size', size, SIZES)
-    _check_choice('motifs', 'null', null, NULLS)
-    _check_settings(
-        motifs,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        size=size,
-        null=null,
-        samples=samples,
-        random_state=random_state,
-    )
-    if samples < 1:
-        error_msg = f'motifs has samples={samples!r}. Use 1 or more.'
-        raise AnalysisError(error_msg)
+    if kind == 'z-scores':
+        _check_choice('motifs', 'null', params['null'], NULLS)
+        if params['n_samples'] < 1:
+            error_msg = f'motifs has n_samples={params["n_samples"]!r}. Use 1 or more.'
+            raise AnalysisError(error_msg)
     graphs = _read_networks(source)
     if kind == 'counts':
-        return MotifsResult(graphs, [_motif_counts(graph, size) for graph in graphs])
-    scores = [_motif_scores(graph, size, null, samples, random_state) for graph in graphs]
+        return MotifsResult([_motif_counts(graph, size) for graph in graphs])
+    scores = [_motif_scores(graph, size, params['null'], params['n_samples'], random_state) for graph in graphs]
     return MotifsResult(
-        graphs,
         [counts for counts, _, _, _ in scores],
         null_mean=[means for _, means, _, _ in scores],
         null_std=[deviations for _, _, deviations, _ in scores],
@@ -262,11 +245,11 @@ def _motif_scores(
     size: int,
     null: str,
     samples: int,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> tuple[dict[str, int], dict[str, float], dict[str, float], dict[str, float]]:
     """Return the counts, null means, deviations, and z-scores of a graph's motifs."""
     counts = _motif_counts(graph, size)
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     ensemble = [_motif_counts(_null_graph(graph, null, rng), size) for _ in range(samples)]
     names = sorted(set(counts).union(*ensemble))
     table = np.asarray([[sample.get(name, 0) for name in names] for sample in ensemble], dtype=float)

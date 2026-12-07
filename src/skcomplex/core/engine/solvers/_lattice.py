@@ -1,59 +1,55 @@
-"""Solver of lattice dynamics that applies every lattice law once per step."""
+"""Solver that applies every law of a lattice once per step."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import math
 
-from ...components.laws import UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.spaces import LatticeSpace, NetworkSpace
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import RunStateSpec
-from ..problems._cascade_record_spec import _CascadeRecordSpec
+from ..problems import RunState
+from ..problems._cascade_kernel import CascadeRecord
 from ._solver import Solver
 
 
 class LatticeSolver(Solver):
     """A solver that applies every law of a lattice once per step.
 
-    The laws are local rules, drives, and relaxations, such as rule 30 that sets each cell from itself and its two
-    neighbours. They apply in the order they are declared and read the time at the start of the step, as maps do. The
-    boundary laws apply after every step at its end time, and a relaxation records the size, duration, and area of every
-    cascade as an event. It runs cellular automata, the sandpiles of earthquakes, and the fires of a forest.
+    The laws are local rules, drives, relaxations, and sampling laws, such as rule 30 that sets each cell from itself
+    and its two neighbours, applied in the order they are declared at the time of the start of the step. The boundary
+    laws apply after every step, a relaxation records every cascade, and an update law with an activity records every
+    burst of activity, as events. A sampling law makes every unit of time a Monte Carlo sweep that redraws each site,
+    such as a spin of a magnet that flips with the Boltzmann weight of its neighbours. It runs cellular automata,
+    sandpiles, forest fires, magnets, and the opinions of voters on a grid.
 
     Read more in the user guide, under Solvers.
 
     See Also:
-        MonteCarloSolver: Samples the sites of a lattice at random.
+        MetropolisSolver: Samples states by the Boltzmann weight of an objective.
         IterationSolver: Applies a map without a lattice.
 
     Examples:
         >>> from skcomplex.core.engine.solvers import LatticeSolver
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> system = ElementaryAutomatonSystem(30, size=11, solver=LatticeSolver()).prepare()
-        >>> system.simulate(until=1).get_values('cells.alive')[-1].astype(int).tolist()
+        >>> system = ElementaryAutomatonSystem(rule=30, n_cells=11, solver=LatticeSolver(), until=1).prepare()
+        >>> system.simulate().get_values('cells.alive')[-1].astype(int).tolist()
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_DiscreteTime},
-            space={LatticeSpace, NetworkSpace},
-            laws={_LocalRuleLaw, UpdateLaw, _BoundaryLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'lattice dynamics',
+                other_forms=frozenset({'Monte Carlo sampling'}),
+                time=frozenset({'discrete'}),
+                space=frozenset({'cell complex', 'hypergraph', 'lattice', 'network', 'phase space'}),
+                law_forms=frozenset({'boundary', 'lattice', 'map', 'sampling'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.LATTICE
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Apply the lattice laws once per integer time step from `t` up to `until`.
@@ -76,11 +72,13 @@ class LatticeSolver(Solver):
                 The state vector after the last whole step.
         """
         state = x.copy()
+        self._record_activity(t, state, p, first=True)
         for step in range(round(t), math.floor(until + 1e-9)):
-            current = RunStateSpec(float(step), state, p, self.rng_)
+            current = RunState(float(step), state, p, self.random_state_)
             for item in self.problem_.lattice:
-                result = item.run(current).values_
-                if isinstance(result, _CascadeRecordSpec):
+                result = item.apply(current).values_
+                if isinstance(result, CascadeRecord):
                     self.locator_.records.append(result)
             state = self._get_bounded(float(step + 1), state, p)
+            self._record_activity(float(step + 1), state, p)
         return state

@@ -36,8 +36,13 @@ class MackeyGlass(Interaction):
         self.laws_ = [RateLaw(x, s.beta * past / (1 + past**s.n) - s.gamma * x)]
 
 
-cells = System(elements=[Element('cells', values={'x': 0.5})], interactions=[MackeyGlass('feedback', target='cells')])
-round(float(cells.prepare().simulate(until=300, dt=0.5).get_values('cells.x')[-1]), 3)
+cells = System(
+    elements=[Element('cells', values={'x': 0.5})],
+    interactions=[MackeyGlass('feedback', target='cells')],
+    until=300,
+    dt=0.5,
+)
+round(float(cells.prepare().simulate().get_values('cells.x')[-1]), 3)
 ```
 
 The count is 1.004 at the day 300. With this delay the model is chaotic, so the value depends on the history before the
@@ -67,8 +72,8 @@ def bouncing(s):
 
 
 fall = Interaction('fall', roles={'target': 'ball'}, laws=bouncing)
-ball = System(elements=[Element('ball', values={'h': 1.0})], interactions=[fall])
-trajectory = ball.prepare().simulate(until=3, dt=0.01)
+ball = System(elements=[Element('ball', values={'h': 1.0})], interactions=[fall], until=3, dt=0.01)
+trajectory = ball.prepare().simulate()
 [round(event.time, 6) for event in trajectory.events]
 ```
 
@@ -103,8 +108,13 @@ def respond(s):
 
 
 lowpass = Element('filter', values={'y': 0.0, 'k': 1.0})
-system = System(elements=[lowpass], interactions=[Interaction('response', roles={'target': 'filter'}, laws=respond)])
-filtered = system.prepare().simulate(until=10, dt=0.5)
+system = System(
+    elements=[lowpass],
+    interactions=[Interaction('response', roles={'target': 'filter'}, laws=respond)],
+    until=10,
+    dt=0.5,
+)
+filtered = system.prepare().simulate()
 round(float(filtered.get_values('filter.y')[-1]), 4)
 ```
 
@@ -125,7 +135,7 @@ example grows an asset at the rate 0.5 with a noise of amplitude `0.8 x`.
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import MilsteinSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 
 
@@ -136,17 +146,19 @@ def grow(s):
 
 asset = Element('asset', values={'x': 1.0, 'mu': 0.5, 'sigma': 0.8})
 growing = Interaction('growth', roles={'target': 'asset'}, laws=grow)
-growth = System(elements=[asset], interactions=[growing], solver=MilsteinSolver(dt=0.01))
-round(float(growth.prepare().simulate(until=1, random_state=0).states[-1][0]), 3)
+growth = System(
+    elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0, until=1
+)
+round(float(growth.prepare().simulate().states[-1][0]), 3)
 ```
 
 The asset is worth 4.235 after one time unit on this draw. The compiler adds the drift correction `α g ∂g/∂x`, with
 `α = 1/2` for Stratonovich and `1` for anti-Itô. So every SDE [solver](../glossary.md#solver) integrates the equivalent
 Itô equation.
 
-- `EulerMaruyamaSolver` has strong order 1/2.
-- `MilsteinSolver`, in Platen's derivative-free form, has strong order 1 for diagonal noise.
-- `HeunSolver` averages the drift over every step.
+- `SDESolver` has strong order 1/2.
+- `SDESolver(method='milstein')`, in Platen's derivative-free form, has strong order 1 for diagonal noise.
+- `SDESolver(method='heun')` averages the drift over every step.
 
 ## Shared and correlated noise
 
@@ -158,15 +170,15 @@ with the correlation 0.8 as an argument.
 import numpy as np
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 
 
 class CorrelatedNoise(Interaction):
-    def __init__(self, label, *, first: Role, second: Role, noise: WienerProcessSpec):
+    def __init__(self, label, *, first: Role, second: Role, noise: WienerProcess):
         super().__init__(label)
         self.first = first
         self.second = second
@@ -178,13 +190,16 @@ class CorrelatedNoise(Interaction):
         self.laws_ = [NoiseLaw(s.first.n, 1.0, process=first), NoiseLaw(s.second.n, 1.0, process=second)]
 
 
-processes = WienerProcessSpec('market', dimension=2, covariance=[[1.0, 0.8], [0.8, 1.0]])
+processes = ('market', 2, [[1.0, 0.8], [0.8, 1.0]])
 market = System(
     elements=[Element('a', values={'n': 0.0}), Element('b', values={'n': 0.0})],
     interactions=[CorrelatedNoise('drive', first='a', second='b', noise=processes)],
-    solver=EulerMaruyamaSolver(dt=1.0),
+    solver=SDESolver(dt=1.0),
+    random_state=0,
+    until=2000,
+    dt=1.0,
 )
-trajectory = market.prepare().simulate(until=2000, dt=1.0, random_state=0)
+trajectory = market.prepare().simulate()
 round(float(np.corrcoef(np.diff(trajectory.get_values('a.n')), np.diff(trajectory.get_values('b.n')))[0, 1]), 1)
 ```
 
@@ -193,9 +208,9 @@ The measured correlation of the increments is the 0.8 of the covariance.
 - Without a process, every element and every group member takes its own independent process.
 - Laws of one element, or of one member, that name the same label share one increment. So a reaction can drive every
   species it changes with one process.
-- A `WienerProcessSpec(label, dimension, covariance)` from `skcomplex.core.components.interactions` declares
-  processes whose increments over a step `h` have the covariance `h C`.
-- A `WienerProcessSpec` is no element. An interaction takes it as an argument, and its noise laws name process `k`
+- A tuple `(label, dimension, covariance)`, bound to an argument typed `WienerProcess` of `skcomplex.core.types`,
+  declares processes whose increments over a step `h` have the covariance `h C`.
+- Wiener processes are no element. An interaction takes them as an argument, and its noise laws name process `k`
   with `s.<argument>.dW[k]`, which every element, and every member of a group, can share.
 - Interactions of one system that bind processes of one label share them and their correlations.
 - The covariance is fixed when the system compiles. NumPy factors it once, so the steppers scale standard normal
@@ -225,7 +240,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
 from skcomplex.core.components.laws.utils import laplacian
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 
 
@@ -236,8 +251,8 @@ def diffuse(s):
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
 diffusion = Interaction('diffusion', roles={'target': 'gas'}, laws=diffuse)
-system = System(elements=[gas], interactions=[diffusion], solver=EulerMaruyamaSolver(dt=0.01))
-density = system.prepare().simulate(until=5, random_state=0).get_values('gas.rho')
+system = System(elements=[gas], interactions=[diffusion], solver=SDESolver(dt=0.01), random_state=0, until=5)
+density = system.prepare().simulate().get_values('gas.rho')
 round(float(density[-1].sum()), 6), bool(density[-1].std() > 0)
 ```
 
@@ -258,10 +273,10 @@ This section matches a solver to the noise of a system. Solvers and backends dec
 
 - `'diagonal'` is one process per state.
 - `'shared'` is a process that drives several states.
-- `'correlated'` is the processes of a `WienerProcessSpec` with a covariance.
+- `'correlated'` is Wiener processes `(label, dimension, covariance)` with a covariance.
 - `'conserved'` is the link processes of conserved noise.
 
-`EulerMaruyamaSolver`, `HeunSolver`, and the NumPy and Numba backends support all four. `MilsteinSolver`, whose
+`SDESolver`, `SDESolver(method='heun')`, and the NumPy and Numba backends support all four. `SDESolver(method='milstein')`, whose
 derivative-free correction holds for diagonal noise only, and `LammpsSolver` support diagonal noise. Validation
 reports a system with shared, correlated, or conserved noise for them before compiling it. The [solvers page](../../../components/solvers.md)
 lists their supported tags.
@@ -275,7 +290,7 @@ This section lists ready-made systems to start from. Each uses delays, events, d
 class of the subfield of `skcomplex.systems` in brackets.
 
 - Delays, events, and drivers: `MackeyGlassSystem` (`biology.physiology`), `HutchinsonSystem` (`biology.ecology`),
-  `IntegrateAndFireSystem` and `IzhikevichSystem` (`biology.neuroscience`), `DelayedKuramotoSystem`
+  `IntegrateAndFireSystem` and `IzhikevichSystem` (`biology.neuroscience`), `KuramotoSystem` with a delay `tau`
   (`physics.synchronization`), `StochasticResonanceSystem` and `BrownianNearWallSystem` (`physics.soft_matter`), and
   `BouncingBallSystem`, `NewtonsCradleSystem`, and `CircularBilliardSystem` (`physics.mechanics`).
 - Noise: `BindingInteraction` and `DissociationInteraction` take `langevin=True` for chemical Langevin equations, as in

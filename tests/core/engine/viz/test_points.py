@@ -8,7 +8,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import PointsVisual
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
@@ -25,7 +25,7 @@ def _bodies(label, size, n_dim, values=None):
         roles={'target': label},
         laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)],
     )
-    element = Element(label, values=values, size=size)
+    element = Element(label, values=values, n_members=size)
     return System(elements=[element], interactions=[inertia], space=ContinuousSpace(n_dim=n_dim))
 
 
@@ -41,13 +41,13 @@ def test_points_visual_radius_scales_with_extent():
     system = _bodies('bodies', 2, 2, {'x': [[0.0, 0.0], [100.0, 0.0]]})
     problem, frame = _first_frame(system)
     logs = Logs()
-    (PointsVisual(position='x', states=(), path=problem.elements[0].path, recording=logs).prepare(problem).run(frame))
+    (PointsVisual(position='x', states=(), path=problem.elements[0].path, recording=logs).prepare(problem).apply(frame))
     assert _radius(logs.of('bodies')[0]) == pytest.approx(2.0)
     logs = Logs()
     (
         PointsVisual(position='x', radius=0.5, states=(), path=problem.elements[0].path, recording=logs)
         .prepare(problem)
-        .run(frame)
+        .apply(frame)
     )
     assert _radius(logs.of('bodies')[0]) == pytest.approx(0.5)
 
@@ -61,7 +61,7 @@ def test_points_visual_logs_trail_of_small_groups():
         problem,
     )
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     trails = logs.of('bodies/trail')
     assert type(trails[-1]).__name__ == 'LineStrips2D'
     strips = trails[-1].strips.as_arrow_array().to_pylist()
@@ -78,7 +78,7 @@ def test_points_visual_leaves_out_trail(count, trail):
     (
         PointsVisual(position='x', states=(), trail=trail, path=problem.elements[0].path, recording=logs)
         .prepare(problem)
-        .run(frame)
+        .apply(frame)
     )
     assert [path for path, _ in logs.logs] == ['bodies']
 
@@ -91,7 +91,7 @@ def test_points_visual_trail_width_follows_extent():
     (
         PointsVisual(position='x', radius=0.05, states=(), path=problem.elements[0].path, recording=logs)
         .prepare(problem)
-        .run(frame)
+        .apply(frame)
     )
     assert _radius(logs.of('bodies/trail')[0]) == pytest.approx(0.5)
 
@@ -101,7 +101,7 @@ def test_points_visual_draws_two_dimensions_with_vertical_axis_up():
     system = _bodies('bodies', 1, 2, {'x': [[1.0, 2.0]]})
     problem, frame = _first_frame(system)
     logs = Logs()
-    (PointsVisual(position='x', states=(), path=problem.elements[0].path, recording=logs).prepare(problem).run(frame))
+    (PointsVisual(position='x', states=(), path=problem.elements[0].path, recording=logs).prepare(problem).apply(frame))
     points = logs.of('bodies')[0].positions.as_arrow_array().to_pylist()
     assert points == [[1.0, -2.0]]
     trail = logs.of('bodies/trail')[0].strips.as_arrow_array().to_pylist()
@@ -113,7 +113,7 @@ def test_points_visual_keeps_given_color_range():
     system = _bodies('bodies', 2, 2, {"x'": [[1.0, 0.0], [3.0, 0.0]]})
     problem, frame = _first_frame(system)
     visual = PointsVisual(position='x', color_by="x'", states=(), path=problem.elements[0].path, recording=Logs())
-    visual.prepare(problem).run(frame)
+    visual.prepare(problem).apply(frame)
     assert visual.color_range is None
 
 
@@ -121,7 +121,7 @@ def test_points_visual_sizes_single_particles_by_the_whole_drawing():
     """Test that the masses of a spring chain, one particle per element, take a radius from the extent of the chain."""
     problem, frame = _first_frame(SpringChainSystem())
     logs = Logs()
-    (PointsVisual(position='x', states=(), path=problem.elements[0].path, recording=logs).prepare(problem).run(frame))
+    (PointsVisual(position='x', states=(), path=problem.elements[0].path, recording=logs).prepare(problem).apply(frame))
     assert _radius(logs.of('mass_0')[0]) > 0.01
 
 
@@ -134,7 +134,7 @@ def test_colors_start_bright_enough_to_see_on_black():
     (
         PointsVisual(position='x', color_by="x'", states=(), path=problem.elements[0].path, recording=logs)
         .prepare(problem)
-        .run(frame)
+        .apply(frame)
     )
     darkest = logs.of('bodies')[0].colors.as_arrow_array().to_pylist()[0]
     red, green, blue = (darkest >> 24) & 0xFF, (darkest >> 16) & 0xFF, (darkest >> 8) & 0xFF
@@ -152,7 +152,7 @@ def test_points_visual_joins_the_points_by_one_strip(dimension):
     (
         PointsVisual(position=state, states=(), trail=0, strip=True, path='chain', recording=logs)
         .prepare(problem)
-        .run(frame)
+        .apply(frame)
     )
     strips = logs.of('chain/strip')
     assert len(strips) == 1
@@ -164,17 +164,17 @@ def test_points_visual_logs_no_strip_by_default():
     """Test that points log no strip without the setting."""
     problem, frame = _first_frame(_bodies('chain', 4, 3, {'x': np.zeros((4, 3))}))
     logs = Logs()
-    PointsVisual(position='x', states=(), trail=0, path='chain', recording=logs).prepare(problem).run(frame)
+    PointsVisual(position='x', states=(), trail=0, path='chain', recording=logs).prepare(problem).apply(frame)
     assert logs.of('chain/strip') == []
 
 
 def test_points_visual_draws_positions_and_colors_that_no_law_changes():
     """Test that points sit at fixed positions and take colors from a value that are both parameters."""
-    sites = Element('sites', values={'x': [[0.0, 0.0], [1.0, 0.0]], 'n': [1.0, 2.0]}, size=2)
+    sites = Element('sites', values={'x': [[0.0, 0.0], [1.0, 0.0]], 'n': [1.0, 2.0]}, n_members=2)
     trajectory = System(elements=[sites]).prepare().simulate(until=0.0)
     problem = trajectory.problem
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     logs = Logs()
     visual = PointsVisual(position='x', color_by='n', states=(), path=problem.elements[0].path, recording=logs)
-    visual.prepare(problem).run(frame)
+    visual.prepare(problem).apply(frame)
     assert logs.of('sites')[0].positions.as_arrow_array().to_pylist() == [[0.0, 0.0], [1.0, 0.0]]

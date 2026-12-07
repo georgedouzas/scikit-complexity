@@ -20,9 +20,9 @@ from skcomplex.systems.physics.fluids import FHPLatticeGasSystem
 
 SYSTEM = 'fhp_lattice_gas'
 
-system = FHPLatticeGasSystem(shape=(64, 64))
+system = FHPLatticeGasSystem(shape=(64, 64), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=120, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=120, observers=[observer])
 
 # %%
 # Conservation and the spreading disc

@@ -7,20 +7,21 @@ Their production functions catalyse each other.
 # License: MIT
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
+import numpy as np
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import JumpLaw, TopologyRequestSpec
-from ....core.components.laws.utils import count, where
+from ....core.components.laws import JumpLaw
+from ....core.components.laws.utils import reduction, where
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 
 
 class TapCatalysisSystem(BaseSystem):
@@ -57,11 +58,37 @@ class TapCatalysisSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hordijk and Kauffman 2022
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import TapCatalysisSystem
@@ -69,24 +96,39 @@ class TapCatalysisSystem(BaseSystem):
         ['goods', 'catalysis', 'functions']
     """
 
-    field = 'economics/innovation'
-    topics = ('innovation', 'adjacent possible', 'autocatalytic sets', 'hypergraph', 'jump process')
-    references = ('Hordijk and Kauffman 2022',)
-    until = 400
+    _topics = ('innovation', 'adjacent possible', 'autocatalytic sets', 'hypergraph', 'jump process')
 
     def __init__(
         self,
-        m0: int = 10,
         *,
+        m0: int = 10,
         parents: int = 4,
         alpha: float = 0.01,
         goods: int = 1250,
         pc: float = 0.0044,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.m0 = m0
         self.parents = parents
         self.alpha = alpha
@@ -99,31 +141,24 @@ class TapCatalysisSystem(BaseSystem):
         A new good forms a production function with its parents and catalyses every other good, and every other good
         catalyses it, each with the probability `pc`.
         """
-        request = TopologyRequestSpec(
-            'add-node',
-            toward=lambda node: self.pc,
-            hyperedge=order + 1,
-            independent=True,
-            direction='both',
-        )
+        request = {'toward': lambda node: self.pc, 'hyperedge': order + 1, 'independent': True, 'direction': 'both'}
 
         def laws(namespace: SimpleNamespace) -> list[JumpLaw]:
-            present = count(over=namespace.target)
+            present = reduction(1, kind='count', over=namespace.target)
             combinations = math.prod(present - parent for parent in range(order)) / math.factorial(order)
             rate = where(present < self.goods, self.alpha**order * combinations, 0)
-            return [JumpLaw(rate, {request: 1})]
+            return [JumpLaw(rate, request='add-node', request_params=request)]
 
         return laws
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         growth = [
             Interaction(f'order_{order}', roles={'target': 'goods'}, laws=self._get_combination_laws(order))
             for order in range(1, self.parents + 1)
         ]
         space = NetworkSpace(nx.empty_graph(self.m0, create_using=nx.DiGraph))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 Element('goods', space=space),

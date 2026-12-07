@@ -6,27 +6,26 @@ The agents have many internal configurations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Array, Role
+from ....core.types import AnyArray, Array, Observable, Role, check_random_state
 from ...general.agents import ChoiceInteraction
 
 MARKED = 2
 PHASE = 'default'
+STANDARDIZED_AGENTS_SOLVER = MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('agents',)}})
 
 
 class ComplexAgentView(AgentViewProtocol, Protocol):
@@ -56,12 +55,12 @@ class ComplexAgentElement(Element):
         spin:
             The spin of the configuration.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ComplexAgentElement
-        >>> ComplexAgentElement('agents', configuration=5.0, spin=0.0, size=10).size
+        >>> ComplexAgentElement('agents', configuration=5.0, spin=0.0, n_members=10).n_members
         10
     """
 
@@ -71,9 +70,9 @@ class ComplexAgentElement(Element):
         *,
         configuration: Annotated[object, NN] = 2.0,
         spin: Annotated[object, ZZ] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.configuration = configuration
         self.spin = spin
 
@@ -190,7 +189,7 @@ class StandardizedAgentsSystem(BaseSystem):
     mean spin.
 
     Args:
-        agents:
+        n_agents:
             The number of agents `N`.
 
         K:
@@ -209,55 +208,94 @@ class StandardizedAgentsSystem(BaseSystem):
             The initial share of agents with the characteristic, each with a random spin. The others start in random
             configurations without it.
 
-        random_state:
-            The seed or generator of the initial configurations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Bertin and Jensen 2019
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import StandardizedAgentsSystem
-        >>> StandardizedAgentsSystem(10, standardized=0.0).prepare().system_.elements[0].spin.tolist()
+        >>> StandardizedAgentsSystem(
+        ...     n_agents=10, standardized=0.0, random_state=0
+        ... ).prepare().system_.elements[0].spin.tolist()
         [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('agents', 'standardization', 'phase transition', 'large deviations', 'mean field')
-    references = ('Bertin 2021', 'Bertin and Jensen 2019')
-    until = 1000
-    observables = (
-        Observable('q', group='agents', variable='spin', reduce=_get_standardization),
-        Observable('m', group='agents', variable='spin', reduce='mean'),
+    _topics = ('agents', 'standardization', 'phase transition', 'large deviations', 'mean field')
+    _observables = (
+        Observable('q', group='agents', variable='spin', kind=_get_standardization),
+        Observable('m', group='agents', variable='spin', kind='mean'),
     )
 
     def __init__(
         self,
-        agents: int = 100,
         *,
+        n_agents: int = 100,
         K: float = 10.0,
         J: float = 1.0,
         T: float = 0.5,
         H: int = 50,
         standardized: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = None,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = STANDARDIZED_AGENTS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.agents = agents
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_agents = n_agents
         self.K = K
         self.J = J
         self.T = T
         self.H = H
         self.standardized = standardized
-        self.random_state = random_state
 
     @staticmethod
     def _set_spin(agent: ComplexAgentView, system: SystemViewProtocol) -> None:
@@ -265,25 +303,24 @@ class StandardizedAgentsSystem(BaseSystem):
         del system
         agent.spin = float(StandardizationInteraction._get_spins(np.array(agent.configuration)))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        marked = rng.random(self.agents) < self.standardized
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        marked = rng.random(self.n_agents) < self.standardized
         configurations = np.where(
             marked,
-            rng.integers(MARKED, size=self.agents),
-            rng.integers(MARKED, self.H + MARKED, size=self.agents),
+            rng.integers(MARKED, size=self.n_agents),
+            rng.integers(MARKED, self.H + MARKED, size=self.n_agents),
         )
         configurations = configurations.astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 ComplexAgentElement(
                     'agents',
                     configuration=configurations,
                     spin=StandardizationInteraction._get_spins(configurations),
-                    size=self.agents,
+                    n_members=self.n_agents,
                 ),
             ],
             interactions=[
@@ -302,5 +339,4 @@ class StandardizedAgentsSystem(BaseSystem):
                     laws=lambda s: [UpdateLaw(s.target, self._set_spin, phase=PHASE)],
                 ),
             ],
-            solver=MesaSolver(phases=[PhaseSpec(PHASE, activation='visits', groups=('agents',))]),
         )

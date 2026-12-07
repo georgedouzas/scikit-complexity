@@ -6,7 +6,7 @@ The opinions lie on a discrete grid.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -16,17 +16,14 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.laws.utils import moment
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.kinetics import ActivityDensityElement
-
-OPINION_REFERENCES = ('Bellomo et al. 2017', 'Toscani 2006', 'Deffuant et al. 2000')
 
 
 def opinion_grid(levels: int) -> npt.NDArray[np.float64]:
@@ -248,11 +245,39 @@ class KineticOpinionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bellomo et al. 2017
+        - Toscani 2006
+        - Deffuant et al. 2000
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
@@ -260,11 +285,7 @@ class KineticOpinionSystem(BaseSystem):
         5
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'kinetic', 'distribution', 'polarization')
-    references = OPINION_REFERENCES
-    until = 60
-    dt = 0.5
+    _topics = ('opinion', 'kinetic', 'distribution', 'polarization')
 
     @staticmethod
     def _get_levels_of(system: System) -> int:
@@ -273,28 +294,45 @@ class KineticOpinionSystem(BaseSystem):
 
     def __init__(
         self,
-        levels: int = 7,
         *,
+        levels: int = 7,
         confidence: int = 2,
         persuasion: float = 0.3,
         repulsion: float = 0.1,
         eta: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.levels = levels
         self.confidence = confidence
         self.persuasion = persuasion
         self.repulsion = repulsion
         self.eta = eta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         initial = 1.0 + 0.1 * opinion_grid(self.levels)
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[
                 ActivityDensityElement(
@@ -317,5 +355,6 @@ class KineticOpinionSystem(BaseSystem):
             ],
             space=LatticeSpace(self.levels, boundary='fixed'),
         )
-        if not self.observables_:
-            self.observables_ = tuple(opinion_observables(KineticOpinionSystem._get_levels_of(self.system_)))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(opinion_observables(KineticOpinionSystem._get_levels_of(system))))

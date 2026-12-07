@@ -8,7 +8,7 @@ from collections.abc import Mapping
 import numpy as np
 
 from ...errors import ConservationError, ValidationError
-from ..problems import BaseProblemSpec, FrameSpec
+from ..problems import BaseProblem, Frame
 from ._base import BaseObserver
 
 
@@ -37,7 +37,7 @@ class InvariantObserver(BaseObserver):
         >>> from skcomplex.core.engine.runtime import InvariantObserver
         >>> from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
         >>> observer = InvariantObserver({'star.energy': 1e-6})
-        >>> _ = HenonHeilesSystem().prepare().simulate(until=1, observers=[observer])
+        >>> _ = HenonHeilesSystem(until=1).prepare().simulate(observers=[observer])
         >>> round(observer.initial_['star.energy'], 4)
         0.0659
     """
@@ -45,30 +45,47 @@ class InvariantObserver(BaseObserver):
     def __init__(self, invariants: Mapping[str, float]) -> None:
         self.invariants = invariants
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
-        """Forget the values of the invariants of an earlier run.
+    def _check(self) -> None:
+        """Raise an error for an invariant without a path or with a negative tolerance.
 
-        It first raises an error for an invariant without observable or with a negative tolerance. Every invariant must
-        name an observable with a nonnegative tolerance.
+        Every invariant must name an observable with a nonnegative tolerance.
+
+        Raises:
+            ValidationError:
+                The invariants are no mapping, a path is no string, or a tolerance is no nonnegative number.
+        """
+        super()._check()
+        if not isinstance(self.invariants, Mapping):
+            error_msg = (
+                f'The invariants of InvariantObserver are {self.invariants!r}. Map the path of every observable to its '
+                'tolerance.'
+            )
+            raise ValidationError(error_msg)
+        for path, tolerance in self.invariants.items():
+            if not isinstance(path, str) or isinstance(tolerance, bool) or not isinstance(tolerance, int | float):
+                error_msg = (
+                    f'The invariant {path!r} in `invariants` of InvariantObserver needs a string path and a numeric '
+                    f'tolerance, not {tolerance!r}.'
+                )
+                raise ValidationError(error_msg)
+            if not tolerance >= 0:
+                error_msg = (
+                    f'The tolerance {tolerance!r} of the invariant {path} in `invariants` of InvariantObserver must be '
+                    'nonnegative.'
+                )
+                raise ValidationError(error_msg)
+
+    def _prepare(self, context: BaseProblem | None) -> None:
+        """Forget the values of the invariants of an earlier run.
 
         Args:
             context:
                 The compiled problem the run advances.
         """
-        if not isinstance(self.invariants, Mapping):
-            error_msg = f'invariants = {self.invariants!r} must map the path of every observable to its tolerance.'
-            raise ValidationError(error_msg)
-        for path, tolerance in self.invariants.items():
-            if not isinstance(path, str) or isinstance(tolerance, bool) or not isinstance(tolerance, int | float):
-                error_msg = f'The invariant {path!r} needs a string path and a numeric tolerance, not {tolerance!r}.'
-                raise ValidationError(error_msg)
-            if not tolerance >= 0:
-                error_msg = f'The tolerance {tolerance!r} of the invariant {path} must be nonnegative.'
-                raise ValidationError(error_msg)
         del context
         self.initial_: dict[str, float] = {}
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _apply(self, frame: Frame | None = None) -> None:
         """Check the invariants of a frame against the first frame.
 
         Args:

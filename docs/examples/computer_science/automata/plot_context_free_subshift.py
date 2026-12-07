@@ -21,7 +21,12 @@ from skcomplex.systems.computer_science.automata import ContextFreeSubshiftSyste
 SYSTEM = 'context_free_subshift'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ContextFreeSubshiftSystem(size=60, random_state=0).prepare().simulate(observers=[observer], random_state=0)
+trajectory = (
+    ContextFreeSubshiftSystem(n_cells=60, random_state=0)
+    .set_params(random_state=0)
+    .prepare()
+    .simulate(observers=[observer])
+)
 
 # %%
 # Blocks and symbols

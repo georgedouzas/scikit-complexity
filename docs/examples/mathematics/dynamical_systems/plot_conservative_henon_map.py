@@ -43,7 +43,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint,
 trajectory = ConservativeHenonMapSystem().prepare().simulate(observers=[observer])
 orbits = []
 for x in np.linspace(0.02, 0.8, 40):
-    trajectory = ConservativeHenonMapSystem(x=x).prepare().simulate(500)
+    trajectory = ConservativeHenonMapSystem(x=x).prepare().simulate(until=500)
     orbit = np.column_stack([trajectory.get_values('map.x'), trajectory.get_values('map.y')])
     orbits.append(orbit[np.all(np.abs(orbit) < 1.2, axis=1)])
 points = np.concatenate(orbits)

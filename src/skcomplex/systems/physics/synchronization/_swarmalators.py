@@ -6,7 +6,7 @@ Oscillators swarm, and their phases and positions couple to each other.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,17 +14,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import SitedOscillatorElement
+
+SWARMALATORS_SOLVER = RungeKuttaSolver(dt=0.1)
 
 
 class SwarmalatorElement(SitedOscillatorElement):
@@ -38,9 +38,6 @@ class SwarmalatorElement(SitedOscillatorElement):
 
         theta:
             The initial phase.
-
-        omega:
-            The natural frequency.
 
         x:
             The initial position, one row per member or shared.
@@ -60,7 +57,7 @@ class SwarmalatorElement(SitedOscillatorElement):
         [0.0, 1.0]
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
+    _visual = ('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
 
 
 class SwarmalatorCouplingInteraction(Interaction):
@@ -101,7 +98,7 @@ class SwarmalatorCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -137,9 +134,12 @@ class SwarmalatorCouplingInteraction(Interaction):
         separation = other.x - unit.x
         r = sqrt(separation.dot_product(separation))
         difference = other.theta - unit.theta
-        over = RadiusNeighborhood(self.cutoff)
-        move = neighbors(((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / self.n_units, over=over)
-        turn = neighbors(s.K * sin(difference) / (self.n_units * r), over=over)
+        over = Neighborhood('radius', {'radius': self.cutoff})
+        move = neighbors(
+            ((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / self.n_units,
+            neighborhood=over,
+        )
+        turn = neighbors(s.K * sin(difference) / (self.n_units * r), neighborhood=over)
         self.laws_ = [RateLaw(unit.x.diff(s.t), move), RateLaw(unit.theta.diff(s.t), turn)]
 
 
@@ -171,66 +171,95 @@ class SwarmalatorsSystem(BaseSystem):
         B:
             The strength of the repulsion.
 
-        random_state:
-            The seed or generator of the initial positions in the square of side 2 and of the initial phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions in the square of side 2 and of the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - O'Keeffe, Ceron, and Petersen 2017
+        - te Vrugt and Wittkowski 2024
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import SwarmalatorsSystem
-        >>> SwarmalatorsSystem(10, K=-0.1).prepare().system_.interactions[0].K
+        >>> SwarmalatorsSystem(n_units=10, K=-0.1).prepare().system_.interactions[0].K
         -0.1
     """
 
-    field = 'physics/synchronization'
-    topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
-    references = ("O'Keeffe, Ceron, and Petersen 2017", 'te Vrugt and Wittkowski 2024')
-    until = 100.0
-    dt = 1.0
+    _topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
 
     def __init__(
         self,
-        n_units: int = 100,
         *,
+        n_units: int = 100,
         J: float = 1.0,
         K: float = 0.0,
         A: float = 1.0,
         B: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SWARMALATORS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_units = n_units
         self.J = J
         self.K = K
         self.A = A
         self.B = B
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of swarmalators in the plane.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of swarmalators in the plane."""
+        rng = check_random_state(self.random_state)
         units = SwarmalatorElement(
             'units',
             x=rng.uniform(-1.0, 1.0, (self.n_units, 2)),
             theta=rng.uniform(-np.pi, np.pi, self.n_units),
-            omega=0.0,
-            size=self.n_units,
+            n_members=self.n_units,
             space=ContinuousSpace(n_dim=2),
         )
         coupling = SwarmalatorCouplingInteraction(
@@ -242,4 +271,4 @@ class SwarmalatorsSystem(BaseSystem):
             K=self.K,
             n_units=self.n_units,
         )
-        self.system_ = System(self.label, elements=[units], interactions=[coupling], solver=RK4Solver(dt=0.1))
+        return System(self.label, elements=[units], interactions=[coupling])

@@ -10,8 +10,7 @@ from ._conservation import ConservationObserver
 from ._invariants import InvariantObserver
 from ._real_time import RealTimeClock
 from ._recorder import RecorderObserver
-from ._simulate import compile_problem, run_problem
-from ._trajectories import Trajectory
+from ._trajectories import TrajectoryResult
 
 __all__: list[str] = [
     'AsFastAsPossibleClock',
@@ -21,7 +20,5 @@ __all__: list[str] = [
     'InvariantObserver',
     'RealTimeClock',
     'RecorderObserver',
-    'Trajectory',
-    'compile_problem',
-    'run_problem',
+    'TrajectoryResult',
 ]

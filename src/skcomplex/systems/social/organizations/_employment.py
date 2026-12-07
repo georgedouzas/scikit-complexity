@@ -6,26 +6,26 @@ They follow each other's colours.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 TAKEOVER = 3
 KEEP = 2
-NEIGHBORS = LatticeNeighborhood(((0, 0), (0, 1), (0, -1), (1, 0), (-1, 0)))
+NEIGHBORS = Neighborhood('lattice', {'offsets': ((0, 0), (0, 1), (0, -1), (1, 0), (-1, 0))})
 
 
 class WorkplaceElement(Element):
@@ -35,7 +35,7 @@ class WorkplaceElement(Element):
     squares of a checkerboard. Every step each worker first takes the colour of the employer to its right, at `x + 1`.
     Then each employer turns black when at least three of its four workers are blue, stays as it is when two are, and
     turns white otherwise. The two phases are local rule interactions of the lattice, which `EmploymentTakeoverSystem`
-    adds.
+    adds, and the takeover holds which cells are employers.
 
     Args:
         label:
@@ -44,15 +44,12 @@ class WorkplaceElement(Element):
         colour:
             The initial colour, 0 or 1.
 
-        employer:
-            Whether the cell is an employer, 1, or a worker, 0.
-
         space:
             The space with one member per site, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import WorkplaceElement
-        >>> WorkplaceElement('cell', employer=1).employer
+        >>> WorkplaceElement('cell', colour=1).colour
         1
     """
 
@@ -61,12 +58,10 @@ class WorkplaceElement(Element):
         label: str,
         *,
         colour: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0,
-        employer: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.colour = colour
-        self.employer = employer
 
 
 class EmploymentTakeoverInteraction(Interaction):
@@ -80,7 +75,10 @@ class EmploymentTakeoverInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The cells whose state `colour` the rules update, by their states `colour` and `employer`.
+            The cells whose state `colour` the rules update.
+
+        employer:
+            Whether every cell is an employer, 1, or a worker, 0, in the order of the sites of the lattice.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EmploymentTakeoverInteraction
@@ -88,9 +86,16 @@ class EmploymentTakeoverInteraction(Interaction):
         'cells'
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'cells',
+        employer: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.employer = employer
 
     @staticmethod
     def _follow_employer(*values: Array, **kwargs: object) -> Array:
@@ -120,8 +125,8 @@ class EmploymentTakeoverInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        colour, employer = context.target.colour, context.target.employer
-        reads = (colour, employer)
+        colour = context.target.colour
+        reads = (colour, context.employer)
         self.laws_: list[BaseLaw] = [
             UpdateLaw(colour, self._follow_employer, neighborhood=NEIGHBORS, reads=reads, label='workers'),
             UpdateLaw(colour, self._follow_workers, neighborhood=NEIGHBORS, reads=reads, label='employers'),
@@ -131,65 +136,94 @@ class EmploymentTakeoverInteraction(Interaction):
 class EmploymentTakeoverSystem(BaseSystem):
     """The employment takeover system on a periodic checkerboard.
 
-    Half of each kind is coloured at random. The system has the colours `cells.colour` and the employers
-    `cells.employer`.
+    Half of each kind is coloured at random. The system has the colours `cells.colour`, and the takeover holds the
+    employers `takeover.employer`.
 
     Args:
-        size:
-            The even number of rows and columns.
-
-        random_state:
-            The seed or generator of the cells coloured 1.
+        shape:
+            The numbers of rows and columns of the grid, both even.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Chesney 2021
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EmploymentTakeoverSystem
-        >>> EmploymentTakeoverSystem(4).prepare().system_.elements[0].colour.size
+        >>> EmploymentTakeoverSystem(shape=(4, 4), random_state=0).prepare().system_.elements[0].colour.size
         16
     """
 
-    field = 'social/organizations'
-    topics = ('lattice', 'employment', 'takeover', 'deterministic')
-    references = ('Chesney 2021',)
-    until = 50
-    dt = 1
+    _topics = ('lattice', 'employment', 'takeover', 'deterministic')
 
     def __init__(
         self,
-        size: int = 32,
         *,
-        random_state: int | np.random.Generator | None = 0,
+        shape: Sequence[int] = (32, 32),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
-        self.random_state = random_state
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        rows, columns = np.indices((self.size, self.size))
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        rows, columns = np.indices(tuple(self.shape))
         employers = ((rows + columns) % 2 == 0).astype(float)
-        colours = np.zeros((self.size, self.size))
+        colours = np.zeros(tuple(self.shape))
         for kind in (1.0, 0.0):
             cells = np.flatnonzero(employers.ravel() == kind)
             colours.ravel()[rng.choice(cells, len(cells) // 2, replace=False)] = 1.0
-        cells = WorkplaceElement(
-            'cells',
-            colour=colours,
-            employer=employers,
-            space=LatticeSpace((self.size, self.size)),
-        )
-        takeover = EmploymentTakeoverInteraction('takeover', target='cells')
-        self.system_ = System(self.label, elements=[cells], interactions=[takeover])
+        cells = WorkplaceElement('cells', colour=colours, space=LatticeSpace(tuple(self.shape)))
+        takeover = EmploymentTakeoverInteraction('takeover', target='cells', employer=employers.ravel())
+        return System(self.label, elements=[cells], interactions=[takeover])

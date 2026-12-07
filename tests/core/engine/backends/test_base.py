@@ -1,5 +1,6 @@
 """Test the NumPy and Numba backends, compiled callables, kernel caching, and compiled stepper loops."""
 
+import dataclasses
 import inspect
 from collections import defaultdict
 from types import SimpleNamespace
@@ -11,36 +12,34 @@ import pytest
 from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.base import BaseSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine import backends as package
 from skcomplex.core.engine._utils import vector
 from skcomplex.core.engine.backends import (
     BaseBackend,
     JaxBackend,
-    LoweredFunctionsSpec,
     NumbaBackend,
     NumpyBackend,
     _numba,
 )
-from skcomplex.core.engine.problems._lowered_kernels_spec import LoweredKernelsSpec
+from skcomplex.core.engine.problems._lowered_kernels import LoweredKernels
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
     GillespieSolver,
     IterationSolver,
-    RK4Solver,
-    StepSpec,
-    VelocityVerletSolver,
+    RungeKuttaSolver,
+    SDESolver,
+    SymplecticSolver,
 )
 from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import BackendWarning, SolverError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Call, Role, Step
 from skcomplex.systems.biology.common.populations import PopulationElement
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
+from skcomplex.systems.physics.common.particles import InertiaInteraction
 from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem
 from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
 
@@ -82,9 +81,10 @@ def _problem(system, backend='auto'):
     return prepared.system_._problem if isinstance(prepared, BaseSystem) else prepared._problem
 
 
-def _run(system, until, solver='auto', backend='auto', **settings):
-    """Return the trajectory of a system run with a solver on a backend."""
-    return system.set_params(solver=solver, backend=backend).prepare().simulate(until=until, **settings)
+def _run(system, until, solver='auto', backend='auto', random_state=None, **settings):
+    """Return the trajectory of a system seeded and run with a solver on a backend."""
+    system.set_params(solver=solver, backend=backend, random_state=random_state)
+    return system.prepare().simulate(until=until, **settings)
 
 
 class LennardJonesInteraction(Interaction):
@@ -100,7 +100,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=RadiusNeighborhood(cutoff))
+        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -143,7 +143,7 @@ class CompiledGrowthInteraction(Interaction):
         """Set the compiled rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, CallSpec(_logistic, (s.target.x, s.r)))]
+        self.laws_ = [RateLaw(s.target.x, Call(_logistic, (s.target.x, s.r)))]
 
 
 class PythonGrowthInteraction(Interaction):
@@ -235,7 +235,7 @@ def _lennard_jones_gas(n=400, boundary='reflecting'):
     side = int(np.ceil(np.sqrt(n)))
     grid = np.stack(np.meshgrid(np.arange(side), np.arange(side)), axis=-1).reshape(-1, 2)[:n] * 1.2 + 0.5
     size = side * 1.2 + 1.0
-    gas = BodyElement('gas', x=grid + rng.normal(0, 0.05, (n, 2)), values={"x'": rng.normal(0, 1, (n, 2))}, size=n)
+    gas = BodyElement('gas', x=grid + rng.normal(0, 0.05, (n, 2)), values={"x'": rng.normal(0, 1, (n, 2))}, n_members=n)
     return System(
         elements=[gas],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
@@ -246,7 +246,7 @@ def _lennard_jones_gas(n=400, boundary='reflecting'):
 def _herds(interaction, n=5):
     """Return a group of populations with one interaction."""
     return System(
-        elements=[Element('herds', values={'x': np.linspace(1.0, 50.0, n)}, size=n)],
+        elements=[Element('herds', values={'x': np.linspace(1.0, 50.0, n)}, n_members=n)],
         interactions=[interaction],
     )
 
@@ -256,8 +256,8 @@ def _epidemic():
     return System(
         elements=[AmountElement('S', x=990), AmountElement('I', x=10), AmountElement('R')],
         interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, stochastic=True),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, stochastic=True),
+            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, mode='jump'),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
         ],
     )
 
@@ -265,16 +265,16 @@ def _epidemic():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_backend_runs_the_kernels_of_a_form(backend):
     """Test that a checked and prepared backend returns the functions of the form of the kernels it runs."""
-    kernels = LoweredKernelsSpec(defaultdict(list), {}, {}, form=FormKind.ODE, size=2)
-    lowering = backend().prepare().run(kernels).functions_
-    assert isinstance(lowering, LoweredFunctionsSpec)
+    kernels = LoweredKernels(defaultdict(list), {}, {}, form=FormKind.ODE, size=2)
+    lowering = backend().prepare().apply(kernels).functions_
+    assert callable(lowering.drift)
     assert np.array_equal(lowering.drift(0.0, np.ones(2), np.zeros(0)), np.zeros(2))
 
 
 def test_compile_auto_backend_depends_on_group_size():
     """Test that `auto` picks Numba for 1000 members and NumPy for two single elements."""
     large = System(
-        elements=[BodyElement('gas', x=np.zeros((1000, 2)), size=1000)],
+        elements=[BodyElement('gas', x=np.zeros((1000, 2)), n_members=1000)],
         interactions=[_inertia('gas')],
         space=ContinuousSpace(n_dim=2),
     )
@@ -309,8 +309,8 @@ def test_backends_agree_on_two_groups(numba_backend):
     rng = np.random.default_rng(1)
     system = System(
         elements=[
-            BodyElement('a', x=rng.uniform(0, 12, (150, 2)), values={"x'": np.zeros((150, 2))}, size=150),
-            BodyElement('b', x=rng.uniform(3, 15, (100, 2)), values={"x'": np.zeros((100, 2))}, size=100),
+            BodyElement('a', x=rng.uniform(0, 12, (150, 2)), values={"x'": np.zeros((150, 2))}, n_members=150),
+            BodyElement('b', x=rng.uniform(3, 15, (100, 2)), values={"x'": np.zeros((100, 2))}, n_members=100),
         ],
         interactions=[LennardJonesInteraction('lj', first='a', second='b', cutoff=CUTOFF)],
         space=ContinuousSpace(n_dim=2),
@@ -381,7 +381,7 @@ def test_numpy_backend_calls_vector_call_once_per_step():
     def laws(s):
         """Return the rotation of the pair by a call."""
         x, y = s.target.x, s.target.y
-        return [UpdateLaw(vector([x, y]), CallSpec(rotate, (x, y)))]
+        return [UpdateLaw(vector([x, y]), Call(rotate, (x, y)))]
 
     system = System(
         elements=[PairElement('pair')],
@@ -433,13 +433,13 @@ def test_rk4_matches_exponential(backend, numba_backend):
             self.laws_ = [RateLaw(s.target.x, s.target.x)]
 
     system = System(
-        elements=[Element('a', values={'x': np.ones(2)}, size=2)],
+        elements=[Element('a', values={'x': np.ones(2)}, n_members=2)],
         interactions=[GrowthInteraction('g', target='a')],
     )
     problem = _problem(system, numba_backend if backend == 'numba' else NumpyBackend())
-    stepper = RK4Solver(dt=0.001)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    stepper = RungeKuttaSolver(dt=0.001)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert np.allclose(state, np.e, rtol=1e-10)
 
 
@@ -463,7 +463,7 @@ def test_compiled_euler_maruyama_is_reproducible(numba_backend):
         _run(
             _herds(VolatilityInteraction('vol', target='herds')),
             2,
-            EulerMaruyamaSolver(dt=1e-3),
+            SDESolver(dt=1e-3),
             numba_backend,
             dt=0.1,
             random_state=5,
@@ -487,12 +487,12 @@ def test_compiled_iteration_matches_numpy(numba_backend):
 def test_velocity_verlet_conserves_energy(backend, numba_backend):
     """Test that velocity Verlet keeps the energy of an oscillator within 1e-3 over 1000 time units."""
     system = System(
-        elements=[BodyElement('p', x=[[1.0]], values={"x'": [[0.0]]}, size=1)],
-        interactions=[HarmonicPotentialInteraction('trap', target='p')],
+        elements=[BodyElement('p', x=[[1.0]], values={"x'": [[0.0]]}, n_members=1)],
+        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
         space=ContinuousSpace(n_dim=1),
     )
     runner = numba_backend if backend == 'numba' else NumpyBackend()
-    trajectory = _run(system, 1000, VelocityVerletSolver(dt=0.01), runner, dt=10.0)
+    trajectory = _run(system, 1000, SymplecticSolver(dt=0.01), runner, dt=10.0)
     energy = 0.5 * trajectory.get_values("p.x'")[:, 0, 0] ** 2 + 0.5 * trajectory.get_values('p.x')[:, 0, 0] ** 2
     assert np.allclose(energy, energy[0], rtol=1e-3)
 
@@ -500,7 +500,7 @@ def test_velocity_verlet_conserves_energy(backend, numba_backend):
 def test_velocity_verlet_needs_position_pairs():
     """Test that velocity Verlet names the states that are neither positions nor velocities."""
     with pytest.raises(SolverError, match=r'herds\.x are neither'):
-        _run(_herds(CompiledGrowthInteraction('growth', target='herds')), 1, VelocityVerletSolver())
+        _run(_herds(CompiledGrowthInteraction('growth', target='herds')), 1, SymplecticSolver())
 
 
 def test_backend_substituted_for_a_form_is_reported():
@@ -525,17 +525,18 @@ def test_backends_derive_from_the_backend_base():
     assert issubclass(NumpyBackend, BaseBackend)
 
 
-def test_backends_support_the_tags_of_the_classes_they_support():
-    """Test that a backend supports the tags of the classes it supports."""
-    assert JaxBackend.get_supported_tags().space == {'none'}
-    assert 'noise' not in JaxBackend.get_supported_tags().laws
-    assert 'noise' in NumpyBackend.get_supported_tags().laws
+def test_get_tags_states_what_a_backend_runs():
+    """Test that a backend states the spaces and law forms it runs and what it can do."""
+    assert JaxBackend().get_tags().backend_tags.space == {'none'}
+    assert 'noise' not in JaxBackend().get_tags().backend_tags.law_forms
+    assert 'noise' in NumpyBackend().get_tags().backend_tags.law_forms
+    assert NumbaBackend().get_tags().backend_tags.compiled
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_backends_support_every_order(backend):
     """Test that every backend supports integer and fractional orders."""
-    assert backend._get_support().orders == set(OrderKind)
+    assert backend().get_tags().backend_tags.orders == set(OrderKind)
 
 
 def test_public_names_are_classes_under_the_bases():
@@ -543,11 +544,17 @@ def test_public_names_are_classes_under_the_bases():
     for name in package.__all__:
         item = getattr(package, name)
         assert inspect.isclass(item), name
-        assert issubclass(item, BaseBackend | BaseSpec), name
+        frozen = dataclasses.is_dataclass(item) and item.__dataclass_params__.frozen
+        assert issubclass(item, BaseBackend) or frozen, name
+
+
+def test_public_records_are_the_backend_contract():
+    """No public name of the backends is a record, since tags live in the root module."""
+    assert not {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))}
 
 
 def test_backends_name_themselves_and_their_support():
     """Every concrete backend answers the hooks of its name and of what it supports."""
     for backend in (package.NumpyBackend, package.NumbaBackend, package.JaxBackend):
         assert isinstance(backend._get_name(), str)
-        assert backend._get_support().laws
+        assert backend().get_tags().backend_tags.law_forms

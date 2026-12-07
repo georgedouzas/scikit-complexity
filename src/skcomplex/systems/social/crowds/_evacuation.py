@@ -6,7 +6,7 @@ The rooms of the building form a network.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -17,17 +17,14 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.laws.utils import moment
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.kinetics import ActivityDensityElement
-
-EVACUATION_REFERENCES = ('Bellomo et al. 2017 §3.4', 'Bellomo and Gibelli 2015')
 
 
 def crowding_table(rooms: int, speeds: int, step: int) -> tuple[npt.NDArray[np.float64], ...]:
@@ -473,11 +470,38 @@ class EvacuationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bellomo et al. 2017 §3.4
+        - Bellomo and Gibelli 2015
 
     Examples:
         >>> from skcomplex.systems.social.crowds import EvacuationSystem
@@ -485,11 +509,7 @@ class EvacuationSystem(BaseSystem):
         24
     """
 
-    field = 'social/crowds'
-    topics = ('crowds', 'evacuation', 'kinetic', 'network', 'distribution')
-    references = EVACUATION_REFERENCES
-    until = 40
-    dt = 0.5
+    _topics = ('crowds', 'evacuation', 'kinetic', 'network', 'distribution')
 
     @staticmethod
     def _get_sizes_of(system: System) -> tuple[int, int]:
@@ -502,18 +522,36 @@ class EvacuationSystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         branching: int = 2,
         depth: int = 2,
         speeds: int = 3,
-        *,
         mobility: float = 0.5,
         crowding: float = 2.0,
         recovery: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.branching = branching
         self.depth = depth
         self.speeds = speeds
@@ -521,18 +559,17 @@ class EvacuationSystem(BaseSystem):
         self.crowding = crowding
         self.recovery = recovery
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rooms = building_of(self.branching, self.depth).number_of_nodes()
         initial = np.zeros((rooms + 1, self.speeds))
         initial[:rooms, self.speeds // 2] = 1.0 / rooms
         crowd_space = LatticeSpace((rooms + 1, self.speeds), boundary='fixed')
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[
                 ActivityDensityElement('crowd', x=initial.ravel(), space=crowd_space),
-                ActivityDensityElement('signs', x=[1.0], size=1),
+                ActivityDensityElement('signs', x=[1.0], n_members=1),
             ],
             interactions=[
                 WalkingInteraction(
@@ -563,5 +600,6 @@ class EvacuationSystem(BaseSystem):
             ],
             space=crowd_space,
         )
-        if not self.observables_:
-            self.observables_ = tuple(evacuation_observables(*EvacuationSystem._get_sizes_of(self.system_)))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(evacuation_observables(*EvacuationSystem._get_sizes_of(system))))

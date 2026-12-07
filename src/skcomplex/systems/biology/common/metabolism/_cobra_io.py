@@ -17,7 +17,6 @@ from .....core.components.elements import Element
 from .....core.errors import ValidationError
 from ...._extras import import_extra
 from ._flux_balance import FluxBalanceInteraction
-from ._reaction_spec import ReactionSpec
 
 SOLVER = 'hybrid'
 BUNDLED_SYSTEM = 'textbook'
@@ -106,7 +105,7 @@ def from_cobra(
         error_msg = f'from_cobra converts a `cobra.Model`, not a {type(system).__name__}.'
         raise ValidationError(error_msg)
     reactions = {
-        reaction.id: ReactionSpec(
+        reaction.id: (
             {metabolite.id: float(value) for metabolite, value in reaction.metabolites.items()},
             float(reaction.lower_bound),
             float(reaction.upper_bound),
@@ -156,8 +155,8 @@ def to_cobra(network: FluxBalanceInteraction, cell: Element | None = None, *, ne
             The extra is not installed.
 
     Examples:
-        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, ReactionSpec, to_cobra
-        >>> reactions = {'r': ReactionSpec({'a': -1.0}, upper=3.0, rule='g')}
+        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, to_cobra
+        >>> reactions = {'r': ({'a': -1.0}, 0.0, 3.0, 'g')}
         >>> system = to_cobra(FluxBalanceInteraction('fba', reactions=reactions, objective={'r': 1.0}))
         >>> system.reactions.r.upper_bound, system.reactions.r.gene_reaction_rule
         (3.0, 'g')
@@ -167,17 +166,17 @@ def to_cobra(network: FluxBalanceInteraction, cell: Element | None = None, *, ne
     values = network.get_values() | {name: float(np.asarray(value)) for name, value in given.items()}
     system = cobra.Model(network.cell if cell is None else cell.label)
     metabolites: dict[str, object] = {}
-    for spec in network.reactions.values():
-        for name in spec.coefficients:
+    for coefficients, *_ in network.reactions.values():
+        for name in coefficients:
             compartment = name.rpartition('_')[2] if '_' in name else DEFAULT_COMPARTMENT
             metabolites.setdefault(name, cobra.Metabolite(name, compartment=compartment))
     reactions = []
-    for name, spec in network.reactions.items():
+    for name, (coefficients, _, _, rule) in network.reactions.items():
         identifier = network._get_identifier(name)
         reaction = cobra.Reaction(name)
         reaction.bounds = (values[f'lower_{identifier}'], values[f'upper_{identifier}'])
-        reaction.add_metabolites({metabolites[item]: float(value) for item, value in spec.coefficients.items()})
-        reaction.gene_reaction_rule = spec.rule
+        reaction.add_metabolites({metabolites[item]: float(value) for item, value in coefficients.items()})
+        reaction.gene_reaction_rule = rule
         reactions.append(reaction)
     system.add_reactions(reactions)
     system.solver = SOLVER
@@ -264,8 +263,9 @@ def save_network(network: FluxBalanceInteraction, path: str | Path, cell: Elemen
     Examples:
         >>> import tempfile
         >>> from pathlib import Path
-        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, ReactionSpec, save_network
-        >>> network = FluxBalanceInteraction('fba', reactions={'r': ReactionSpec({'a': -1.0})}, objective={'r': 1.0})
+        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, save_network
+        >>> reactions = {'r': ({'a': -1.0}, 0.0, 1000.0, '')}
+        >>> network = FluxBalanceInteraction('fba', reactions=reactions, objective={'r': 1.0})
         >>> with tempfile.TemporaryDirectory() as folder:
         ...     save_network(network, Path(folder) / 'network.json')
         ...     (Path(folder) / 'network.json').exists()

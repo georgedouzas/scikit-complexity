@@ -13,7 +13,7 @@ from pathlib import Path
 from mkdocs_gallery.gen_data_model import GalleryScript
 from mkdocs_gallery.scrapers import figure_md_or_html
 
-from skcomplex.core.engine.problems import BaseProblemSpec
+from skcomplex.core.engine.problems import BaseProblem
 from skcomplex.core.engine.viz import RerunObserver
 
 from ._cache import ScreenshotCache
@@ -40,7 +40,7 @@ class _Redirect:
 REDIRECT = _Redirect()
 
 
-def _prepare(observer: RerunObserver, problem: BaseProblemSpec) -> None:
+def _prepare(observer: RerunObserver, problem: BaseProblem) -> None:
     """Fit an observer, moving the relative recording path of an example to its run.
 
     This applies to an example that runs in its folder.

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import numpy as np
@@ -11,12 +11,12 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, check_random_state
 
 
 class DiskElement(Element):
@@ -32,7 +32,7 @@ class DiskElement(Element):
         radius:
             The radius of the disk, which it is drawn with.
 
-        size:
+        n_members:
             The number of disks, or `None` for one.
 
         space:
@@ -44,7 +44,7 @@ class DiskElement(Element):
         (1.0, 2.0)
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'radius': 'radius', 'states': ()})
+    _visual = ('points', {'position': 'x', 'radius': 'radius', 'states': ()})
 
     def __init__(
         self,
@@ -52,10 +52,10 @@ class DiskElement(Element):
         x: npt.ArrayLike = 0.0,
         radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
         *,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.radius = radius
 
@@ -79,55 +79,87 @@ class ContinuumPercolationSystem(BaseSystem):
         radius:
             The radius of a disk.
 
-        random_state:
-            The seed or generator of the positions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the positions.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Satz 2022
+        - Mertens and Moore 2012
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContinuumPercolationSystem
-        >>> ContinuumPercolationSystem(1.0, side=10.0).prepare().system_.elements[0].size
+        >>> ContinuumPercolationSystem(filling=1.0, side=10.0).prepare().system_.elements[0].n_members
         32
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('percolation', 'disorder', 'clusters', 'static')
-    references = ('Satz 2022', 'Mertens and Moore 2012')
+    _topics = ('percolation', 'disorder', 'clusters', 'static')
 
     def __init__(
         self,
-        filling: float = 1.1,
         *,
+        filling: float = 1.1,
         side: float = 60.0,
         radius: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.filling = filling
         self.side = side
         self.radius = radius
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the disks at uniform positions in the square.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the disks at uniform positions in the square."""
         size = round(self.filling * self.side**2 / (np.pi * self.radius**2))
-        positions = np.random.default_rng(self.random_state).uniform(0.0, self.side, (size, 2))
+        positions = check_random_state(self.random_state).uniform(0.0, self.side, (size, 2))
         square = ContinuousSpace(extent=[self.side, self.side])
-        disks = DiskElement('disks', x=positions, radius=self.radius, size=size, space=square)
-        self.system_ = System(self.label, elements=[disks], space=square)
+        disks = DiskElement('disks', x=positions, radius=self.radius, n_members=size, space=square)
+        return System(self.label, elements=[disks], space=square)

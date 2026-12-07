@@ -50,26 +50,26 @@ class RewritingInteraction(Interaction):
         >>> from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
         >>> laws = [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]
         >>> growth = RewritingInteraction('growth', target='algae', laws=laws)
-        >>> system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth])
-        >>> system.prepare().simulate(until=5).get_values('algae.size').tolist()
+        >>> system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], until=5)
+        >>> system.prepare().simulate().get_values('algae.size').tolist()
         [1.0, 2.0, 3.0, 5.0, 8.0, 13.0]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ProductionLaw, SubstitutionLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ProductionLaw, SubstitutionLaw)
 
     def __init__(self, label: str, *, target: Role, laws: Sequence[ProductionLaw | SubstitutionLaw] = ()) -> None:
         super().__init__(label)
         self.target = target
         self.laws = laws
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a law that rewrites nothing.
 
         Raises:
             RewritingError:
                 A law is neither a production nor a substitution.
         """
-        super()._check_arguments()
+        super()._check()
         laws = self.laws if isinstance(self.laws, list | tuple) else []
         wrong = [law for law in laws if not isinstance(law, ProductionLaw | SubstitutionLaw)]
         if wrong:

@@ -5,31 +5,189 @@
 
 import functools
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import CallSpec
 from ...errors import ValidationError
-from ...types import Array, Indices
+from ...types import Array, Call, Indices
 from ..enums import ReadKind
-from ..types import OptionalPairs, ReadFunction
+from ..types import NumericFunction, OptionalPairs, ReadFunction
 from ._base import BaseKernel
-from ._edge_search import EdgeSearch
 from ._expression_printer import ExpressionPrinter
-from ._jump_channels_spec import _JumpChannelsSpec
-from ._layout_spec import LayoutSpec
-from ._noise_process_spec import _NoiseProcessSpec
-from ._output_spec import OutputSpec
-from ._pair_search import PairSearch
+from ._layout import Layout
+from ._neighbor_search import NeighborSearch
 from ._random_stream import RandomStream
-from ._reference_spec import PairsSearch, ReferenceSpec
-from ._run_state_spec import RunStateSpec
-from ._wiener_block_spec import _WienerBlockSpec
+from ._reference import Reference
+from ._run_state import RunState
 
 MODES = {'periodic': 0, 'zero-flux': 1, 'fixed': 2}
 LATTICE_BOUNDARIES = {'periodic': 'periodic', 'zero-flux': 'reflecting', 'fixed': 'fixed'}
+
+
+@dataclass(frozen=True)
+class _NoiseProcess:
+    """A record of a named Wiener process that a noise output draws.
+
+    It is shared by every output with the same key.
+
+    Args:
+        key:
+            The identity of the process: a local label of a component, or the path of shared Wiener processes.
+
+        index:
+            The process within shared Wiener processes.
+
+        dimension:
+            The number of processes of shared Wiener processes, or 0 for a local label, which takes one process per
+            member.
+
+        factor:
+            The factor `L` with `L L^T = C` of the covariance of shared Wiener processes, or `None` for the identity.
+
+        links:
+            For the link processes of a conserved noise, the process of every evaluation index among the `dimension`
+            processes of the key, or -1 for a link that carries no process, otherwise `None`.
+    """
+
+    key: object
+    index: int = 0
+    dimension: int = 0
+    factor: npt.NDArray[np.float64] | None = field(default=None, compare=False)
+    links: npt.NDArray[np.intp] | None = field(default=None, compare=False)
+
+
+@dataclass(frozen=True)
+class _Output:
+    """A record of one value that a kernel of laws gives for one target.
+
+    Every law of a kernel gives one value for its target, such as the rate of the size of a population, written as a
+    symbolic expression or computed by a Python function. The record also says how the value is combined when several
+    laws set one state, whether it reads a named noise process, and whether its function draws random numbers. It holds
+    the rate of a population, the noise of a price, and the update of a cell.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        target:
+            The target component, or `None` for the propensity of a jump.
+
+        expression:
+            The symbolic value, or `None` when a callable produces it.
+
+        function:
+            The callable or `Call` function that produces the values of every component of its target, or `None`.
+
+        arguments:
+            The argument expressions of a `Call` function, or `None` for a function of time and the named values.
+
+        component:
+            The component of the callable's result that this output holds.
+
+        components:
+            The number of components the callable returns per evaluation index.
+
+        process:
+            The named Wiener process of a noise output, or `None` for one independent process per evaluation index.
+
+        combined:
+            Whether an assigned output adds its change from the state to the value an earlier output set, so that
+            several update laws of one state combine.
+
+        reduce:
+            `'sum'` or `'mean'` for an assigned output that sets every member it writes to the sum or the mean of the
+            values of the rows that write it, or `None`.
+
+        counts:
+            The number of rows, over every kernel, that write the member of every row of an output that reduces, or
+            `None`.
+
+        relative:
+            Whether a function reads the values keyed by the names of its component.
+
+        random:
+            Whether a function receives the random stream as the keyword argument `random_state`.
+
+        vectorized:
+            Whether a `Call` function runs once per evaluation with arrays.
+
+    See Also:
+        LawKernel: The kernel that gives the values.
+
+    Examples:
+        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> kernel = LogisticGrowthSystem(until=0).prepare().simulate().problem.jacobian.kernels[0]
+        >>> kernel.outputs[0].expression
+        -r_growth*x_population*(x_population/K_growth - 1)
+    """
+
+    target: Reference | None
+    expression: Expression | None = None
+    function: NumericFunction | Callable[..., object] | None = None
+    arguments: tuple[Expression, ...] | None = None
+    component: int = 0
+    components: int = 1
+    process: _NoiseProcess | None = None
+    combined: bool = False
+    reduce: str | None = None
+    counts: Indices | None = field(default=None, compare=False, repr=False)
+    relative: bool = False
+    random: bool = False
+    vectorized: bool = False
+
+
+@dataclass(frozen=True)
+class _JumpChannels:
+    """Random events of one jump law, one channel per evaluation index."""
+
+    offset: int
+    targets: npt.NDArray[np.intp]
+    increments: Array
+    changes: tuple[Callable[[float, Array, Array], Array] | None, ...] = ()
+
+    def get_increments_at(self, t: float, x: Array, p: Array, member: int) -> Array:
+        """Return the increment of every target at a firing.
+
+        Only a target that has a function gets an increment from it.
+        """
+        if not self.changes:
+            return self.increments
+        return np.array(
+            [
+                increment if change is None else change(t, x, p)[member]
+                for increment, change in zip(self.increments, self.changes, strict=True)
+            ],
+            dtype=float,
+        )
+
+    @property
+    def size(self) -> int:
+        """Number of channels."""
+        return int(self.targets.shape[1])
+
+
+@dataclass(frozen=True)
+class _WienerBlock:
+    """A record of the correlated Wiener processes of one noise process.
+
+    They are a contiguous block of the processes of a problem.
+
+    Args:
+        start:
+            The index of the first process of the block.
+
+        size:
+            The number of processes of the block.
+
+        factor:
+            The factor `L` with `L L^T = C` of the covariance `C` of the block.
+    """
+
+    start: int
+    size: int
+    factor: npt.NDArray[np.float64]
 
 
 class LawKernel(BaseKernel):
@@ -80,12 +238,12 @@ class LawKernel(BaseKernel):
             run.
 
     See Also:
-        KernelSpec: What the laws read while they compile.
-        OutputSpec: One value the kernel gives.
+        KernelScope: What the laws read while they compile.
+        _Output: One value the kernel gives.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> kernel = LogisticGrowthSystem().prepare().simulate(until=0).problem.jacobian.kernels[0]
+        >>> kernel = LogisticGrowthSystem(until=0).prepare().simulate().problem.jacobian.kernels[0]
         >>> kernel.owner, kernel.names['target.x']
         ('growth', 'population.x')
     """
@@ -96,13 +254,13 @@ class LawKernel(BaseKernel):
         self,
         owner: str,
         time: Expression,
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         rows: int,
-        layout_states: LayoutSpec,
+        layout_states: Layout,
         *,
-        layout_parameters: LayoutSpec,
-        pairs: PairsSearch | None = None,
-        outputs: Sequence[OutputSpec] = (),
+        layout_parameters: Layout,
+        pairs: NeighborSearch | None = None,
+        outputs: Sequence[_Output] = (),
         names: Mapping[str, str] | None = None,
         stream: RandomStream | None = None,
     ) -> None:
@@ -162,7 +320,7 @@ class LawKernel(BaseKernel):
         if not expressions:
             return None
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(self._arguments)
-        return ExpressionPrinter._get_function_of(printer.run(expressions).code_)
+        return ExpressionPrinter._get_function_of(printer.apply(expressions).code_)
 
     @functools.cached_property
     def _readers(self) -> dict[Expression, ReadFunction]:
@@ -284,7 +442,7 @@ class LawKernel(BaseKernel):
 
     def _gather_around(
         self,
-        reference: ReferenceSpec,
+        reference: Reference,
         x: Array,
         p: Array,
         pairs: tuple[Indices, Indices] | None,
@@ -300,7 +458,7 @@ class LawKernel(BaseKernel):
         if id(read) not in self._applied:
             values = [self._gather(item, x, p, pairs, t) for item in read.symbols]
             operand = read.get_operand_values(t, values, reference.entry.rows)
-            self._applied[id(read)] = read.run(RunStateSpec(t, operand, p)).values_
+            self._applied[id(read)] = read.apply(RunState(t, operand, p)).values_
         return self._applied[id(read)]
 
     def _get_reader(self, symbol: Expression) -> ReadFunction:
@@ -330,7 +488,7 @@ class LawKernel(BaseKernel):
         self._readers[symbol] = read
         return read
 
-    def _get_source_reader(self, reference: ReferenceSpec) -> ReadFunction:
+    def _get_source_reader(self, reference: Reference) -> ReadFunction:
         """Return the function that reads a component of the node of a topology request.
 
         It is the node the request starts from.
@@ -349,13 +507,13 @@ class LawKernel(BaseKernel):
 
         return read
 
-    def _get_member_reader(self, reference: ReferenceSpec) -> ReadFunction:
+    def _get_member_reader(self, reference: Reference) -> ReadFunction:
         """Return the function that reads a member symbol.
 
         It is indexed by the pairs of a pair kernel.
         """
         is_state, members, source = reference.is_state, reference.members, reference.source
-        search = self.pairs if isinstance(self.pairs, PairSearch) else None
+        search = self.pairs if self.pairs is not None and self.pairs.method == 'pairs' else None
         images = search is not None and reference.entry == search.second and is_state
         column = reference.column
 
@@ -408,7 +566,7 @@ class LawKernel(BaseKernel):
             return any(self._reads_reduction(symbol) for symbol in reference.derived.symbols)
         return False
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the number of evaluation indices and one array of values per output.
 
         In pair mode, the pairs are set too.
@@ -418,7 +576,7 @@ class LawKernel(BaseKernel):
         self._applied.clear()
         self._source_values.clear()
         self._source_values.update(state.source or {})
-        pairs = self.pairs.run(state).pairs_ if self.pairs is not None else None
+        pairs = self.pairs.apply(state).pairs_[:2] if self.pairs is not None else None
         size = len(pairs[0]) if pairs is not None else self.rows
         computed: list[npt.ArrayLike] = []
         if self._function is not None:
@@ -451,7 +609,7 @@ class LawKernel(BaseKernel):
             return values
         return {name: values[path] for name, path in (self.names or {}).items() if path in values}
 
-    def _get_keywords(self, output: OutputSpec) -> dict[str, np.random.Generator]:
+    def _get_keywords(self, output: _Output) -> dict[str, np.random.Generator]:
         """Return the keyword arguments of a function.
 
         The random stream is passed when the function asks for it.
@@ -461,9 +619,9 @@ class LawKernel(BaseKernel):
         if self.stream is None:
             error_msg = f'A function of {self.owner} asks for the random stream, which this kind of law does not take.'
             raise ValidationError(error_msg)
-        return {'rng': self.stream.generator}
+        return {'random_state': self.stream.generator}
 
-    def _call(self, output: OutputSpec, t: float, x: Array, p: Array, *, size: int, arguments: list[Array]) -> Array:
+    def _call(self, output: _Output, t: float, x: Array, p: Array, *, size: int, arguments: list[Array]) -> Array:
         """Return the result of a function as an array.
 
         It has one row per evaluation index and one column per component.
@@ -491,12 +649,12 @@ class LawKernel(BaseKernel):
 
     def _change_function(self, value: object) -> Callable[[float, Array, Array], Array]:
         """Return the function that gives the change of a jump for every evaluation index."""
-        relative = isinstance(value, CallSpec) and value.relative
-        function = value.function if isinstance(value, CallSpec) else value
-        if not callable(function) or (isinstance(value, CallSpec) and value.arguments):
+        relative = isinstance(value, Call) and value.relative
+        function = value.function if isinstance(value, Call) else value
+        if not callable(function) or (isinstance(value, Call) and value.arguments):
             error_msg = (
                 f'A change of a jump of {self.owner} is {value!r}. Give a number, a function `f(t, values)`, or '
-                '`CallSpec(f, relative=True)`.'
+                '`Call(f, relative=True)`.'
             )
             raise ValidationError(error_msg)
         rows = self.rows
@@ -522,7 +680,7 @@ class LawKernel(BaseKernel):
         return np.broadcast_to(np.asarray(value, dtype=float), (size,))
 
     @staticmethod
-    def _lower_noise(kernels: list['LawKernel']) -> tuple[Indices, Indices, int, tuple[_WienerBlockSpec, ...]]:
+    def _lower_noise(kernels: list['LawKernel']) -> tuple[Indices, Indices, int, tuple[_WienerBlock, ...]]:
         """Return the state and the Wiener process of every amplitude of noise kernels.
 
         The processes they draw are returned too. Processes are numbered in order of first use. An output without a
@@ -550,7 +708,7 @@ class LawKernel(BaseKernel):
         columns: list[Indices] = []
         local: dict[object, Indices] = {}
         starts: dict[object, int] = {}
-        blocks: list[_WienerBlockSpec] = []
+        blocks: list[_WienerBlock] = []
         counter = [0, -1]
         for kernel in kernels:
             for item in kernel.outputs:
@@ -579,13 +737,13 @@ class LawKernel(BaseKernel):
 
     @staticmethod
     def _get_process_columns(
-        process: _NoiseProcessSpec | None,
+        process: _NoiseProcess | None,
         size: int,
         *,
         counter: list[int],
         local: dict[object, Indices],
         starts: dict[object, int],
-        blocks: list[_WienerBlockSpec],
+        blocks: list[_WienerBlock],
     ) -> Indices:
         """Return the process of every evaluation index of a noise output.
 
@@ -598,7 +756,7 @@ class LawKernel(BaseKernel):
         if process.key not in starts and (process.links is not None or process.dimension):
             starts[process.key] = counter[0]
             if process.factor is not None and process.links is None:
-                blocks.append(_WienerBlockSpec(counter[0], process.dimension, process.factor))
+                blocks.append(_WienerBlock(counter[0], process.dimension, process.factor))
             counter[0] += process.dimension
         if process.links is not None:
             links = process.links
@@ -606,7 +764,7 @@ class LawKernel(BaseKernel):
                 return (starts[process.key] + links).astype(np.intp)
             if counter[1] < 0:
                 counter[1] = counter[0]
-                blocks.append(_WienerBlockSpec(counter[0], 1, np.zeros((1, 1))))
+                blocks.append(_WienerBlock(counter[0], 1, np.zeros((1, 1))))
                 counter[0] += 1
             return np.where(links >= 0, starts[process.key] + links, counter[1]).astype(np.intp)
         if process.dimension:
@@ -625,8 +783,8 @@ class LawKernel(BaseKernel):
     @staticmethod
     def _jump_channels(
         kernels: list['LawKernel'],
-        changes: Mapping[int, list[tuple[ReferenceSpec, object]]],
-    ) -> tuple[_JumpChannelsSpec, ...]:
+        changes: Mapping[int, list[tuple[Reference, object]]],
+    ) -> tuple[_JumpChannels, ...]:
         """Return the channels of every jump law of jump kernels.
 
         Args:
@@ -660,13 +818,13 @@ class LawKernel(BaseKernel):
                     for _, increment in law_changes
                 )
                 channels.append(
-                    _JumpChannelsSpec(offset, targets, increments, functions if any(functions) else ()),
+                    _JumpChannels(offset, targets, increments, functions if any(functions) else ()),
                 )
                 offset += kernel.rows
         return tuple(channels)
 
     @staticmethod
-    def _get_member_indices(reference: ReferenceSpec, rows: int, pairs: PairsSearch | None = None) -> Indices:
+    def _get_member_indices(reference: Reference, rows: int, pairs: NeighborSearch | None = None) -> Indices:
         """Return the flat index of a target component for every evaluation index.
 
         The kernel is a member or edge kernel.
@@ -691,7 +849,7 @@ class LawKernel(BaseKernel):
         """
         if reference.source is ReadKind.MEMBER:
             return reference.flat_indices
-        if reference.source in {ReadKind.FIRST, ReadKind.SECOND} and isinstance(pairs, EdgeSearch):
+        if reference.source in {ReadKind.FIRST, ReadKind.SECOND} and pairs is not None and pairs.method == 'edges':
             if pairs.source is not None:
                 error_msg = (
                     f'A law targets {reference.entry.name} at an end of the edges of a network whose edges change, '
@@ -700,6 +858,7 @@ class LawKernel(BaseKernel):
                 )
                 raise ValidationError(error_msg)
             ends = pairs.sources if reference.source is ReadKind.FIRST else pairs.targets
+            assert ends is not None
             return (reference.entry.start + ends * reference.entry.columns + reference.column).astype(np.intp)
         if reference.source is ReadKind.NEIGHBOR:
             if reference.shifted.entry is not None:

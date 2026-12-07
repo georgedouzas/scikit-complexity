@@ -7,7 +7,6 @@ They buy the meals near home and work.
 # License: MIT
 
 from collections.abc import Mapping, Sequence
-from functools import partial
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -17,18 +16,17 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 MEAL_RANGES = ((400.0, 900.0), (600.0, 1100.0), (800.0, 1500.0))
@@ -36,6 +34,7 @@ HABIT_RANGES = ((0.0, 0.5), (0.25, 0.75), (0.5, 1.0))
 DAYS_PER_WEEK = 7
 KCAL_PER_KG = 7700.0
 MALE_SHARE = 0.5
+MEALS = ('home', 'work', 'evening')
 
 
 class EaterView(AgentViewProtocol, Protocol):
@@ -44,18 +43,10 @@ class EaterView(AgentViewProtocol, Protocol):
     Its states and parameters are attributes.
     """
 
-    home: Array
-    work: Array
     weight: float
-    height: float
-    age: float
-    male: float
-    habit: float
     calories: float
     bmi: float
     day: float
-    reach: float
-    activity: float
 
 
 class RestaurantView(AgentViewProtocol, Protocol):
@@ -64,7 +55,6 @@ class RestaurantView(AgentViewProtocol, Protocol):
     Its states and parameters are attributes.
     """
 
-    kind: float
     sold: float
     sold_high: float
 
@@ -108,35 +98,19 @@ class EaterElement(Element):
     """Person of the obesity system.
 
     The person goes from home to work and back every day and eats near each place. The moves and the meals of the day
-    are movements and transfers of the system, in the phases `home`, `work`, and `evening`. The calories of a meal are
-    drawn from the bottom, middle, or top half of the restaurant's range by the eating habit. In the phase `week`, every
-    seventh step, the weight changes by the calories eaten beyond seven days of the expenditure, the basal metabolic
-    rate times the `activity` factor of the Harris-Benedict equation, at 7700 kilocalories per kilogram.
+    are movements and a `MealInteraction` of the system, in the phases `home`, `work`, and `evening`, and the moves
+    `go_home` and `go_work` hold the positions `home` and `work` of every person. The calories of a
+    meal are drawn from the bottom, middle, or top half of the restaurant's range by the eating habit, which the meals
+    hold. In the phase `week`, every seventh step, the weight changes by the calories eaten beyond seven days of the
+    expenditure, the basal metabolic rate times the `activity` factor of `DietInteraction`, which holds the height, the
+    age, and the sex of every person, at 7700 kilocalories per kilogram.
 
     Args:
         label:
             The label of the agent or group.
 
-        home:
-            The position of the person's home.
-
-        work:
-            The position of the person's workplace.
-
         weight:
             The weight in kilograms.
-
-        height:
-            The height in centimetres.
-
-        age:
-            The age in years.
-
-        male:
-            1 for a man and 0 for a woman.
-
-        habit:
-            The eating habit: low at 0, medium at 1, or high at 2.
 
         calories:
             The calories eaten so far this week.
@@ -147,16 +121,10 @@ class EaterElement(Element):
         day:
             The number of days lived in the system.
 
-        reach:
-            The distance within which a person looks for a restaurant.
-
-        activity:
-            The factor of the basal metabolic rate a person spends a day, 1.2 when sedentary and 1.9 when very active.
-
         values:
             Further values by name, such as the position `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -164,50 +132,34 @@ class EaterElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EaterElement
-        >>> group = EaterElement('people', home=[1.0, 2.0], work=[3.0, 4.0], size=5)
-        >>> group.label, group.size
+        >>> group = EaterElement('people', weight=80.0, n_members=5)
+        >>> group.label, group.n_members
         ('people', 5)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'bmi', 'color_range': (18.5, 35.0)})
+    _visual = ('agents', {'color_by': 'bmi', 'color_range': (18.5, 35.0)})
 
     def __init__(
         self,
         label: str,
         *,
-        home: npt.ArrayLike = 0.0,
-        work: npt.ArrayLike = 0.0,
         weight: Annotated[object, RealSet.open(0, oo)] = 70.0,
-        height: Annotated[object, RealSet.open(0, oo)] = 170.0,
-        age: Annotated[object, RealSet.open(0, oo)] = 40.0,
-        male: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
-        habit: Annotated[object, NN] = 1.0,
         calories: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         bmi: Annotated[object, RealSet.open(0, oo)] = 24.0,
         day: Annotated[object, NN] = 0.0,
-        reach: Annotated[object, RealSet.open(0, oo)] = 30.0,
-        activity: Annotated[object, RealSet.open(0, oo)] = 1.55,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.home = home
-        self.work = work
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.weight = weight
-        self.height = height
-        self.age = age
-        self.male = male
-        self.habit = habit
         self.calories = calories
         self.bmi = bmi
         self.day = day
-        self.reach = reach
-        self.activity = activity
 
     @staticmethod
-    def go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
-        """Return the position of the home of a person.
+    def _go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
+        """Return the position of the home of a person, which `go_home` holds.
 
         Args:
             agent:
@@ -220,11 +172,11 @@ class EaterElement(Element):
             position:
                 The position of the home.
         """
-        return np.asarray(agent.home, dtype=float)
+        return np.array([system.get_parameter(f'go_home.home[{axis}]', agent) for axis in range(2)])
 
     @staticmethod
-    def go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
-        """Return the position of the workplace of a person.
+    def _go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
+        """Return the position of the workplace of a person, which `go_work` holds.
 
         Args:
             agent:
@@ -237,56 +189,7 @@ class EaterElement(Element):
             position:
                 The position of the workplace.
         """
-        return np.asarray(agent.work, dtype=float)
-
-    @staticmethod
-    def draw_meal(agent: EaterView, restaurant: RestaurantView, system: SystemView) -> float:
-        """Return the calories of a meal.
-
-        They are drawn from the part of the range of a restaurant that a habit eats.
-
-        Args:
-            agent:
-                The person.
-
-            restaurant:
-                The restaurant.
-
-            system:
-                The system.
-
-        Returns:
-            calories:
-                The calories of the meal.
-        """
-        low, high = MEAL_RANGES[int(restaurant.kind)]
-        start, stop = HABIT_RANGES[int(agent.habit)]
-        return float(system.rng.uniform(low + start * (high - low), low + stop * (high - low)))
-
-    @staticmethod
-    def settle_meal(agent: EaterView, restaurant: RestaurantView, amounts: Sequence[float], system: SystemView) -> None:
-        """Credit a person with the calories of a meal.
-
-        The sale is counted on the restaurant.
-
-        Args:
-            agent:
-                The person.
-
-            restaurant:
-                The restaurant.
-
-            amounts:
-                The calories of the meal, the only amount.
-
-            system:
-                The system.
-        """
-        calories = amounts[0]
-        low, high = MEAL_RANGES[int(restaurant.kind)]
-        agent.calories += calories
-        restaurant.sold += 1
-        restaurant.sold_high += float(calories > (low + high) / 2)
+        return np.array([system.get_parameter(f'go_work.work[{axis}]', agent) for axis in range(2)])
 
 
 class DietInteraction(Interaction):
@@ -308,13 +211,25 @@ class DietInteraction(Interaction):
         week_phase:
             The phase the weight changes in.
 
+        activity:
+            The factor of the basal metabolic rate a person spends a day, 1.2 when sedentary and 1.9 when very active.
+
+        height:
+            The height of every person in centimetres.
+
+        age:
+            The age of every person in years.
+
+        male:
+            1 for every man and 0 for every woman.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import DietInteraction
         >>> DietInteraction('diet', target='people').week_phase
         'week'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -323,11 +238,19 @@ class DietInteraction(Interaction):
         target: Role,
         day_phase: str | None = 'evening',
         week_phase: str | None = 'week',
+        activity: float = 1.55,
+        height: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 170.0,
+        age: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 40.0,
+        male: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.day_phase = day_phase
         self.week_phase = week_phase
+        self.activity = activity
+        self.height = height
+        self.age = age
+        self.male = male
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the counting of the days and the change of the weight as the rules of every person.
@@ -338,11 +261,11 @@ class DietInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context.target, self.count_day, phase=self.day_phase),
-            UpdateLaw(context.target, self.gain_weight, phase=self.week_phase),
+            UpdateLaw(context.target, self._count_day, phase=self.day_phase),
+            UpdateLaw(context.target, self._gain_weight, phase=self.week_phase),
         ]
 
-    def count_day(self, agent: EaterView, system: SystemView) -> None:
+    def _count_day(self, agent: EaterView, system: SystemView) -> None:
         """Count one more day lived in the system.
 
         Args:
@@ -354,7 +277,7 @@ class DietInteraction(Interaction):
         """
         agent.day += 1
 
-    def gain_weight(self, agent: EaterView, system: SystemView) -> None:
+    def _gain_weight(self, agent: EaterView, system: SystemView) -> None:
         """Change the weight by the calories of the week, and start a new week.
 
         Only the calories beyond the basal needs count.
@@ -366,24 +289,118 @@ class DietInteraction(Interaction):
             system:
                 The system.
         """
-        rate = basal_metabolic_rate(agent.weight, agent.height, agent.age, agent.male)
-        needs = DAYS_PER_WEEK * agent.activity * rate
+        height, age, male = (system.get_parameter(name, agent) for name in ('height', 'age', 'male'))
+        rate = basal_metabolic_rate(agent.weight, height, age, male)
+        needs = DAYS_PER_WEEK * system.get_parameter('activity') * rate
         agent.weight += (agent.calories - needs) / KCAL_PER_KG
         agent.calories = 0.0
-        agent.bmi = agent.weight / (agent.height / 100) ** 2
+        agent.bmi = agent.weight / (height / 100) ** 2
+
+
+class MealInteraction(Interaction):
+    """Meals of the people of the obesity system at the restaurants around them.
+
+    In the phases `home`, `work`, and `evening` every person, in a random order, eats one meal at a random restaurant
+    within `reach`, or at the nearest restaurant when none is within reach. The calories of a meal are drawn from the
+    bottom, middle, or top half of the calorie range of the kind of the restaurant by the eating habit of the person,
+    and the sale is counted on the restaurant. The meals hold the habit of every person and the kind of every
+    restaurant.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        people:
+            The path of the group of people.
+
+        restaurants:
+            The path of the group of restaurants.
+
+        reach:
+            The distance within which a person looks for a restaurant.
+
+        habit:
+            The eating habit of every person: low at 0, medium at 1, or high at 2.
+
+        kind:
+            The kind of every restaurant: a market at 0, a restaurant at 1, or a fast food outlet at 2.
+
+    Examples:
+        >>> from skcomplex.systems.social.organizations import MealInteraction
+        >>> MealInteraction('meals', people='people', restaurants='restaurants', reach=20.0).reach
+        20.0
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        people: Role,
+        restaurants: Role,
+        reach: Annotated[float, RealSet.open(0, oo)] = 30.0,
+        habit: Annotated[npt.ArrayLike, PerMember('people'), NN] = 1.0,
+        kind: Annotated[npt.ArrayLike, PerMember('restaurants'), NN] = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.people = people
+        self.restaurants = restaurants
+        self.reach = reach
+        self.habit = habit
+        self.kind = kind
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the meals of every phase as the rules of the system.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._eat, phase=phase) for phase in MEALS]
+
+    def _eat(self, system: SystemView) -> None:
+        """Let every person eat a meal at a restaurant within reach, or the nearest one, in random order."""
+        people = cast(list[EaterView], system.get_agents('people'))
+        restaurants = cast(list[RestaurantView], system.get_agents('restaurants'))
+        found = cast(
+            Meals,
+            list(
+                pairs(
+                    people,
+                    restaurants,
+                    system.random_state,
+                    'partners',
+                    candidates=system.get_parameter('reach'),
+                    fallback='nearest',
+                ),
+            ),
+        )
+        for index in system.random_state.permutation(len(found)):
+            eater, restaurant = found[int(index)]
+            if eater.alive and restaurant.alive:
+                self._serve(eater, restaurant, system)
+
+    @staticmethod
+    def _serve(eater: EaterView, restaurant: RestaurantView, system: SystemView) -> None:
+        """Credit a person with the calories of a meal drawn by its habit, and count the sale on the restaurant."""
+        low, high = MEAL_RANGES[int(system.get_parameter('kind', restaurant))]
+        start, stop = HABIT_RANGES[int(system.get_parameter('habit', eater))]
+        calories = float(system.random_state.uniform(low + start * (high - low), low + stop * (high - low)))
+        eater.calories += calories
+        restaurant.sold += 1
+        restaurant.sold_high += float(calories > (low + high) / 2)
 
 
 class RestaurantElement(Element):
     """Restaurant of the obesity system.
 
-    It is a market at 0, a restaurant at 1, or a fast food outlet at 2.
+    It is a market, a restaurant, or a fast food outlet, the kind that the meals hold.
 
     Args:
         label:
             The label of the agent or group.
-
-        kind:
-            The kind of restaurant.
 
         sold:
             The number of meals sold.
@@ -394,7 +411,7 @@ class RestaurantElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -402,8 +419,8 @@ class RestaurantElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import RestaurantElement
-        >>> group = RestaurantElement('restaurants', kind=2.0, size=3)
-        >>> group.label, group.size
+        >>> group = RestaurantElement('restaurants', sold=2.0, n_members=3)
+        >>> group.label, group.n_members
         ('restaurants', 3)
     """
 
@@ -411,15 +428,13 @@ class RestaurantElement(Element):
         self,
         label: str,
         *,
-        kind: Annotated[object, NN] = 0.0,
         sold: Annotated[object, NN] = 0.0,
         sold_high: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.kind = kind
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.sold = sold
         self.sold_high = sold_high
 
@@ -430,7 +445,7 @@ class ObesitySystem(BaseSystem):
     Homes, workplaces, and restaurants of three kinds lie at random, and the eating habits are split equally. At home,
     at work, and at home again a person eats one meal at a random restaurant within `reach`, or at the nearest
     restaurant when none is within reach, so that access changes what is eaten but never skips a meal. The system has
-    the groups `people` and `restaurants`.
+    the groups `people` and `restaurants`, and the moves `go_home` and `go_work` hold the homes and the workplaces.
 
     Args:
         n_people:
@@ -448,71 +463,104 @@ class ObesitySystem(BaseSystem):
         activity:
             The factor of the basal metabolic rate a person spends a day, 1.55 for moderate activity.
 
-        random_state:
-            The seed or generator of the places and the people.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lynch et al. 2019
+        - Carmichael et al. 2019
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ObesitySystem
-        >>> [group.size for group in ObesitySystem(10, n_places=4, random_state=0).prepare().system_.elements]
+        >>> [group.n_members for group in ObesitySystem(
+        ...     n_people=10, n_places=4, random_state=0
+        ... ).prepare().system_.elements]
         [10, 4]
     """
 
-    field = 'social/organizations'
-    topics = ('health', 'agents', 'continuous space', 'obesity')
-    references = ('Lynch et al. 2019', 'Carmichael et al. 2019')
-    until = 70
+    _topics = ('health', 'agents', 'continuous space', 'obesity')
 
     def __init__(
         self,
-        n_people: int = 100,
         *,
+        n_people: int = 100,
         n_places: int = 20,
         size: float = 280.0,
         reach: float = 30.0,
         activity: float = 1.55,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 70,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_people = n_people
         self.n_places = n_places
         self.size = size
         self.reach = reach
         self.activity = activity
-        self.random_state = random_state
 
-    @staticmethod
-    def _eat(system: SystemView) -> None:
-        """Let every person eat a meal at a restaurant within reach, or the nearest one, in random order."""
-        people = cast(list[EaterView], system.get_agents('people'))
-        restaurants = cast(list[RestaurantView], system.get_agents('restaurants'))
-        found = cast(Meals, list(pairs(people, restaurants, system.rng, PartnerSpec('reach', fallback='nearest'))))
-        for index in system.rng.permutation(len(found)):
-            eater, restaurant = found[int(index)]
-            if eater.alive and restaurant.alive:
-                calories = EaterElement.draw_meal(eater, restaurant, system)
-                EaterElement.settle_meal(eater, restaurant, [calories], system)
+    def _check(self) -> None:
+        """Raise an error for a reach that is not positive.
 
-    @staticmethod
-    def _get_meals(s: SimpleNamespace, phase: str) -> list[BaseLaw]:
-        """Return the meals of a phase as the rule of the system."""
-        return [UpdateLaw(s, ObesitySystem._eat, phase=phase)]
+        Raises:
+            ValidationError:
+                The reach is not positive, named in the message.
+        """
+        super()._check()
+        if self.reach <= 0:
+            error_msg = f'The reach of the system {self.label!r} must be positive, not {self.reach!r}.'
+            raise ValidationError(error_msg)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         homes, works = rng.uniform(0, self.size, (2, self.n_places, 2))
         home, work = (
             homes[rng.integers(self.n_places, size=self.n_people)],
@@ -521,51 +569,57 @@ class ObesitySystem(BaseSystem):
         male = (rng.random(self.n_people) < MALE_SHARE).astype(float)
         height = np.where(male > 0, rng.normal(176, 7, self.n_people), rng.normal(163, 7, self.n_people))
         weight = rng.normal(24, 3, self.n_people) * (height / 100) ** 2
+        age = rng.uniform(18, 65, self.n_people)
         space = ContinuousSpace(extent=(self.size, self.size))
         people = EaterElement(
             'people',
-            home=home,
-            work=work,
             weight=weight,
-            height=height,
-            age=rng.uniform(18, 65, self.n_people),
-            male=male,
-            habit=np.arange(self.n_people) % 3,
             bmi=weight / (height / 100) ** 2,
-            reach=self.reach,
-            activity=self.activity,
             values={'x': home[:, 0], 'y': home[:, 1]},
-            size=self.n_people,
+            n_members=self.n_people,
             space=space,
         )
         kinds = rng.integers(0, 3, self.n_places).astype(float)
         x, y = rng.uniform(0, self.size, (self.n_places, 2)).T
         restaurants = RestaurantElement(
             'restaurants',
-            kind=kinds,
             values={'x': x, 'y': y},
-            size=self.n_places,
+            n_members=self.n_places,
             space=space,
         )
-        interactions: list[BaseInteraction] = [DietInteraction('diet', target='people')]
+        diet = DietInteraction('diet', target='people', activity=self.activity, height=height, age=age, male=male)
+        interactions: list[BaseInteraction] = [diet]
+        held = {'home': {'home': home}, 'work': {'work': work}, 'evening': {}}
         for phase, step in (
-            ('home', EaterElement.go_home),
-            ('work', EaterElement.go_to_work),
-            ('evening', EaterElement.go_home),
+            ('home', EaterElement._go_home),
+            ('work', EaterElement._go_to_work),
+            ('evening', EaterElement._go_home),
         ):
-            interactions += [
-                MovementInteraction(f'go_{phase}', target='people', step=step, phase=phase),
-                Interaction(
-                    f'meal_{phase}',
-                    roles={'people': 'people', 'restaurants': 'restaurants'},
-                    laws=partial(self._get_meals, phase=phase),
+            params = held[phase] or None
+            per_member = dict.fromkeys(held[phase], 'target') or None
+            interactions.append(
+                MovementInteraction(
+                    f'go_{phase}',
+                    target='people',
+                    step=step,
+                    phase=phase,
+                    params=params,
+                    per_member=per_member,
                 ),
-            ]
-        phases = (PhaseSpec('home'), PhaseSpec('work'), PhaseSpec('evening'), PhaseSpec('week', period=DAYS_PER_WEEK))
-        self.system_ = System(
+            )
+        meals = MealInteraction(
+            'meals',
+            people='people',
+            restaurants='restaurants',
+            reach=self.reach,
+            habit=np.arange(self.n_people) % 3,
+            kind=kinds,
+        )
+        phases = {'home': {}, 'work': {}, 'evening': {}, 'week': {'period': DAYS_PER_WEEK}}
+        return System(
             self.label,
             elements=[people, restaurants],
-            interactions=interactions,
+            interactions=[*interactions, meals],
             space=space,
             solver=MesaSolver(phases=phases),
         )

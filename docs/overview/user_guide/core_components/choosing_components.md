@@ -29,7 +29,7 @@ flowchart TD
     B -->|no, the numbers are data| C["Element(label, values=...)"]
     B -->|yes| D[a subclass of Element]
     A -->|a vector, such as a position| E[a value given as a list]
-    A -->|many alike members| F["Element(..., size=n)"]
+    A -->|many alike members| F["Element(..., n_members=n)"]
     A -->|a value at every site of a space| G["Element(..., space=...)"]
     A -->|a word or a pattern of tiles| H[WordElement or PatchElement]
 ```
@@ -39,7 +39,7 @@ flowchart TD
 | the numbers are data | [`Element`](elements.md#element) with `values={'x': 1.0}` |
 | the model is a class of its own | a subclass of [`Element`](elements.md#element) whose arguments are its values |
 | a vector, such as a position | a value given as a list, such as `values={'x': [0.0, 1.0]}`, or the recipe [`PointElement`](general.md#pointelement) |
-| many alike members | [`Element`](elements.md#element) with `size=n` and one value per member |
+| many alike members | [`Element`](elements.md#element) with `n_members=n` and one value per member |
 | a value at every site of a space | [`Element`](elements.md#element) with `space=`, or `on='edges'` for the links of a network |
 | a word or a pattern of tiles | the recipe [`WordElement`](general.md#wordelement) or [`PatchElement`](general.md#patchelement) |
 
@@ -63,16 +63,16 @@ flowchart TD
     A -->|anywhere, moving freely| D[ContinuousSpace]
     A -->|on an irregular domain| E[CellComplexSpace]
     A -->|over a position and a trait| F[PhaseSpace]
-    B --> G[RadiusNeighborhood]
-    C --> H[AdjacencyNeighborhood]
-    D --> I[RadiusNeighborhood]
+    B --> G["Neighborhood('radius')"]
+    C --> H["Neighborhood('adjacency')"]
+    D --> I["Neighborhood('radius')"]
 ```
 
 | Leaf | Space | Who neighbours whom |
 | --- | --- | --- |
-| on a grid of cells | [`LatticeSpace`](spaces.md#latticespace) | [`RadiusNeighborhood`](spaces.md#radiusneighborhood), the cells within a radius |
-| on the nodes of a network | [`NetworkSpace`](spaces.md#networkspace) | [`AdjacencyNeighborhood`](spaces.md#adjacencyneighborhood), the nodes joined by an edge |
-| anywhere, moving freely | [`ContinuousSpace`](spaces.md#continuousspace) | [`RadiusNeighborhood`](spaces.md#radiusneighborhood), the members within a distance |
+| on a grid of cells | [`LatticeSpace`](spaces.md#latticespace) | [`Neighborhood('radius')`](spaces.md#neighborhood), the cells within a radius |
+| on the nodes of a network | [`NetworkSpace`](spaces.md#networkspace) | [`Neighborhood('adjacency')`](spaces.md#neighborhood), the nodes joined by an edge |
+| anywhere, moving freely | [`ContinuousSpace`](spaces.md#continuousspace) | [`Neighborhood('radius')`](spaces.md#neighborhood), the members within a distance |
 | on an irregular domain | [`CellComplexSpace`](spaces.md#cellcomplexspace) of a mesh | the nodes that share a cell |
 | over a position and a trait | [`PhaseSpace`](spaces.md#phasespace) | the classes at the same position |
 
@@ -89,24 +89,24 @@ its binding.
 ```mermaid
 flowchart TD
     A{Who acts with whom?} -->|named elements| B["roles, such as target='ball'"]
-    A -->|the two ends of every link| C["among='people', along=True or a layer name"]
+    A -->|the two ends of every link| C["among='people', along='edges' or a layer name"]
     A -->|the members of every hyperedge| D["along='hyperedges'"]
-    A -->|members in random groups| E["along=RandomPartition(k)"]
+    A -->|members in random groups| E["along='partition', along_params={'size': k}"]
     A -->|every member with its neighbours| F["along='neighborhoods'"]
-    A -->|every pair of close members| G["within=RadiusNeighborhood(r)"]
+    A -->|every pair of close members| G["within=Neighborhood('radius', {'radius': r})"]
 ```
 
 | Leaf | Binding | The laws read |
 | --- | --- | --- |
 | named elements | roles, such as `target='ball'` | the elements, such as `s.target.x` |
-| the two ends of every link | `among='people', along=True`, or the name of a layer | `s.source` and `s.target` |
+| the two ends of every link | `among='people', along='edges'`, or the name of a layer | `s.source` and `s.target` |
 | the members of every hyperedge | `along='hyperedges'`, or `('hyperedges', k)` for those of `k` members | `s.member`, `s.others`, and `s.members` |
-| members in random groups | `along=`[`RandomPartition`](interactions.md#randompartition)`(k)` | `s.member`, `s.others`, and `s.members` |
+| members in random groups | [`along='partition'`](interactions.md#random-groups) with `along_params={'size': k}` | `s.member`, `s.others`, and `s.members` |
 | every member with its neighbours | `along='neighborhoods'` | `s.member`, `s.others`, and `s.members` |
-| every pair of close members | `within=RadiusNeighborhood(r)` | `s.first` and `s.second` |
+| every pair of close members | `within=Neighborhood('radius', {'radius': r})` | `s.first` and `s.second` |
 
 Inside the laws, the `neighbors` reduction reads the neighbours of every member, such as
-`neighbors(s.target.other.x, reduce='mean')`.
+`neighbors(s.target.other.x, kind='mean')`.
 
 The shared recipes of [General realizations](general.md) cover interactions that several fields use, such as
 [`MovementInteraction`](general.md#movementinteraction) and [`ChoiceInteraction`](general.md#choiceinteraction), and
@@ -154,7 +154,7 @@ friends.
    one opinion per person.
 2. The people sit on the nodes of a network, so the space is a [`NetworkSpace`](spaces.md#networkspace).
 3. Each person reads the mean of their neighbours, so the interaction binds the people as its role `target` and its law
-   reads `neighbors(s.target.other.x, reduce='mean')`.
+   reads `neighbors(s.target.other.x, kind='mean')`.
 4. The opinions change once a day, so the law is an [`UpdateLaw`](laws.md#updatelaw), and the system steps.
 
 The network is a path of three people with the opinions 0, 3, and 9.
@@ -179,13 +179,13 @@ class AveragingInteraction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [UpdateLaw(x, (x + neighbors(s.target.other.x, reduce='mean')) / 2)]
+        self.laws_ = [UpdateLaw(x, (x + neighbors(s.target.other.x, kind='mean')) / 2)]
 
 
 friends = NetworkSpace(nx.path_graph(3))
 people = Element('people', values={'x': [0.0, 3.0, 9.0]}, space=friends)
-society = System(elements=[people], interactions=[AveragingInteraction('averaging')]).prepare()
-trajectory = society.simulate(until=20)
+society = System(elements=[people], interactions=[AveragingInteraction('averaging')], until=20).prepare()
+trajectory = society.simulate()
 trajectory.get_values('people.x')[[0, 1, 20]].round(3).tolist()
 ```
 
@@ -194,7 +194,7 @@ has two friends, so the consensus weighs each opinion by the number of friends, 
 system confirms the choices of the four questions.
 
 ```python continuation
-society.form_, sorted(society.get_tags().space)
+society.form_, sorted(society.get_tags().system_tags.space)
 ```
 
 The form is `'discrete map'`, the next values that the update law sets once per step, and the space `['network']`.

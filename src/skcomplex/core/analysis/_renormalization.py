@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import networkx as nx
@@ -13,19 +14,17 @@ from scipy.linalg import expm
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import expm_multiply
 
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _read_networks
+from ._base import _get_kind_params, _read_networks, _validate_source
 from ._networks import network_measures
 from .types import DataSource
 
-KINDS = ('laplacian', 'geometric')
-SETTINGS = {
-    'laplacian': {'steps', 'time'},
-    'geometric': {'steps', 'block', 'angle', 'beta'},
+KINDS: dict[str, dict[str, object]] = {
+    'laplacian': {'time': None},
+    'geometric': {'block': 2, 'angle': 'angle', 'beta': 1.0},
 }
 MIN_BLOCK = 2
 DENSE_NODES = 3000
@@ -34,25 +33,21 @@ TIMES = 200
 SMALLEST_TIME_SCALE = 0.1
 LARGEST_TIME_SCALE = 10.0
 SMALLEST_PEAK = 1e-3
-TAGS = AnalysisTags(DataKind.NETWORK, space=frozenset({'network'}))
 
 
 @dataclass(frozen=True)
 class RenormalizationResult:
     """A result of `renormalization`, the network at every scale.
 
-    It holds the network it read, the network after every merge of nodes into supernodes, and the degrees, the degree
-    exponent, and the clustering at every scale, such as two dense groups joined by one link that merge into two linked
-    supernodes. It reports the structure of the internet, the brain, and transport networks across scales.
+    It holds the network after every merge of nodes into supernodes, and the degrees, the degree exponent, and the
+    clustering at every scale, such as two dense groups joined by one link that merge into two linked supernodes. It
+    reports the structure of the internet, the brain, and transport networks across scales.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        graph:
-            The network read from the source.
-
         graphs:
-            The network at every scale, the original first.
+            The undirected network at every scale, the one read from the source first.
 
         degrees:
             The degree of every node at every scale.
@@ -72,26 +67,23 @@ class RenormalizationResult:
         >>> from skcomplex.core.analysis import renormalization
         >>> ring = nx.cycle_graph(8)
         >>> nx.set_node_attributes(ring, {node: float(node) for node in ring}, 'angle')
-        >>> [graph.number_of_nodes() for graph in renormalization(ring, kind='geometric', steps=2).graphs]
+        >>> [graph.number_of_nodes() for graph in renormalization(ring, kind='geometric', n_steps=2).graphs]
         [8, 4, 2]
     """
 
-    graph: nx.Graph
     graphs: list[nx.Graph]
     degrees: list[npt.NDArray[np.int64]]
     exponents: Array
     clustering: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
 def renormalization(
     source: DataSource,
     *,
     kind: str = 'laplacian',
-    steps: int = 3,
-    time: float | None = None,
-    block: int = 2,
-    angle: str = 'angle',
-    beta: float = 1.0,
+    kind_params: Mapping[str, object] | None = None,
+    n_steps: int = 3,
 ) -> RenormalizationResult:
     """Return the network at every scale of a coarse-graining of a graph or trajectory.
 
@@ -116,21 +108,14 @@ def renormalization(
             of its nodes weighted by `z = k^max(1, beta)`, with the degree `k` of a node, which is proportional to its
             hidden degree in the geometric system.
 
-        steps:
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `time` is the
+            diffusion time of `'laplacian'`, or `None` for the peak of the specific heat. `block` is the number of
+            nodes of every supernode of `'geometric'`, `angle` the node attribute that holds the angle, and `beta` the
+            parameter of the geometric system that the weights of the angles read, the inverse of its temperature.
+
+        n_steps:
             The number of times the network is coarse-grained.
-
-        time:
-            The diffusion time of `'laplacian'`, or `None` for the peak of the specific heat.
-
-        block:
-            The number of nodes of every supernode of `'geometric'`.
-
-        angle:
-            The node attribute that holds the angle of `'geometric'`.
-
-        beta:
-            The parameter of the geometric system that the weights of the angles of `'geometric'` read, the inverse of
-            its temperature.
 
     Returns:
         result:
@@ -138,7 +123,7 @@ def renormalization(
 
     Raises:
         AnalysisError:
-            The kind is unknown, the kind does not read a changed setting, `steps` is below 1, `block` is below 2,
+            The kind is unknown, the kind does not read a given setting, `n_steps` is below 1, `block` is below 2,
             `time` or `beta` is not positive, or a node has no angle.
 
         TagError:
@@ -153,24 +138,14 @@ def renormalization(
         >>> from skcomplex.core.analysis import renormalization
         >>> blocks = nx.disjoint_union(nx.complete_graph(20), nx.complete_graph(20))
         >>> blocks.add_edge(0, 20)
-        >>> sorted(renormalization(blocks, steps=1).graphs[1].degree())
+        >>> sorted(renormalization(blocks, n_steps=1).graphs[1].degree())
         [(0, 1), (1, 1)]
     """
-    _check_choice('renormalization', 'kind', kind, KINDS)
-    _check_tags(renormalization, source, kind)
-    _check_settings(
-        renormalization,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        steps=steps,
-        time=time,
-        block=block,
-        angle=angle,
-        beta=beta,
-    )
-    if steps < 1:
-        error_msg = f'renormalization has steps={steps!r}. Use 1 or more.'
+    _validate_source(renormalization, source)
+    params = _get_kind_params('renormalization', kind, kind_params, KINDS)
+    time, block, beta = params.get('time'), params.get('block', MIN_BLOCK), params.get('beta', 1.0)
+    if n_steps < 1:
+        error_msg = f'renormalization has n_steps={n_steps!r}. Use 1 or more.'
         raise AnalysisError(error_msg)
     if block < MIN_BLOCK:
         error_msg = f'renormalization has block={block!r}. Use {MIN_BLOCK} or more.'
@@ -181,16 +156,15 @@ def renormalization(
     if beta <= 0:
         error_msg = f'renormalization has beta={beta!r}. Use a positive value.'
         raise AnalysisError(error_msg)
-    graph = _read_frame(source) if isinstance(source, Trajectory) else _read_networks(source)[-1]
+    graph = _read_frame(source) if isinstance(source, TrajectoryResult) else _read_networks(source)[-1]
     graphs = [graph.to_undirected()]
-    for _ in range(steps):
+    for _ in range(n_steps):
         if kind == 'geometric':
-            graphs.append(_merge_by_angle(graphs[-1], angle, block, beta))
+            graphs.append(_merge_by_angle(graphs[-1], params['angle'], block, beta))
         else:
             graphs.append(_coarsen(graphs[-1], time))
     measures = [network_measures(item, kind='degrees') for item in graphs]
     return RenormalizationResult(
-        graph,
         graphs,
         degrees=[measure.degrees[0] for measure in measures if measure.degrees is not None],
         exponents=np.asarray(
@@ -201,7 +175,7 @@ def renormalization(
     )
 
 
-def _read_frame(trajectory: Trajectory) -> nx.Graph:
+def _read_frame(trajectory: TrajectoryResult) -> nx.Graph:
     """Return the network of the last frame of a trajectory.
 
     The values of the group lie on its nodes.
@@ -233,7 +207,7 @@ def _merge_by_angle(graph: nx.Graph, angle: str, block: int, beta: float) -> nx.
     """
     missing = [node for node in graph if angle not in graph.nodes[node]]
     if missing:
-        error_msg = f'The nodes {missing[:5]} have no attribute {angle!r}. Give it, or set `angle`.'
+        error_msg = f'The nodes {missing[:5]} have no attribute {angle!r}. Give it, or set the angle in kind_params.'
         raise AnalysisError(error_msg)
     ordered = sorted(graph, key=lambda node: float(graph.nodes[node][angle]))
     blocks = [ordered[start : start + block] for start in range(0, len(ordered), block)]

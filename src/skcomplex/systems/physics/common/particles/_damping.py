@@ -37,18 +37,22 @@ class DampingInteraction(Interaction):
         state:
             The name of the position of the target.
 
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.particles import DampingInteraction
-        >>> ball = Element('ball', values={'x': 0.0, "x'": 1.0, 'm': 1.0})
-        >>> system = System(elements=[ball], interactions=[DampingInteraction('air', target='ball', gamma=0.5)])
-        >>> round(float(system.prepare().simulate(until=2.0, dt=1.0).get_values("ball.x'")[-1]), 3)
+        >>> from skcomplex.systems.physics.common.particles import DampingInteraction, InertiaInteraction
+        >>> ball = PointElement('ball', values={"x'": 1.0})
+        >>> air = DampingInteraction('air', target='ball', gamma=0.5)
+        >>> inertia = InertiaInteraction('inertia', target='ball')
+        >>> system = System(elements=[ball], interactions=[inertia, air], until=2.0, dt=1.0)
+        >>> round(float(system.prepare().simulate().get_values("ball.x'")[-1]), 3)
         0.368
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -57,11 +61,13 @@ class DampingInteraction(Interaction):
         target: Role,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         state: str = 'x',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.gamma = gamma
         self.state = state
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the position of the target.
@@ -71,6 +77,6 @@ class DampingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target = context.t, context.target
+        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         x = getattr(target, self.state)
-        self.laws_ = [RateLaw(x.diff(t, 2), -context.gamma * x.diff(t) / target.m)]
+        self.laws_ = [RateLaw(x.diff(t, 2), -context.gamma * x.diff(t) / mass)]

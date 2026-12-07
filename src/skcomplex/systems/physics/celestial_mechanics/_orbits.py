@@ -12,23 +12,23 @@ import itertools
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver, Yoshida4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SymplecticSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...physics.common.mechanics import HamiltonianInteraction
+from ..common.particles import InertiaInteraction
 from .types import Preset
 
 FIGURE_EIGHT: Preset = (
@@ -50,6 +50,8 @@ INNER_SOLAR_SYSTEM: Preset = (
     ],
 )
 PRESETS = {'figure_eight': FIGURE_EIGHT, 'inner_solar_system': INNER_SOLAR_SYSTEM}
+TWO_BODY_ORBIT_SOLVER = SymplecticSolver(order=4)
+RESTRICTED_THREE_BODY_SOLVER = RungeKuttaSolver()
 
 
 def _get_star(**_: float) -> list[list[float]]:
@@ -62,7 +64,7 @@ class KeplerBodyElement(Element):
 
     The planet is that of the Kepler problem.
 
-    The star of mass `mass` sits at the origin.
+    The star sits at the origin, and its mass and the gravitational constant are parameters of the Hamiltonian.
 
     Args:
         label:
@@ -80,19 +82,13 @@ class KeplerBodyElement(Element):
         py:
             The initial second momentum per unit mass.
 
-        G:
-            The gravitational constant.
-
-        mass:
-            The mass of the star.
-
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import KeplerBodyElement
-        >>> KeplerBodyElement('planet', mass=10.0).mass
-        10.0
+        >>> KeplerBodyElement('planet', x=5.0).x
+        5.0
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_star})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_star})
 
     def __init__(
         self,
@@ -102,16 +98,12 @@ class KeplerBodyElement(Element):
         y: float = 0.0,
         px: float = 0.0,
         py: float = 10.0,
-        G: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        mass: Annotated[float, RealSet.open(0, oo)] = 1000.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.px = px
         self.py = py
-        self.G = G
-        self.mass = mass
 
 
 def _get_primaries(mu: float, **_: float) -> list[list[float]]:
@@ -125,7 +117,8 @@ class RotatingFrameBodyElement(Element):
     The frame rotates with two primaries.
 
     The momenta are `px = x' - y` and `py = y' + x` for the unit angular velocity of the frame. The primaries of masses
-    `1 - mu` and `mu` sit at `(-mu, 0)` and `(1 - mu, 0)`.
+    `1 - mu` and `mu` sit at `(-mu, 0)` and `(1 - mu, 0)`, where `mu` is a parameter of
+    `RotatingFrameMotionInteraction`.
 
     Args:
         label:
@@ -143,16 +136,13 @@ class RotatingFrameBodyElement(Element):
         py:
             The initial second momentum.
 
-        mu:
-            The mass of the lighter primary, as a fraction of the total.
-
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RotatingFrameBodyElement
-        >>> RotatingFrameBodyElement('body', mu=0.1).mu
+        >>> RotatingFrameBodyElement('body', py=0.1).py
         0.1
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_primaries})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_primaries})
 
     def __init__(
         self,
@@ -162,21 +152,18 @@ class RotatingFrameBodyElement(Element):
         y: float = 0.0,
         px: float = 0.0,
         py: float = 0.5,
-        mu: Annotated[float, RealSet.open(0, oo)] = 0.01215,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.px = px
         self.py = py
-        self.mu = mu
 
 
 class SitnikovBodyElement(Element):
     """Light body at the height `z` on the axis of two equal primaries.
 
-    The axis runs through the centre of mass of the primaries, which orbit with the eccentricity `e`. The vertical
-    velocity is `z'`.
+    The axis runs through the centre of mass of the primaries. The vertical velocity is `z'`.
 
     Args:
         label:
@@ -185,16 +172,13 @@ class SitnikovBodyElement(Element):
         z:
             The initial height.
 
-        e:
-            The eccentricity of the primaries' orbits.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SitnikovBodyElement
-        >>> SitnikovBodyElement('body', e=0.1).e
-        0.1
+        >>> SitnikovBodyElement('body', z=0.2).z
+        0.2
     """
 
     def __init__(
@@ -202,19 +186,17 @@ class SitnikovBodyElement(Element):
         label: str,
         *,
         z: float = 0.5,
-        e: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.z = z
-        self.e = e
 
 
 class SitnikovGravityInteraction(Interaction):
     """Pull of two equal primaries on a light body on their axis, `z'' = -dV/dz`.
 
     The primaries of mass 1/2 sit at the distance `r(t) = (1 - e cos t) / 2` from the axis, with the eccentricity `e` of
-    the target, so the body at the height `z` has the potential `V = -1 / sqrt(z² + r(t)²)`.
+    their orbits, so the body at the height `z` has the potential `V = -1 / sqrt(z² + r(t)²)`.
 
     Args:
         label:
@@ -223,29 +205,33 @@ class SitnikovGravityInteraction(Interaction):
         target:
             The path of the body.
 
+        e:
+            The eccentricity of the primaries' orbits.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SitnikovGravityInteraction
-        >>> SitnikovGravityInteraction('gravity', target='body').target
-        'body'
+        >>> SitnikovGravityInteraction('gravity', target='body', e=0.1).e
+        0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, e: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
         super().__init__(label)
         self.target = target
+        self.e = e
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the height of the body.
 
         Args:
             context:
-                The namespace of the body and the time `t`.
+                The namespace of the body, the time `t`, and the eccentricity.
         """
         super()._prepare(context)
         body, t = context.target, context.t
         height = SR.symbol('_z')
-        distance = (1 - body.e * cos(t)) / 2
+        distance = (1 - context.e * cos(t)) / 2
         potential = -1 / sqrt(height**2 + distance**2)
         self.laws_ = [RateLaw(body.z.diff(t, 2), -potential.diff(height).subs({height: body.z}))]
 
@@ -255,7 +241,8 @@ class GravityInteraction(Interaction):
 
     The energy is `-G * m_first * m_second / |x_first - x_second|`, and its gradient moves both particles: the first
     follows `x_first'' = -G m_second (x_first - x_second) / |x_first - x_second|³` and the second the opposite pull
-    `x_second'' = G m_first (x_first - x_second) / |x_first - x_second|³`.
+    `x_second'' = G m_first (x_first - x_second) / |x_first - x_second|³`, with the masses of the interactions
+    `inertia`.
 
     Args:
         label:
@@ -270,13 +257,17 @@ class GravityInteraction(Interaction):
         G:
             The gravitational constant.
 
+        inertia:
+            The labels of the interactions that hold the masses of the first and of the second particle, such as
+            an `InertiaInteraction`.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics._orbits import GravityInteraction
         >>> GravityInteraction('gravity', first='sun', second='earth', G=1.0).G
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -285,14 +276,16 @@ class GravityInteraction(Interaction):
         first: Role,
         second: Role,
         G: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        inertia: tuple[str, str] = ('first_inertia', 'second_inertia'),
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.G = G
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the accelerations of the positions `x` of both particles, whose masses are `m`.
+        """Set the accelerations of the positions `x` of both particles.
 
         Args:
             context:
@@ -303,15 +296,21 @@ class GravityInteraction(Interaction):
         gap = first.x - second.x
         pull = context.G * gap / sqrt(gap.dot_product(gap)) ** 3
         t = context.t
-        self.laws_ = [RateLaw(first.x.diff(t, 2), -second.m * pull), RateLaw(second.x.diff(t, 2), first.m * pull)]
+        first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
+        self.laws_ = [RateLaw(first.x.diff(t, 2), -second_mass * pull), RateLaw(second.x.diff(t, 2), first_mass * pull)]
 
 
-def _get_kepler_energy(body: SimpleNamespace) -> Expression:
+def _get_kepler_energy(body: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the energy `|p|^2 / 2 - G M / |q|` per unit mass of a planet.
 
-    The planet moves relative to its star.
+    The planet moves relative to its star, and the parameters hold `G` and the mass `M` of the star.
     """
-    return (body.px**2 + body.py**2) / 2 - body.G * body.mass / sqrt(body.x**2 + body.y**2)
+    return (body.px**2 + body.py**2) / 2 - params.G * params.mass / sqrt(body.x**2 + body.y**2)
+
+
+def _get_planet_energy(s: SimpleNamespace) -> Expression:
+    """Return the energy per unit mass of the planet of a system, from its state and the parameters of the gravity."""
+    return _get_kepler_energy(s.planet, s.gravity)
 
 
 class TwoBodyOrbitSystem(BaseSystem):
@@ -340,11 +339,38 @@ class TwoBodyOrbitSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kepler 1609
+        - Newton 1687
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import TwoBodyOrbitSystem
@@ -352,26 +378,38 @@ class TwoBodyOrbitSystem(BaseSystem):
         ['planet']
     """
 
-    field = 'physics/celestial_mechanics'
-    topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
-    references = ('Kepler 1609', 'Newton 1687')
-    until = 6.0
-    dt = 0.01
-    invariants: ClassVar[Mapping[str, float]] = {'planet.energy': 1e-6}
-    observables = (Observable('energy', _get_kepler_energy, element='planet'),)
+    _topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
 
     def __init__(
         self,
-        eccentricity: float = 0.0,
         *,
+        eccentricity: float = 0.0,
         G: float = 1.0,
         mass: float = 1000.0,
         radius: float = 10.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (Observable('planet.energy', _get_planet_energy),),
+        invariants: Mapping[str, float] | None = {'planet.energy': 1e-06},
+        solver: BaseSolver | str = TWO_BODY_ORBIT_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.eccentricity = eccentricity
         self.G = G
         self.mass = mass
@@ -380,20 +418,14 @@ class TwoBodyOrbitSystem(BaseSystem):
     @staticmethod
     def _get_kepler_hamiltonian(s: SimpleNamespace) -> Expression:
         """Return the Hamiltonian of the Kepler problem of the target."""
-        return _get_kepler_energy(s.target)
+        return _get_kepler_energy(s.target, s)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method."""
         speed = float(np.sqrt(self.G * self.mass * (1 + self.eccentricity) / self.radius))
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[KeplerBodyElement('planet', x=self.radius, y=0.0, px=0.0, py=speed, G=self.G, mass=self.mass)],
+            elements=[KeplerBodyElement('planet', x=self.radius, y=0.0, px=0.0, py=speed)],
             interactions=[
                 HamiltonianInteraction(
                     'gravity',
@@ -401,9 +433,9 @@ class TwoBodyOrbitSystem(BaseSystem):
                     coordinates=('x', 'y'),
                     momenta=('px', 'py'),
                     hamiltonian=self._get_kepler_hamiltonian,
+                    params={'G': self.G, 'mass': self.mass},
                 ),
             ],
-            solver=Yoshida4Solver(),
         )
 
 
@@ -413,7 +445,8 @@ class NBodySystem(BaseSystem):
     The preset `'figure_eight'` is the periodic orbit of three equal masses found by Chenciner and Montgomery, with
     period 6.3259 for `G = 1`. The preset `'inner_solar_system'` is the Sun with Mercury, Venus, the Earth, and Mars on
     circular orbits, in astronomical units and years, with `G = 4 π²`. Masses, positions, velocities, or `G` given
-    explicitly replace those of the preset. The system has the particles `body_<i>` in two dimensions.
+    explicitly replace those of the preset. The system has the particles `body_<i>` in two dimensions, and the
+    interaction `inertia_<i>` holds the mass of `body_<i>`.
 
     Args:
         preset:
@@ -434,74 +467,117 @@ class NBodySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The preset is unknown.
 
+    References:
+        - Argun et al. 2021
+        - Dilão 2023
+        - Chenciner and Montgomery 2000
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import NBodySystem
-        >>> len(NBodySystem('inner_solar_system').prepare().system_.interactions)
-        10
+        >>> len(NBodySystem(preset='inner_solar_system').prepare().system_.interactions)
+        15
     """
 
-    field = 'physics/celestial_mechanics'
-    topics = ('mechanics', 'ode', 'gravity', 'chaos')
-    references = ('Argun et al. 2021', 'Dilão 2023', 'Chenciner and Montgomery 2000')
-    until = 6.33
-    dt = 0.01
+    _topics = ('mechanics', 'ode', 'gravity', 'chaos')
 
     def __init__(
         self,
-        preset: str = 'figure_eight',
         *,
+        preset: str = 'figure_eight',
         masses: Sequence[float] | None = None,
         positions: Sequence[Sequence[float]] | None = None,
         velocities: Sequence[Sequence[float]] | None = None,
         G: float | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6.33,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.preset = preset
         self.masses = masses
         self.positions = positions
         self.velocities = velocities
         self.G = G
 
-    @staticmethod
-    def _get_preset(name: str) -> Preset:
-        """Return a preset's masses, positions, velocities, and gravitational constant.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
-        The preset is a named configuration.
+        Raises:
+            ValidationError:
+                The preset is unknown, named in the message.
         """
-        if name not in PRESETS:
-            error_msg = f'Unknown preset {name!r}. Use one of {", ".join(sorted(PRESETS))}.'
+        super()._check()
+        if self.preset not in PRESETS:
+            error_msg = (
+                f'The preset of {self._get_owner()} is {self.preset!r}. Use one of {", ".join(sorted(PRESETS))}.'
+            )
             raise ValidationError(error_msg)
-        return PRESETS[name]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of bodies in the plane that attract pairwise by Newtonian gravity.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        preset_G, preset_masses, preset_positions, preset_velocities = self._get_preset(self.preset)
+    def _build_system(self) -> System:
+        """Return the system of bodies in the plane that attract pairwise by Newtonian gravity."""
+        preset_G, preset_masses, preset_positions, preset_velocities = PRESETS[self.preset]
         masses = preset_masses if self.masses is None else self.masses
         positions = preset_positions if self.positions is None else self.positions
         velocities = preset_velocities if self.velocities is None else self.velocities
         G = preset_G if self.G is None else self.G
         bodies = [
-            Element(f'body_{index}', values={'x': list(position), "x'": list(velocity), 'm': mass})
-            for index, (mass, position, velocity) in enumerate(zip(masses, positions, velocities, strict=True))
+            Element(f'body_{index}', values={'x': list(position), "x'": list(velocity)})
+            for index, (position, velocity) in enumerate(zip(positions, velocities, strict=True))
+        ]
+        inertias = [
+            InertiaInteraction(f'inertia_{index}', target=f'body_{index}', mass=mass)
+            for index, mass in enumerate(masses)
         ]
         attractions = [
             GravityInteraction(
@@ -509,21 +585,33 @@ class NBodySystem(BaseSystem):
                 first=f'body_{first}',
                 second=f'body_{second}',
                 G=G,
+                inertia=(f'inertia_{first}', f'inertia_{second}'),
             )
             for first, second in itertools.combinations(range(len(bodies)), 2)
         ]
-        self.system_ = System(self.label, elements=bodies, interactions=attractions, space=ContinuousSpace(n_dim=2))
+        return System(
+            self.label,
+            elements=bodies,
+            interactions=[*inertias, *attractions],
+            space=ContinuousSpace(n_dim=2),
+        )
 
 
-def _get_rotating_frame_energy(body: SimpleNamespace) -> Expression:
+def _get_rotating_frame_energy(body: SimpleNamespace, motion: SimpleNamespace) -> Expression:
     """Return the Hamiltonian of a light body in the frame rotating with two primaries.
 
-    The frame rotates at unit angular velocity.
+    The frame rotates at unit angular velocity, and `motion` holds the mass fraction `mu` of the lighter primary.
     """
-    first = sqrt((body.x + body.mu) ** 2 + body.y**2)
-    second = sqrt((body.x - 1 + body.mu) ** 2 + body.y**2)
+    mu = motion.mu
+    first = sqrt((body.x + mu) ** 2 + body.y**2)
+    second = sqrt((body.x - 1 + mu) ** 2 + body.y**2)
     kinetic = (body.px**2 + body.py**2) / 2 + body.y * body.px - body.x * body.py
-    return kinetic - (1 - body.mu) / first - body.mu / second
+    return kinetic - (1 - mu) / first - mu / second
+
+
+def _get_body_energy(s: SimpleNamespace) -> Expression:
+    """Return the energy of the light body of a system, from its state and the mass fraction of its motion."""
+    return _get_rotating_frame_energy(s.body, s.motion)
 
 
 class RotatingFrameMotionInteraction(Interaction):
@@ -531,7 +619,7 @@ class RotatingFrameMotionInteraction(Interaction):
 
     The coordinates `(x, y)` and the momenta `(px, py)` of the target follow Hamilton's equations `q' = dH/dp` and
     `p' = -dH/dq` of `H = (px² + py²) / 2 + y px - x py - (1 - mu) / r1 - mu / r2`, with the distances `r1` and `r2` to
-    the primaries at `(-mu, 0)` and `(1 - mu, 0)` and the mass fraction `mu` of the target.
+    the primaries at `(-mu, 0)` and `(1 - mu, 0)`.
 
     Args:
         label:
@@ -540,17 +628,21 @@ class RotatingFrameMotionInteraction(Interaction):
         target:
             The path of the light body.
 
+        mu:
+            The mass of the lighter primary, as a fraction of the total.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RotatingFrameMotionInteraction
-        >>> RotatingFrameMotionInteraction('motion', target='body').target
-        'body'
+        >>> RotatingFrameMotionInteraction('motion', target='body', mu=0.1).mu
+        0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, mu: Annotated[float, RealSet.open(0, oo)] = 0.01215) -> None:
         super().__init__(label)
         self.target = target
+        self.mu = mu
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the coordinates and the momenta of the light body.
@@ -566,7 +658,7 @@ class RotatingFrameMotionInteraction(Interaction):
         values = [getattr(body, name) for name in names]
         symbols = [SR.symbol(f'_{name}') for name in names]
         x, y, px, py = symbols
-        hamiltonian = _get_rotating_frame_energy(SimpleNamespace(x=x, y=y, px=px, py=py, mu=body.mu))
+        hamiltonian = _get_rotating_frame_energy(SimpleNamespace(x=x, y=y, px=px, py=py), context)
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(px), hamiltonian.diff(py), -hamiltonian.diff(x), -hamiltonian.diff(y)]
         self.laws_ = [RateLaw(value.diff(t), rate.subs(back)) for value, rate in zip(values, rates, strict=True)]
@@ -608,63 +700,95 @@ class RestrictedThreeBodySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão 2023
+        - Szebehely 1967
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RestrictedThreeBodySystem
-        >>> RestrictedThreeBodySystem(mu=0.1).prepare().system_.elements[0].mu
+        >>> RestrictedThreeBodySystem(mu=0.1).prepare().system_.interactions[0].mu
         0.1
     """
 
-    field = 'physics/celestial_mechanics'
-    topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
-    references = ('Dilão 2023', 'Szebehely 1967')
-    until = 20.0
-    dt = 0.02
-    invariants: ClassVar[Mapping[str, float]] = {'body.energy': 1e-6}
-    observables = (Observable('energy', _get_rotating_frame_energy, element='body'),)
+    _topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
 
     def __init__(
         self,
+        *,
         x: float = 0.5,
         y: float = 0.0,
         vx: float = 0.0,
         vy: float = 1.15,
-        *,
         mu: float = 0.01215,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (Observable('body.energy', _get_body_energy),),
+        invariants: Mapping[str, float] | None = {'body.energy': 1e-06},
+        solver: BaseSolver | str = RESTRICTED_THREE_BODY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.vx = vx
         self.vy = vy
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a light body in the frame that rotates with two primaries.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a light body in the frame that rotates with two primaries."""
         body = RotatingFrameBodyElement(
             'body',
             x=self.x,
             y=self.y,
             px=self.vx - self.y,
             py=self.vy + self.x,
-            mu=self.mu,
         )
-        motion = RotatingFrameMotionInteraction('motion', target='body')
-        self.system_ = System(self.label, elements=[body], interactions=[motion], solver=RK4Solver())
+        motion = RotatingFrameMotionInteraction('motion', target='body', mu=self.mu)
+        return System(self.label, elements=[body], interactions=[motion])
 
 
 class SitnikovSystem(BaseSystem):
@@ -691,49 +815,84 @@ class SitnikovSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão 2023
+        - Sitnikov 1960
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SitnikovSystem
-        >>> SitnikovSystem(e=0.1).prepare().system_.elements[0].e
+        >>> SitnikovSystem(e=0.1).prepare().system_.interactions[0].e
         0.1
     """
 
-    field = 'physics/celestial_mechanics'
-    topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
-    references = ('Dilão 2023', 'Sitnikov 1960')
-    until = 50.0
-    dt = 0.05
+    _topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
 
     def __init__(
         self,
+        *,
         z: float = 0.5,
         vz: float = 0.0,
-        *,
         e: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.z = z
         self.vz = vz
         self.e = e
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a light body on the axis of two equal primaries.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a light body on the axis of two equal primaries."""
+        return System(
             self.label,
-            elements=[SitnikovBodyElement('body', z=self.z, e=self.e, values={"z'": self.vz})],
-            interactions=[SitnikovGravityInteraction('gravity', target='body')],
+            elements=[SitnikovBodyElement('body', z=self.z, values={"z'": self.vz})],
+            interactions=[SitnikovGravityInteraction('gravity', target='body', e=self.e)],
         )

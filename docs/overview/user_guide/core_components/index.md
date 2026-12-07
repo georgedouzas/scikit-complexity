@@ -58,7 +58,7 @@ flowchart LR
     A[System] -->|prepare checks the components and collects their laws| B[Laws]
     B -->|the compiler lowers the laws| C[Problem]
     C -->|simulate advances it with a solver on a backend| D[Frames]
-    D -->|observers record them| E[Trajectory]
+    D -->|observers record them| E[TrajectoryResult]
 ```
 
 `prepare` checks every component, binds every role to an element, and collects the laws. The
@@ -85,7 +85,7 @@ from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.elements import Element
 
@@ -139,7 +139,7 @@ class PredationInteraction(Interaction):
 
 
 class DispersalInteraction(Interaction):
-    def __init__(self, label, *, among: Role = 'habitats', along=True):
+    def __init__(self, label, *, among: Role = 'habitats', along='edges'):
         super().__init__(label, among=among, along=along)
 
     def _prepare(self, s):
@@ -153,7 +153,7 @@ dispersal = DispersalInteraction('dispersal')
 predation.get_params()
 ```
 
-Dispersal moves prey between neighbouring sites. With `along=True` its laws run once for every edge of the space and
+Dispersal moves prey between neighbouring sites. With `along='edges'` its laws run once for every edge of the space and
 read the two ends as `s.source` and `s.target`, so prey flow from crowded sites to empty ones.
 
 ### The space
@@ -177,7 +177,7 @@ problem. The laws are rates, so the system flows in continuous time without nami
 from skcomplex.core.systems import System
 
 habitats = HabitatElement('habitats', prey=start, space=grid)
-ecosystem = System(elements=[habitats], interactions=[predation, dispersal]).prepare()
+ecosystem = System(elements=[habitats], interactions=[predation, dispersal], until=10, dt=1.0).prepare()
 ecosystem.states_, ecosystem.form_
 ```
 
@@ -190,7 +190,7 @@ is ordinary differential equations.
 cycles of Lotka and Volterra.
 
 ```python continuation
-trajectory = ecosystem.simulate(until=10, dt=1.0)
+trajectory = ecosystem.simulate()
 trajectory.get_values('habitats.prey').mean(axis=1).round(2).tolist()
 ```
 
@@ -215,7 +215,7 @@ The kinds of law of a system decide the form of its problem and the default solv
 | Laws | Form | Default solver |
 | --- | --- | --- |
 | `RateLaw` | ordinary differential equations | `ScipyODESolver` with `LSODA` |
-| `RateLaw` and `NoiseLaw` | stochastic differential equations | `EulerMaruyamaSolver` |
+| `RateLaw` and `NoiseLaw` | stochastic differential equations | `SDESolver` |
 | `JumpLaw` | jump process | `GillespieSolver` |
 | `RateLaw` and `ConstraintLaw` | differential-algebraic equations | `ScipyODESolver`, solving the constraints at every step |
 | `UpdateLaw` | discrete map | `IterationSolver` |

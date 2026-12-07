@@ -4,23 +4,23 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
+from sklearn.base import clone
 
-from .....core.analysis import InvariantsResult, invariants
+from .....core.analysis import InvariantsResult, express, invariants
 from .....core.analysis.types import DataSource
-from .....core.components import Observable
 from .....core.components.interactions import BaseInteraction
 from .....core.errors import AnalysisError
-from .....core.systems import System
+from .....core.systems import BaseSystem, System
+from .....core.types import Observable, check_random_state
 from ....general.mechanics import EulerLagrangeInteraction
 from ._hamiltonian import HamiltonianInteraction
-from ._symmetry_spec import SymmetrySpec
 
 TOLERANCE = 1e-9
 
@@ -49,8 +49,8 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
     """Return the Poisson bracket of every pair of expressions of a mechanical system.
 
     The bracket is `{f, g} = sum df/dq dg/dp - df/dp dg/dq`, summed over the canonical pairs of the system's
-    `HamiltonianInteraction`s. The expressions are `Observable`s whose expression is a function of the namespace of the
-    system, where `s.<element>.<state>` is the symbol of a state.
+    `HamiltonianInteraction`s. The expressions are `Observable`s whose expression is a function of the namespace of
+    the system, where `s.<element>.<state>` is the symbol of a state.
 
     Args:
         source:
@@ -68,7 +68,7 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
             The system has no Hamiltonian interaction, or an expression is not one of the system.
 
     Examples:
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction, poisson_brackets
@@ -77,13 +77,14 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
         ...     elements=[Element('mass', values={'q': 1.0, 'p': 0.0})],
         ...     interactions=[HamiltonianInteraction('spring', target='mass', hamiltonian=energy)],
         ... )
-        >>> expressions = [Observable('position', lambda s: s.mass.q), Observable('momentum', lambda s: s.mass.p)]
+        >>> position = Observable('position', lambda s: s.mass.q)
+        >>> expressions = [position, Observable('momentum', lambda s: s.mass.p)]
         >>> poisson_brackets(system, expressions)
         {('position', 'momentum'): 1}
     """
     base = invariants(source, expressions=expressions)
-    pairs = _get_pairs(base)
-    values = {expression.label: _evaluate(base.namespace, expression) for expression in expressions}
+    pairs = _get_pairs(base, _get_system(source))
+    values = {expression.label: express(base.namespace, expression) for expression in expressions}
     return {
         (first, second): sum(_get_bracket_terms(values[first], values[second], pairs), SR(0)).simplify_full()
         for first, second in itertools.combinations(values, 2)
@@ -92,8 +93,9 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
 
 def noether(
     source: DataSource,
-    symmetry: SymmetrySpec,
+    generator: Callable[[SimpleNamespace], Mapping[str, object]],
     *,
+    label: str = 'symmetry',
     samples: int = 16,
     random_state: int | np.random.Generator | None = None,
 ) -> NoetherResult:
@@ -105,12 +107,21 @@ def noether(
     random states when simplification does not decide. The charge is `sum p dq` for a Hamiltonian and
     `sum dL/dq' dq` for a Lagrangian, with the variation of the velocities `dq' = sum_j d(dq)/dq_j q_j'`.
 
+    The symmetry is given by its generator, the infinitesimal variation of the coordinates it moves: a function of the
+    namespace of the system, where `s.<element>.<state>` is the symbol of a state, that maps the path of every
+    coordinate it moves, such as `'body.q'`, to its variation `dq`, an expression for a scalar state or a vector for a
+    vector state.
+
     Args:
         source:
             The system, or a trajectory of it.
 
-        symmetry:
-            The symmetry to check.
+        generator:
+            The function of the namespace of the system that returns the variation of every coordinate the symmetry
+            moves.
+
+        label:
+            The name of the symmetry in the errors, such as `'rotation'`.
 
         samples:
             The number of random states of the numeric check.
@@ -124,57 +135,55 @@ def noether(
 
     Raises:
         AnalysisError:
-            The symmetry is not a `SymmetrySpec`, or the system has neither a Hamiltonian nor an Euler-Lagrange
-            interaction.
+            The generator is not callable, the label is empty, a variation has another number of components than
+            its state, or the system has neither a Hamiltonian nor an Euler-Lagrange interaction.
 
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction, SymmetrySpec, noether
+        >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction, noether
         >>> free = lambda s: s.target.p**2 / 2
         >>> system = System(
         ...     elements=[Element('ball', values={'q': 0.0, 'p': 1.0})],
         ...     interactions=[HamiltonianInteraction('motion', target='ball', hamiltonian=free)],
         ... )
-        >>> result = noether(system, SymmetrySpec('translation', lambda s: {'ball.q': 1}))
+        >>> result = noether(system, lambda s: {'ball.q': 1}, label='translation')
         >>> result.invariant, result.charge
         (True, p_ball)
     """
-    if not isinstance(symmetry, SymmetrySpec):
-        error_msg = f'The symmetry is {symmetry!r}. Give a SymmetrySpec to check.'
+    if not label:
+        error_msg = 'The label of the symmetry of noether is empty. Give it a name, such as `rotation`.'
         raise AnalysisError(error_msg)
-    symmetry._check()
+    if not callable(generator):
+        error_msg = (
+            f'The generator of the symmetry {label!r} of noether is {generator!r}. Give a function of the namespace '
+            'that maps the path of every coordinate it moves to its variation.'
+        )
+        raise AnalysisError(error_msg)
     base = invariants(source)
-    variations = _get_variations(base.namespace, symmetry)
-    if _get_hamiltonians(base.system):
-        hamiltonian = _get_hamiltonian(base)
+    system = _get_system(source)
+    variations = _get_variations(base.namespace, generator, label)
+    if _get_hamiltonians(system):
+        hamiltonian = _get_hamiltonian(base, system)
         terms = [hamiltonian.diff(item) * dq for item, dq in variations.items()]
-        charge = sum((p * variations[q] for q, p in _get_pairs(base) if q in variations), SR(0))
+        charge = sum((p * variations[q] for q, p in _get_pairs(base, system) if q in variations), SR(0))
     else:
-        terms, charge = _get_lagrangian_change(base, variations)
+        terms, charge = _get_lagrangian_change(base, system, variations)
     remainder = sum(terms, SR(0)).simplify_full()
     invariant = bool(remainder.is_zero()) or (
-        not remainder.is_numeric() and _vanishes(base, terms, np.random.default_rng(random_state), samples)
+        not remainder.is_numeric() and _vanishes(base, terms, check_random_state(random_state), samples)
     )
     return NoetherResult(invariant, SR(0) if invariant else remainder, SR(charge).simplify_full())
 
 
-def _resolve(namespace: SimpleNamespace, path: str) -> object:
-    """Return the namespace of the element or state at a path of the system."""
-    value: object = namespace
-    for part in path.replace('/', '.').split('.'):
-        if not hasattr(value, part):
-            error_msg = f'The system has no element or state at {path!r}. Give the path of a state, such as `a.x`.'
-            raise AnalysisError(error_msg)
-        value = getattr(value, part)
-    return value
-
-
-def _evaluate(namespace: SimpleNamespace, expression: Observable) -> Expression:
-    """Return the expression of an observable in the symbols of the system."""
-    value = expression.expression
-    scope = namespace if expression.element is None else _resolve(namespace, expression.element)
-    return SR(value(scope) if callable(value) else value)
+def _get_system(source: DataSource) -> System:
+    """Return the `System` of a source, the one a ready-made system builds from a copy of it."""
+    if isinstance(source, System):
+        return source
+    if not isinstance(source, BaseSystem):
+        error_msg = f'Brackets and symmetries are derived from a system, not from {type(source).__name__}.'
+        raise AnalysisError(error_msg)
+    return clone(source).prepare().system_
 
 
 def _components(value: object) -> list[Expression]:
@@ -186,13 +195,13 @@ def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteract
     """Return the namespace an interaction reads, with the namespaces of its roles and its parameters."""
     roles: dict[str, object] = {}
     for name in interaction.get_requirements().roles:
-        value = getattr(interaction, name)
+        value = interaction._get_binding(name)
         if isinstance(value, str):
-            roles[name] = _resolve(base.namespace, value)
-        elif value:
-            roles[name] = tuple(_resolve(base.namespace, item) for item in value)
+            roles[name] = express(base.namespace, value)
+        elif isinstance(value, Sequence) and value:
+            roles[name] = tuple(express(base.namespace, item) for item in value)
     own = getattr(base.namespace, interaction.label, SimpleNamespace())
-    return SimpleNamespace(**vars(own), **roles, t=base.dynamics.problem.time)
+    return SimpleNamespace(**vars(own), **roles, t=base.namespace.t)
 
 
 def _get_hamiltonians(system: System) -> list[HamiltonianInteraction]:
@@ -200,10 +209,10 @@ def _get_hamiltonians(system: System) -> list[HamiltonianInteraction]:
     return [item for item in system.interactions if isinstance(item, HamiltonianInteraction)]
 
 
-def _get_pairs(base: InvariantsResult) -> list[tuple[Expression, Expression]]:
+def _get_pairs(base: InvariantsResult, system: System) -> list[tuple[Expression, Expression]]:
     """Return the canonical pairs of the Hamiltonian interactions of the system, every pair once."""
     pairs: list[tuple[Expression, Expression]] = []
-    for interaction in _get_hamiltonians(base.system):
+    for interaction in _get_hamiltonians(system):
         for q, p in interaction._get_pairs(_get_interaction_namespace(base, interaction)):
             for pair in zip(_components(q), _components(p), strict=True):
                 if pair not in pairs:
@@ -217,12 +226,12 @@ def _get_pairs(base: InvariantsResult) -> list[tuple[Expression, Expression]]:
     return pairs
 
 
-def _get_hamiltonian(base: InvariantsResult) -> Expression:
+def _get_hamiltonian(base: InvariantsResult, system: System) -> Expression:
     """Return the Hamiltonian of the system, the sum of those of its Hamiltonian interactions."""
     return sum(
         (
             SR(interaction._get_hamiltonian(_get_interaction_namespace(base, interaction)))
-            for interaction in _get_hamiltonians(base.system)
+            for interaction in _get_hamiltonians(system)
         ),
         SR(0),
     )
@@ -237,14 +246,18 @@ def _get_bracket_terms(
     return [term for q, p in pairs for term in (first.diff(q) * second.diff(p), -first.diff(p) * second.diff(q))]
 
 
-def _get_variations(namespace: SimpleNamespace, symmetry: SymmetrySpec) -> dict[Expression, Expression]:
-    """Return the variation of every component the symmetry moves."""
+def _get_variations(
+    namespace: SimpleNamespace,
+    generator: Callable[[SimpleNamespace], Mapping[str, object]],
+    label: str,
+) -> dict[Expression, Expression]:
+    """Return the variation of every component the generator of a symmetry moves."""
     variations: dict[Expression, Expression] = {}
-    for path, variation in symmetry.generator(namespace).items():
-        states, changes = _components(_resolve(namespace, path)), _components(variation)
+    for path, variation in generator(namespace).items():
+        states, changes = _components(express(namespace, path)), _components(variation)
         if len(states) != len(changes):
             error_msg = (
-                f'The symmetry {symmetry.label!r} varies {path} by {len(changes)} components for {len(states)}. Give '
+                f'The symmetry {label!r} varies {path} by {len(changes)} components for {len(states)}. Give '
                 'one variation per component.'
             )
             raise AnalysisError(error_msg)
@@ -252,14 +265,14 @@ def _get_variations(namespace: SimpleNamespace, symmetry: SymmetrySpec) -> dict[
     return variations
 
 
-def _get_lagrangian(base: InvariantsResult) -> tuple[Expression, dict[Expression, Expression]]:
+def _get_lagrangian(base: InvariantsResult, system: System) -> tuple[Expression, dict[Expression, Expression]]:
     """Return the Lagrangian of the system in the symbols of its states, and the velocity of every coordinate.
 
     The velocity of a coordinate is its rate in the first-order equations of the system.
     """
     lagrangian, velocities = SR(0), {}
-    first_order = dict(zip(base.dynamics.symbols, base.dynamics.rates, strict=True))
-    for interaction in base.system.interactions:
+    first_order = base.derivatives
+    for interaction in system.interactions:
         if not isinstance(interaction, EulerLagrangeInteraction):
             continue
         own = _get_interaction_namespace(base, interaction)
@@ -282,10 +295,11 @@ def _get_lagrangian(base: InvariantsResult) -> tuple[Expression, dict[Expression
 
 def _get_lagrangian_change(
     base: InvariantsResult,
+    system: System,
     variations: dict[Expression, Expression],
 ) -> tuple[list[Expression], Expression]:
     """Return the terms of the first-order change of the Lagrangian under variations, and the Noether charge."""
-    lagrangian, velocities = _get_lagrangian(base)
+    lagrangian, velocities = _get_lagrangian(base, system)
     terms, charge = [], SR(0)
     for item, dq in variations.items():
         terms.append(lagrangian.diff(item) * dq)
@@ -299,12 +313,11 @@ def _get_lagrangian_change(
 
 def _vanishes(base: InvariantsResult, terms: list[Expression], rng: np.random.Generator, samples: int) -> bool:
     """Return whether a sum of terms vanishes, relative to the size of its terms, at random states."""
-    dynamics = base.dynamics
     found = False
     for _ in range(samples):
-        draws = rng.uniform(-1, 1, len(dynamics.symbols))
-        point = {item: SR(float(value)) for item, value in zip(dynamics.symbols, draws, strict=True)}
-        point |= {**dynamics.parameters, SR(dynamics.problem.time): SR(float(rng.uniform()))}
+        draws = rng.uniform(-1, 1, len(base.derivatives))
+        point = {item: SR(float(value)) for item, value in zip(base.derivatives, draws, strict=True)}
+        point |= {**base.parameters, SR(base.namespace.t): SR(float(rng.uniform()))}
         values = np.array([complex(SR(term).subs(point)) for term in terms])
         if not np.isfinite(values).all():
             continue

@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=12)
-trajectory = SprottJerkSystem().prepare().simulate(300, observers=[observer])
+trajectory = SprottJerkSystem().prepare().simulate(until=300, observers=[observer])
 points = np.column_stack([trajectory.get_values(name) for name in ('jerk.x', "jerk.x'", "jerk.x''")])[200:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.01, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()
@@ -49,10 +49,10 @@ observer.recording_.flush()
 # Successive maxima of `x` should lie close to a single curve, the trace of the fold of the band. The largest Lyapunov
 # exponent should be positive, near the 0.036 that Sprott reports, and the exponents should sum to the divergence `-A`.
 
-x = SprottJerkSystem().prepare().simulate(3000, dt=0.05).get_values('jerk.x')[2000:]
+x = SprottJerkSystem().prepare().simulate(until=3000, dt=0.05).get_values('jerk.x')[2000:]
 maxima = x[find_peaks(x)[0]]
 # The symbolic Jacobian of `|x|` divides by `|x|`, so the tangent dynamics start off `x = 0` (see fix-core-defects).
-exponents = lyapunov(SprottJerkSystem(x=0.1), until=3000).exponents
+exponents = lyapunov(SprottJerkSystem(x=0.1), kind_params={'until': 3000}).exponents
 fig, ax = plt.subplots(figsize=(5.5, 5))
 ax.plot(maxima[:-1], maxima[1:], '.', markersize=4)
 ax.set_xlabel('maximum $x_n$')

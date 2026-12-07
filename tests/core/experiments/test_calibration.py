@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 from scipy import stats
+from sklearn.metrics import r2_score
 
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import CalibrationResult, calibrate
@@ -39,10 +40,19 @@ def test_calibration_recovers_logistic_parameters():
     assert isinstance(result.system, LogisticGrowthSystem)
     assert result.system.get_params() == {**system.get_params(), **result.estimates}
     assert system.r == 1.0
-    assert result.r2 > 0.99
+    assert result.scores['r2'] > 0.99
     assert result.covariance is not None
-    assert 0 < result.mape < 5
-    assert result.rmse >= result.mae > 0
+    assert 0 < result.scores['mape'] < 0.05
+    assert result.scores['rmse'] >= result.scores['mae'] > 0
+
+
+def test_calibration_scores_the_fit_with_given_metrics():
+    """Test that `scoring` takes metrics of scikit-learn by name, and rejects what is no dict of functions."""
+    result = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring={'r2': r2_score})
+    assert list(result.scores) == ['r2']
+    assert result.scores['r2'] > 0.99
+    with pytest.raises(ValidationError, match='It takes a dict of metrics by name'):
+        calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring=['r2'])
 
 
 @pytest.mark.parametrize(
@@ -56,13 +66,28 @@ def test_calibration_recovers_logistic_parameters():
         ({'bounds': {'r': 'wide'}}, 'a pair'),
         ({'bounds': {'r': (2.0, 0.1)}}, 'low < high'),
         ({'replicates': 0}, 'replicates = 0'),
+        ({'method_params': {'n_chains': 2}}, "n_chains in `method_params`, which the method 'local' does not take"),
+        ({'method': 'mcmc', 'loss': 'likelihood', 'method_params': {'n_chains': 0}}, 'n_chains = 0'),
         ({'data': {}}, 'observed series'),
         ({'bounds': {'growth.r': (0.1, 2.0)}}, r'not the dotted paths growth\.r'),
     ],
-    ids=['loss', 'method', 'abc-loss', 'mcmc-loss', 'events-data', 'string', 'order', 'replicates', 'data', 'path'],
+    ids=[
+        'loss',
+        'method',
+        'abc-loss',
+        'mcmc-loss',
+        'events-data',
+        'string',
+        'order',
+        'replicates',
+        'setting',
+        'count',
+        'data',
+        'path',
+    ],
 )
 def test_calibration_rejects_invalid_settings(arguments, message):
-    """Test that bad methods, losses, bounds, replicates, data, or dotted paths raise a named error."""
+    """Test that bad methods, settings, losses, bounds, replicates, data, or dotted paths raise a named error."""
     settings = {'data': {'population.x': ([0.0, 1.0], [1.0, 2.0])}, 'bounds': {'r': (0.1, 2.0)}, **arguments}
     with pytest.raises(ValidationError, match=message):
         calibrate(LogisticGrowthSystem(), **settings)
@@ -100,7 +125,7 @@ def test_point_fit_searches_the_central_part_of_a_scipy_prior():
 
 def _brock_hommes_data():
     """Return the price deviations of a small Brock-Hommes market."""
-    truth = BrockHommesSystem(20, intensity=4.0, strength=1.3).prepare().simulate(until=60, random_state=0)
+    truth = BrockHommesSystem(n_traders=20, intensity=4.0, strength=1.3, random_state=0).prepare().simulate(until=60)
     return {'pricing.deviation': (truth.times[1:], truth.get_values('pricing.deviation')[1:])}
 
 
@@ -108,10 +133,16 @@ def _brock_hommes_data():
 def test_global_fit_is_reproducible_and_beats_the_midpoints():
     """Test that two seeded global fits of Brock-Hommes agree and beat the midpoints of the bounds."""
     data, bounds = _brock_hommes_data(), {'intensity': (0.5, 8.0), 'strength': (1.0, 1.6)}
-    first = calibrate(BrockHommesSystem(20), data, bounds, method='global', budget=200, random_state=0)
-    second = calibrate(BrockHommesSystem(20), data, bounds, method='global', budget=200, random_state=0)
+    settings = {'method': 'global', 'method_params': {'n_trials': 200}, 'random_state': 0}
+    first = calibrate(BrockHommesSystem(n_traders=20), data, bounds, **settings)
+    second = calibrate(BrockHommesSystem(n_traders=20), data, bounds, **settings)
     assert first.estimates == second.estimates
-    objective = _CalibrationObjective(BrockHommesSystem(20), _series_of(data), _check_priors(bounds), random_state=0)
+    objective = _CalibrationObjective(
+        BrockHommesSystem(n_traders=20),
+        _series_of(data),
+        _check_priors(bounds),
+        seeds=[0],
+    )
     best = objective.get_loss(list(first.estimates.values()), 'squares')
     assert best < objective.get_loss([4.25, 1.3], 'squares')
 
@@ -119,12 +150,12 @@ def test_global_fit_is_reproducible_and_beats_the_midpoints():
 def test_event_likelihood_recovers_the_confidence_of_deffuant():
     """Test that the event likelihood of a recorded Deffuant run recovers the confidence within 0.02."""
     recorded = (
-        DeffuantSystem(100, confidence=0.25, steepness=50.0)
+        DeffuantSystem(n_agents=100, confidence=0.25, steepness=50.0, random_state=0)
         .prepare()
-        .simulate(until=50, random_state=0, record_draws=True)
+        .simulate(until=50, record_draws=True)
     )
     result = calibrate(
-        DeffuantSystem(100, steepness=50.0),
+        DeffuantSystem(n_agents=100, steepness=50.0, random_state=0),
         recorded,
         {'confidence': (0.05, 0.5)},
         loss='events',
@@ -136,12 +167,12 @@ def test_event_likelihood_recovers_the_confidence_of_deffuant():
 
 def test_event_likelihood_recovers_the_rates_of_a_gillespie_run():
     """Test that the event likelihood of one Gillespie run of 1000 people recovers beta and gamma within 10%."""
-    recorded = SIRSystem(stochastic=True).prepare().simulate(until=100, random_state=0, record_draws=True)
+    recorded = SIRSystem(mode='jump', random_state=0).prepare().simulate(until=100, record_draws=True)
     bounds = {'beta': (0.0001, 0.001), 'gamma': (0.02, 0.5)}
-    result = calibrate(SIRSystem(stochastic=True), recorded, bounds, loss='events', random_state=0)
+    result = calibrate(SIRSystem(mode='jump'), recorded, bounds, loss='events', random_state=0)
     assert result.estimates['beta'] == pytest.approx(0.0003, rel=0.1)
     assert result.estimates['gamma'] == pytest.approx(0.1, rel=0.1)
-    assert result.r2 == pytest.approx(1.0)
+    assert result.scores['r2'] == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize(
@@ -180,8 +211,7 @@ def test_mcmc_samples_the_logistic_posterior_with_converged_chains():
         LOGISTIC_BOUNDS,
         method='mcmc',
         loss='likelihood',
-        n_samples=500,
-        chains=4,
+        method_params={'n_samples': 500, 'n_chains': 4},
         random_state=0,
     )
     assert result.diagnostics['sampler'] == 'nuts'
@@ -203,7 +233,7 @@ def test_mcmc_with_a_normal_prior_narrows_it():
         bounds,
         method='mcmc',
         loss='likelihood',
-        n_samples=300,
+        method_params={'n_samples': 300},
         random_state=0,
     )
     assert np.std(result.samples['r']) < 0.05
@@ -213,16 +243,16 @@ def test_mcmc_with_a_normal_prior_narrows_it():
 @pytest.mark.slow
 def test_mcmc_of_the_event_likelihood_runs_the_ensemble_sampler():
     """Test that MCMC of a recorded Gillespie run uses the gradient-free ensemble sampler and recovers the rates."""
-    system = SIRSystem(198, 2, beta=0.0015, gamma=0.1, stochastic=True)
-    recorded = system.prepare().simulate(until=60, random_state=3, record_draws=True)
+    system = SIRSystem(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
+    recorded = system.prepare().simulate(until=60, record_draws=True)
     bounds = {'beta': (0.0003, 0.005), 'gamma': (0.02, 0.4)}
     result = calibrate(
-        SIRSystem(198, 2, stochastic=True),
+        SIRSystem(susceptible=198, infected=2, mode='jump'),
         recorded,
         bounds,
         method='mcmc',
         loss='events',
-        n_samples=100,
+        method_params={'n_samples': 100},
         random_state=0,
     )
     assert result.diagnostics['sampler'] == 'aies'
@@ -244,18 +274,17 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
 
     The transmission rate 0.3 per day of a well-mixed population of 200 is the mass-action rate 0.3 / 200.
     """
-    system = SIRSystem(198, 2, beta=0.0015, gamma=0.1, stochastic=True)
-    truth = system.prepare().simulate(until=60, random_state=3)
+    system = SIRSystem(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
+    truth = system.prepare().simulate(until=60)
     times = np.arange(0.0, 61.0, 3.0)
     data = {'I.x': (times, np.interp(times, truth.times, truth.get_values('I.x')))}
     bounds = {'beta': (0.0003, 0.005), 'gamma': (0.02, 0.4)}
     result = calibrate(
-        SIRSystem(198, 2, stochastic=True),
+        SIRSystem(susceptible=198, infected=2, mode='jump'),
         data,
         bounds,
         method='abc_smc',
-        n_samples=150,
-        budget=3000,
+        method_params={'n_samples': 150, 'max_simulations': 3000},
         random_state=0,
     )
     for name, value in (('beta', 0.0015), ('gamma', 0.1)):
@@ -270,7 +299,7 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
 
 def test_abc_smc_compares_summary_statistics():
     """Test that ABC-SMC compares the summaries of the series, here the three final counts."""
-    truth = SIRSystem(48, 2, beta=0.006, stochastic=True).prepare().simulate(until=30, random_state=0)
+    truth = SIRSystem(susceptible=48, infected=2, beta=0.006, mode='jump', random_state=0).prepare().simulate(until=30)
     times = np.arange(0.0, 31.0, 5.0)
     data = {path: (times, np.interp(times, truth.times, truth.get_values(path))) for path in ('S.x', 'I.x', 'R.x')}
 
@@ -278,13 +307,11 @@ def test_abc_smc_compares_summary_statistics():
         return [series[path][-1] for path in ('S.x', 'I.x', 'R.x')]
 
     result = calibrate(
-        SIRSystem(48, 2, stochastic=True),
+        SIRSystem(susceptible=48, infected=2, mode='jump'),
         data,
         {'beta': (0.001, 0.02)},
         method='abc_smc',
-        summary=finals,
-        n_samples=50,
-        budget=300,
+        method_params={'summary': finals, 'n_samples': 50, 'max_simulations': 300},
         random_state=0,
     )
     assert result.diagnostics['summaries'] == 3
@@ -294,7 +321,7 @@ def test_variational_calibration_needs_a_differentiable_system():
     """Test that variational calibration of a stochastic system names the tag and the other methods."""
     data = {'I.x': ([0.0, 1.0], [10.0, 12.0])}
     with pytest.raises(ValidationError, match=r'differentiable\. Use one of the methods local, global, abc_smc, mcmc'):
-        calibrate(SIRSystem(stochastic=True), data, {'beta': (0.0001, 0.001)}, method='variational')
+        calibrate(SIRSystem(mode='jump'), data, {'beta': (0.0001, 0.001)}, method='variational')
 
 
 @pytest.mark.parametrize('loss', ['likelihood', 'squares'])
@@ -306,7 +333,7 @@ def test_variational_calibration_recovers_the_logistic_parameters(loss):
         LOGISTIC_BOUNDS,
         method='variational',
         loss=loss,
-        n_samples=300,
+        method_params={'n_samples': 300},
         random_state=0,
     )
     assert result.estimates['r'] == pytest.approx(0.8, rel=0.05)
@@ -324,7 +351,7 @@ def test_predictive_band_covers_a_well_specified_model():
         LOGISTIC_BOUNDS,
         method='mcmc',
         loss='likelihood',
-        n_samples=300,
+        method_params={'n_samples': 300},
         random_state=0,
     )
     predictive = result.predictive

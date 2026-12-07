@@ -6,7 +6,7 @@ Tomato buyers and farms join a programme of fair wages.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -14,13 +14,12 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 OUTSIDE, COMMITTED, MEMBER = 0, 1, 2
@@ -29,10 +28,9 @@ OUTSIDE, COMMITTED, MEMBER = 0, 1, 2
 class ProgramMemberView(AgentViewProtocol, Protocol):
     """Buyer or farm as the programme sees it.
 
-    It holds its acres of tomatoes, its level, and what it traded in the period.
+    It holds its level and what it traded in the period.
     """
 
-    acres: float
     level: float
     traded: float
 
@@ -40,17 +38,14 @@ class ProgramMemberView(AgentViewProtocol, Protocol):
 class ProgramMemberElement(Element):
     """Tomato buyer or farm with its acres of tomatoes.
 
-    It holds its level in the Fair Food Program and what it traded. A buyer needs `acres` of tomatoes every period and
+    It holds its level in the Fair Food Program and what it traded. A buyer needs acres of tomatoes every period and
     has the level 0 outside the programme, 1 when it buys from member farms first, and 2 when it buys only from member
-    farms. A farm grows `acres` of tomatoes and has the level 0 outside the programme and 1 inside. `traded` is what a
-    buyer bought or a farm sold in the period.
+    farms. A farm grows acres of tomatoes and has the level 0 outside the programme and 1 inside. The market holds the
+    acres of every buyer and farm. `traded` is what a buyer bought or a farm sold in the period.
 
     Args:
         label:
             The label of the agent or group.
-
-        acres:
-            The tomatoes a buyer needs or a farm grows every period, in acres.
 
         level:
             The level of involvement in the programme.
@@ -58,28 +53,26 @@ class ProgramMemberElement(Element):
         traded:
             The tomatoes bought or sold in the period.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ProgramMemberElement
-        >>> ProgramMemberElement('farms', acres=10.0, size=3).size
+        >>> ProgramMemberElement('farms', level=1.0, n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'level'})
+    _visual = ('agents', {'color_by': 'level'})
 
     def __init__(
         self,
         label: str,
         *,
-        acres: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         level: Annotated[object, NN] = 0.0,
         traded: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
-        self.acres = acres
+        super().__init__(label, n_members=n_members)
         self.level = level
         self.traded = traded
 
@@ -99,9 +92,6 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the market.
 
-        rule:
-            Unused, since the market overrides `act`.
-
         phase:
             The phase the market acts in, or `None` for the default phase.
 
@@ -114,28 +104,37 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         pressure:
             The probability per period that a buyer outside the programme joins it at level 1.
 
+        need:
+            The tomatoes every buyer needs every period, in acres.
+
+        acres:
+            The tomatoes every farm grows every period, in acres.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodMarketInteraction
-        >>> FairFoodMarketInteraction('market', shops='shops', farms='farms').reports[:2]
-        ('committed_shops', 'member_shops')
+        >>> FairFoodMarketInteraction('market', shops='shops', farms='farms').label
+        'market'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('committed_shops', 'member_shops', 'member_farms', 'unfulfilled', 'unsold')
+    _reports: ClassVar[tuple[str, ...]] = ('committed_shops', 'member_shops', 'member_farms', 'unfulfilled', 'unsold')
 
     def __init__(
         self,
         label: str,
         *,
-        rule: None = None,
         phase: str | None = None,
         shops: Role,
         farms: Role,
         pressure: Annotated[float, RealSet.closed(0, 1)] = 0.001,
+        need: Annotated[npt.ArrayLike, PerMember('shops'), RealSet.closed_open(0, oo)] = 0.0,
+        acres: Annotated[npt.ArrayLike, PerMember('farms'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.shops = shops
         self.farms = farms
         self.pressure = pressure
+        self.need = need
+        self.acres = acres
 
     @staticmethod
     def _buy(need: float, order: npt.NDArray[np.int64], left: Array) -> float:
@@ -147,19 +146,19 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         left[order] -= taken
         return float(taken.sum())
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Run the four rules of one period.
 
         Args:
             system:
                 The system view of the market.
         """
-        rng = system.rng
+        rng = system.random_state
         shops = sorted(cast(list[ProgramMemberView], system.get_agents('shops')), key=lambda shop: shop.id)
         farms = sorted(cast(list[ProgramMemberView], system.get_agents('farms')), key=lambda farm: farm.id)
-        need = np.array([shop.acres for shop in shops])
+        need = np.array([system.get_parameter('need', shop) for shop in shops])
         shop_level = np.array([shop.level for shop in shops])
-        acres = np.array([farm.acres for farm in farms])
+        acres = np.array([system.get_parameter('acres', farm) for farm in farms])
         farm_level = np.array([farm.level for farm in farms])
         joining = (shop_level == OUTSIDE) & (rng.random(len(shops)) < system.get_parameter('pressure'))
         shop_level = np.where(joining, float(COMMITTED), shop_level)
@@ -221,47 +220,83 @@ class FairFoodProgramSystem(BaseSystem):
         pressure:
             The probability per period that a buyer outside the programme joins it at level 1.
 
-        random_state:
-            The seed or generator of the sizes of the buyers and farms.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Chesney 2021
 
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodProgramSystem
-        >>> [group.size for group in FairFoodProgramSystem(5, 3).prepare().system_.elements]
+        >>> [group.n_members for group in FairFoodProgramSystem(n_shops=5, n_farms=3).prepare().system_.elements]
         [5, 3]
     """
 
-    field = 'economics/markets'
-    topics = ('fair trade', 'supply chain', 'agents', 'tipping point', 'labour standards', 'modern slavery')
-    references = ('Chesney 2021',)
-    until = 5000
+    _topics = ('fair trade', 'supply chain', 'agents', 'tipping point', 'labour standards', 'modern slavery')
 
     def __init__(
         self,
+        *,
         n_shops: int = 30,
         n_farms: int = 20,
-        *,
         acres: float = 1000.0,
         pressure: float = 0.001,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5000.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_shops = n_shops
         self.n_farms = n_farms
         self.acres = acres
         self.pressure = pressure
-        self.random_state = random_state
 
     @staticmethod
     def _get_sizes(count: int, acres: float, rng: np.random.Generator) -> tuple[Array, Array]:
@@ -272,13 +307,19 @@ class FairFoodProgramSystem(BaseSystem):
         weights = rng.random(count)
         return weights, weights / weights.sum() * acres
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         _, needs = self._get_sizes(self.n_shops, self.acres, rng)
         _, grown = self._get_sizes(self.n_farms, self.acres, rng)
-        shops = ProgramMemberElement('shops', acres=np.floor(needs), size=self.n_shops)
-        farms = ProgramMemberElement('farms', acres=np.ceil(grown), size=self.n_farms)
-        market = FairFoodMarketInteraction('market', shops='shops', farms='farms', pressure=self.pressure)
-        self.system_ = System(self.label, elements=[shops, farms], interactions=[market])
+        shops = ProgramMemberElement('shops', n_members=self.n_shops)
+        farms = ProgramMemberElement('farms', n_members=self.n_farms)
+        market = FairFoodMarketInteraction(
+            'market',
+            shops='shops',
+            farms='farms',
+            pressure=self.pressure,
+            need=np.floor(needs),
+            acres=np.ceil(grown),
+        )
+        return System(self.label, elements=[shops, farms], interactions=[market])

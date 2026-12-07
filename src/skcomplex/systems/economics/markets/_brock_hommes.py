@@ -6,23 +6,19 @@ Its traders switch between forecasting heuristics.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.base import BaseSpec
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Observable, Role
 from ...general.agents import ChoiceInteraction
 from ..common.forecasting import heuristics
 from ..common.learning import PayoffLearningInteraction
@@ -30,24 +26,6 @@ from ..common.policy import PolicyRuleInteraction
 
 PREDICTORS = ('fundamentalist', 'trend')
 PRICING = 'pricing'
-
-
-@dataclass(frozen=True)
-class _MarketStateSpec(BaseSpec):
-    """Last two prices and forecasts of the market.
-
-    Its institution keeps them in the storage of the system.
-
-    Args:
-        history:
-            The last two deviations of the price, or the initial one.
-
-        forecasts:
-            The forecasts of the heuristics at the last step, or `None` before the first.
-    """
-
-    history: tuple[float, ...]
-    forecasts: Array | None = None
 
 
 class HeuristicTraderView(AgentViewProtocol, Protocol):
@@ -81,12 +59,12 @@ class HeuristicTraderElement(Element):
         trend_fitness:
             The last realised fitness of the trend heuristic.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import HeuristicTraderElement
-        >>> HeuristicTraderElement('traders', predictor=1.0, size=10).size
+        >>> HeuristicTraderElement('traders', predictor=1.0, n_members=10).n_members
         10
     """
 
@@ -97,9 +75,9 @@ class HeuristicTraderElement(Element):
         predictor: Annotated[object, NN] = 0.0,
         fundamentalist_fitness: object = 0.0,
         trend_fitness: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.predictor = predictor
         self.fundamentalist_fitness = fundamentalist_fitness
         self.trend_fitness = trend_fitness
@@ -161,9 +139,6 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the institution.
 
-        rule:
-            Unused, since the institution overrides `act`.
-
         phase:
             The phase the institution clears in.
 
@@ -190,17 +165,16 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import HeuristicPricingInteraction
-        >>> HeuristicPricingInteraction('pricing', traders='traders').reports
-        ('deviation', 'trend_share', 'fitness_fundamentalist', 'fitness_trend')
+        >>> HeuristicPricingInteraction('pricing', traders='traders').label
+        'pricing'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('deviation', 'trend_share', 'fitness_fundamentalist', 'fitness_trend')
+    _reports: ClassVar[tuple[str, ...]] = ('deviation', 'trend_share', 'fitness_fundamentalist', 'fitness_trend')
 
     def __init__(
         self,
         label: str,
         *,
-        rule: Callable[[SystemView], None] | None = None,
         phase: str | None = None,
         traders: Role,
         rate: Annotated[float, RealSet.open(0, oo)] = 1.1,
@@ -210,7 +184,7 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         initial: float = 0.1,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.traders = traders
         self.rate = rate
         self.strength = strength
@@ -219,7 +193,7 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         self.noise = noise
         self.initial = initial
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Clear the price from the forecasts of the traders' heuristics.
 
         It also reports the fitnesses.
@@ -230,23 +204,26 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         """
         rate, strength = system.get_parameter('rate'), system.get_parameter('strength')
         state = system.storage.get('market')
-        if not isinstance(state, _MarketStateSpec):
-            state = _MarketStateSpec((system.get_parameter('initial'),))
-        history = list(state.history)
+        if not isinstance(state, tuple):
+            state = ((system.get_parameter('initial'),), None)
+        last, previous = state
+        history = list(last)
         forecasts = np.array(
             [heuristics.fundamental(history), heuristics.fundamental(history, fundamental=0.0, reversion=strength)],
         )
         traders = cast(list[HeuristicTraderView], system.get_agents('traders'))
         share = float(np.mean([trader.predictor for trader in traders])) if traders else 0.0
-        price = float(forecasts @ [1 - share, share] + system.rng.normal(0.0, system.get_parameter('noise'))) / rate
-        previous = state.forecasts
+        price = (
+            float(forecasts @ [1 - share, share] + system.random_state.normal(0.0, system.get_parameter('noise')))
+            / rate
+        )
         excess = price - rate * history[-1]
         if previous is None:
             fitness = np.zeros(len(PREDICTORS))
         else:
             fitness = excess * (previous - rate * history[-1]) / system.get_parameter('risk')
         fitness -= [system.get_parameter('cost'), 0.0]
-        system.storage['market'] = _MarketStateSpec((history[-1], price), forecasts)
+        system.storage['market'] = ((history[-1], price), forecasts)
         system.report('deviation', price)
         system.report('trend_share', share)
         for name, value in zip(PREDICTORS, fitness, strict=True):
@@ -295,27 +272,50 @@ class BrockHommesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Brock and Hommes 1998
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BrockHommesSystem
-        >>> BrockHommesSystem(100).prepare().system_.elements[0].size
+        >>> BrockHommesSystem(n_traders=100).prepare().system_.elements[0].n_members
         100
     """
 
-    field = 'economics/markets'
-    topics = ('asset pricing', 'heuristics', 'bounded rationality', 'agents')
-    references = ('Brock and Hommes 1998',)
-    until = 100
+    _topics = ('asset pricing', 'heuristics', 'bounded rationality', 'agents')
 
     def __init__(
         self,
-        n_traders: int = 1000,
         *,
+        n_traders: int = 1000,
         intensity: float = 1.0,
         rate: float = 1.1,
         strength: float = 1.2,
@@ -324,10 +324,28 @@ class BrockHommesSystem(BaseSystem):
         noise: float = 0.01,
         initial: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_traders = n_traders
         self.intensity = intensity
         self.rate = rate
@@ -337,10 +355,9 @@ class BrockHommesSystem(BaseSystem):
         self.noise = noise
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        traders = HeuristicTraderElement('traders', size=self.n_traders)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        traders = HeuristicTraderElement('traders', n_members=self.n_traders)
         learning = PayoffLearningInteraction(
             'learning',
             target='traders',
@@ -371,9 +388,9 @@ class BrockHommesSystem(BaseSystem):
             noise=self.noise,
             initial=self.initial,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[traders],
             interactions=[learning, choice, pricing],
-            solver=MesaSolver(phases=[PhaseSpec('learning'), PhaseSpec('choice'), PhaseSpec('pricing')]),
+            solver=MesaSolver(phases={'learning': {}, 'choice': {}, 'pricing': {}}),
         )

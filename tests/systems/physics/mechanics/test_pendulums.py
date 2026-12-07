@@ -38,7 +38,7 @@ def test_double_pendulum_conserves_energy():
 
 def test_coupled_pendulums_oscillate_in_their_antiphase_mode():
     """Test that identical coupled pendulums started in antiphase oscillate at `sqrt(g / l + 2 k / m)`."""
-    trajectory = _run(CoupledPendulumsSystem(0.01, -0.01, k=0.5), 20.0, 0.05)
+    trajectory = _run(CoupledPendulumsSystem(theta1=0.01, theta2=-0.01, k=0.5), 20.0, 0.05)
     left, right = (np.sin(angle) for angle in _series(trajectory, 'left.theta', 'right.theta'))
     crossings = _upward_crossings(trajectory.times, left)
     assert np.allclose(left, -right, atol=1e-9)
@@ -47,7 +47,7 @@ def test_coupled_pendulums_oscillate_in_their_antiphase_mode():
 
 def test_cart_pendulum_conserves_horizontal_momentum():
     """Test that the cart and the pendulum keep their horizontal momentum without a force."""
-    trajectory = _run(CartPendulumSystem(1.0, m1=2.0, m2=1.0), 10.0, 0.05)
+    trajectory = _run(CartPendulumSystem(theta=1.0, m1=2.0, m2=1.0), 10.0, 0.05)
     velocity, theta, omega = _series(trajectory, "cart.y'", 'cart.theta', "cart.theta'")
     momentum = 3.0 * velocity + omega * np.cos(theta)
     assert np.abs(momentum).max() < 1e-8
@@ -56,8 +56,8 @@ def test_cart_pendulum_conserves_horizontal_momentum():
 
 def test_parametric_pendulum_resonates_at_twice_its_frequency():
     """Test that small oscillations grow when the pivot oscillates at twice the natural frequency."""
-    resonant = _run(ParametricPendulumSystem(0.01, epsilon=0.3), 20.0, 0.05)
-    detuned = _run(ParametricPendulumSystem(0.01, epsilon=0.3, Omega=3.3 * math.sqrt(G)), 20.0, 0.05)
+    resonant = _run(ParametricPendulumSystem(theta=0.01, epsilon=0.3), 20.0, 0.05)
+    detuned = _run(ParametricPendulumSystem(theta=0.01, epsilon=0.3, Omega=3.3 * math.sqrt(G)), 20.0, 0.05)
     assert np.abs(np.sin(_series(resonant, 'swing.theta')[0])).max() > 0.3
     assert np.abs(np.sin(_series(detuned, 'swing.theta')[0])).max() < 0.03
 
@@ -91,7 +91,7 @@ def test_huygens_clocks_synchronize_in_antiphase():
 
 def test_huygens_pendulums_without_escapement_conserve_energy():
     """Test that pendulums on undamped supports joined by a spring keep their total energy."""
-    system = HuygensClocksSystem(2, theta=0.3, k=2.0, M=0.5, rho=0.0, lam=0.0)
+    system = HuygensClocksSystem(n_clocks=2, theta=0.3, k=2.0, M=0.5, rho=0.0, lam=0.0)
     trajectory = _run(system, 10.0, 0.05)
     t1, t2, x1, x2 = _series(trajectory, 'clock_0.theta', 'clock_1.theta', 'clock_0.x', 'clock_1.x')
     w1, w2, v1, v2 = _series(trajectory, "clock_0.theta'", "clock_1.theta'", "clock_0.x'", "clock_1.x'")

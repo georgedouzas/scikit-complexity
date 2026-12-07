@@ -3,12 +3,15 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -52,29 +55,52 @@ class DroopCellQuotaSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Droop 1973
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import DroopCellQuotaSystem
-        >>> DroopCellQuotaSystem(R=4.0).prepare().system_.elements[0].values['R']
+        >>> DroopCellQuotaSystem(R=4.0).prepare().system_.get_params()['equations__R']
         4.0
     """
 
-    field = 'biology/ecology'
-    topics = ('population growth', 'ode', 'nutrient', 'cell quota', 'phytoplankton')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Droop 1973')
-    until = 20.0
-    dt = 0.1
+    _topics = ('population growth', 'ode', 'nutrient', 'cell quota', 'phytoplankton')
 
     def __init__(
         self,
+        *,
         Q: float = 1.5,
         P: float = 1.0,
-        *,
         r_inf: float = 1.0,
         q: float = 1.0,
         vmax: float = 2.0,
@@ -82,10 +108,29 @@ class DroopCellQuotaSystem(DynamicalSystem):
         R: float = 1.0,
         d: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='algae',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.Q = Q
         self.P = P
         self.r_inf = r_inf
@@ -94,10 +139,6 @@ class DroopCellQuotaSystem(DynamicalSystem):
         self.g = g
         self.R = R
         self.d = d
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'algae'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -120,10 +161,10 @@ class DroopCellQuotaSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the uptake and dilution of the quota and the growth and death of biomass."""
         return {
-            'Q': lambda s: s.target.vmax * s.target.R / (s.target.g + s.target.R) - self._get_growth(s) * s.target.Q,
-            'P': lambda s: (self._get_growth(s) - s.target.d) * s.target.P,
+            'Q': lambda s: s.vmax * s.R / (s.g + s.R) - self._get_growth(s) * s.target.Q,
+            'P': lambda s: (self._get_growth(s) - s.d) * s.target.P,
         }
 
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return `growth` from the namespace of an equation."""
-        return s.target.r_inf * (1 - s.target.q / s.target.Q)
+        return s.r_inf * (1 - s.q / s.target.Q)

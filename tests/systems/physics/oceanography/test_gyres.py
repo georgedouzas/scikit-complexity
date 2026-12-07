@@ -9,7 +9,7 @@ from skcomplex.systems.physics.oceanography import DoubleGyreSystem
 
 def test_double_gyre_forms_western_intensified_gyres_in_sverdrup_balance():
     """Test that the wind spins up two gyres of opposite sign with western extrema and a Sverdrup interior."""
-    trajectory = DoubleGyreSystem().prepare().simulate(random_state=0)
+    trajectory = DoubleGyreSystem(random_state=0).prepare().simulate()
     frames = np.asarray(trajectory.get_values('psi'))
     psi, earlier = frames[-1].reshape(64, 64), frames[-11].reshape(64, 64)
     positions = (np.arange(64) + 0.5) / 64
@@ -33,6 +33,16 @@ def test_double_gyre_inverts_its_vorticity_once_per_rate(monkeypatch):
     solves = []
     transform = scipy.fft.dstn
     monkeypatch.setattr(scipy.fft, 'dstn', lambda *args, **kwargs: solves.append(1) or transform(*args, **kwargs))
-    problem = DoubleGyreSystem(16, backend=NumpyBackend()).prepare().system_._problem
+    problem = DoubleGyreSystem(n_sites=16, backend=NumpyBackend()).prepare().system_._problem
     problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     assert len(solves) == 1
+
+
+def test_double_gyre_wind_drives_the_vorticity_at_its_curl_per_site_after_set_params():
+    """Test that the vorticity at rest grows at the curl of the wind, one value per site, set after the build."""
+    built = DoubleGyreSystem(n_sites=4, backend=NumpyBackend()).prepare().system_
+    curl = np.arange(16.0)
+    problem = built.set_params(wind__curl=curl).prepare()._problem
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    entry = problem.states.get_entry('basin.zeta')
+    np.testing.assert_allclose(rates[entry.start : entry.start + 16], curl, atol=1e-12)

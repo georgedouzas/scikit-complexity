@@ -6,21 +6,20 @@ Traders with money and toys buy the cheapest toy they can see.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 FITNESS_TESTS = ('none', 'money', 'assets')
@@ -89,16 +88,16 @@ class ToyTraderElement(Element):
         price_down:
             The factor that lowers the toy price when the toys pile up.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyTraderElement
-        >>> ToyTraderElement('traders', size=3).size
+        >>> ToyTraderElement('traders', n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'money'})
+    _visual = ('agents', {'color_by': 'money'})
 
     def __init__(
         self,
@@ -115,9 +114,9 @@ class ToyTraderElement(Element):
         blackboard_price: Annotated[object, RealSet.open(0, oo)] = 10.0,
         price_up: Annotated[object, RealSet.closed_open(1, oo)] = PRICE_UP,
         price_down: Annotated[object, RealSet.closed(0, 1)] = PRICE_DOWN,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.money = money
@@ -147,9 +146,6 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
     Args:
         label:
             The label of the market.
-
-        rule:
-            Unused, since the market overrides `act`.
 
         phase:
             The phase the market acts in, or `None` for the default phase.
@@ -184,19 +180,18 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyMarketInteraction
-        >>> ToyMarketInteraction('market', traders='traders').reports[:2]
-        ('average_price', 'trades')
+        >>> ToyMarketInteraction('market', traders='traders').label
+        'market'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('average_price', 'trades', 'money_gini', 'asset_gini')
+    _reports: ClassVar[tuple[str, ...]] = ('average_price', 'trades', 'money_gini', 'asset_gini')
 
     def __init__(
         self,
         label: str,
         *,
-        rule: None = None,
         phase: str | None = None,
         traders: Role,
         sight: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -207,7 +202,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         n_goods: int = 1,
         fitness: str = 'none',
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.traders = traders
         self.sight = sight
         self.mutation = mutation
@@ -217,14 +212,14 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         self.n_goods = n_goods
         self.fitness = fitness
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown fitness test or number of goods.
 
         Raises:
             ValidationError:
                 The fitness test or the number of goods is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.fitness not in FITNESS_TESTS:
             error_msg = f'The fitness test of {self.label!r} is {self.fitness!r}. Use one of {FITNESS_TESTS}.'
             raise ValidationError(error_msg)
@@ -257,7 +252,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         The traders buy in random order.
         """
-        rng, sight, size = system.rng, system.get_parameter('sight'), system.get_parameter('size')
+        rng, sight, size = system.random_state, system.get_parameter('sight'), system.get_parameter('size')
         places, sold = state['places'], []
         for buyer in rng.permutation(len(places)):
             gap = np.abs(places - places[buyer])
@@ -288,7 +283,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         The imitation passes the fitness test.
         """
-        rng, count = system.rng, len(state['money'])
+        rng, count = system.random_state, len(state['money'])
         mutation = system.get_parameter('mutation')
         for name, low, high in (('up', 1.0, np.inf), ('down', 0.001, 1.0)):
             mutating = rng.random(count) < mutation
@@ -307,7 +302,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
             if rng.random() < COPY:
                 state['down'][trader] = float(np.clip(state['down'][model] + rng.uniform(-0.01, 0.01), 0.001, 1.0))
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Run one iteration: trade, evolve the pricing rules, and move.
 
         Args:
@@ -329,7 +324,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         fallback = float(last[-1]) if len(last) else float(state['prices'][:, 0].mean())
         average = float(np.mean(sold)) if sold else fallback
         self._evolve(system, state, average)
-        angles = system.rng.uniform(0, 2 * np.pi, len(traders))
+        angles = system.random_state.uniform(0, 2 * np.pi, len(traders))
         steps = np.column_stack((np.cos(angles), np.sin(angles)))
         state['places'] = (state['places'] + steps) % system.get_parameter('size')
         for index, trader in enumerate(traders):
@@ -386,45 +381,82 @@ class ToyTraderSystem(BaseSystem):
         size:
             The side of the torus.
 
-        random_state:
-            The seed or generator of the places of the traders.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gooding 2019
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyTraderSystem
-        >>> ToyTraderSystem(10).prepare().system_.elements[0].size
+        >>> ToyTraderSystem(n_traders=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'economics/markets'
-    topics = ('money', 'prices', 'agents', 'inequality', 'evolution', 'imitation', 'market sight')
-    references = ('Gooding 2019',)
-    until = 300
+    _topics = ('money', 'prices', 'agents', 'inequality', 'evolution', 'imitation', 'market sight')
 
     def __init__(
         self,
-        n_traders: int = 400,
         *,
+        n_traders: int = 400,
         sight: float = 1.0,
         mutation: float = 0.0,
         imitation: float = 0.1,
         fitness: str = 'none',
         n_goods: int = 1,
         size: float = 51.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_traders = n_traders
         self.sight = sight
         self.mutation = mutation
@@ -432,15 +464,27 @@ class ToyTraderSystem(BaseSystem):
         self.fitness = fitness
         self.n_goods = n_goods
         self.size = size
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _check(self) -> None:
+        """Raise an error for a fitness test the system cannot take.
+
+        Raises:
+            ValidationError:
+                The fitness test is unknown, named in the message.
+        """
+        super()._check()
+        if self.fitness not in FITNESS_TESTS:
+            error_msg = (
+                f'The fitness of the system {self.label!r} must be one of {FITNESS_TESTS}, not {self.fitness!r}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         places = rng.uniform(0, self.size, (self.n_traders, 2))
         stocks = dict(zip(GOODS, STOCKS[: self.n_goods] + (0.0,) * (len(GOODS) - self.n_goods), strict=True))
-        traders = ToyTraderElement('traders', x=places[:, 0], y=places[:, 1], **stocks, size=self.n_traders)
+        traders = ToyTraderElement('traders', x=places[:, 0], y=places[:, 1], **stocks, n_members=self.n_traders)
         market = ToyMarketInteraction(
             'market',
             traders='traders',
@@ -451,4 +495,4 @@ class ToyTraderSystem(BaseSystem):
             n_goods=self.n_goods,
             fitness=self.fitness,
         )
-        self.system_ = System(self.label, elements=[traders], interactions=[market])
+        return System(self.label, elements=[traders], interactions=[market])

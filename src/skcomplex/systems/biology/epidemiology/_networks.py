@@ -6,7 +6,7 @@ The infection is in the mean-field limit and between subpopulations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,17 +15,20 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import laplacian, total
+from ....core.components.laws import RateLaw
+from ....core.components.laws.utils import laplacian
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
+from ..common.networks import DegreeClassInfectionInteraction
+
+MIN_NODES = 3
 
 
 class DegreeClassElement(Element):
@@ -35,6 +38,7 @@ class DegreeClassElement(Element):
     `Theta = sum_k k P(k) rho_k / <k>` is the probability that an edge points to an infected node, a total over the
     degree classes, so `d rho_k / dt = -rho_k + lam k (1 - rho_k) Theta`. The classes are the members of a group, and
     the recovery and the infection are interactions of the group, which `HeterogeneousMeanFieldSISSystem` adds.
+    `DegreeClassInfectionInteraction` holds the degree and its probability of every class.
 
     Args:
         label:
@@ -43,21 +47,12 @@ class DegreeClassElement(Element):
         rho:
             The initial infected density.
 
-        lam:
-            The spreading rate, the ratio of the infection and recovery rates.
-
-        k:
-            The degree of the class.
-
-        P:
-            The probability `P(k)` of the degree.
-
-        size:
+        n_members:
             The number of degree classes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DegreeClassElement
-        >>> DegreeClassElement('network', k=[1.0, 2.0], P=[0.5, 0.5], size=2).size
+        >>> DegreeClassElement('network', rho=[0.1, 0.2], n_members=2).n_members
         2
     """
 
@@ -66,16 +61,10 @@ class DegreeClassElement(Element):
         label: str,
         *,
         rho: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.01,
-        lam: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
-        k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.rho = rho
-        self.lam = lam
-        self.k = k
-        self.P = P
 
 
 class HeterogeneousMeanFieldSISSystem(BaseSystem):
@@ -105,37 +94,78 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Pastor-Satorras and Vespignani 2001
+        - Pastor-Satorras et al. 2015
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSISSystem
-        >>> HeterogeneousMeanFieldSISSystem(k_min=2, k_max=5).prepare().system_.elements[0].size
+        >>> HeterogeneousMeanFieldSISSystem(k_min=2, k_max=5).prepare().system_.elements[0].n_members
         4
     """
 
-    field = 'biology/epidemiology'
-    topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
-    references = ('Pastor-Satorras and Vespignani 2001', 'Pastor-Satorras et al. 2015')
-    until = 50.0
-    dt = 0.5
+    _topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
 
     def __init__(
         self,
+        *,
         exponent: float = 2.5,
         k_min: int = 3,
         k_max: int = 30,
-        *,
         lam: float = 0.2,
         rho: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.exponent = exponent
         self.k_min = k_min
         self.k_max = k_max
@@ -147,49 +177,20 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         """Return the recovery `-rho_k` of a degree class at rate 1."""
         return -namespace.target.rho
 
-    @staticmethod
-    def _get_edge_weight(namespace: SimpleNamespace) -> Expression:
-        """Return the share `k P(k)` of the ends of edges that another degree class holds."""
-        return namespace.other.k * namespace.other.P
-
-    @staticmethod
-    def _get_infection(namespace: SimpleNamespace) -> Expression:
-        """Return the infection `lam k (1 - rho_k) rho_k'` of a degree class.
-
-        The infection is by the nodes of another class.
-        """
-        member = namespace.member
-        return member.lam * member.k * (1 - member.rho) * namespace.other.rho
-
-    @staticmethod
-    def _get_infection_laws(s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the infection of every degree class by every class, weighted by the share of the ends of edges."""
-        pair = SimpleNamespace(member=s.target, other=s.target.other)
-        infection = HeterogeneousMeanFieldSISSystem._get_infection(pair)
-        weight = HeterogeneousMeanFieldSISSystem._get_edge_weight(pair)
-        mean = total(weight * infection, over=s.target.other) / total(weight, over=s.target.other)
-        return [RateLaw(s.target.rho, mean)]
-
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the SIS epidemic on a network with power-law degrees.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SIS epidemic on a network with power-law degrees."""
         degrees = np.arange(self.k_min, self.k_max + 1, dtype=float)
         weights = degrees**-self.exponent / np.sum(degrees**-self.exponent)
-        classes = DegreeClassElement('network', rho=self.rho, lam=self.lam, k=degrees, P=weights, size=len(degrees))
+        classes = DegreeClassElement('network', rho=self.rho, n_members=len(degrees))
         interactions = [
             Interaction(
                 'recovery',
                 roles={'target': 'network'},
-                laws=lambda s: [RateLaw(s.target.rho, self._get_recovery(s))],
+                laws=lambda s: [RateLaw(s.target.rho, -s.target.rho)],
             ),
-            Interaction('infection', roles={'target': 'network'}, laws=self._get_infection_laws),
+            DegreeClassInfectionInteraction('infection', target='network', beta=self.lam, k=degrees, P=weights),
         ]
-        self.system_ = System(self.label, elements=[classes], interactions=interactions)
+        return System(self.label, elements=[classes], interactions=interactions)
 
 
 class MetapopulationSystem(NetworkDynamicalSystem):
@@ -203,7 +204,10 @@ class MetapopulationSystem(NetworkDynamicalSystem):
 
     Args:
         graph:
-            The NetworkX graph, or `None` for a Barabási-Albert graph of 30 nodes.
+            The NetworkX graph, or `None` for a Barabási-Albert graph of `n_nodes` nodes drawn from `random_state`.
+
+        n_nodes:
+            The number of nodes of the Barabási-Albert graph drawn when no graph is given.
 
         population:
             The initial number of individuals of every node.
@@ -223,57 +227,114 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Colizza, Pastor-Satorras, and Vespignani 2007
+        - Pastor-Satorras et al. 2015
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import MetapopulationSystem
-        >>> MetapopulationSystem(nx.path_graph(4)).prepare().simulate(until=0.0).get_values('cities.S').shape
+        >>> MetapopulationSystem(graph=nx.path_graph(4), until=0.0).prepare().simulate().get_values('cities.S').shape
         (1, 4)
     """
 
-    field = 'biology/epidemiology'
-    topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
-    references = ('Colizza, Pastor-Satorras, and Vespignani 2007', 'Pastor-Satorras et al. 2015')
-    until = 150.0
-    dt = 1.0
+    _topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
+        n_nodes: int = 30,
         population: float = 1000.0,
         infected: float = 10.0,
         beta: float = 0.3,
         gamma: float = 0.1,
         D: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='cities',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
+        self.n_nodes = n_nodes
         self.population = population
         self.infected = infected
         self.beta = beta
         self.gamma = gamma
         self.D = D
 
-    def _get_graph(self) -> nx.Graph:
-        """Return the graph, a Barabási-Albert graph of 30 nodes by default."""
-        return nx.barabasi_albert_graph(30, 2, seed=0) if self.graph is None else self.graph
+    def _check(self) -> None:
+        """Raise an error for a number of nodes the Barabási-Albert graph cannot take.
 
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the nodes."""
-        return 'cities'
+        Raises:
+            ValidationError:
+                No graph is given and the number of nodes is below 3.
+        """
+        super()._check()
+        if self.graph is None and (not isinstance(self.n_nodes, int) or self.n_nodes < MIN_NODES):
+            error_msg = (
+                f'{type(self).__name__} {self.label!r}: n_nodes is {self.n_nodes!r}. Give an integer of at least 3.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_graph(self) -> nx.Graph:
+        """Return the given graph, or a Barabási-Albert graph of `n_nodes` nodes drawn from the random state."""
+        if self.graph is None:
+            return nx.barabasi_albert_graph(self.n_nodes, 2, seed=check_random_state(self.random_state))
+        graph: nx.Graph = self.graph
+        return graph
 
     def _get_states(self) -> dict[str, object]:
         """Return the compartments, the infected ones in the first node."""
-        size = nx.number_of_nodes(self._get_graph())
+        size = self.n_nodes if self.graph is None else nx.number_of_nodes(self.graph)
         sick = np.zeros(size)
         sick[0] = self.infected
         return {'S': np.full(size, self.population) - sick, 'I': sick, 'R': np.zeros(size)}
@@ -285,14 +346,13 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the infections, recoveries, and hops of every node."""
         return {
-            'S': lambda s: -self._get_infections(s.target) + s.target.D * laplacian(s.target.S),
-            'I': lambda s: (
-                self._get_infections(s.target) - s.target.gamma * s.target.I + s.target.D * laplacian(s.target.I)
-            ),
-            'R': lambda s: s.target.gamma * s.target.I + s.target.D * laplacian(s.target.R),
+            'S': lambda s: -self._get_infections(s) + s.D * laplacian(s.target.S),
+            'I': lambda s: (self._get_infections(s) - s.gamma * s.target.I + s.D * laplacian(s.target.I)),
+            'R': lambda s: s.gamma * s.target.I + s.D * laplacian(s.target.R),
         }
 
     @staticmethod
-    def _get_infections(cities: SimpleNamespace) -> Expression:
+    def _get_infections(s: SimpleNamespace) -> Expression:
         """Return the new infections per unit time of a node."""
-        return cities.beta * cities.S * cities.I / (cities.S + cities.I + cities.R)
+        cities = s.target
+        return s.beta * cities.S * cities.I / (cities.S + cities.I + cities.R)

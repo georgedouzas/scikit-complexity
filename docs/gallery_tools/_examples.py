@@ -135,7 +135,7 @@ def library_systems() -> dict[str, type[BaseSystem]]:
     """Return the class of every ready-made system of the library by its gallery name.
 
     The gallery name of a class is its name without `System` in snake case, with an acronym kept as one word, so
-    `GrayScottSystem` is `gray_scott` and `BrusselatorODESystem` is `brusselator_ode`.
+    `GrayScottSystem` is `gray_scott` and `FisherKPPSystem` is `fisher_kpp`.
 
     Returns:
         systems:
@@ -147,6 +147,34 @@ def library_systems() -> dict[str, type[BaseSystem]]:
         'LotkaVolterraSystem'
     """
     return {CLASS_WORDS.sub('_', name.removesuffix('System')).lower(): cls for name, cls in all_systems()}
+
+
+def system_references(system_class: type[BaseSystem]) -> list[str]:
+    """Return the references of a system class, the items of the References section of its docstring.
+
+    Args:
+        system_class:
+            The system class.
+
+    Returns:
+        references:
+            The references, in the order of the docstring.
+
+    Examples:
+        >>> from gallery_tools import library_systems, system_references
+        >>> system_references(library_systems()['lotka_volterra'])
+        ['Lotka 1925', 'Volterra 1926']
+    """
+    _, _, section = (inspect.getdoc(system_class) or '').partition('\nReferences:\n')
+    references: list[str] = []
+    for line in section.splitlines():
+        if not line.startswith('    '):
+            break
+        if line.startswith('    - '):
+            references.append(line.removeprefix('    - '))
+        else:
+            references[-1] += f' {line.strip()}'
+    return references
 
 
 def find_examples(folder: Path) -> list[Example]:
@@ -196,7 +224,7 @@ def check_coverage(folder: Path, systems: dict[str, type[BaseSystem]] | None = N
         True
     """
     systems = library_systems() if systems is None else systems
-    fields = {name: system.field for name, system in systems.items()}
+    fields = {name: system.get_field() for name, system in systems.items()}
     examples = find_examples(folder)
     counts = Counter(example.system for example in examples)
     orphans = []
@@ -258,14 +286,13 @@ def gallery_interval(until: float, dt: float, max_frames: int) -> int:
 def _settings_of(system: type[BaseSystem]) -> tuple[float, float]:
     """Return the simulated time and the time between frames of a system class.
 
-    They are those of the tuned run of the class.
+    They are the defaults of its parameters `until` and `dt`, the tuned run of the system.
     """
     built = system()
-    settings = built.get_run_settings()
-    until = DEFAULT_UNTIL if settings['until'] is None else settings['until']
-    dt = settings['dt']
+    until = DEFAULT_UNTIL if built.until is None else built.until
+    dt = built.dt
     if dt is None:
-        dt = STEPWISE_DT if 'discrete' in built.get_tags().time else CONTINUOUS_DT
+        dt = STEPWISE_DT if 'discrete' in built.get_tags().system_tags.time else CONTINUOUS_DT
     if not isinstance(until, int | float) or not isinstance(dt, int | float):
         error_msg = f'The tuned run of {system.__name__} takes numbers as `until` and `dt`, not {until!r} and {dt!r}.'
         raise GalleryError(error_msg)
@@ -366,8 +393,8 @@ def scaffold_examples(folder: Path, inventory: Path, *, overwrite: bool = False)
         example = existing.get(name)
         if example is not None and not (overwrite and example.scaffolded):
             continue
-        _write_readmes(folder, system.field)
-        path = folder / system.field / f'{EXAMPLE_PREFIX}{name}.py'
+        _write_readmes(folder, system.get_field())
+        path = folder / system.get_field() / f'{EXAMPLE_PREFIX}{name}.py'
         title = titles.get(name, _title(name))
         path.write_text(scaffold_example(name, system, title))
         written.append(path)
@@ -436,7 +463,7 @@ def system_sources(system: str) -> list[Path]:
         >>> sources[0].parent.name, sources[-1].parent.name
         ('ecology', 'core')
     """
-    package = importlib.import_module('skcomplex.systems.' + library_systems()[system].field.replace('/', '.'))
+    package = importlib.import_module('skcomplex.systems.' + library_systems()[system].get_field().replace('/', '.'))
     return [
         *sorted(Path(str(files(package.__name__))).rglob('*.py')),
         *sorted(Path(str(files('skcomplex.core'))).rglob('*.py')),

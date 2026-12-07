@@ -14,16 +14,9 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence
-from skcomplex.core.components.spaces import (
-    AxisSpec,
-    BaseSpace,
-    FiniteVolumeSpec,
-    LatticeNeighborhood,
-    LatticeSpace,
-    PhaseSpace,
-)
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, PhaseSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import SpaceTooLargeError, ValidationError
 from skcomplex.core.systems import System
 
@@ -45,13 +38,13 @@ class AmountElement(Element):
 def _transport(gas, flux, until, dt):
     """Return the run of a field whose amount `x` changes by minus the divergence of a flux of its namespace."""
     drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, -divergence(flux(s)))])
-    system = System(elements=[gas], interactions=[drift], solver=RK4Solver(dt=dt))
+    system = System(elements=[gas], interactions=[drift], solver=RungeKuttaSolver(dt=dt))
     return system.prepare().simulate(until=until)
 
 
 def test_prepare_holds_one_value_per_point_of_the_product() -> None:
     """Hold 8192 values for 64 positions and 128 class points, with initial values over position and class."""
-    space = PhaseSpace(LatticeSpace((64,)), [AxisSpec('v', 128, -6.0, 6.0)]).prepare()
+    space = PhaseSpace(LatticeSpace((64,)), [('v', 128, -6.0, 6.0, False)]).prepare()
     values = np.ones((64, 128))
     values[3, 5] = 2.0
     still = Interaction('still', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, 0)])
@@ -66,13 +59,13 @@ def test_prepare_holds_one_value_per_point_of_the_product() -> None:
 
 def test_prepare_places_coordinates_at_cell_centres() -> None:
     """Place the coordinates of an axis at the centres of its cells."""
-    space = PhaseSpace(LatticeSpace(2), [AxisSpec('v', 4, 0.0, 2.0)]).prepare()
+    space = PhaseSpace(LatticeSpace(2), [('v', 4, 0.0, 2.0, False)]).prepare()
     assert space.coordinates_['v'].tolist() == [0.25, 0.75, 1.25, 1.75]
 
 
 def test_check_rejects_position_or_axes_it_cannot_take() -> None:
     """Reject a triangular position, no axes, and axes that share a name."""
-    axis = AxisSpec('v', 4, 0.0, 2.0)
+    axis = ('v', 4, 0.0, 2.0, False)
     with pytest.raises(ValidationError, match='square lattice'):
         PhaseSpace(LatticeSpace((2, 2), geometry='triangular'), [axis]).prepare()
     with pytest.raises(ValidationError, match='one or more class axes'):
@@ -81,16 +74,32 @@ def test_check_rejects_position_or_axes_it_cannot_take() -> None:
         PhaseSpace(LatticeSpace(2), [axis, axis]).prepare()
 
 
+@pytest.mark.parametrize(
+    ('axis', 'match'),
+    [
+        (('v', 4, 0.0, 2.0), 'is no tuple'),
+        (['v', 4, 0.0, 2.0, False], 'is no tuple'),
+        (('2v', 4, 0.0, 2.0, False), 'must be an identifier'),
+        (('v', 0, 0.0, 2.0, False), 'positive number of cells'),
+        (('v', 4, 2.0, 2.0, False), 'low below the high'),
+    ],
+)
+def test_check_rejects_an_axis_it_cannot_cut(axis, match) -> None:
+    """Reject an axis of four items or no tuple, a name that is no identifier, no cells, or an empty range."""
+    with pytest.raises(ValidationError, match=rf"`axes` of PhaseSpace 'space'.*{match}"):
+        PhaseSpace(LatticeSpace(2), [axis]).prepare()
+
+
 def test_prepare_raises_above_limit() -> None:
     """Raise a named error that holds the size the space would take above its limit."""
-    space = PhaseSpace(LatticeSpace((1000,)), [AxisSpec('v', 1000, -1.0, 1.0)], limit=100)
+    space = PhaseSpace(LatticeSpace((1000,)), [('v', 1000, -1.0, 1.0, False)], limit=100)
     with pytest.raises(SpaceTooLargeError, match='1000000 sites'):
         space.prepare()
 
 
 def test_check_reports_space_size_issue_with_size() -> None:
     """Report a phase space above its limit through the compile report, with the size it would take."""
-    space = PhaseSpace(LatticeSpace((10,)), [AxisSpec('v', 10, -1.0, 1.0)], limit=50)
+    space = PhaseSpace(LatticeSpace((10,)), [('v', 10, -1.0, 1.0, False)], limit=50)
     report = PassCompiler().prepare(System(elements=[AmountElement('gas', space=space)])).report_
     issues = [issue for issue in report.issues if issue.code == 'space-size']
     assert issues
@@ -99,9 +108,9 @@ def test_check_reports_space_size_issue_with_size() -> None:
 
 def test_index_table_keeps_edges_per_axis() -> None:
     """Join a periodic position axis and reflect at the ends of an interval class axis."""
-    space = PhaseSpace(LatticeSpace(3), [AxisSpec('v', 2, 0.0, 1.0)]).prepare()
-    ahead = space._get_index_table(LatticeNeighborhood(((1, 0),)))[:, 0]
-    above = space._get_index_table(LatticeNeighborhood(((0, 1),)))[:, 0]
+    space = PhaseSpace(LatticeSpace(3), [('v', 2, 0.0, 1.0, False)]).prepare()
+    ahead = space._get_index_table(Neighborhood('lattice', {'offsets': ((1, 0),)}))[:, 0]
+    above = space._get_index_table(Neighborhood('lattice', {'offsets': ((0, 1),)}))[:, 0]
     assert ahead.tolist() == [2, 3, 4, 5, 0, 1]
     assert above.tolist() == [1, 1, 3, 3, 5, 5]
 
@@ -109,14 +118,14 @@ def test_index_table_keeps_edges_per_axis() -> None:
 @pytest.mark.parametrize(
     ('discretization', 'options'),
     [
-        ('finite-volume', {'scheme': FiniteVolumeSpec(limiter='van-leer')}),
+        ('finite-volume', {'scheme': 'rusanov', 'scheme_params': {'limiter': 'van-leer'}}),
         ('finite-difference', {}),
         ('spectral', {}),
     ],
 )
 def test_periodic_class_axis_returns_after_one_turn(discretization: str, options: dict[str, object]) -> None:
     """Return a profile on a periodic axis of 32 angles to its start after one turn at constant drift."""
-    axis = AxisSpec('theta', 32, 0.0, 2 * np.pi, periodic=True)
+    axis = ('theta', 32, 0.0, 2 * np.pi, True)
     space = PhaseSpace(LatticeSpace((1,), discretization=discretization, **options), [axis]).prepare()
     start = 1.0 + 0.5 * np.cos(space.coordinates_['theta'])
     gas = AmountElement('gas', x=start, space=space)
@@ -128,7 +137,7 @@ def test_periodic_class_axis_returns_after_one_turn(discretization: str, options
 @pytest.mark.parametrize(
     ('discretization', 'options'),
     [
-        ('finite-volume', {'scheme': FiniteVolumeSpec(limiter='van-leer')}),
+        ('finite-volume', {'scheme': 'rusanov', 'scheme_params': {'limiter': 'van-leer'}}),
         ('finite-difference', {}),
         ('spectral', {}),
     ],
@@ -137,7 +146,7 @@ def test_free_streaming_shifts_every_class_slice(discretization: str, options: d
     """Shift every class slice by `v t` and keep the total within 1e-12 relative error."""
     size, length = 64, 2 * np.pi
     position = LatticeSpace((size,), spacing=length / size, discretization=discretization, **options)
-    space = PhaseSpace(position, [AxisSpec('v', 16, -1.0, 1.0)]).prepare()
+    space = PhaseSpace(position, [('v', 16, -1.0, 1.0, False)]).prepare()
     v = space.coordinates_['v']
     x = np.arange(size) * length / size
     start = np.outer(2.0 + np.sin(x), np.exp(-(v**2)))
@@ -152,7 +161,7 @@ def test_free_streaming_shifts_every_class_slice(discretization: str, options: d
 def test_zero_drift_leaves_classes_unchanged() -> None:
     """Leave a spatially uniform field unchanged under a drift of zero along its class axis."""
     position = LatticeSpace((4,), discretization='finite-volume')
-    space = PhaseSpace(position, [AxisSpec('v', 16, -3.0, 3.0)]).prepare()
+    space = PhaseSpace(position, [('v', 16, -3.0, 3.0, False)]).prepare()
     start = np.tile(np.exp(-(space.coordinates_['v'] ** 2)), (4, 1))
     trajectory = _transport(AmountElement('gas', x=start, space=space), lambda s: [0, 0], 1.0, 0.1)
     final = trajectory.get_values('gas.x')[-1].reshape(4, 16)
@@ -162,7 +171,7 @@ def test_zero_drift_leaves_classes_unchanged() -> None:
 def test_transport_conserves_total_through_interval_edges() -> None:
     """Keep the total when a drift along an interval class axis pushes the density into its edge."""
     position = LatticeSpace((1,), discretization='finite-volume')
-    space = PhaseSpace(position, [AxisSpec('v', 32, 0.0, 1.0)]).prepare()
+    space = PhaseSpace(position, [('v', 32, 0.0, 1.0, False)]).prepare()
     trajectory = _transport(AmountElement('gas', x=1.0, space=space), lambda s: [0, 1.0 * s.target.x], 0.5, 0.005)
     final = trajectory.get_values('gas.x')[-1]
     assert abs(final.sum() / 32 - 1.0) < 1e-12
@@ -171,8 +180,9 @@ def test_transport_conserves_total_through_interval_edges() -> None:
 
 def test_phase_space_takes_the_discretization_of_its_position() -> None:
     """Test that a phase space takes the discretization, the scheme, and the edges of its position lattice."""
-    scheme = FiniteVolumeSpec(riemann='godunov')
-    position = LatticeSpace(4, boundary={'x': 'zero-flux'}, discretization='finite-volume', scheme=scheme)
-    space = PhaseSpace(position, [AxisSpec('v', 2, -1.0, 1.0)]).prepare()
-    assert (space.discretization, space.scheme, space.boundary) == ('finite-volume', scheme, {'x': 'zero-flux'})
+    settings = {'scheme': 'godunov', 'scheme_params': {'limiter': None}}
+    position = LatticeSpace(4, boundary={'x': 'zero-flux'}, discretization='finite-volume', **settings)
+    space = PhaseSpace(position, [('v', 2, -1.0, 1.0, False)]).prepare()
+    assert (space.discretization, space.boundary) == ('finite-volume', {'x': 'zero-flux'})
+    assert (space.scheme, space.scheme_params) == ('godunov', {'limiter': None})
     assert space.axes_periodic_ == (True, False)

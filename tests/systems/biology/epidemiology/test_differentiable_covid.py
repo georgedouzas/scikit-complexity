@@ -15,10 +15,10 @@ BETAS = ('beta_household', 'beta_school', 'beta_company')
 def _total_infections(system):
     """Return the JAX function from the three betas to the total infections of 30 days at fixed uniform values."""
     backend = JaxBackend()
-    problem = PassCompiler(backend=backend).prepare(system.prepare().system_).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system.prepare().system_).apply().problem_
     run = JaxBackend.unroll(backend.traced_, problem.form, np.arange(31.0), draws=problem.draws)
     x0, p0 = jnp.asarray(problem.initial_state), jnp.asarray(problem.initial_parameters)
-    columns = [np.arange(problem.parameters.size)[problem.parameters.locate(f'people.{name}')[1]] for name in BETAS]
+    columns = [np.arange(problem.parameters.size)[problem.parameters.locate(f'spread.{name}')[1]] for name in BETAS]
     new = np.arange(problem.states.size)[problem.states.locate('people.new')[1]]
     key = jax.random.PRNGKey(0)
 
@@ -34,7 +34,7 @@ def _total_infections(system):
 def test_gradient_of_the_infections_agrees_with_finite_differences():
     """Test that the gradient of the total infections in the betas agrees with central finite differences."""
     with jax.enable_x64(True):
-        infections = _total_infections(DifferentiableCovidAbmSystem(n_households=40))
+        infections = _total_infections(DifferentiableCovidAbmSystem(n_households=40, random_state=0))
         betas = jnp.array([0.9, 0.6, 0.3])
         gradient = np.asarray(jax.grad(infections)(betas))
         step = 1e-6
@@ -48,8 +48,8 @@ def test_gradient_of_the_infections_agrees_with_finite_differences():
 
 def test_no_transmission_gives_no_infections():
     """Test that with every beta 0 the daily infections are 0, and NumPy agents stay 0 or 1."""
-    system = DifferentiableCovidAbmSystem(beta_household=0.0, beta_school=0.0, beta_company=0.0)
-    trajectory = system.prepare().simulate(until=30, random_state=0)
+    system = DifferentiableCovidAbmSystem(beta_household=0.0, beta_school=0.0, beta_company=0.0, random_state=0)
+    trajectory = system.prepare().simulate(until=30)
     assert np.all(trajectory.get_values('daily_infections') == 0)
     assert set(np.unique(trajectory.get_values('people.i'))) <= {0.0, 1.0}
     assert trajectory.get_values('people.i')[-1].sum() < trajectory.get_values('people.i')[0].sum()
@@ -57,23 +57,22 @@ def test_no_transmission_gives_no_infections():
 
 def test_system_holds_the_tag_differentiable():
     """Test that the relaxed draws make the system differentiable."""
-    assert DifferentiableCovidAbmSystem(n_households=5).get_tags().differentiable
+    assert DifferentiableCovidAbmSystem(n_households=5, random_state=0).get_tags().system_tags.differentiable
 
 
 def test_variational_calibration_recovers_the_three_betas():
     """Test that variational calibration of the mean daily infections recovers the three betas within 0.15."""
     times = np.arange(31.0)
-    runs = [DifferentiableCovidAbmSystem().prepare().simulate(until=30, random_state=seed) for seed in range(20)]
+    runs = [DifferentiableCovidAbmSystem(random_state=seed).prepare().simulate(until=30) for seed in range(20)]
     paths = ('cases.children', 'cases.adults')
     data = {path: (times, np.mean([run.get_values(path) for run in runs], axis=0)) for path in paths}
     result = calibrate(
-        DifferentiableCovidAbmSystem(),
+        DifferentiableCovidAbmSystem(random_state=0),
         data,
         dict.fromkeys(BETAS, (0.0, 2.0)),
         method='variational',
         loss='likelihood',
-        n_samples=300,
-        budget=4000,
+        method_params={'n_samples': 300, 'n_steps': 4000},
         random_state=0,
     )
     for name, truth in zip(BETAS, (0.9, 0.6, 0.3), strict=True):

@@ -4,12 +4,12 @@ import pytest
 from sage.all__sagemath_symbolics import SR, sqrt
 
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 from skcomplex.systems.physics.celestial_mechanics import TwoBodyOrbitSystem
 from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
@@ -51,8 +51,8 @@ def _kepler_expressions() -> list[Observable]:
         Observable(
             'energy',
             lambda s: (s.planet.px**2 + s.planet.py**2) / 2
-            - s.planet.G
-            * s.planet.mass
+            - s.gravity.G
+            * s.gravity.mass
             / sqrt(
                 s.planet.x**2 + s.planet.y**2,
             ),
@@ -66,11 +66,12 @@ def test_run_reports_the_energy_and_angular_momentum_of_kepler_conserved():
     """Test that the energy and angular momentum of the Kepler problem are conserved and a momentum is not."""
     system = TwoBodyOrbitSystem().prepare().system_
     analysis = invariants(system, expressions=_kepler_expressions())
-    assert analysis.system is system
+    planet = analysis.namespace.planet
+    assert analysis.derivatives[planet.x] == planet.px
     assert analysis.conserved == {'energy': True, 'angular_momentum': True, 'px': False}
     assert analysis.methods['energy'] == 'symbolic'
-    namespace = analysis.namespace.planet
-    expected = -namespace.G * namespace.mass * namespace.x / (namespace.x**2 + namespace.y**2) ** SR(3 / 2)
+    gravity = analysis.namespace.gravity
+    expected = -gravity.G * gravity.mass * planet.x / (planet.x**2 + planet.y**2) ** SR(3 / 2)
     assert bool((analysis.rates['px'] - expected).simplify_full() == 0)
 
 

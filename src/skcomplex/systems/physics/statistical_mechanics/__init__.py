@@ -3,7 +3,6 @@
 The package covers gases, fluids, spin systems, lattice processes, urns, master equations, and their measures.
 """
 
-from ..common.spins import IsingSpinElement
 from ._absorbing_processes import AbsorbingBirthDeathSystem, BranchingAnnihilationInteraction, ReactingParticlesElement
 from ._driven_particles import (
     ASEPSystem,
@@ -23,7 +22,6 @@ from ._fully_connected_spins import (
     SherringtonKirkpatrickSystem,
 )
 from ._gases import GasMoleculeElement, IdealGasSystem, LennardJonesFluidSystem
-from ._graph_spins import GraphIsingSystem
 from ._kinetic_temperature import KineticTemperatureResult, kinetic_temperature
 from ._master_equations import (
     DiscreteMasterEquationSystem,
@@ -70,10 +68,19 @@ from ._spin_glasses import (
     BondSamplingInteraction,
     BondSpinElement,
     EdwardsAndersonSystem,
+    MattisSamplingInteraction,
     MattisSpinElement,
     MattisSpinGlassSystem,
 )
-from ._spins import IsingSystem, PottsSpinElement, PottsSystem, XYSpinElement, XYSystem
+from ._spins import (
+    IsingSamplingInteraction,
+    IsingSpinElement,
+    IsingSystem,
+    PottsSpinElement,
+    PottsSystem,
+    XYSpinElement,
+    XYSystem,
+)
 from ._susceptibility import SusceptibilityResult, susceptibility
 from ._traps import TrapEscapeInteraction, TrapSystem, TrapWalkerElement
 from ._urns import EhrenfestMoveInteraction, EhrenfestUrnSystem
@@ -107,8 +114,8 @@ __all__: list[str] = [
     'GasMoleculeElement',
     'GlauberFlipInteraction',
     'GlauberMasterInteraction',
-    'GraphIsingSystem',
     'IdealGasSystem',
+    'IsingSamplingInteraction',
     'IsingSpinElement',
     'IsingSystem',
     'KineticTemperatureResult',
@@ -117,6 +124,7 @@ __all__: list[str] = [
     'LaneEntryInteraction',
     'LaneExitInteraction',
     'LennardJonesFluidSystem',
+    'MattisSamplingInteraction',
     'MattisSpinElement',
     'MattisSpinGlassSystem',
     'MaxwellBoltzmannResult',

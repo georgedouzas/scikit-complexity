@@ -8,11 +8,11 @@ from types import SimpleNamespace
 
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseNeighborhood, RadiusNeighborhood
+from ....core.components.spaces import BaseNeighborhood, Neighborhood
 from ....core.types import Role
 from ._codes import life
 
-MOORE = RadiusNeighborhood(1, metric='chebyshev')
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 
 
 class LifeRuleInteraction(Interaction):
@@ -68,4 +68,6 @@ class LifeRuleInteraction(Interaction):
         super()._prepare(context)
         rule = life(self.born, self.survive)
         alive = context.target.alive
-        self.laws_: list[BaseLaw] = [UpdateLaw(alive, rule, neighborhood=self.neighborhood, label=self.label)]
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(alive, rule, neighborhood=self.neighborhood, rule='outer-totalistic', label=self.label),
+        ]

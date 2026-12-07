@@ -22,11 +22,11 @@ to it is a function.
 | an estimator, such as `Ridge`, with `get_params`, `set_params`, and `clone` | a component of a system, an element, an interaction, a space, or a system, such as `SIRSystem` |
 | `Pipeline` | `System`, the composite of elements, interactions, and nested systems, with nested parameters such as `gravity__g` |
 | `fit` | `prepare`, which checks and compiles a system once |
-| `predict` | `simulate`, which returns a `Trajectory` |
+| `predict` | `simulate`, which returns a `TrajectoryResult` |
 | estimator tags | capability tags, from `get_tags()` |
 | `all_estimators()` | `all_systems()` |
-| `solver=` of `LogisticRegression` | `solver=` of a system, such as `GillespieSolver()` or `ScipyODESolver()` |
-| `n_jobs` | `backend=` |
+| `solver=` of `LogisticRegression`, `metric_params` | `solver=` of a system, a name such as `'gillespie'` or a solver such as `ScipyODESolver()`, with `solver_params` |
+| `n_jobs` | `backend=`, a name such as `'numba'` or a backend, with `backend_params` |
 | `sklearn.metrics` | the analysis functions, such as `lyapunov` and `entropy` |
 | `validation_curve` and repeated cross-validation | the experiment functions, such as `sweep` and `ensemble` |
 | `GridSearchCV` | `calibrate`, which returns the fitted system in its result |
@@ -59,7 +59,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, ObjectiveLaw, RateLaw
 from skcomplex.core.components.laws.utils import laplacian, neighbors
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.solvers import MetropolisSolver, ScipyODESolver
 from skcomplex.core.systems import System
 
@@ -85,12 +85,12 @@ conduction = Interaction(
 )
 heat = System(elements=[rod], interactions=[conduction])
 
-nearest = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
 
 def ising(s):
     spin = s.target.spin
-    return [ObjectiveLaw(-spin * sum(neighbors(spin, nearest, reduce='each')) / 1.5, spin)]
+    return [ObjectiveLaw(-spin * sum(neighbors(spin, kind='each', neighborhood=nearest)) / 1.5, spin)]
 
 
 spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))

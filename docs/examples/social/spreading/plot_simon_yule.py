@@ -19,9 +19,9 @@ from skcomplex.systems.social.spreading import SimonYuleSystem
 
 SYSTEM = 'simon_yule'
 
-system = SimonYuleSystem()
+system = SimonYuleSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(until=100, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=100, dt=1, observers=[observer])
 
 # %%
 # Zipf's law and vocabulary growth

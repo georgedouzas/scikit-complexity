@@ -40,7 +40,7 @@ def test_lotka_volterra_has_one_balancing_loop_through_predation():
     At one prey and one predator, the rate of the prey grows with the prey by `r - a = 0.7`, the rate of the predators
     falls with the predators by `b - d = -0.3`, and the loop through predation has the gain `(-a) * b = -0.04`.
     """
-    analysis = _loops(LotkaVolterraSystem().prepare().system_, at=[1.0, 1.0])
+    analysis = _loops(LotkaVolterraSystem().prepare().system_, kind_params={'state': [1.0, 1.0]})
     assert _found(analysis) == {
         ('predators.x',): 'balancing',
         ('prey.x',): 'reinforcing',
@@ -57,7 +57,7 @@ def test_sir_infection_reinforces_and_depletion_balances():
 
 def test_repressilator_closes_one_balancing_loop_of_three_repressions():
     """Test that the cycle of three repressions through the six gene products is a balancing loop."""
-    analysis = _loops(RepressilatorSystem().prepare().system_, at=np.ones(6))
+    analysis = _loops(RepressilatorSystem().prepare().system_, kind_params={'state': np.ones(6)})
     cycle = ('gene_0.m', 'gene_0.p', 'gene_1.m', 'gene_1.p', 'gene_2.m', 'gene_2.p')
     assert _found(analysis)[cycle] == 'balancing'
     assert sum(len(nodes) == 1 for nodes in analysis.loops) == 6
@@ -72,7 +72,7 @@ def test_states_of_second_order_link_through_their_velocity():
 
 def test_map_loops_follow_the_change_in_one_step():
     """Test that the self-loop of the logistic map has the gain of its change in one step, `r (1 - 2 x) - 1`."""
-    analysis = _loops(LogisticMapSystem(), at=[0.1])
+    analysis = _loops(LogisticMapSystem(), kind_params={'state': [0.1]})
     assert analysis.loops == [('map.x',)]
     assert analysis.gains == pytest.approx([3.7 * 0.8 - 1])
     assert analysis.polarities == ['reinforcing']
@@ -85,7 +85,7 @@ def test_members_of_a_group_are_nodes_with_the_signs_of_the_jacobian():
     by `1 + 0.5 - 2 = -0.5`, and the second harms the first while the first feeds the second, a balancing loop of gain
     `0.5 * (-0.5) = -0.25`.
     """
-    system = GeneralizedLotkaVolterraSystem([1.0, 1.0], b=[1.0, 1.0], a=[[-1.0, -0.5], [0.5, -1.0]]).prepare().system_
+    system = GeneralizedLotkaVolterraSystem(x=[1.0, 1.0], b=[1.0, 1.0], a=[[-1.0, -0.5], [0.5, -1.0]]).prepare().system_
     analysis = _loops(system)
     assert _found(analysis) == {
         ('species.x[0]',): 'balancing',

@@ -8,32 +8,27 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_fields
+from ._base import _read_fields, _validate_source
 from .types import DataSource
 
 FIELD_RANK = 2
 CHARGE_TOLERANCE = 1e-6
-TAGS = AnalysisTags(DataKind.FIELD)
 
 
 @dataclass(frozen=True)
 class DefectsResult:
     """A result of `defects`, the points where a field of angles winds around.
 
-    It holds, for every frame, the angles, the positions of the defects, and their charges, the number of whole turns
-    the angle makes around each, such as one defect of charge 1 at the centre of a vortex. It reports the vortices of a
+    It holds, for every frame, the positions of the defects and their charges, the number of whole turns the angle
+    makes around each, such as one defect of charge 1 at the centre of a vortex. It reports the vortices of a
     superfluid, the defects of a liquid crystal, and the swirls of a swarm of bacteria.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        angles:
-            The angles, with one frame per row of the first axis.
-
         positions:
             The centres of the plaquettes with a defect at every frame, each an array of defects by dimensions.
 
@@ -52,11 +47,11 @@ class DefectsResult:
         ([[3.5, 3.5]], [1.0])
     """
 
-    angles: Array
     positions: list[Array]
     charges: list[Array]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field')))
 def defects(
     source: DataSource,
     *,
@@ -68,8 +63,9 @@ def defects(
 
     Around every square of four neighbouring sites it adds the changes of the angle along the sides, each wrapped to
     within half a turn, and divides by a whole turn, so a square the angle winds around once holds a defect of charge 1.
-    The charges of a periodic grid sum to 0. An array of two dimensions holds one frame and one of three dimensions one
-    frame per row. It finds the vortices of a superfluid, the defects of a liquid crystal, and the swirls of a swarm of
+    The change along every edge is wrapped once, so the charges of a periodic grid always sum to 0, even where a change
+    is exactly half a turn. An array of two dimensions holds one frame and one of three dimensions one frame per row.
+    It finds the vortices of a superfluid, the defects of a liquid crystal, and the swirls of a swarm of
     bacteria.
 
     Read more in the user guide, under Analyse.
@@ -89,7 +85,7 @@ def defects(
 
     Returns:
         result:
-            The angles, and the positions and the charges of the defects of every frame.
+            The positions and the charges of the defects of every frame.
 
     Raises:
         AnalysisError:
@@ -107,6 +103,7 @@ def defects(
         >>> result.positions[0].tolist(), result.charges[0].tolist()
         ([[3.5, 3.5]], [1.0])
     """
+    _validate_source(defects, source)
     if not period > 0:
         error_msg = f'The period of the angles is {period!r}. Give a positive number.'
         raise AnalysisError(error_msg)
@@ -121,7 +118,7 @@ def defects(
         found = np.argwhere(np.abs(windings) > CHARGE_TOLERANCE)
         positions.append(np.asarray(found + 0.5, dtype=float))
         charges.append(np.round(windings[tuple(found.T)], 6))
-    return DefectsResult(angles, positions, charges)
+    return DefectsResult(positions, charges)
 
 
 def _wrapped(differences: Array, period: float) -> Array:
@@ -131,10 +128,12 @@ def _wrapped(differences: Array, period: float) -> Array:
 
 
 def _windings(angles: Array, period: float, *, periodic: bool) -> Array:
-    """Return the winding around every plaquette of a frame, in units of a full turn."""
-    below = np.roll(angles, -1, axis=0)
-    right = np.roll(angles, -1, axis=1)
-    diagonal = np.roll(below, -1, axis=1)
-    steps = [right - angles, diagonal - right, below - diagonal, angles - below]
-    windings = sum(_wrapped(step, period) for step in steps) / (2 * np.pi)
+    """Return the winding around every plaquette of a frame, in units of a full turn.
+
+    The change along every edge is wrapped once, from a site to its right or lower neighbour, and a plaquette that walks
+    the edge the other way takes its negative, so a change of exactly half a turn cancels between two plaquettes.
+    """
+    across = _wrapped(np.roll(angles, -1, axis=1) - angles, period)
+    down = _wrapped(np.roll(angles, -1, axis=0) - angles, period)
+    windings = (across + np.roll(down, -1, axis=1) - np.roll(across, -1, axis=0) - down) / (2 * np.pi)
     return np.asarray(windings) if periodic else np.asarray(windings)[:-1, :-1]

@@ -23,13 +23,19 @@ PDM names the common ones as scripts.
 ### Checks
 
 - `pdm checks all` or `pdm checks`: run all checks.
-  - `pdm checks quality`: check only the quality of the code, with ruff and the import contracts.
+  - `pdm checks quality`: check only the quality of the code, with ruff and the import contracts, and
+    dead code with vulture.
   - `pdm checks types`: check only the type annotations, with mypy.
   - `pdm checks dependencies`: check only the dependencies for vulnerabilities and for unused or missing ones.
   - `pdm checks security`: run only the security checks, with bandit.
   - `pdm checks docs`: check only the coverage and the format of the docstrings, with interrogate and pydoclint.
   - `pdm checks conventions`: check only the conventions of the sources, the tests, and the documentation, with
     `openspec/scripts/check_conventions.py`.
+
+vulture reads `src` and `tests` together, so a name that only a test uses is not reported. A name that is used only
+dynamically, such as a function a framework calls by convention, is reported as unused. Declare it in the
+`ignore_names` list of `[tool.vulture]` in `pyproject.toml`, or the decorator that registers it in
+`ignore_decorators`, rather than suppressing it inline.
 
 ### Tests
 
@@ -118,7 +124,8 @@ of module functions that stay functions.
 
 This section adds a ready-made system to the catalog. A system of the catalog is a subclass of `BaseSystem` whose name
 ends in `System`. Its `__init__` takes the parameters of the model and stores each under its own name, and its hook
-`_prepare` sets `system_` to the `System` of its components. Its body sets these class variables:
+`_build_system` returns the `System` of its components, which `prepare` keeps as `system_`. Its body sets these class
+variables:
 
 - `field`, the field path of a field and a subfield, such as `'engineering/processes'`,
 - `topics`, the words that `all_systems` filters by,
@@ -157,11 +164,10 @@ class DrainingTankSystem(BaseSystem):
         self.level = level
         self.k = k
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         k = self.k
         drain = Interaction('drain', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.level, -k * s.target.level)])
-        self.system_ = System(self.label, elements=[TankElement('tank', level=self.level)], interactions=[drain])
+        return System(self.label, elements=[TankElement('tank', level=self.level)], interactions=[drain])
 
 
 DrainingTankSystem().get_params()
@@ -251,13 +257,13 @@ This section writes the example of a new system, from the scaffold to the captur
 1. Add the class and its inventory entry, then run `PYTHONPATH=docs python -m gallery_tools scaffold` to write the
    scaffold. It imports the class from its subfield, sets `SYSTEM` to the inventory name, and runs the class with
    `simulate` and a `RerunObserver`.
-2. Read the docstring of the class, its parameters from `get_params()`, and its tuned run settings from
-   `get_run_settings()`.
+2. Read the docstring of the class and its parameters from `get_params()`, whose `until` and `dt` are its tuned run
+   settings.
 3. Write the docstring of the example: a title, and a caption of the behaviour the system is known for, which the
    thumbnail must show. Delete the sentence that marks the example as a scaffold.
 4. Choose the parameters, `until`, `dt`, the `interval` of the observer, and a `random_state` for a stochastic system,
-   so that the run stays within the budget. `simulate` uses the tuned solver of the class unless the call names
-   another.
+   so that the run stays within the budget. `simulate` uses the tuned solver of the system unless its `solver`
+   names another.
 5. Choose the primary view. Use `blueprint='default'`, with `primary='<origin>'` to put the most telling view first. A
    custom `rrb.Blueprint` is fine when no default view shows the behaviour, with a comment on why. A custom time series
    view must show the whole run, or the view follows the latest frames and cuts the curve off.

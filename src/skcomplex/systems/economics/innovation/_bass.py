@@ -6,13 +6,17 @@ The product diffuses through innovators and imitators.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
+from ....core.types import Observable
 from ...general.dynamics import StockFlowSystem
 from ...general.dynamics.types import FlowTable
 
@@ -47,11 +51,37 @@ class BassDiffusionSystem(StockFlowSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bass 1969
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
@@ -59,24 +89,39 @@ class BassDiffusionSystem(StockFlowSystem):
         490.0
     """
 
-    field = 'economics/innovation'
-    topics = ('diffusion', 'marketing', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bass 1969',)
-    until = 20.0
-    dt = 0.25
+    _topics = ('diffusion', 'marketing', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
         self,
-        market: float = 1000.0,
         *,
+        market: float = 1000.0,
         adopters: float = 0.0,
         p: float = 0.03,
         q: float = 0.38,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='market',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.market = market
         self.adopters = adopters
         self.p = p
@@ -89,11 +134,20 @@ class BassDiffusionSystem(StockFlowSystem):
         A flow moves people within the market.
         """
         market = s.target
-        return (market.p + market.q * market.A / (market.P + market.A)) * market.P
+        return (s.p + s.q * market.A / (market.P + market.A)) * market.P
 
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the stocks."""
-        return 'market'
+    def _check(self) -> None:
+        """Raise an error for a negative coefficient of innovation or imitation.
+
+        Raises:
+            ValidationError:
+                The coefficient `p` or `q` is negative, named in the message.
+        """
+        super()._check()
+        for name, value in (('p', self.p), ('q', self.q)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_stocks(self) -> dict[str, object]:
         """Return the initial value of every stock by name."""
@@ -103,12 +157,10 @@ class BassDiffusionSystem(StockFlowSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the stocks and parameters that have them, by name."""
+        """Return the allowed values of the stocks, by name."""
         return {
             'P': RealSet.closed_open(0, oo),
             'A': RealSet.closed_open(0, oo),
-            'p': RealSet.closed_open(0, oo),
-            'q': RealSet.closed_open(0, oo),
         }
 
     def _get_quantities(self) -> dict[str, str]:

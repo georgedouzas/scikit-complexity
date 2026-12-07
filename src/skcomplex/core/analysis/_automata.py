@@ -1,82 +1,67 @@
-"""Decide injectivity and surjectivity of cellular automata and subshifts."""
+"""Decide and measure cellular automata, subshifts, and finite networks."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import functools
 import itertools
-from collections.abc import Callable, Hashable, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import QQ, SR, LaurentPolynomialRing, matrix
+from sage.all__sagemath_symbolics import QQ, SR, Expression, LaurentPolynomialRing, matrix
 from sage.rings.polynomial.laurent_polynomial import LaurentPolynomial
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.structure.element import Matrix
 from sklearn.base import clone
 
-from ..base import BaseSpec
-from ..components import SubshiftSpec
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.interactions import BaseInteraction, Interaction
-from ..components.laws import BaseLaw, LinearRuleSpec, OuterTotalisticSpec, TableSpec, TotalisticSpec, UpdateLaw
-from ..components.laws._local_rule import _LocalRuleLaw
-from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace
+from ..components.laws import BaseLaw, UpdateLaw
+from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
+from ..engine.compile import LinearRule, LocalRuleLaw, OuterTotalisticRule, TableRule, TotalisticRule
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._group_element import _GroupElement
-from ..enums import DataKind
+from ..engine.problems import CompositeSystem, DeclaredElement, GroupElement
 from ..errors import AnalysisError
 from ..systems import System
-from ..types import Indices, IntArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _get_system
-from ._composed_rule_spec import _ComposedRuleSpec
+from ..types import Call, Indices, IntArray, Subshift, check_random_state
+from ._base import _check_choice, _composite, _get_kind_params, _get_system, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
 MAX_CONFIGURATIONS = 2**16
 MAX_PATTERNS = 2**20
+MAX_STATE_SPACE = 2**24
+CHUNK = 2**16
+MATRIX_AXES = 2
+INTEGER_KINDS = 'biu'
 SAT_SOLVER = 'cadical153'
 METHODS = ('auto', 'enumeration', 'sat')
 SYNCHRONOUS = 'synchronous'
-TAGS = AnalysisTags(DataKind.SYSTEM)
-KINDS = (
-    'injective',
-    'surjective',
-    'pre-injective',
-    'garden-of-eden',
-    'inverse',
-    'compose',
-    'difference',
-    'entropy',
-    'matrix',
-    'polynomial',
-    'admissible',
-    'violations',
-    'count',
-    'sample',
-)
-SETTINGS = {
-    'injective': {'method', 'infinite'},
-    'surjective': {'method', 'infinite'},
-    'pre-injective': {'method', 'window', 'infinite'},
-    'garden-of-eden': {'window', 'tries', 'random_state'},
-    'inverse': {'max_radius'},
-    'compose': {'second'},
-    'difference': {'configuration', 'site', 'steps'},
-    'entropy': {'windows', 'base'},
-    'matrix': set(),
-    'polynomial': set(),
-    'admissible': {'configuration'},
-    'violations': {'configuration'},
-    'count': set(),
-    'sample': {'sweeps', 'configuration', 'random_state'},
+KINDS: dict[str, dict[str, object]] = {
+    'injective': {'method': 'auto', 'infinite': False},
+    'surjective': {'method': 'auto', 'infinite': False},
+    'pre-injective': {'method': 'auto', 'window': None, 'infinite': False},
+    'garden-of-eden': {'window': None, 'n_tries': 200},
+    'inverse': {'max_radius': 2},
+    'compose': {'second': None},
+    'difference': {'configuration': None, 'site': 0, 'n_steps': 1},
+    'entropy': {'windows': None, 'base': 2.0},
+    'matrix': {},
+    'polynomial': {},
+    'admissible': {'configuration': None},
+    'violations': {'configuration': None},
+    'count': {},
+    'sample': {'n_sweeps': 100, 'configuration': None},
+    'attractors': {},
 }
 AUTOMATON = 'an automaton'
 LINEAR = 'a linear automaton'
 SUBSHIFT = 'a subshift'
+NETWORK = 'a finite network'
 SOURCES = {
     'injective': (AUTOMATON, LINEAR),
     'surjective': (AUTOMATON, LINEAR),
@@ -84,7 +69,7 @@ SOURCES = {
     'garden-of-eden': (AUTOMATON,),
     'inverse': (AUTOMATON,),
     'compose': (AUTOMATON,),
-    'difference': (AUTOMATON,),
+    'difference': (AUTOMATON, NETWORK),
     'entropy': (SUBSHIFT, AUTOMATON),
     'matrix': (LINEAR,),
     'polynomial': (LINEAR,),
@@ -92,6 +77,7 @@ SOURCES = {
     'violations': (SUBSHIFT,),
     'count': (SUBSHIFT,),
     'sample': (SUBSHIFT,),
+    'attractors': (AUTOMATON, NETWORK),
 }
 
 
@@ -132,15 +118,15 @@ class AutomatonResult:
     """A result of `automaton`, a decision or a measure of a cellular automaton.
 
     It holds the answer the kind asks for, such as whether no two grids share their next grid, a grid that no grid leads
-    to, an automaton that undoes another, or the number of allowed grids, and leaves the other fields `None`. It answers
-    whether a model of traffic, of growth, or of a crystal loses information.
+    to, an automaton that undoes another, the number of allowed grids, or the cycle every configuration falls on, and
+    leaves the other fields `None`. It answers whether a model of traffic, of growth, or of a crystal loses information,
+    and which cell types a gene network settles into. A configuration has the code that reads its values as the digits
+    of a number in the base of the number of values, the first value most significant, in the order of the cells, or of
+    the states of the elements of a network and the members of a group.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        automaton:
-            The `System` of the automaton or of the subshift, the one a ready-made system builds for it.
-
         injective:
             Whether the automaton is injective.
 
@@ -163,7 +149,8 @@ class AutomatonResult:
             and its neighbourhood.
 
         differences:
-            One row per step, the initial one first, true where the runs differ.
+            One row per step, the initial one first, true where the runs differ, so its row sums are the Hamming
+            distances between the runs.
 
         entropy:
             One entropy per window.
@@ -186,17 +173,26 @@ class AutomatonResult:
         sample:
             The admissible configuration.
 
+        transients:
+            The number of steps every configuration takes to reach its cycle, indexed by its code.
+
+        attractors:
+            The index of the cycle every configuration falls on, indexed by its code.
+
+        cycles:
+            The configurations of every cycle, one row per step around it from the one with the smallest code, ordered
+            by that code, so the number of rows is the length of the cycle.
+
     See Also:
         automaton: Returns this result.
 
     Examples:
         >>> from skcomplex.core.analysis import automaton
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=170, size=8)).injective
+        >>> automaton(ElementaryAutomatonSystem(rule=170, n_cells=8)).injective
         True
     """
 
-    automaton: System
     injective: bool | None = None
     surjective: bool | None = None
     pre_injective: bool | None = None
@@ -211,33 +207,36 @@ class AutomatonResult:
     violations: npt.NDArray[np.bool_] | None = None
     count: int | None = None
     sample: IntArray | None = None
+    transients: IntArray | None = None
+    attractors: IntArray | None = None
+    cycles: tuple[IntArray, ...] | None = None
 
 
 @dataclass(frozen=True)
-class _LocalRuleSpec(BaseSpec):
+class _LocalRule:
     """Local rule read from an interaction.
 
-    It holds the label of the interaction, the path of the group it binds, the state it sets, the states it reads,
-    and its law.
+    It holds the label of the interaction, the path of the group it binds, the state it sets, the states it reads, and
+    its law.
     """
 
     label: str
     target: str
     state: str | tuple[str, ...]
     reads: tuple[str, ...] | None
-    law: _LocalRuleLaw
+    law: LocalRuleLaw
 
 
 @dataclass(frozen=True)
-class _AutomatonSpec(BaseSpec):
+class _Automaton:
     """Automaton read from a system.
 
     It holds its rule, law, state, space, number of sites and of values, and local map.
     """
 
-    system: _CompositeSystem
-    rule: _LocalRuleSpec
-    law: _LocalRuleLaw
+    system: CompositeSystem
+    rule: _LocalRule
+    law: LocalRuleLaw
     state: str
     space: BaseSpace
     size: int
@@ -245,32 +244,76 @@ class _AutomatonSpec(BaseSpec):
     local_map: IntArray = field(default_factory=lambda: np.empty(0, dtype=np.int64))
 
 
+@dataclass(frozen=True)
+class _NetworkLaw:
+    """Update law of a finite network read from a system.
+
+    It holds the label of its interaction, the columns of the values it sets and reads, and the function that maps rows
+    of the values it reads to rows of the values it sets.
+    """
+
+    label: str
+    targets: IntArray
+    reads: IntArray
+    function: Callable[[IntArray], npt.ArrayLike]
+
+
+@dataclass(frozen=True)
+class _Network:
+    """Finite network read from a system.
+
+    It holds the system, the number of values a state takes, the number of values of a configuration, and the update
+    laws.
+    """
+
+    system: CompositeSystem
+    states: int
+    size: int
+    laws: tuple[_NetworkLaw, ...]
+
+
+@dataclass(frozen=True)
+class _ComposedRule:
+    """Rule of the composition of two automata, on the composite neighbourhood.
+
+    Args:
+        first:
+            The local map of the automaton applied first.
+
+        second:
+            The local map of the automaton applied second.
+
+        columns:
+            For every cell the second rule reads, the cells of the composite neighbourhood the first rule reads there.
+
+        states:
+            The number of states of both automata.
+    """
+
+    first: IntArray
+    second: IntArray
+    columns: tuple[tuple[int, ...], ...]
+    states: int
+
+
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def automaton(
     source: DataSource,
     *,
     kind: str = 'injective',
-    method: str = 'auto',
-    window: Sequence[int] | None = None,
-    infinite: bool = False,
-    tries: int = 200,
+    kind_params: Mapping[str, object] | None = None,
     random_state: int | np.random.Generator | None = None,
-    max_radius: int = 2,
-    second: DataSource | None = None,
-    configuration: npt.ArrayLike | None = None,
-    site: int = 0,
-    steps: int = 1,
-    windows: Sequence[BaseSpace] | None = None,
-    base: float = 2.0,
-    sweeps: int = 100,
 ) -> AutomatonResult:
     """Return a decision or a measure of a cellular automaton or subshift of a system.
 
     An automaton is a group of cells on a grid with one rule that updates every cell at once from its neighbours, such
-    as `ElementaryAutomatonSystem(rule=170, size=8)`, which shifts every cell left. A subshift is a group whose value
-    lists forbidden patterns. The function decides whether the rule loses information, finds a grid no grid leads to,
-    builds the rule that undoes it, and counts or samples the allowed grids. Small grids are checked one by one and
-    larger ones with a SAT solver. It tells whether a model of traffic, of crystal growth, or of a computer loses
-    information, and reversible rules model physics that keeps energy.
+    as `ElementaryAutomatonSystem(rule=170, n_cells=8)`, which shifts every cell left. A subshift is a group whose value
+    lists forbidden patterns. A finite network is a system whose states take finitely many values and change by update
+    laws, such as a Boolean network of genes. The function decides whether the rule loses information, finds a grid no
+    grid leads to, builds the rule that undoes it, counts or samples the allowed grids, and maps every configuration to
+    the cycle it falls on. Small grids are checked one by one and larger ones with a SAT solver. It tells whether a
+    model of traffic, of crystal growth, or of a computer loses information, and reversible rules model physics that
+    keeps energy.
 
     Read more in the user guide, under Analyse.
 
@@ -283,61 +326,43 @@ def automaton(
             share their next grid, whether every grid has a grid before it, and whether two grids that differ in a
             window never share their next grid. `'garden-of-eden'` finds a pattern no grid leads to. `'inverse'` finds
             the rule that undoes a reversible rule, trying radii up to `max_radius`. `'compose'` applies the rule and
-            then `second`. `'difference'` shows where two runs differ when one cell of `configuration` at `site`
-            changes. `'entropy'` is `log |X_F| / |F|` of the allowed patterns of each window `F`. `'matrix'` and
-            `'polynomial'` give a linear rule as a matrix or a Laurent polynomial. `'admissible'` and `'violations'`
-            check `configuration` against the forbidden patterns. `'count'` counts the allowed grids of a subshift and
-            `'sample'` draws one.
+            then `second`. `'difference'` shows where two runs of an automaton or a finite network differ when the
+            values of `configuration` at `site` change. `'entropy'` is `log |X_F| / |F|` of the allowed patterns of
+            each window `F`. `'matrix'` and `'polynomial'` give a linear rule as a matrix or a Laurent polynomial.
+            `'admissible'` and `'violations'` check `configuration` against the forbidden patterns. `'count'` counts
+            the allowed grids of a subshift and `'sample'` draws one. `'attractors'` applies the synchronous map of an
+            automaton or a deterministic finite network to all its configurations at once, up to `MAX_STATE_SPACE` of
+            them, and gives the transient and the cycle of every configuration. A finite network sets its values by
+            update laws of expressions or by calls that take the values of a group with leading axes of
+            configurations.
 
-        method:
-            `'enumeration'`, `'sat'`, or `'auto'` to enumerate up to `MAX_CONFIGURATIONS` configurations.
-
-        window:
-            The sites where configurations may differ, or of the Garden of Eden pattern, or `None` for every site.
-
-        infinite:
-            Whether to decide a linear automaton on `Z^d` from its Laurent polynomial instead of on its space.
-
-        tries:
-            The number of random patterns tried by SAT.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `method` is
+            `'enumeration'`, `'sat'`, or `'auto'` to enumerate up to `MAX_CONFIGURATIONS` configurations. `window` is
+            the sites where configurations may differ, or of the Garden of Eden pattern, or `None` for every site.
+            `infinite` is whether to decide a linear automaton on `Z^d` from its Laurent polynomial instead of on its
+            space. `n_tries` is the number of random patterns tried by SAT. `max_radius` is the largest radius of the
+            memory of the inverse. `second` is the system of the automaton applied after the analysed one.
+            `configuration` is the values of the sites: the initial ones of the difference pattern or of a sample, or
+            the ones checked. `site` is the site of the changed cell, or the sites or values of a network that change.
+            `n_steps` is the number of steps of the difference pattern. `windows` is the windows of the entropy, such
+            as lattices with fixed edges of growing size, and `base` the base of its logarithm. `n_sweeps` is the
+            number of sweeps of a sample, each proposing a random value at every site in a random order.
 
         random_state:
             The seed or generator of the random patterns or of the moves of a sample.
 
-        max_radius:
-            The largest radius of the memory of the inverse.
-
-        second:
-            The system of the automaton applied after the analysed one.
-
-        configuration:
-            The values of the sites: the initial ones of the difference pattern or of a sample, or the ones checked.
-
-        site:
-            The site of the changed cell.
-
-        steps:
-            The number of steps of the difference pattern.
-
-        windows:
-            The windows of the entropy, such as lattices with fixed edges of growing size.
-
-        base:
-            The base of the logarithm.
-
-        sweeps:
-            The number of sweeps of a sample, each proposing a random value at every site in a random order.
-
     Returns:
         result:
-            The system and the decision or measure of the kind.
+            The decision or measure of the kind.
 
     Raises:
         AnalysisError:
             The system holds nothing the kind reads, the method is unknown, enumeration is asked for too many
             configurations, composed automata differ in space or number of states, the rule returns a value outside the
-            states, a linear automaton has a matrix on a ball or a polynomial without offsets, or the initial
-            configuration of a sample is not admissible.
+            states, a linear automaton has a matrix on a ball or a polynomial without offsets, the initial
+            configuration of a sample is not admissible, a network is not finite or deterministic, or the attractors
+            are asked for more than `MAX_STATE_SPACE` configurations.
 
     See Also:
         symbolic: Turns a series into symbols and measures their patterns.
@@ -345,36 +370,20 @@ def automaton(
     Examples:
         >>> from skcomplex.core.analysis import automaton
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=30, size=8), kind='injective').injective
+        >>> automaton(ElementaryAutomatonSystem(rule=30, n_cells=8), kind='injective').injective
         False
     """
+    _validate_source(automaton, source)
     system = _get_system(source)
     source = _get_declared(system)
-    second_system = None if second is None else _get_system(second)
+    params = _get_kind_params('automaton', kind, kind_params, KINDS)
+    method = params.get('method', 'auto')
+    _check_choice('automaton', 'method', method, METHODS)
+    window, infinite, configuration = params.get('window'), params.get('infinite', False), params.get('configuration')
+    windows, base = params.get('windows'), params.get('base', 2.0)
+    site, steps = params.get('site', 0), params.get('n_steps', 1)
+    second_system = None if params.get('second') is None else _get_system(params['second'])
     second = None if second_system is None else _get_second(second_system)
-    _check_choice('automaton', 'kind', kind, KINDS)
-    _check_settings(
-        automaton,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        method=method,
-        window=window,
-        infinite=infinite,
-        tries=tries,
-        random_state=random_state,
-        max_radius=max_radius,
-        second=second,
-        configuration=configuration,
-        site=site,
-        steps=steps,
-        windows=windows,
-        base=base,
-        sweeps=sweeps,
-    )
-    if method not in METHODS:
-        error_msg = f'automaton has method={method!r}. Use one of {", ".join(METHODS)}.'
-        raise AnalysisError(error_msg)
     needed = {
         'compose': ('second', second),
         'difference': ('configuration', configuration),
@@ -383,19 +392,22 @@ def automaton(
         'violations': ('configuration', configuration),
     }.get(kind)
     if needed is not None and needed[1] is None:
-        error_msg = f'automaton of kind {kind!r} needs {needed[0]}. Give it.'
+        error_msg = f'automaton of kind {kind!r} needs {needed[0]}. Give it in kind_params.'
         raise AnalysisError(error_msg)
     sources = SOURCES[kind]
     error_msg = (
         f'automaton of kind {kind!r} reads a system with {" or ".join(sources)}, not {type(source).__name__}. Build '
         'one of them.'
     )
-    if not isinstance(system, System) or not isinstance(source, _CompositeSystem):
+    if not isinstance(system, System) or not isinstance(source, CompositeSystem):
         raise AnalysisError(error_msg)
     found = _find_subshift(source)
     rule = _find_rule(source)
+    if rule is None and NETWORK in sources and found is None:
+        network = _read_network(source)
+        return _run_network(network, kind, configuration=configuration, site=site, steps=steps)
     if found is not None and SUBSHIFT in sources:
-        result = _run_subshift(
+        return _run_subshift(
             source,
             kind,
             found[1],
@@ -403,14 +415,16 @@ def automaton(
             configuration=configuration,
             windows=windows,
             base=base,
-            sweeps=sweeps,
+            sweeps=params.get('n_sweeps', 100),
             random_state=random_state,
         )
-        return replace(result, automaton=system)
     if rule is None or _get_rule_source(rule) not in sources:
         raise AnalysisError(error_msg)
     read = _read_automaton(source, rule)
-    if kind in {'injective', 'surjective', 'pre-injective'}:
+    if kind == 'attractors':
+        step = functools.partial(_step, read)
+        result = _get_attractors(step, _get_states_count(read), read.size)
+    elif kind in {'injective', 'surjective', 'pre-injective'}:
         result = _decide(read, kind, method=method, window=window, infinite=infinite)
     elif kind in {'compose', 'difference'}:
         result = _run_pair(read, kind, system, second=second, configuration=configuration, site=site, steps=steps)
@@ -420,17 +434,17 @@ def automaton(
             kind,
             system,
             window=window,
-            tries=tries,
+            tries=params.get('n_tries', 200),
             random_state=random_state,
-            max_radius=max_radius,
+            max_radius=params.get('max_radius', 2),
             windows=windows,
             base=base,
         )
-    return replace(result, automaton=system)
+    return result
 
 
 def _decide(
-    automaton: _AutomatonSpec,
+    automaton: _Automaton,
     kind: str,
     *,
     method: str,
@@ -438,7 +452,7 @@ def _decide(
     infinite: bool,
 ) -> AutomatonResult:
     """Return whether the automaton is injective, surjective, or pre-injective."""
-    if isinstance(automaton.law._get_rule(), LinearRuleSpec):
+    if isinstance(automaton.law._get_rule(), LinearRule):
         decision = (
             _linear_injective(automaton, infinite=infinite)
             if kind == 'injective'
@@ -449,20 +463,20 @@ def _decide(
     else:
         decision = _is_injective(automaton, method=method)
     if kind == 'injective':
-        return AutomatonResult(automaton.system, injective=decision)
+        return AutomatonResult(injective=decision)
     if kind == 'surjective':
-        return AutomatonResult(automaton.system, surjective=decision)
-    return AutomatonResult(automaton.system, pre_injective=decision)
+        return AutomatonResult(surjective=decision)
+    return AutomatonResult(pre_injective=decision)
 
 
 def _run_pair(
-    automaton: _AutomatonSpec,
+    automaton: _Automaton,
     kind: str,
     system: System,
     *,
-    second: _CompositeSystem | None,
+    second: CompositeSystem | None,
     configuration: npt.ArrayLike | None,
-    site: int,
+    site: int | Sequence[int],
     steps: int,
 ) -> AutomatonResult:
     """Return the composition with the second automaton, or a difference pattern.
@@ -473,15 +487,17 @@ def _run_pair(
         if second is None:
             error_msg = 'automaton of kind compose needs second. Give it.'
             raise AnalysisError(error_msg)
-        return AutomatonResult(automaton.system, composition=_compose(automaton, second, system))
+        return AutomatonResult(composition=_compose(automaton, second, system))
     if configuration is None:
         error_msg = 'automaton of kind difference needs configuration. Give it.'
         raise AnalysisError(error_msg)
-    return AutomatonResult(automaton.system, differences=_difference_pattern(automaton, configuration, site, steps))
+    step = functools.partial(_step, automaton)
+    differences = _difference_pattern(step, _get_states_count(automaton), configuration, site, steps)
+    return AutomatonResult(differences=differences)
 
 
 def _measure(
-    automaton: _AutomatonSpec,
+    automaton: _Automaton,
     kind: str,
     system: System,
     *,
@@ -496,26 +512,24 @@ def _measure(
 
     They are those of the automaton, and the inverse holds the elements of the system.
     """
-    declared = automaton.system
     if kind == 'garden-of-eden':
         return AutomatonResult(
-            declared,
             pattern=_garden_of_eden(automaton, window, tries=tries, random_state=random_state),
         )
     if kind == 'inverse':
-        return AutomatonResult(declared, inverse=_inverse(automaton, system, max_radius))
+        return AutomatonResult(inverse=_inverse(automaton, system, max_radius))
     if kind == 'matrix':
-        return AutomatonResult(declared, matrix=_get_matrix(automaton))
+        return AutomatonResult(matrix=_get_matrix(automaton))
     if kind == 'polynomial':
-        return AutomatonResult(declared, polynomial=_get_polynomial(automaton))
+        return AutomatonResult(polynomial=_get_polynomial(automaton))
     entropies = [_get_window_entropy(automaton, item) for item in windows or ()]
-    return AutomatonResult(declared, entropy=np.asarray(entropies) / np.log(base))
+    return AutomatonResult(entropy=np.asarray(entropies) / np.log(base))
 
 
 def _run_subshift(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     kind: str,
-    subshift: SubshiftSpec,
+    subshift: Subshift,
     space: BaseSpace,
     *,
     configuration: npt.ArrayLike | None,
@@ -530,21 +544,21 @@ def _run_subshift(
     """
     if kind == 'entropy':
         entropies = [np.log(_count_configurations(subshift, window)) / _size_of(window) for window in windows or ()]
-        return AutomatonResult(system, entropy=np.asarray(entropies) / np.log(base))
+        return AutomatonResult(entropy=np.asarray(entropies) / np.log(base))
     if kind == 'count':
-        return AutomatonResult(system, count=_count_configurations(subshift, space))
+        return AutomatonResult(count=_count_configurations(subshift, space))
     if kind == 'sample':
-        return AutomatonResult(system, sample=_sample(subshift, space, configuration, sweeps, random_state))
+        return AutomatonResult(sample=_sample(subshift, space, configuration, sweeps, random_state))
     if configuration is None:
         error_msg = f'automaton of kind {kind!r} needs configuration. Give it.'
         raise AnalysisError(error_msg)
     violations = _get_violations(subshift, space, configuration)
     if kind == 'violations':
-        return AutomatonResult(system, violations=violations)
-    return AutomatonResult(system, admissible=not violations.any())
+        return AutomatonResult(violations=violations)
+    return AutomatonResult(admissible=not violations.any())
 
 
-def _get_space(system: _CompositeSystem, element: _GroupElement) -> BaseSpace:
+def _get_space(system: CompositeSystem, element: GroupElement) -> BaseSpace:
     """Return the prepared space of a group of a system.
 
     It is its own space or the space of the system.
@@ -562,10 +576,10 @@ def _get_declared(source: DataSource) -> DataSource:
     Any other source is returned as it is.
     """
     source = _composite(source)
-    return PassCompiler()._get_declared_system(source) if isinstance(source, _CompositeSystem) else source
+    return PassCompiler().prepare(source).system_ if isinstance(source, CompositeSystem) else source
 
 
-def _get_second(source: DataSource) -> _CompositeSystem:
+def _get_second(source: DataSource) -> CompositeSystem:
     """Return the declared composite of the second automaton of a composition.
 
     Args:
@@ -581,18 +595,17 @@ def _get_second(source: DataSource) -> _CompositeSystem:
             The second automaton is not a system.
     """
     declared = _get_declared(source)
-    if not isinstance(declared, _CompositeSystem):
+    if not isinstance(declared, CompositeSystem):
         error_msg = f'automaton composes with a system, not {type(source).__name__}. Give a System.'
         raise AnalysisError(error_msg)
     return declared
 
 
-def _get_local_rule(interaction: BaseInteraction, system: _CompositeSystem) -> _LocalRuleSpec | None:
+def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _LocalRule | None:
     """Return the local rule an interaction states, or `None` without one.
 
-    An interaction that sets its laws in `_prepare`, such as one that sets
-    `UpdateLaw(s.target.alive, rule, neighborhood=...)`, is prepared on the states of the elements its roles bind, and
-    its first local rule is returned.
+    An interaction that sets its laws in `_prepare`, such as one that sets `UpdateLaw(s.target.alive, rule,
+    neighborhood=...)`, is prepared on the states of the elements its roles bind, and its first local rule is returned.
     """
     roles = {}
     for role in interaction.get_requirements().roles:
@@ -600,18 +613,23 @@ def _get_local_rule(interaction: BaseInteraction, system: _CompositeSystem) -> _
         element = next((item for item in system.elements if item.label == path), None)
         if element is None or not isinstance(path, str):
             return None
-        roles[role] = (path, SimpleNamespace(**{name: SR.var(name) for name in element.get_states()}))
+        states = {name: SR.var(name) for name in element.get_states()}
+        roles[role] = (path, SimpleNamespace(**states, **_get_parameters(element)))
     namespace = SimpleNamespace(**{role: states for role, (_, states) in roles.items()}, t=SR.var('t'))
     laws = [
-        item._get_local_rule() if isinstance(item, UpdateLaw) and item.neighborhood is not None else item
+        (
+            LocalRuleLaw._get_local_rule_of(item)
+            if isinstance(item, UpdateLaw) and item.neighborhood is not None
+            else item
+        )
         for item in clone(interaction).prepare(namespace).laws_
     ]
-    law = next((item for item in laws if isinstance(item, _LocalRuleLaw)), None)
+    law = next((item for item in laws if isinstance(item, LocalRuleLaw)), None)
     if law is None:
         return None
     path = next(path for path, states in roles.values() if str(law._get_targets()[0]) in vars(states))
     targets = tuple(map(str, law._get_targets()))
-    return _LocalRuleSpec(
+    return _LocalRule(
         interaction.label,
         target=path,
         state=targets[0] if len(targets) == 1 else targets,
@@ -620,7 +638,7 @@ def _get_local_rule(interaction: BaseInteraction, system: _CompositeSystem) -> _
     )
 
 
-def _find_rule(system: _CompositeSystem) -> _LocalRuleSpec | None:
+def _find_rule(system: CompositeSystem) -> _LocalRule | None:
     """Return the local rule of a system.
 
     The result is `None` without one, and an error is raised for several.
@@ -634,31 +652,31 @@ def _find_rule(system: _CompositeSystem) -> _LocalRuleSpec | None:
     return rules[0] if rules else None
 
 
-def _find_subshift(system: _CompositeSystem) -> tuple[_GroupElement, SubshiftSpec] | None:
+def _find_subshift(system: CompositeSystem) -> tuple[GroupElement, Subshift] | None:
     """Return the first group of a system with a value whose domain is a subshift.
 
-    It comes with its spec, or is `None`. The value is a state, or a parameter when no law changes it, as the cells
-    of a window whose words are counted.
+    It comes with its declaration, or is `None`. The value is a state, or a parameter when no law changes it, as the
+    cells of a window whose words are counted.
     """
     for element in system.elements:
-        if not isinstance(element, _GroupElement):
+        if not isinstance(element, GroupElement):
             continue
-        for spec in element._get_member_specs().values():
-            domain = getattr(spec, 'domain', None)
-            if isinstance(domain, SubshiftSpec):
+        for declaration in element._get_member_declarations().values():
+            domain = declaration.get('domain')
+            if isinstance(domain, Subshift):
                 domain._check()
                 return element, domain
     return None
 
 
-def _get_rule_source(rule: _LocalRuleSpec | None) -> str | None:
+def _get_rule_source(rule: _LocalRule | None) -> str | None:
     """Return what a local rule makes of its system.
 
     It is a linear automaton or an automaton, or `None` without one.
     """
     if rule is None:
         return None
-    return LINEAR if isinstance(rule.law.rule, LinearRuleSpec) else AUTOMATON
+    return LINEAR if isinstance(rule.law.rule, LinearRule) else AUTOMATON
 
 
 def _get_states(domain: object, rule: object) -> int | None:
@@ -666,7 +684,7 @@ def _get_states(domain: object, rule: object) -> int | None:
 
     It comes from a finite domain of a state or else from a rule, or is `None`.
     """
-    if isinstance(domain, SubshiftSpec):
+    if isinstance(domain, Subshift):
         return domain.states
     if isinstance(domain, FiniteEnumeratedSet):
         values = list(domain)
@@ -674,21 +692,21 @@ def _get_states(domain: object, rule: object) -> int | None:
             error_msg = f'An automaton has the cell values 0 to n - 1, but its state has the domain {domain}.'
             raise AnalysisError(error_msg)
         return len(values)
-    if isinstance(rule, LinearRuleSpec):
+    if isinstance(rule, LinearRule):
         return rule.characteristic or None
-    if isinstance(rule, TableSpec):
+    if isinstance(rule, TableRule):
         return rule.n_states
-    return rule.states if isinstance(rule, TotalisticSpec | OuterTotalisticSpec) else None
+    return rule.states if isinstance(rule, TotalisticRule | OuterTotalisticRule) else None
 
 
-def _read_automaton(system: _CompositeSystem, rule: _LocalRuleSpec) -> _AutomatonSpec:
+def _read_automaton(system: CompositeSystem, rule: _LocalRule) -> _Automaton:
     """Return the law, space, size, number of states, and local map of an automaton.
 
     The automaton is that of a system.
     """
     target = rule.target
     element = next((item for item in system.elements if item.label == target), None)
-    if not isinstance(element, _GroupElement) or not isinstance(rule.state, str) or rule.reads is not None:
+    if not isinstance(element, GroupElement) or not isinstance(rule.state, str) or rule.reads is not None:
         error_msg = (
             f'The local rule {rule.label!r} of an automaton sets and reads one state of a group of the system, '
             f'but it binds {target!r} and the states {rule.state!r} and {rule.reads!r}.'
@@ -704,18 +722,18 @@ def _read_automaton(system: _CompositeSystem, rule: _LocalRuleSpec) -> _Automato
     law = rule.law
     law._check()
     space = _get_space(system, element)
-    states = _get_states(element.get_states()[rule.state].domain, law._get_rule())
-    read = _AutomatonSpec(system, rule, law, rule.state, space, int(space.size_ or 0), states)
+    states = _get_states(element.get_states()[rule.state]['domain'], law._get_rule())
+    read = _Automaton(system, rule, law, rule.state, space, int(space.size_ or 0), states)
     return replace(read, local_map=_get_local_map(read))
 
 
-def _get_local_map(automaton: _AutomatonSpec) -> IntArray:
+def _get_local_map(automaton: _Automaton) -> IntArray:
     """Return the next value of every pattern of the cells the rule reads.
 
     The values are indexed by the code of the pattern.
     """
     law = automaton.law
-    if isinstance(law._get_rule(), LinearRuleSpec):
+    if isinstance(law._get_rule(), LinearRule):
         return np.empty(0, dtype=np.int64)
     if automaton.states is None:
         error_msg = (
@@ -737,7 +755,7 @@ def _get_local_map(automaton: _AutomatonSpec) -> IntArray:
     return values.astype(np.int64)
 
 
-def _get_table(automaton: _AutomatonSpec, space: BaseSpace) -> Indices:
+def _get_table(automaton: _Automaton, space: BaseSpace) -> Indices:
     """Return the site of every cell the rule reads at every site of a space.
 
     The table includes the sites outside it.
@@ -745,7 +763,7 @@ def _get_table(automaton: _AutomatonSpec, space: BaseSpace) -> Indices:
     return _fitted(space)._get_index_table(automaton.law._get_neighborhood(_fitted(space)))
 
 
-def _step(automaton: _AutomatonSpec, configuration: npt.ArrayLike, space: BaseSpace | None = None) -> IntArray:
+def _step(automaton: _Automaton, configuration: npt.ArrayLike, space: BaseSpace | None = None) -> IntArray:
     """Return the image of a configuration by one run of the law.
 
     It also takes one configuration per row.
@@ -754,15 +772,7 @@ def _step(automaton: _AutomatonSpec, configuration: npt.ArrayLike, space: BaseSp
     return np.asarray(automaton.law._get_value(inputs), dtype=np.int64)
 
 
-def _get_steps(automaton: _AutomatonSpec, configuration: npt.ArrayLike, steps: int) -> IntArray:
-    """Return the configurations of a number of steps, the initial one first."""
-    rows = [np.asarray(configuration, dtype=np.int64)]
-    for _ in range(steps):
-        rows.append(_step(automaton, rows[-1]))
-    return np.stack(rows)
-
-
-def _get_states_count(automaton: _AutomatonSpec) -> int:
+def _get_states_count(automaton: _Automaton) -> int:
     """Return the number of values of a cell of an automaton of a rule."""
     return int(automaton.states or 0)
 
@@ -822,7 +832,7 @@ def _check_method(method: str, enumerable: bool) -> bool:
 
 
 def _rule_clauses(
-    automaton: _AutomatonSpec,
+    automaton: _Automaton,
     clauses: _Clauses,
     cells: npt.NDArray[np.int64],
     sites: Sequence[int],
@@ -834,7 +844,7 @@ def _rule_clauses(
     """
     table = _get_table(automaton, automaton.space)
     patterns = _patterns(_get_states_count(automaton), table.shape[1])
-    fill = int(getattr(automaton.space, 'fill', 0))
+    fill = int(automaton.space.fill)
     for site in sites:
         row = table[site]
         for pattern, value in zip(patterns, automaton.local_map, strict=True):
@@ -859,7 +869,7 @@ def _decode(system: list[int], variables: npt.NDArray[np.int64]) -> IntArray:
     )
 
 
-def _collision(automaton: _AutomatonSpec, window: Sequence[int]) -> tuple[IntArray, IntArray] | None:
+def _collision(automaton: _Automaton, window: Sequence[int]) -> tuple[IntArray, IntArray] | None:
     """Return two distinct configurations with the same image, by SAT.
 
     They differ inside a window and agree outside it.
@@ -887,7 +897,7 @@ def _collision(automaton: _AutomatonSpec, window: Sequence[int]) -> tuple[IntArr
     return None if system is None else (_decode(system, first), _decode(system, second))
 
 
-def _preimage(automaton: _AutomatonSpec, target: IntArray, window: Sequence[int]) -> IntArray | None:
+def _preimage(automaton: _Automaton, target: IntArray, window: Sequence[int]) -> IntArray | None:
     """Return a configuration whose image equals a target on a window, by SAT.
 
     The result is `None` when there is none.
@@ -907,20 +917,20 @@ def _preimage(automaton: _AutomatonSpec, target: IntArray, window: Sequence[int]
     return None if system is None else _decode(system, cells)
 
 
-def _images(automaton: _AutomatonSpec) -> tuple[IntArray, IntArray]:
+def _images(automaton: _Automaton) -> tuple[IntArray, IntArray]:
     """Return every configuration and the code of its image."""
     states = _get_states_count(automaton)
     configurations = _configurations(states, automaton.size)
     return configurations, _codes(_step(automaton, configurations), states)
 
 
-def _ball_neighborhood(automaton: _AutomatonSpec, radius: int) -> BaseNeighborhood:
+def _ball_neighborhood(automaton: _Automaton, radius: int) -> BaseNeighborhood:
     """Return the neighbourhood of every cell within a radius.
 
     It has fixed slots, such as a box of offsets or a ball of group elements.
     """
     reach = automaton.law._get_neighborhood(_fitted(automaton.space))
-    if isinstance(automaton.space, LatticeSpace) and not isinstance(reach, LatticeNeighborhood):
+    if isinstance(automaton.space, LatticeSpace) and not (isinstance(reach, Neighborhood) and reach.kind == 'lattice'):
         error_msg = 'An inverse is searched on a lattice with a neighbourhood of offsets or on a group space.'
         raise AnalysisError(error_msg)
     ball = automaton.space._get_ball(radius)
@@ -930,12 +940,12 @@ def _ball_neighborhood(automaton: _AutomatonSpec, radius: int) -> BaseNeighborho
     return ball
 
 
-def _is_enumerable(automaton: _AutomatonSpec) -> bool:
+def _is_enumerable(automaton: _Automaton) -> bool:
     """Check whether the configurations of the automaton are few enough to enumerate."""
     return _get_states_count(automaton) ** automaton.size <= MAX_CONFIGURATIONS
 
 
-def _is_injective(automaton: _AutomatonSpec, *, method: str = 'auto') -> bool:
+def _is_injective(automaton: _Automaton, *, method: str = 'auto') -> bool:
     """Check whether two different configurations never have the same image."""
     if _check_method(method, _is_enumerable(automaton)):
         _, codes = _images(automaton)
@@ -943,7 +953,7 @@ def _is_injective(automaton: _AutomatonSpec, *, method: str = 'auto') -> bool:
     return _collision(automaton, range(automaton.size)) is None
 
 
-def _is_pre_injective(automaton: _AutomatonSpec, window: Sequence[int] | None = None, *, method: str = 'auto') -> bool:
+def _is_pre_injective(automaton: _Automaton, window: Sequence[int] | None = None, *, method: str = 'auto') -> bool:
     """Check whether configurations that differ inside a window never share an image."""
     sites = list(range(automaton.size)) if window is None else [int(site) for site in window]
     if not _check_method(method, _is_enumerable(automaton)):
@@ -956,7 +966,7 @@ def _is_pre_injective(automaton: _AutomatonSpec, window: Sequence[int] | None = 
 
 
 def _garden_of_eden(
-    automaton: _AutomatonSpec,
+    automaton: _Automaton,
     window: Sequence[int] | None = None,
     *,
     tries: int = 200,
@@ -969,7 +979,7 @@ def _garden_of_eden(
         configurations, codes = _images(automaton)
         missing = np.setdiff1d(np.arange(states**automaton.size), codes)
         return configurations[missing[0]] if missing.size else None
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     for _ in range(tries):
         target = rng.integers(states, size=automaton.size)
         if _preimage(automaton, target, sites) is None:
@@ -978,18 +988,27 @@ def _garden_of_eden(
 
 
 def _get_rule_system(
-    automaton: _AutomatonSpec,
+    automaton: _Automaton,
     system: System,
     neighborhood: BaseNeighborhood,
     rule: object,
     name: str,
+    *,
+    states: int | None = None,
 ) -> System:
     """Return a `System` of the analysed elements with a new local rule.
 
-    The interaction sets an update law with the rule and the neighbourhood on the same state.
+    The interaction sets an update law with the rule and the neighbourhood on the same state. A rule with a number of
+    states is a table of that many values, and any other rule a function.
     """
     source = automaton.rule
-    laws = functools.partial(_get_local_rule_laws, state=automaton.state, rule=rule, neighborhood=neighborhood)
+    laws = functools.partial(
+        _get_local_rule_laws,
+        state=automaton.state,
+        rule=rule,
+        neighborhood=neighborhood,
+        states=states,
+    )
     interaction = Interaction(
         f'{source.label}_{name}',
         roles={'target': source.target},
@@ -1004,16 +1023,23 @@ def _get_local_rule_laws(
     state: str,
     rule: object,
     neighborhood: BaseNeighborhood,
+    states: int | None,
 ) -> list[BaseLaw]:
-    """Return the update law of a state of the target by a rule of its neighbourhood."""
-    return [UpdateLaw(getattr(s.target, state), rule, neighborhood=neighborhood)]
+    """Return the update law of a state of the target by a rule of its neighbourhood.
+
+    A rule with a number of states is a table of that many values.
+    """
+    target = getattr(s.target, state)
+    if states is None:
+        return [UpdateLaw(target, rule, neighborhood=neighborhood)]
+    return [UpdateLaw(target, rule, neighborhood=neighborhood, rule='table', rule_params={'states': states})]
 
 
-def _inverse(automaton: _AutomatonSpec, system: System, max_radius: int = 2) -> System | None:
+def _inverse(automaton: _Automaton, system: System, max_radius: int = 2) -> System | None:
     """Return the `System` of the inverse of a reversible automaton.
 
-    It holds the elements of the system. Its composition with the automaton is the identity, and it is `None` when
-    there is none.
+    It holds the elements of the system. Its composition with the automaton is the identity, and it is `None` when there
+    is none.
     """
     configurations, codes = _images(automaton)
     if np.unique(codes).size != codes.size:
@@ -1031,11 +1057,11 @@ def _inverse(automaton: _AutomatonSpec, system: System, max_radius: int = 2) -> 
             continue
         rows = _patterns(states, table.shape[1])
         mapping = {tuple(int(item) for item in rows[code]): int(value) for code, value in pairs}
-        return _get_rule_system(automaton, system, ball, TableSpec(mapping, states=states), 'inverse')
+        return _get_rule_system(automaton, system, ball, mapping, 'inverse', states=states)
     return None
 
 
-def _get_reach(automaton: _AutomatonSpec) -> BaseNeighborhood:
+def _get_reach(automaton: _Automaton) -> BaseNeighborhood:
     """Return the neighbourhood the rule of the automaton reads.
 
     It has fixed slots, such as offsets or group elements.
@@ -1047,13 +1073,13 @@ def _get_reach(automaton: _AutomatonSpec) -> BaseNeighborhood:
     return reach
 
 
-def _compose(automaton: _AutomatonSpec, second: _CompositeSystem, system: System) -> System:
+def _compose(automaton: _Automaton, second: CompositeSystem, system: System) -> System:
     """Return the `System` of the automaton that applies this one then a second one.
 
     It holds the elements of the system, and both automata act on the same space.
     """
     rule = _find_rule(second)
-    if rule is None or isinstance(rule.law.rule, LinearRuleSpec):
+    if rule is None or isinstance(rule.law.rule, LinearRule):
         error_msg = 'Composed automata are systems with a local rule that is not linear.'
         raise AnalysisError(error_msg)
     other = _read_automaton(second, rule)
@@ -1072,11 +1098,11 @@ def _compose(automaton: _AutomatonSpec, second: _CompositeSystem, system: System
             row.append(composite.index(item))
         columns.append(tuple(row))
     reach = inner._get_from_slots(composite)
-    composed = _ComposedRuleSpec(automaton.local_map, other.local_map, tuple(columns), _get_states_count(automaton))
+    composed = _ComposedRule(automaton.local_map, other.local_map, tuple(columns), _get_states_count(automaton))
     return _get_rule_system(automaton, system, reach, functools.partial(_composed_rule, composed), 'composition')
 
 
-def _composed_rule(composed: _ComposedRuleSpec, *values: npt.ArrayLike, **kwargs: object) -> IntArray:
+def _composed_rule(composed: _ComposedRule, *values: npt.ArrayLike, **kwargs: object) -> IntArray:
     """Return the value of the second rule of a composition on the first rule's values.
 
     The values of the first rule are those around every cell.
@@ -1087,22 +1113,308 @@ def _composed_rule(composed: _ComposedRuleSpec, *values: npt.ArrayLike, **kwargs
 
 
 def _difference_pattern(
-    automaton: _AutomatonSpec,
+    step: Callable[[IntArray], IntArray],
+    states: int,
     configuration: npt.ArrayLike,
-    site: int,
+    site: int | Sequence[int],
     steps: int,
 ) -> npt.NDArray[np.bool_]:
-    """Return where two runs differ when one starts with one cell changed.
+    """Return where two runs of a map differ when one starts with some values changed.
 
-    The cell is changed to its next value.
+    Every changed value takes its next value.
     """
     initial = np.asarray(configuration, dtype=np.int64)
     changed = initial.copy()
-    changed[site] = (changed[site] + 1) % _get_states_count(automaton)
-    return _get_steps(automaton, initial, steps) != _get_steps(automaton, changed, steps)
+    changed[site] = (changed[site] + 1) % states
+    rows = [np.stack([initial, changed])]
+    for _ in range(steps):
+        rows.append(step(rows[-1]))
+    runs = np.stack(rows)
+    return runs[:, 0] != runs[:, 1]
 
 
-def _get_window_entropy(automaton: _AutomatonSpec, window: BaseSpace) -> float:
+def _run_network(
+    network: _Network,
+    kind: str,
+    *,
+    configuration: npt.ArrayLike | None,
+    site: int | Sequence[int],
+    steps: int,
+) -> AutomatonResult:
+    """Return the attractors of a finite network, or the difference of two of its runs."""
+    step = functools.partial(_get_network_images, network)
+    if kind == 'attractors':
+        return _get_attractors(step, network.states, network.size)
+    if configuration is None:
+        error_msg = 'automaton of kind difference needs configuration. Give it.'
+        raise AnalysisError(error_msg)
+    differences = _difference_pattern(step, network.states, configuration, site, steps)
+    return AutomatonResult(differences=differences)
+
+
+def _get_attractors(
+    step: Callable[[IntArray], IntArray],
+    states: int,
+    size: int,
+) -> AutomatonResult:
+    """Return the transient and the cycle of every configuration of a map.
+
+    The map is applied to the configurations in chunks, and the cycles are found on the graph from every code to the
+    code of its image.
+    """
+    count = states**size
+    if count > MAX_STATE_SPACE:
+        error_msg = (
+            f'automaton of kind attractors maps every configuration, but the system has {states}^{size} = {count} '
+            f'configurations, more than MAX_STATE_SPACE = {MAX_STATE_SPACE}. Use a smaller system.'
+        )
+        raise AnalysisError(error_msg)
+    images = np.concatenate(
+        [
+            _codes(step(_get_digits(np.arange(start, min(start + CHUNK, count)), states, size)), states)
+            for start in range(0, count, CHUNK)
+        ],
+    )
+    current = np.unique(images)
+    following = np.unique(images[current])
+    while following.size < current.size:
+        current, following = following, np.unique(images[following])
+    labels = _get_cycle_labels(current, images)
+    _, cycle_of = np.unique(labels, return_inverse=True)
+    transients = np.full(count, -1, dtype=np.int64)
+    attractors = np.full(count, -1, dtype=np.int64)
+    transients[current] = 0
+    attractors[current] = cycle_of
+    pending = np.flatnonzero(transients < 0)
+    while pending.size:
+        ready = transients[images[pending]] >= 0
+        chosen = pending[ready]
+        transients[chosen] = transients[images[chosen]] + 1
+        attractors[chosen] = attractors[images[chosen]]
+        pending = pending[~ready]
+    cycles = tuple(_get_digits(_get_cycle(int(start), images), states, size) for start in current[np.unique(labels)])
+    return AutomatonResult(
+        transients=transients,
+        attractors=attractors,
+        cycles=cycles,
+    )
+
+
+def _get_cycle_labels(cycle: IntArray, images: IntArray) -> IntArray:
+    """Return the position of the smallest code of the cycle of every code on a cycle.
+
+    The codes on cycles are sorted, and the minimum over ever longer stretches of the cycle is taken by doubling.
+    """
+    following = np.searchsorted(cycle, images[cycle])
+    labels = np.arange(cycle.size)
+    for _ in range(max(int(cycle.size).bit_length(), 1)):
+        labels = np.minimum(labels, labels[following])
+        following = following[following]
+    return labels
+
+
+def _get_cycle(start: int, images: IntArray) -> IntArray:
+    """Return the codes of the cycle through a code, in the order of the map."""
+    codes = [start]
+    image = int(images[start])
+    while image != start:
+        codes.append(image)
+        image = int(images[image])
+    return np.asarray(codes, dtype=np.int64)
+
+
+def _get_digits(codes: IntArray, states: int, size: int) -> IntArray:
+    """Return the values of the configuration of every code.
+
+    The first value is the most significant digit.
+    """
+    return (codes[:, None] // states ** np.arange(size - 1, -1, -1, dtype=np.int64)) % states
+
+
+def _get_network_images(network: _Network, values: IntArray) -> IntArray:
+    """Return the image of every row of values of a finite network.
+
+    It is one synchronous step of its laws.
+    """
+    images = values.copy()
+    for law in network.laws:
+        read = values[..., law.reads]
+        expected = (*values.shape[:-1], law.targets.size)
+        try:
+            image = np.broadcast_to(np.asarray(law.function(read)), expected)
+        except ValueError as error:
+            error_msg = (
+                f'The law of {law.label!r} gives values that do not fit one value per target and configuration of '
+                f'the shape {expected}: {error}'
+            )
+            raise AnalysisError(error_msg) from error
+        integral = image.dtype.kind in INTEGER_KINDS or np.all(image == np.rint(image))
+        if image.size and (image.min() < 0 or image.max() >= network.states or not integral):
+            error_msg = f'The law of {law.label!r} gives values outside the integers 0 to {network.states - 1}.'
+            raise AnalysisError(error_msg)
+        images[..., law.targets] = image.astype(np.int64)
+    return images
+
+
+def _read_network(system: CompositeSystem) -> _Network:
+    """Return the finite network of a system.
+
+    It holds the number of values of a state, the number of values of a configuration, and the update laws. Every
+    state of every element takes the values 0 to m - 1, the same m for all. Every law sets one value by an
+    expression of single values, or the values of a group by a deterministic call on them.
+    """
+    columns: dict[str, IntArray] = {}
+    namespaces: dict[str, SimpleNamespace] = {}
+    counts: set[int] = set()
+    for element in system.elements:
+        size = element._get_size_of(system.space) if isinstance(element, GroupElement) else 1
+        symbols = {}
+        for name, declaration in element.get_states().items():
+            symbol = SR.var(f'value_{len(columns)}')
+            start = sum(item.size for item in columns.values())
+            columns[str(symbol)] = np.arange(start, start + size)
+            symbols[name] = symbol
+            count = _get_states(declaration['domain'], None)
+            if count is None:
+                error_msg = (
+                    f'A finite network has states of finitely many values, but {element.label}.{name} has the domain '
+                    f'{declaration["domain"]}. Give it the values 0 to m - 1, such as `x: Annotated[int, {{0, 1}}]`.'
+                )
+                raise AnalysisError(error_msg)
+            counts.add(count)
+        namespaces[element.label] = SimpleNamespace(**symbols, **_get_parameters(element))
+    if len(counts) != 1:
+        error_msg = f'The states of a finite network share their number of values, but they take {sorted(counts)}.'
+        raise AnalysisError(error_msg)
+    states = counts.pop()
+    laws = [
+        _read_network_law(interaction.label, law, columns, states)
+        for interaction in system.interactions
+        for law in clone(interaction).prepare(_get_namespace(interaction, namespaces)).laws_
+    ]
+    return _Network(system, states, sum(item.size for item in columns.values()), tuple(laws))
+
+
+def _get_parameters(element: object) -> dict[str, object]:
+    """Return the values of the parameters of an element.
+
+    A parameter of a group with a row per member gives one column per entry of the rows, as laws read it.
+    """
+    if isinstance(element, DeclaredElement):
+        declarations = element.get_declarations()
+        return {name: element.get_value(name) for name, fields in declarations.items() if fields['kind'] == 'parameter'}
+    if not isinstance(element, GroupElement):
+        return {}
+    values = element.values or {}
+    parameters = {}
+    for name, declaration in element._get_member_declarations().items():
+        if declaration['kind'] == 'parameter' and name in values:
+            array = np.asarray(values[name])
+            parameters[name] = tuple(array.T) if array.ndim == MATRIX_AXES else values[name]
+    return parameters
+
+
+def _get_namespace(interaction: BaseInteraction, namespaces: dict[str, SimpleNamespace]) -> SimpleNamespace:
+    """Return the namespace an interaction states its laws on.
+
+    It holds the elements its roles bind and its parameters.
+    """
+    roles = interaction.get_requirements().roles
+    parameters = {name: value for name, value in interaction.get_params(deep=False).items() if name not in roles}
+    bound: dict[str, object] = {}
+    for role in roles:
+        binding = interaction._get_binding(role)
+        paths = [binding] if isinstance(binding, str) else [str(path) for path in cast('Sequence[str]', binding or ())]
+        missing = [path for path in paths if path not in namespaces]
+        if missing:
+            error_msg = (
+                f'A finite network binds its elements by their labels, but {interaction.label!r} binds {missing} to '
+                f'{role!r}.'
+            )
+            raise AnalysisError(error_msg)
+        items = [namespaces[path] for path in paths]
+        bound[role] = items[0] if isinstance(binding, str) else items
+    return SimpleNamespace(**parameters, **bound, t=SR.var('t'))
+
+
+def _read_network_law(label: str, law: BaseLaw, columns: dict[str, IntArray], states: int) -> _NetworkLaw:
+    """Return the values an update law of a finite network sets and reads.
+
+    It comes with the function from the values it reads to those it sets.
+    """
+    target = columns.get(str(getattr(law, 'target', None)))
+    if not isinstance(law, UpdateLaw) or law.neighborhood is not None or law.increment or target is None:
+        error_msg = (
+            f'A finite network sets its values by update laws without neighbourhoods, but {label!r} states {law!r}.'
+        )
+        raise AnalysisError(error_msg)
+    if isinstance(law.value, Call):
+        return _read_call(label, law.value, target, columns)
+    value = SR(law.value)
+    symbols = list(value.variables())
+    reads = [columns.get(str(symbol), np.empty(0, dtype=np.int64)) for symbol in symbols]
+    if target.size != 1 or any(item.size != 1 for item in reads):
+        error_msg = (
+            f'An expression of a finite network sets one value from single values, but {label!r} sets {target.size} '
+            f'values from {symbols}.'
+        )
+        raise AnalysisError(error_msg)
+    rows = _patterns(states, len(symbols)).tolist() if symbols else [[]]
+    try:
+        table = np.asarray([float(value.subs(dict(zip(symbols, row, strict=True)))) for row in rows])
+    except TypeError as error:
+        error_msg = f'The update of {label!r} gives no number for some values: {error}'
+        raise AnalysisError(error_msg) from error
+    reads_columns = np.concatenate([np.empty(0, dtype=np.int64), *reads])
+    return _NetworkLaw(label, target, reads_columns, functools.partial(_get_table_values, table, states))
+
+
+def _read_call(label: str, call: Call, target: IntArray, columns: dict[str, IntArray]) -> _NetworkLaw:
+    """Return the values a call of a finite network sets and reads.
+
+    It comes with the function from the values it reads to those it sets.
+    """
+    if call.random or call.relative or not call.vectorized or call.arguments is None:
+        error_msg = (
+            f'A finite network maps configurations to configurations, so the call of {label!r} is vectorized and '
+            f'draws nothing, but it has random={call.random!r} and vectorized={call.vectorized!r}.'
+        )
+        raise AnalysisError(error_msg)
+    reads: list[IntArray] = []
+    slots: list[slice | None] = []
+    for argument in call.arguments:
+        if isinstance(argument, Expression) and str(argument) in columns:
+            start = sum(item.size for item in reads)
+            reads.append(columns[str(argument)])
+            slots.append(slice(start, start + reads[-1].size))
+        elif isinstance(argument, Expression) and argument.variables():
+            error_msg = f'The call of {label!r} reads {argument}, which is no state of the network.'
+            raise AnalysisError(error_msg)
+        else:
+            slots.append(None)
+    reads_columns = np.concatenate([np.empty(0, dtype=np.int64), *reads])
+    return _NetworkLaw(label, target, reads_columns, functools.partial(_get_call_values, call, tuple(slots)))
+
+
+def _get_table_values(table: npt.NDArray[np.float64], states: int, values: IntArray) -> npt.NDArray[np.float64]:
+    """Return the entry of a table at the code of every row of values, as a column."""
+    return table[_codes(values, states)][..., None]
+
+
+def _get_call_values(call: Call, slots: tuple[slice | None, ...], values: IntArray) -> npt.ArrayLike:
+    """Return the values of a call on rows of the values it reads.
+
+    The arguments without a slot are passed as they are.
+    """
+    arguments = [
+        argument if slot is None else values[..., slot]
+        for argument, slot in zip(call.arguments or (), slots, strict=True)
+    ]
+    function = cast('Callable[..., npt.ArrayLike]', call.function)
+    return function(0.0, *arguments)
+
+
+def _get_window_entropy(automaton: _Automaton, window: BaseSpace) -> float:
     """Return the entropy `log |X_F| / |F|` of the image of the automaton on a window."""
     states = _get_states_count(automaton)
     interior = np.flatnonzero((_get_table(automaton, window) < _size_of(window)).all(axis=1))
@@ -1111,16 +1423,16 @@ def _get_window_entropy(automaton: _AutomatonSpec, window: BaseSpace) -> float:
     return float(np.log(count) / max(interior.size, 1))
 
 
-def _get_linear_rule(automaton: _AutomatonSpec) -> LinearRuleSpec:
+def _get_linear_rule(automaton: _Automaton) -> LinearRule:
     """Return the linear rule of the automaton, or raise an error for any other rule."""
     rule = automaton.law._get_rule()
-    if not isinstance(rule, LinearRuleSpec):
+    if not isinstance(rule, LinearRule):
         error_msg = f'The kind reads a linear automaton, not {rule!r}.'
         raise AnalysisError(error_msg)
     return rule
 
 
-def _get_matrix(automaton: _AutomatonSpec) -> Matrix:
+def _get_matrix(automaton: _Automaton) -> Matrix:
     """Return the matrix of a linear automaton over its field.
 
     Its row `g` gives the image at `g`.
@@ -1138,18 +1450,18 @@ def _get_matrix(automaton: _AutomatonSpec) -> Matrix:
     return entries
 
 
-def _get_polynomial(automaton: _AutomatonSpec) -> LaurentPolynomial:
+def _get_polynomial(automaton: _Automaton) -> LaurentPolynomial:
     """Return the Laurent polynomial `sum a_s x^s` of a linear automaton on a lattice.
 
     It is its symbol on `Z^d`.
     """
     rule = _get_linear_rule(automaton)
     reach = automaton.law._get_neighborhood(_fitted(automaton.space))
-    if not isinstance(reach, LatticeNeighborhood):
+    if not (isinstance(reach, Neighborhood) and reach.kind == 'lattice'):
         error_msg = 'A Laurent polynomial describes a linear automaton on a lattice, with offsets.'
         raise AnalysisError(error_msg)
     field = rule.sage_field
-    offsets = reach.prepare().offsets_
+    offsets = reach._get_offsets() or ()
     ring = LaurentPolynomialRing(field, [f'x{axis}' for axis in range(len(offsets[0]))])
     terms = (
         field(QQ(coefficient)) * np.prod([variable**step for variable, step in zip(ring.gens(), offset, strict=True)])
@@ -1158,7 +1470,7 @@ def _get_polynomial(automaton: _AutomatonSpec) -> LaurentPolynomial:
     return sum(terms, ring.zero())
 
 
-def _linear_injective(automaton: _AutomatonSpec, *, infinite: bool) -> bool:
+def _linear_injective(automaton: _Automaton, *, infinite: bool) -> bool:
     """Check whether a linear automaton is invertible.
 
     It is when its matrix on its universe is, or when its symbol on `Z^d` is a monomial.
@@ -1168,7 +1480,7 @@ def _linear_injective(automaton: _AutomatonSpec, *, infinite: bool) -> bool:
     return bool(_get_matrix(automaton).is_invertible())
 
 
-def _linear_surjective(automaton: _AutomatonSpec, *, infinite: bool) -> bool:
+def _linear_surjective(automaton: _Automaton, *, infinite: bool) -> bool:
     """Check whether a linear automaton is surjective.
 
     It is when it is invertible on its universe, or when its symbol on `Z^d` is not zero.
@@ -1178,7 +1490,7 @@ def _linear_surjective(automaton: _AutomatonSpec, *, infinite: bool) -> bool:
     return _linear_injective(automaton, infinite=False)
 
 
-def _get_complete(subshift: SubshiftSpec, space: BaseSpace) -> tuple[Indices, npt.NDArray[np.bool_]]:
+def _get_complete(subshift: Subshift, space: BaseSpace) -> tuple[Indices, npt.NDArray[np.bool_]]:
     """Return the neighbour table of a space and the sites whose patterns lie in it."""
     neighborhood = subshift.neighborhood
     if not isinstance(neighborhood, BaseNeighborhood) or neighborhood._get_slots() is None:
@@ -1188,7 +1500,7 @@ def _get_complete(subshift: SubshiftSpec, space: BaseSpace) -> tuple[Indices, np
     return table, (table < _size_of(space)).all(axis=1)
 
 
-def _get_violations(subshift: SubshiftSpec, space: BaseSpace, configuration: npt.ArrayLike) -> npt.NDArray[np.bool_]:
+def _get_violations(subshift: Subshift, space: BaseSpace, configuration: npt.ArrayLike) -> npt.NDArray[np.bool_]:
     """Return the sites at which a forbidden pattern appears in a configuration.
 
     The sites are those of the space.
@@ -1200,7 +1512,7 @@ def _get_violations(subshift: SubshiftSpec, space: BaseSpace, configuration: npt
     return complete & np.isin(codes, _codes(forbidden.reshape(-1, table.shape[1]), subshift.states))
 
 
-def _count_configurations(subshift: SubshiftSpec, space: BaseSpace) -> int:
+def _count_configurations(subshift: Subshift, space: BaseSpace) -> int:
     """Return the number of admissible configurations of a space.
 
     It is computed by dynamic programming over its sites.
@@ -1240,7 +1552,7 @@ def _count_configurations(subshift: SubshiftSpec, space: BaseSpace) -> int:
 
 
 def _sample(
-    subshift: SubshiftSpec,
+    subshift: Subshift,
     space: BaseSpace,
     configuration: npt.ArrayLike | None,
     sweeps: int,
@@ -1250,7 +1562,7 @@ def _sample(
 
     The chain makes single-cell moves that keep it admissible.
     """
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     size = _size_of(space)
     values = (
         np.zeros(size, dtype=np.int64) if configuration is None else np.asarray(configuration, dtype=np.int64).copy()

@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 from .....core.components.interactions import Interaction
 from .....core.components.laws import RateLaw
 from .....core.components.laws.utils import neighbors
-from .....core.components.spaces import RadiusNeighborhood
+from .....core.components.spaces import Neighborhood
 from .....core.types import Role
 
 
@@ -34,12 +34,14 @@ class LennardJonesInteraction(Interaction):
         cutoff:
             The distance beyond which pairs do not interact.
 
-
         epsilon:
             The depth of the potential well.
 
         sigma:
             The distance at which the potential is zero.
+
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
         >>> from skcomplex.systems.physics.common.particles import LennardJonesInteraction
@@ -55,12 +57,14 @@ class LennardJonesInteraction(Interaction):
         cutoff: Annotated[float, RealSet.open(0, oo)] = 1.0,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.cutoff = cutoff
         self.epsilon = epsilon
         self.sigma = sigma
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the force of the neighbours within the cutoff on every particle.
@@ -76,5 +80,5 @@ class LennardJonesInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
         slope = energy.diff(distance).subs({distance: r})
-        force = neighbors(-slope * separation / r, RadiusNeighborhood(self.cutoff))
-        self.laws_ = [RateLaw(x.diff(s.t, 2), force / s.target.m)]
+        force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
+        self.laws_ = [RateLaw(x.diff(s.t, 2), force / getattr(s, self.inertia).mass)]

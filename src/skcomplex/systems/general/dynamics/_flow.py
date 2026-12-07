@@ -1,9 +1,9 @@
-"""Define the interaction that moves an amount from one stock to another."""
+"""Define the interaction that moves amounts between the stocks of an element."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -13,88 +13,101 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.errors import ValidationError
 from ....core.types import Role
+from .types import FlowTable
 
 
 class FlowInteraction(Interaction):
-    """An interaction that moves an amount from one stock of an element to another.
+    """An interaction that moves amounts between the stocks of an element.
 
-    The flow `f` takes `f` from the stock it leaves and gives `f` to the stock it enters, as the one rate law
-    `RateLaw({leaves: -1, enters: +1}, f, label=label)`, so the total of the stocks is kept and the trajectory records
-    `f` as `<element>.<label>`. A flow from outside the system enters a stock and leaves none, and a
-    flow out of the system leaves a stock and enters none. The amount is a function of the namespace whose `target`
-    holds the values of the element and whose `t` holds the time.
+    Every flow `f` takes `f` from the stock it leaves and gives `f` to the stock it enters, as the rate law
+    `RateLaw({leaves: -1, enters: +1}, f, label=name)`, so the total of the stocks is kept and the trajectory records
+    `f` as `<element>.<name>`. A flow from outside the system enters a stock and leaves none, and a flow out of the
+    system leaves a stock and enters none. An amount is a function of the namespace whose `target` holds the values of
+    the element, whose `t` holds the time, and which holds every entry of `params` by name.
 
-    Unlike `EquationInteraction`, which gives one state its rate, it changes two stocks by one amount, so what leaves
-    one enters the other. Choose it when an amount moves between stocks, as in system dynamics.
+    Unlike `EquationInteraction`, which gives every state its rate, it changes two stocks by one amount, so what leaves
+    one enters the other. Choose it when amounts move between stocks, as in system dynamics.
 
     It appears in many fields. Water drains from a bathtub, people adopt a product in a diffusion of innovations, and
     capital depreciates in an economy.
 
     Args:
         label:
-            The label of the interaction and the name of its flow, such as `'births'`.
+            The label of the interaction, unique among the components of its system, such as `'flows'`.
 
         target:
             The path of the element that holds the stocks.
 
-        leaves:
-            The stock the flow leaves, or `None` for a flow from outside the system.
+        flows:
+            The stock every flow leaves, or `None` for a flow from outside the system, the stock it enters, or `None`
+            for a flow out of the system, and its amount per unit of time as a function of the namespace or a number,
+            by the name of the flow, such as `{'births': (None, 'n', lambda s: s.b * s.target.n)}`, or `None`.
 
-        enters:
-            The stock the flow enters, or `None` for a flow out of the system.
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
 
-        amount:
-            The amount per unit of time as a function of the namespace, or a number.
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
+            `s.<name>`.
 
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.dynamics import FlowInteraction
-        >>> drain = FlowInteraction('drain', target='tub', leaves='water', amount=lambda s: s.target.k * s.target.water)
-        >>> system = System(elements=[Element('tub', values={'water': 10.0, 'k': 0.5})], interactions=[drain])
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=2.0)
+        >>> drain = FlowInteraction(
+        ...     'flows',
+        ...     target='tub',
+        ...     flows={'drain': ('water', None, lambda s: s.k * s.target.water)},
+        ...     params={'k': 0.5},
+        ... )
+        >>> system = System(elements=[Element('tub', values={'water': 10.0})], interactions=[drain], until=2.0, dt=2.0)
+        >>> trajectory = system.prepare().simulate()
         >>> [round(float(value), 4) for value in trajectory.get_values('tub.drain')]
         [5.0, 1.8394]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         target: Role,
-        leaves: str | None = None,
-        enters: str | None = None,
-        amount: Callable[[SimpleNamespace], object] | float,
+        flows: FlowTable | None = None,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
-        self.leaves = leaves
-        self.enters = enters
-        self.amount = amount
+        self.flows = flows
 
-    def _check_arguments(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
+    def _check(self) -> None:
+        """Raise an error for a flow the interaction cannot take.
 
         Raises:
             ValidationError:
-                The flow neither leaves nor enters a stock.
+                A flow neither leaves nor enters a stock.
         """
-        super()._check_arguments()
-        if self.leaves is None and self.enters is None:
-            error_msg = f'The flow {self.label!r} neither leaves nor enters a stock. Give `leaves`, `enters`, or both.'
-            raise ValidationError(error_msg)
+        super()._check()
+        for name, (leaves, enters, _) in (self.flows or {}).items():
+            if leaves is None and enters is None:
+                error_msg = f'The flow {name!r} of {self.label!r} neither leaves nor enters a stock. Give one or both.'
+                raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rate law of the flow, which maps its stocks to signs.
+        """Set the rate law of every flow, which maps its stocks to signs.
 
         Args:
             context:
                 The namespace of the element.
         """
         super()._prepare(context)
-        amount = SR(self.amount(context) if callable(self.amount) else self.amount)
-        signs = {self.leaves: -1, self.enters: 1}
-        stocks = {getattr(context.target, name): sign for name, sign in signs.items() if name is not None}
-        self.laws_: list[BaseLaw] = [RateLaw(stocks, amount, label=self.label)]
+        laws: list[BaseLaw] = []
+        for name, (leaves, enters, amount) in (self.flows or {}).items():
+            value = SR(amount(context) if callable(amount) else amount)
+            signs = {leaves: -1, enters: 1}
+            stocks = {getattr(context.target, stock): sign for stock, sign in signs.items() if stock is not None}
+            laws.append(RateLaw(stocks, value, label=name))
+        self.laws_ = laws

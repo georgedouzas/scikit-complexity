@@ -12,31 +12,27 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, dirac_delta
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.laws.utils._delays import delay_parts
 from ..engine._utils import symbols_of
-from ..engine.problems import ProblemSpec
+from ..engine.problems import Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
-from ..engine.problems._loop_term_spec import LoopTermSpec
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from ..engine.problems._transfer_network import LoopTerm
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _read_system
-from ._loop_spec import _LoopSpec
-from ._stability import StabilityResult
+from ._base import _composite, _get_kind_params, _read_system, _validate_source
+from ._stability import _Dynamics
 from ._symbolic import _transfer_network
-from ._utils import compile_problem
+from ._utils import get_general_problem
 from .types import DataSource
 
-KINDS = ('loops', 'dominance', 'flow-matrix')
-SETTINGS = {
-    'loops': {'at'},
-    'dominance': set(),
-    'flow-matrix': {'frame', 'quantity'},
+KINDS: dict[str, dict[str, object]] = {
+    'loops': {'state': None},
+    'dominance': {},
+    'flow-matrix': {'frame': -1, 'quantity': None},
 }
 POLARITIES = {1: 'reinforcing', -1: 'balancing', 0: 'neutral'}
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 class _Graph:
@@ -47,7 +43,7 @@ class _Graph:
     through its row of the Jacobian.
     """
 
-    def __init__(self, problem: ProblemSpec) -> None:
+    def __init__(self, problem: Problem) -> None:
         self.problem = problem
         self.readers: dict[Expression, tuple[bool, int]] = {}
         self.edges: dict[tuple[str, str], Expression] = defaultdict(lambda: SR(0))
@@ -61,7 +57,7 @@ class _Graph:
         if any(name not in self.described | hidden for name in self.states):
             self._add_jacobian(hidden)
 
-    def _reads_group(self, term: LoopTermSpec) -> bool:
+    def _reads_group(self, term: LoopTerm) -> bool:
         """Check whether a term reads or changes a variable of a group.
 
         Its expression does not resolve such a variable.
@@ -70,7 +66,7 @@ class _Graph:
         entries += [self.problem.states.get_entry(name) for name in self._get_holders(term)]
         return any(entry.members is not None for entry in entries)
 
-    def _get_described(self, terms: tuple[LoopTermSpec, ...]) -> set[str]:
+    def _get_described(self, terms: tuple[LoopTerm, ...]) -> set[str]:
         """Return the states whose rate the terms give.
 
         The terms of a state of higher order give its highest derivative rather than its rate, and those that read or
@@ -90,7 +86,7 @@ class _Graph:
         delays = {name.partition('[')[0] for name, item in self.problem.equation_symbols.items() if item in outputs}
         return set(transfer_network.boundary.values()) | delays
 
-    def _get_node_of(self, item: Expression, term: LoopTermSpec) -> str | None:
+    def _get_node_of(self, item: Expression, term: LoopTerm) -> str | None:
         """Return the state a symbol stands for, or `None` for parameters and time."""
         reference = term.references.get(item)
         if reference is None:
@@ -98,7 +94,7 @@ class _Graph:
         self.readers[item] = (reference.is_state, reference.entry.start + reference.column)
         return reference.entry.name if reference.is_state else None
 
-    def _add(self, term: LoopTermSpec) -> None:
+    def _add(self, term: LoopTerm) -> None:
         """Add the edges of one term, from every node its expression reads."""
         expression = self._copy_without_delays(term.expression)
         for item in symbols_of([expression]) - {self.problem.time}:
@@ -117,7 +113,7 @@ class _Graph:
         The edges come from its row of the Jacobian. The row of a map is that of the change of every state in one step,
         its next value minus itself, so that its edges and those of flows per step have the same meaning.
         """
-        dynamics = StabilityResult._get_dynamics_of(self.problem)
+        dynamics = _Dynamics._get_dynamics_of(self.problem)
         nodes = {}
         for name, item in zip(dynamics.names, dynamics.symbols, strict=True):
             entry_name = name.partition('[')[0]
@@ -147,7 +143,7 @@ class _Graph:
         if unknown:
             error_msg = f'The loop gain {expression} reads {unknown[0]}, which is no state or parameter of the system.'
             raise AnalysisError(error_msg)
-        function = ExpressionPrinter(time=self.problem.time, compiled=True).prepare(arguments).run([expression]).code_
+        function = ExpressionPrinter(time=self.problem.time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
             error_msg = f'The printer returned no function of the loop gain {expression}.'
             raise AnalysisError(error_msg)
@@ -182,7 +178,7 @@ class _Graph:
         return SR(expression).diff(item).subs(dirac_delta(SR.wild(0)) == 0)
 
     @staticmethod
-    def _get_holders(term: LoopTermSpec) -> set[str]:
+    def _get_holders(term: LoopTerm) -> set[str]:
         """Return the states whose rate a term changes."""
         return {term.path} if term.kind == 'rate' else {name for name in (term.source, term.sink) if name is not None}
 
@@ -210,12 +206,6 @@ class LoopsResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
-        trajectory:
-            The trajectory of `'dominance'` and `'flow-matrix'`.
-
         graph:
             The signed dependency graph from each state or flow to every node whose amount or rate depends on it, with
             the edge attributes `sign` and `gain`, for `'loops'`. The members of a group and the components of a vector
@@ -230,10 +220,7 @@ class LoopsResult:
             of edge signs, `'balancing'` for a negative one, or `'neutral'` when an edge has no influence.
 
         gains:
-            The gain of every loop, with one row per frame for `'dominance'`.
-
-        times:
-            The time of every frame of `'dominance'`.
+            The gain of every loop, with one row per frame of the trajectory for `'dominance'`.
 
         dominant:
             The index of the loop with the largest absolute gain at every frame of `'dominance'`.
@@ -257,26 +244,22 @@ class LoopsResult:
         ['reinforcing', 'balancing']
     """
 
-    problem: ProblemSpec
-    trajectory: Trajectory | None = None
     graph: nx.DiGraph | None = None
     loops: list[tuple[str, ...]] | None = None
     polarities: list[str] | None = None
     gains: Array | None = None
-    times: Array | None = None
     dominant: npt.NDArray[np.intp] | None = None
     flows: tuple[str, ...] | None = None
     holders: tuple[str, ...] | None = None
     matrix: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def loops(
     source: DataSource,
     *,
     kind: str = 'loops',
-    at: npt.ArrayLike | None = None,
-    frame: int = -1,
-    quantity: str | None = None,
+    kind_params: Mapping[str, object] | None = None,
 ) -> LoopsResult:
     """Return the feedback loops of the signed dependency graph of a system.
 
@@ -310,14 +293,11 @@ def loops(
             sink, positive, so every row sums to zero, and flows of a group sum over its members. It needs a system
             that declares flows, since the Jacobian does not hold the amounts the flows move.
 
-        at:
-            The state vector the signs of `'loops'` are evaluated at, or `None` for the initial state.
-
-        frame:
-            The index of the frame of the flow matrix.
-
-        quantity:
-            The quantity whose flows form the rows of the flow matrix, or `None` for every flow.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `'loops'` reads
+            `state`, the state vector the signs are evaluated at, or `None` for the initial state. `'flow-matrix'`
+            reads `frame`, the index of the frame of the matrix, and `quantity`, the quantity whose flows form its
+            rows, or `None` for every flow.
 
     Returns:
         result:
@@ -325,7 +305,7 @@ def loops(
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, the kind reads a trajectory and gets
+            The kind is unknown, a setting the kind does not read is given, the kind reads a trajectory and gets
             another source, the system has no loop to dominate, or it declares no flows for a flow matrix.
 
     See Also:
@@ -335,18 +315,18 @@ def loops(
     Examples:
         >>> from skcomplex.core.analysis import loops
         >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
-        >>> trajectory = BassDiffusionSystem().prepare().simulate(until=2, dt=1)
+        >>> trajectory = BassDiffusionSystem(until=2, dt=1).prepare().simulate()
         >>> loops(trajectory, kind='dominance').gains.shape
         (3, 2)
     """
+    _validate_source(loops, source)
     source = _composite(source)
-    _check_choice('loops', 'kind', kind, KINDS)
-    _check_settings(loops, 'kind', SETTINGS[kind], kind=kind, at=at, frame=frame, quantity=quantity)
-    if kind != 'loops' and not isinstance(source, Trajectory):
+    params = _get_kind_params('loops', kind, kind_params, KINDS)
+    if kind != 'loops' and not isinstance(source, TrajectoryResult):
         error_msg = f'loops of kind {kind!r} reads a trajectory, not {type(source).__name__}.'
         raise AnalysisError(error_msg)
-    trajectory = source if isinstance(source, Trajectory) else None
-    problem = compile_problem(_read_system(source), 'The feedback loop analysis')
+    trajectory = source if isinstance(source, TrajectoryResult) else None
+    problem = get_general_problem(_read_system(source), 'The feedback loop analysis')
     if kind == 'flow-matrix' and not _transfer_network(problem).flows:
         error_msg = (
             'The system declares no flows, so it has no transaction-flow matrix. Read the signed dependency of its '
@@ -355,6 +335,7 @@ def loops(
         raise AnalysisError(error_msg)
     if kind == 'loops':
         graph = _Graph(problem)
+        at = params['state']
         state = np.asarray(problem.initial_state if at is None else at, dtype=float)[np.newaxis]
         parameters, times = problem.initial_parameters[np.newaxis], np.zeros(1)
         gains = {
@@ -362,22 +343,20 @@ def loops(
         }
         directed, found = _signed_loops(graph, gains)
         return LoopsResult(
-            problem,
-            trajectory=trajectory,
             graph=directed,
-            loops=[loop.nodes for loop in found],
-            polarities=[loop.polarity for loop in found],
-            gains=np.asarray([loop.gain for loop in found], dtype=float),
+            loops=[nodes for nodes, _, _ in found],
+            polarities=[polarity for _, polarity, _ in found],
+            gains=np.asarray([gain for _, _, gain in found], dtype=float),
         )
     if trajectory is None:
         error_msg = f'loops of kind {kind!r} reads a trajectory. Give one.'
         raise AnalysisError(error_msg)
     if kind == 'dominance':
         return _dominance(problem, trajectory)
-    return _flow_matrix(problem, trajectory, frame, quantity)
+    return _flow_matrix(problem, trajectory, params['frame'], params['quantity'])
 
 
-def _dominance(problem: ProblemSpec, trajectory: Trajectory) -> LoopsResult:
+def _dominance(problem: Problem, trajectory: TrajectoryResult) -> LoopsResult:
     """Return the gains of the loops along a trajectory.
 
     The dominant loop at every frame is returned too.
@@ -393,24 +372,21 @@ def _dominance(problem: ProblemSpec, trajectory: Trajectory) -> LoopsResult:
     gains = np.column_stack(
         [
             np.prod(
-                [values[pair] for pair in zip(loop.nodes, [*loop.nodes[1:], loop.nodes[0]], strict=True)],
+                [values[pair] for pair in zip(nodes, [*nodes[1:], nodes[0]], strict=True)],
                 axis=0,
             )
-            for loop in found
+            for nodes, _, _ in found
         ],
     )
     return LoopsResult(
-        problem,
-        trajectory=trajectory,
-        loops=[loop.nodes for loop in found],
-        polarities=[loop.polarity for loop in found],
+        loops=[nodes for nodes, _, _ in found],
+        polarities=[polarity for _, polarity, _ in found],
         gains=gains,
-        times=times,
         dominant=np.argmax(np.abs(gains), axis=1),
     )
 
 
-def _flow_matrix(problem: ProblemSpec, trajectory: Trajectory, frame: int, quantity: str | None) -> LoopsResult:
+def _flow_matrix(problem: Problem, trajectory: TrajectoryResult, frame: int, quantity: str | None) -> LoopsResult:
     """Return the transaction-flow matrix of one frame."""
     transfer_network = _transfer_network(problem)
     flows = [flow for flow in transfer_network.flows if quantity is None or flow.quantity == quantity]
@@ -421,16 +397,17 @@ def _flow_matrix(problem: ProblemSpec, trajectory: Trajectory, frame: int, quant
         values[row, holders.index(flow.source_label)] -= amount
         values[row, holders.index(flow.sink_label)] += amount
     return LoopsResult(
-        problem,
-        trajectory=trajectory,
         flows=tuple(flow.path for flow in flows),
         holders=tuple(holders),
         matrix=values,
     )
 
 
-def _signed_loops(graph: _Graph, gains: Mapping[tuple[str, str], float]) -> tuple[nx.DiGraph, list[_LoopSpec]]:
-    """Return the signed graph with edge gains and its loops with polarity and gain."""
+def _signed_loops(
+    graph: _Graph,
+    gains: Mapping[tuple[str, str], float],
+) -> tuple[nx.DiGraph, list[tuple[tuple[str, ...], str, float]]]:
+    """Return the signed graph and its loops as nodes, polarity, and gain."""
     directed = nx.DiGraph()
     for (start, end), derivative in graph.edges.items():
         if SR(derivative).is_trivial_zero():
@@ -444,5 +421,5 @@ def _signed_loops(graph: _Graph, gains: Mapping[tuple[str, str], float]) -> tupl
         cycle = [*found[start:], *found[:start]]
         pairs = list(zip(cycle, [*cycle[1:], cycle[0]], strict=True))
         gain = float(np.prod([directed.edges[pair]['gain'] for pair in pairs]))
-        loops.append(_LoopSpec(tuple(cycle), POLARITIES[int(np.sign(gain))], gain))
-    return directed, sorted(loops, key=lambda loop: (len(loop.nodes), loop.nodes))
+        loops.append((tuple(cycle), POLARITIES[int(np.sign(gain))], gain))
+    return directed, sorted(loops, key=lambda loop: (len(loop[0]), loop[0]))

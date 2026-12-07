@@ -7,21 +7,20 @@ Its updates are parallel and stochastic.
 # License: MIT
 
 import functools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import scipy.sparse
-from sage.all__sagemath_symbolics import ZZ, Expression, oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import ZZ, Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import ChoiceInteraction
 
 
@@ -31,7 +30,8 @@ class DilutedNeuronElement(Element):
     It is updated in parallel with the others at every step.
 
     The logit choice of `DilutedHopfieldSystem` draws the value `s = ±1` of the neuron with probability
-    `1 / (1 + exp(-2 s β h))`, where `h = Σ_j J_ij s_j` is its local field, so its mean is `tanh(β h)`.
+    `1 / (1 + exp(-2 s β h))`, where `h = Σ_j J_ij s_j` is its local field and the inverse temperature `β` is the
+    intensity of the choice, so its mean is `tanh(β h)`.
 
     Args:
         label:
@@ -40,19 +40,13 @@ class DilutedNeuronElement(Element):
         spin:
             The initial value, -1 or 1.
 
-        pattern:
-            The value of the first stored pattern at the neuron, whose overlap with the network is recorded.
-
-        beta:
-            The inverse temperature `β`.
-
-        size:
+        n_members:
             The number of neurons, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import DilutedNeuronElement
-        >>> DilutedNeuronElement('neuron').beta
-        0.06
+        >>> DilutedNeuronElement('neuron', spin=-1.0).spin
+        -1.0
     """
 
     def __init__(
@@ -60,19 +54,10 @@ class DilutedNeuronElement(Element):
         label: str,
         *,
         spin: Annotated[object, ZZ] = 1.0,
-        pattern: object = 1.0,
-        beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.spin = spin
-        self.pattern = pattern
-        self.beta = beta
-
-
-def _get_overlap(member: SimpleNamespace) -> Expression:
-    """Return the agreement of a neuron with the first stored pattern."""
-    return member.pattern * member.spin
 
 
 class DilutedHopfieldSystem(BaseSystem):
@@ -101,51 +86,88 @@ class DilutedHopfieldSystem(BaseSystem):
         overlap:
             The initial overlap with the first pattern.
 
-        random_state:
-            The seed or generator of the patterns, the dilution, and the initial values.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Derrida, Gardner, and Zippelius 1987
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import DilutedHopfieldSystem
-        >>> DilutedHopfieldSystem(200, connectivity=10).prepare().system_.elements[0].size
+        >>> DilutedHopfieldSystem(
+        ...     n_neurons=200, connectivity=10, random_state=0
+        ... ).prepare().system_.elements[0].n_members
         200
     """
 
-    field = 'computer_science/neural_networks'
-    topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
-    references = ('Derrida, Gardner, and Zippelius 1987', 'Bertin 2021')
-    until = 20
-    dt = 1
-    observables = (Observable('overlap', _get_overlap, group='neurons'),)
+    _topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
 
     def __init__(
         self,
-        n_neurons: int = 4000,
         *,
+        n_neurons: int = 4000,
         connectivity: float = 50.0,
         load: float = 0.2,
         temperature_scale: float = 3.0,
         overlap: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_neurons = n_neurons
         self.connectivity = connectivity
         self.load = load
         self.temperature_scale = temperature_scale
         self.overlap = overlap
-        self.random_state = random_state
 
     @staticmethod
     def _get_couplings(patterns: np.ndarray, connectivity: float, rng: np.random.Generator) -> scipy.sparse.csr_array:
@@ -161,27 +183,25 @@ class DilutedHopfieldSystem(BaseSystem):
         return scipy.sparse.csr_array((values, (rows, columns)), shape=(size, size))
 
     @staticmethod
+    def _get_overlap(spins: Array, *, pattern: Array) -> float:
+        """Return the overlap `m = Σ_i ξ_i s_i / N` of the values `s` of the neurons with a stored pattern `ξ`."""
+        return float(np.mean(pattern * spins))
+
+    @staticmethod
     def _get_alignment(s: SimpleNamespace, option: float, *, couplings: scipy.sparse.csr_array) -> Expression:
-        """Return the utility `β s h` of a value `s` of a neuron in its local field.
+        """Return the utility `s h` of a value `s` of a neuron in its local field, which the choice scales by `β`.
 
         The local field is `h = Σ_j J_ij s_j`.
         """
-        return s.target.beta * option * total(s.target.spin, weights=couplings)
+        return option * reduction(s.target.spin, weights=couplings)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        rng = check_random_state(self.random_state)
         n_patterns = max(1, round(self.load * self.connectivity))
         patterns = rng.choice([-1.0, 1.0], size=(n_patterns, self.n_neurons))
         spins = np.where(rng.random(self.n_neurons) < (1 + self.overlap) / 2, patterns[0], -patterns[0])
-        neurons = DilutedNeuronElement(
-            'neurons',
-            spin=spins,
-            pattern=patterns[0],
-            beta=self.temperature_scale / self.connectivity,
-            size=self.n_neurons,
-        )
+        neurons = DilutedNeuronElement('neurons', spin=spins, n_members=self.n_neurons)
         glauber = ChoiceInteraction(
             'glauber',
             target='neurons',
@@ -191,5 +211,12 @@ class DilutedHopfieldSystem(BaseSystem):
                 self._get_alignment,
                 couplings=self._get_couplings(patterns, self.connectivity, rng),
             ),
+            intensity=self.temperature_scale / self.connectivity,
         )
-        self.system_ = System(self.label, elements=[neurons], interactions=[glauber])
+        overlap = Observable(
+            'overlap',
+            group='neurons',
+            variable='spin',
+            kind=functools.partial(self._get_overlap, pattern=patterns[0]),
+        )
+        return System(self.label, elements=[neurons], interactions=[glauber], observables=[overlap])

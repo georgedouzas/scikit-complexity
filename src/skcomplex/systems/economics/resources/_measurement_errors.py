@@ -6,7 +6,7 @@ The quota is set from a noisy measurement of the stock.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,25 +14,22 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import both, normal, where
+from ....core.components.laws.utils import both, draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class MeasuredFisheryElement(Element):
     """Logistic fish stock with a noisy growth rate, harvested by a quota by `QuotaHarvestInteraction`.
 
-    The quota is set from a measurement with an error. Every step of length `step` is an Euler-Maruyama step of
-    `dx = (R0 + sigma_R W) x (1 - x / K) dt - gamma dt`, where `W` is white noise. The fishermen measure `x~ = x + e`,
-    with a Gaussian error `e` of standard deviation `error`, and set the quota `gamma = x~ - K / 2`, which is never
-    negative unless `restocking` lets a negative quota release fish. A stock that reaches zero is extinct and stays at
-    zero.
+    The quota is set from a measurement with an error. The fishery holds its stock and the quota of the last step, and
+    the harvest holds the growth rate, the capacity, the measurement error, the step, and whether it restocks. A stock
+    that reaches zero is extinct and stays at zero.
 
     Args:
         label:
@@ -43,6 +40,42 @@ class MeasuredFisheryElement(Element):
 
         catch:
             The quota of the last step, per unit of time.
+
+        n_members:
+            The number of fisheries, or `None` for one.
+
+    Examples:
+        >>> from skcomplex.systems.economics.resources import MeasuredFisheryElement
+        >>> MeasuredFisheryElement('fishery', x=0.7).x
+        0.7
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
+        catch: object = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
+        self.x = x
+        self.catch = catch
+
+
+class QuotaHarvestInteraction(Interaction):
+    """Noisy logistic growth of a fish stock harvested by a quota set from a noisy measurement.
+
+    Every step of length `step` is an Euler-Maruyama step of `dx = (R0 + sigma_R W) x (1 - x / K) dt - gamma dt`, where
+    `W` is white noise. The fishermen measure `x~ = x + e`, with a Gaussian error `e` of standard deviation `error`, and
+    set the quota `gamma = x~ - K / 2`, which is never negative unless `restocking` lets a negative quota release fish.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the fishery or of the group of fisheries.
 
         r0:
             The mean growth rate `R0`.
@@ -62,32 +95,30 @@ class MeasuredFisheryElement(Element):
         restocking:
             1 to let a negative quota release fish into the stock, 0 to floor the quota at zero.
 
-        size:
-            The number of fisheries, or `None` for one.
-
     Examples:
-        >>> from skcomplex.systems.economics.resources import MeasuredFisheryElement
-        >>> MeasuredFisheryElement('fishery', error=0.1).error
+        >>> from skcomplex.systems.economics.resources import QuotaHarvestInteraction
+        >>> QuotaHarvestInteraction('harvest', target='fisheries', error=0.1).error
         0.1
     """
+
+    _draws = True
+
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        x: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        catch: object = 0.0,
-        r0: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        sigma_r: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        K: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        error: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        step: Annotated[object, RealSet.open(0, oo)] = 0.01,
-        restocking: Annotated[object, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        target: Role,
+        r0: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        sigma_r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        K: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        error: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        step: Annotated[float, RealSet.open(0, oo)] = 0.01,
+        restocking: Annotated[float, RealSet.closed(0, 1)] = 0.0,
     ) -> None:
-        super().__init__(label, size=size)
-        self.x = x
-        self.catch = catch
+        super().__init__(label)
+        self.target = target
         self.r0 = r0
         self.sigma_r = sigma_r
         self.K = K
@@ -95,49 +126,21 @@ class MeasuredFisheryElement(Element):
         self.step = step
         self.restocking = restocking
 
-
-class QuotaHarvestInteraction(Interaction):
-    """Noisy logistic growth of a fish stock harvested by a quota set from a noisy measurement.
-
-    Every step of length `step` is an Euler-Maruyama step of `dx = (R0 + sigma_R W) x (1 - x / K) dt - gamma dt`, with
-    the quota `gamma = x~ - K / 2` of the measured stock `x~ = x + e`. All the values are those of the fishery.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the fishery or of the group of fisheries.
-
-    Examples:
-        >>> from skcomplex.systems.economics.resources import QuotaHarvestInteraction
-        >>> QuotaHarvestInteraction('harvest', target='fisheries').target
-        'fisheries'
-    """
-
-    draws = True
-
-    law_classes = (UpdateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the Euler-Maruyama step of the stock and the quota of the step.
 
         Args:
             context:
-                The namespace of the fishery.
+                The namespace of the fishery and of the parameters of the harvest.
         """
         super()._prepare(context)
-        fishery = context.target
-        quota = self._get_quota(fishery)
-        growth = fishery.x * (1 - fishery.x / fishery.K)
+        s, fishery = context, context.target
+        quota = self._get_quota(context)
+        growth = fishery.x * (1 - fishery.x / s.K)
         noisy = (
             fishery.x
-            + (fishery.r0 * growth - quota) * fishery.step
-            + fishery.sigma_r * growth * sqrt(fishery.step) * normal('growth', 0, 1)
+            + (s.r0 * growth - quota) * s.step
+            + s.sigma_r * growth * sqrt(s.step) * draw('growth', 'norm', loc=0, scale=1)
         )
         self.laws_: list[BaseLaw] = [
             UpdateLaw(fishery.x, where(both(fishery.x > 0, noisy > 0), noisy, 0)),
@@ -145,18 +148,25 @@ class QuotaHarvestInteraction(Interaction):
         ]
 
     @staticmethod
-    def _get_quota(fishery: SimpleNamespace) -> Expression:
+    def _get_quota(s: SimpleNamespace) -> Expression:
         """Return the quota `x~ - K / 2` from the measured stock.
 
         It is floored at zero without restocking.
         """
-        quota = fishery.x + normal('error', 0, 1) * fishery.error - fishery.K / 2
-        return where(quota > 0, quota, fishery.restocking * quota)
+        quota = s.target.x + draw('error', 'norm', loc=0, scale=1) * s.error - s.K / 2
+        return where(quota > 0, quota, s.restocking * quota)
 
 
 def _get_extinct_share(stocks: object) -> float:
     """Return the share of the fisheries whose stock is extinct."""
     return float(np.mean(np.asarray(stocks, dtype=float) <= 0))
+
+
+OBSERVABLES = (
+    Observable('extinct', group='fisheries', variable='x', kind=_get_extinct_share),
+    Observable('mean_stock', group='fisheries', variable='x', kind='mean'),
+    Observable('mean_catch', group='fisheries', variable='catch', kind='mean'),
+)
 
 
 class FisheryMeasurementErrorsSystem(BaseSystem):
@@ -203,32 +213,51 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Argun et al. 2016
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryMeasurementErrorsSystem
-        >>> FisheryMeasurementErrorsSystem(10).prepare().system_.elements[0].size
+        >>> FisheryMeasurementErrorsSystem(n_fisheries=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'economics/resources'
-    topics = ('fishery', 'harvesting', 'measurement error', 'sde', 'extinction', 'feedback control')
-    references = ('Argun et al. 2021', 'Argun et al. 2016')
-    until = 5000
-    observables = (
-        Observable('extinct', group='fisheries', variable='x', reduce=_get_extinct_share),
-        Observable('mean_stock', group='fisheries', variable='x', reduce='mean'),
-        Observable('mean_catch', group='fisheries', variable='catch', reduce='mean'),
-    )
+    _topics = ('fishery', 'harvesting', 'measurement error', 'sde', 'extinction', 'feedback control')
 
     def __init__(
         self,
-        n_fisheries: int = 200,
         *,
+        n_fisheries: int = 200,
         x: float = 0.5,
         r0: float = 1.0,
         sigma_r: float = 1.0,
@@ -237,10 +266,28 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         step: float = 0.01,
         restocking: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5000.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_fisheries = n_fisheries
         self.x = x
         self.r0 = r0
@@ -250,19 +297,18 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         self.step = step
         self.restocking = restocking
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        fisheries = MeasuredFisheryElement(
-            'fisheries',
-            x=self.x,
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        fisheries = MeasuredFisheryElement('fisheries', x=self.x, n_members=self.n_fisheries)
+        harvest = QuotaHarvestInteraction(
+            'harvest',
+            target='fisheries',
             r0=self.r0,
             sigma_r=self.sigma_r,
             K=self.K,
             error=self.error,
             step=self.step,
             restocking=float(self.restocking),
-            size=self.n_fisheries,
         )
-        harvest = QuotaHarvestInteraction('harvest', target='fisheries')
-        self.system_ = System(self.label, elements=[fisheries], interactions=[harvest])
+
+        return System(self.label, elements=[fisheries], interactions=[harvest])

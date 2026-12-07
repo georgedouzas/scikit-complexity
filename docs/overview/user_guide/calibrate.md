@@ -85,35 +85,41 @@ reaches the same rates as least squares on these data.
 
 Every evaluation runs the system with `simulate` to the last data time and reads its states at the data times. The
 result is a [CalibrationResult][skcomplex.core.experiments.CalibrationResult]. It holds the fitted system, the
-goodness of fit, and the covariance of the estimates, taken from the Jacobian of the residuals.
+scores of the fit, and the covariance of the estimates, taken from the Jacobian of the residuals. `scores` holds every
+metric of the argument `scoring` by name, functions of the observed and the simulated values such as those of
+`sklearn.metrics`, by default `r2`, `rmse`, `mae`, and `mape`.
 
 ```python continuation
 standard_errors = np.sqrt(np.diag(fit.covariance))
-fit.success, round(fit.r2, 3), round(fit.rmse, 1), round(fit.system.r, 3), standard_errors.round(3).tolist()
+scores = fit.scores
+fit.success, round(scores['r2'], 3), round(scores['rmse'], 1), round(fit.system.r, 3), standard_errors.round(3).tolist()
 ```
 
 The optimiser converged, and the fit explains 95.5% of the variance of the counts with a root mean square error of 4.2
 thousand pelts. `fit.system` is a copy of the system with the fitted rates, ready for `simulate`. The standard errors,
 the square roots of the diagonal of the covariance, are 0.023 for `r` and 0.037 for `d`.
 
-A local fit takes a few seconds here. It finds the minimum nearest its start, which `initial` sets, and it can stop in
-a poor local minimum when the loss is rough.
+A local fit takes a few seconds here. It finds the minimum nearest its start, which the setting `initial` of
+`method_params` sets, and it can stop in a poor local minimum when the loss is rough.
 
 ## A global search
 
 A global search scores candidates spread over the whole box of the bounds and keeps the best. The method `'global'`
 draws them with the tree-structured Parzen estimator of Optuna, which learns from the scores so far where good
-candidates lie. `budget` sets the number of evaluations and `random_state` the seed.
+candidates lie. Every method takes its settings in `method_params`, as a solver takes those of its method. The setting
+`n_trials` of `'global'` sets the number of evaluations, and `random_state` the seed.
 
 ```python continuation
-searched = calibrate(system, data, bounds, method='global', budget=100, random_state=0)
-bool(abs(searched.estimates['r'] - 0.55) < 0.05), bool(abs(searched.estimates['d'] - 0.80) < 0.1), searched.r2 > 0.9
+searched = calibrate(system, data, bounds, method='global', method_params={'n_trials': 100}, random_state=0)
+estimates = searched.estimates
+bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.80) < 0.1), searched.scores['r2'] > 0.9
 ```
 
 A hundred evaluations land within 0.05 of the growth rate 0.55 and within 0.1 of the death rate 0.80, with an R²
 above 0.9. The search does not refine its best candidate, so its fit is a little worse than the local one. The default
 budget is 200 evaluations, and a study with four rates would use several hundred. A global search suits rough losses,
-such as those of stochastic runs, and its best candidate can start a local fit through `initial`.
+such as those of stochastic runs, and its best candidate can start a local fit through `initial`. Optuna logs every
+trial through its own logger, which `optuna.logging.set_verbosity` quietens.
 
 ## Approximate Bayesian computation
 
@@ -123,7 +129,7 @@ SciPy distribution such as `scipy.stats.norm(0.55, 0.1)` sets the prior itself.
 
 [Approximate Bayesian computation](glossary.md#approximate-bayesian-computation), `'abc_smc'`, needs no likelihood. It draws rates from the prior, runs the system,
 and keeps the draws whose summaries lie close to the observed ones. Sequential Monte Carlo repeats this in
-generations with a smaller tolerance each time. `summary` maps the series by path to summary statistics. Over a cycle
+generations with a smaller tolerance each time. The setting `summary` maps the series by path to summary statistics. Over a cycle
 the mean of the hares of the model equals `d / b` and the mean of the lynx `r / a`, so the two means carry information
 on all four rates. Every run here costs about 20 milliseconds, so this example fits only `r` and `d`, with `a` and `b`
 fixed at their values in the system.
@@ -152,9 +158,8 @@ def means(series):
 
 
 rates = {'r': (0.3, 0.9), 'd': (0.5, 1.2)}
-approximate = calibrate(
-    system, data, rates, method='abc_smc', summary=means, n_samples=40, budget=300, random_state=0
-)
+settings = {'summary': means, 'n_samples': 40, 'max_simulations': 300}
+approximate = calibrate(system, data, rates, method='abc_smc', method_params=settings, random_state=0)
 estimates = approximate.estimates
 diagnostics = approximate.diagnostics
 close = bool(abs(estimates['r'] - 0.55) < 0.1), bool(abs(estimates['d'] - 0.80) < 0.1)
@@ -165,16 +170,18 @@ The posterior medians, which are the estimates of a posterior method, lie within
 `samples` holds the 40 samples of every rate and `weights` their normalised weights. The diagnostics hold the
 tolerance `epsilons` and the acceptance rate `acceptance_rates` of every generation, here three generations, and the
 number of simulations, at least 300. The distance between summaries is rescaled at every generation, so the
-tolerances of two generations do not compare directly. The budget stops the sampler after about 300 simulations. The
-default is 20000, and a real study would draw thousands of samples. Without `summary`, the method compares the whole
-series point by point, which needs a larger budget.
+tolerances of two generations do not compare directly. `max_simulations` stops the sampler after about 300
+simulations. The default is 20000, and a real study would draw thousands of samples. Without `summary`, the method
+compares the whole series point by point, which needs more simulations. pyabc draws its particles from the global
+random state of NumPy, which the library leaves alone, so a run of ABC-SMC repeats only after `np.random.seed`.
 
 ## Markov chain Monte Carlo
 
 [Markov chain Monte Carlo](glossary.md#markov-chain-monte-carlo), `'mcmc'`, draws samples from the posterior of a likelihood with numpyro. For a [deterministic](glossary.md#deterministic)
 system with the [tag](glossary.md#tag) `differentiable`, whose runs JAX can differentiate, it runs the No-U-Turn Sampler (NUTS), which
 follows the gradient of the likelihood. Other systems run a gradient-free ensemble sampler, which is slower.
-`n_samples` sets the number of draws per chain, after as many warm-up draws.
+The setting `n_samples` sets the number of draws per chain, after as many warm-up draws, and `n_chains` the number
+of chains.
 
 ```python
 import numpy as np
@@ -194,10 +201,11 @@ system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024,
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
 bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
-chain = calibrate(system, data, bounds, method='mcmc', loss='likelihood', n_samples=100, chains=1, random_state=0)
+settings = {'n_samples': 200, 'n_chains': 2}
+chain = calibrate(system, data, bounds, method='mcmc', loss='likelihood', method_params=settings, random_state=0)
 estimates = chain.estimates
 close = bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.84) < 0.05)
-system.get_tags().differentiable, chain.diagnostics['sampler'], close
+system.get_tags().system_tags.differentiable, chain.diagnostics['sampler'], close
 ```
 
 The system holds the tag, so the sampler is NUTS. The medians lie within 0.05 of the rates of the local fit, as they
@@ -209,15 +217,16 @@ ess = chain.diagnostics['ess']
 chain.success, all(value < 1.05 for value in rhat.values()), all(value > 10 for value in ess.values())
 ```
 
-The split R-hat compares the halves of every chain and is close to 1 when they agree. `success` holds when every
-R-hat lies below 1.05, which it does here. The effective sample size counts the independent draws the correlated
-chain is worth, above 10 for every rate out of 100 draws. One chain of 100 draws is a demonstration. A study would run
-four chains, the default, of 1000 draws each and check the R-hat across chains.
+The split R-hat compares the halves of every chain with each other and with the other chain, and is close to 1 when
+they agree. `success` holds when every R-hat lies below 1.05. Here every R-hat lies within 0.01 of 1, so `success` is
+true and the two chains have settled on one posterior. The effective sample size counts the independent draws the
+correlated chains are worth, above 70 for every rate out of 400 draws. Two chains of 200 draws keep the demonstration
+short. A study would run four chains, the default, of 1000 draws each.
 
 ## Variational inference
 
 [Variational inference](glossary.md#variational-inference), `'variational'`, fits a multivariate normal distribution to the posterior instead of sampling
-it. It runs stochastic variational inference with numpyro over `budget` steps of the Adam optimiser and then draws
+it. It runs stochastic variational inference with numpyro over `n_steps` steps of the Adam optimiser and then draws
 `n_samples` samples from the fitted distribution. It needs the tag `differentiable`.
 
 ```python
@@ -238,8 +247,9 @@ system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024,
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
 bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+settings = {'n_samples': 200, 'n_steps': 500}
 approximation = calibrate(
-    system, data, bounds, method='variational', loss='likelihood', n_samples=200, budget=500, random_state=0
+    system, data, bounds, method='variational', loss='likelihood', method_params=settings, random_state=0
 )
 estimates = approximation.estimates
 losses = approximation.diagnostics['losses']
@@ -249,7 +259,7 @@ close, losses.shape, bool(losses[-1] < losses[0])
 
 The medians lie within 0.05 of `r = 0.55` and `d = 0.80`. The diagnostics hold the loss of every step, 500 of them,
 and the last is lower than the first. A flat end of the loss history shows that the fit has converged. The default
-budget is 2000 steps. With the loss `'squares'` the method fits the generalised posterior of the sum of squares.
+is 2000 steps. With the loss `'squares'` the method fits the generalised posterior of the sum of squares.
 
 ## Choosing a method
 
@@ -259,7 +269,7 @@ takes and returns.
 | Method | Losses | Returns | Diagnostics |
 | --- | --- | --- | --- |
 | `'local'` | `'squares'`, `'likelihood'`, `'events'` | one estimate and its covariance | `success` of the optimiser |
-| `'global'` | `'squares'`, `'likelihood'`, `'events'` | the best of `budget` candidates | none |
+| `'global'` | `'squares'`, `'likelihood'`, `'events'` | the best of `n_trials` candidates | none |
 | `'abc_smc'` | `'squares'` | weighted samples | `epsilons`, `acceptance_rates`, `simulations` |
 | `'mcmc'` | `'likelihood'`, `'events'` | samples of every chain | `rhat`, `ess`, `sampler` |
 | `'variational'` | `'likelihood'`, `'squares'` | draws of a fitted normal | `losses` |
@@ -271,7 +281,7 @@ takes and returns.
 - `'mcmc'` gives samples of the posterior of a likelihood itself, with diagnostics of convergence. It is fast with
   NUTS on a differentiable system.
 - `'variational'` gives a normal approximation of the posterior of a differentiable system. Its cost is set by the
-  steps of `budget`, not by a number of draws, but its normal shape can miss a skewed or multimodal posterior.
+  steps of `n_steps`, not by a number of draws, but its normal shape can miss a skewed or multimodal posterior.
 
 The page [Evaluate](evaluate.md) checks these fits against the records and asks whether the data determine the rates.
 
@@ -279,8 +289,8 @@ The page [Evaluate](evaluate.md) checks these fits against the records and asks 
 
 A virtual population is a set of parameter rows whose runs look like real observations.
 [virtual_population][skcomplex.core.experiments.virtual_population] draws `n` rows from the priors, runs the system
-once per row, and keeps the rows whose outputs lie in plausible ranges. An output is a state path, whose last value
-counts, or a function of a [trajectory](glossary.md#trajectory) named by the function.
+once per row, and keeps the rows whose scores lie in plausible ranges. `scoring` names every scorer, as for a sweep:
+a state path, whose last value counts, or a function of a [trajectory](glossary.md#trajectory).
 
 ```python
 from skcomplex.core.experiments import virtual_population
@@ -298,7 +308,7 @@ def lynx_peak(trajectory):
 population = virtual_population(
     LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80),
     {'r': (0.3, 0.9), 'd': (0.5, 1.2)},
-    [hare_peak, lynx_peak],
+    {'hare_peak': hare_peak, 'lynx_peak': lynx_peak},
     {'hare_peak': (60.0, 95.0), 'lynx_peak': (40.0, 70.0)},
     n=60,
     until=20.0,
@@ -309,7 +319,7 @@ round(population.acceptance, 2), population.plausible.columns.tolist()
 
 Of 60 pairs of `r` and `d` drawn from the bounds, 18% give peaks of hares and lynx within the ranges of the records
 over twenty years. `plausible` is a pandas data frame with one row per plausible pair and one column per parameter and
-output. With `target`, the observed values of one output, the function also selects the rows whose outputs follow the
+scorer. With `target`, the observed values of one scorer, the function also selects the rows whose scores follow the
 observed distribution (Allen et al. 2016). A study draws thousands of rows, the default being 1000.
 
 ## The calibration of individuals

@@ -5,17 +5,15 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.compile import PhaseSpec
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.economics.common.policy import PolicyRuleInteraction
 from skcomplex.systems.economics.markets import PriceAdjustmentInteraction, ShopsSystem
 
@@ -23,8 +21,8 @@ from skcomplex.systems.economics.markets import PriceAdjustmentInteraction, Shop
 class ShopElement(Element):
     """Shop with a price and the drift of its price."""
 
-    def __init__(self, label: str, *, price: float = 1.0, drift: float = 0.03, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, price: float = 1.0, drift: float = 0.03, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.price = price
         self.drift = drift
 
@@ -43,13 +41,13 @@ class InflationInteraction(Interaction):
 
     def inflate(self, agent, system):
         """Raise the price."""
-        agent.price *= 1 + agent.drift + system.rng.normal(0, 0.02) - system.parameters['bank.rate']
+        agent.price *= 1 + agent.drift + system.random_state.normal(0, 0.02) - system.parameters['bank.rate']
 
 
 class CentralBankInteraction(PolicyRuleInteraction):
     """Central bank that raises its rate whenever inflation of the price level exceeds the target."""
 
-    reports: ClassVar[tuple[str, ...]] = ('inflation',)
+    _reports: ClassVar[tuple[str, ...]] = ('inflation',)
 
     def __init__(
         self,
@@ -63,7 +61,7 @@ class CentralBankInteraction(PolicyRuleInteraction):
         self.rate = rate
         self.target = target
 
-    def act(self, system):
+    def _act(self, system):
         """Measure inflation and raise the rate above the target."""
         level = system.get_observable('price_level')
         inflation = level / system.storage.get('level', 1.0) - 1
@@ -82,17 +80,17 @@ class QuoteElement(Element):
         *,
         x: object = 1.0,
         goal: object = 2.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.goal = goal
 
 
-def _run(element: Element, adjustment: PriceAdjustmentInteraction, until: int) -> Trajectory:
+def _run(element: Element, adjustment: PriceAdjustmentInteraction, until: int) -> TrajectoryResult:
     """Return the trajectory of an element whose quote a price adjustment steps."""
-    system = System(elements=[element], interactions=[adjustment])
-    return system.prepare().simulate(until=until, random_state=0)
+    system = System(elements=[element], interactions=[adjustment], random_state=0)
+    return system.prepare().simulate(until=until)
 
 
 def _crowded(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -103,12 +101,12 @@ def _crowded(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
 def test_interest_rate_rule():
     """The interest rate changes only at steps where inflation exceeds the target."""
     system = System(
-        elements=[ShopElement('shops', size=20)],
+        elements=[ShopElement('shops', n_members=20)],
         interactions=[InflationInteraction('pricing', target='shops'), CentralBankInteraction('bank', phase='policy')],
-        solver=MesaSolver(phases=[PhaseSpec('policy')]),
+        solver=MesaSolver(phases={'policy': {}}),
     )
     observables = [Observable('price_level', group='shops', variable='price')]
-    trajectory = system.prepare().simulate(until=40, random_state=0, observables=observables)
+    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(until=40)
     rate, inflation = trajectory.get_values('bank.rate'), trajectory.get_values('bank.inflation')
     changed = np.diff(rate) != 0
     assert changed.any()
@@ -119,8 +117,8 @@ def test_interest_rate_rule():
 
 def test_digital_market_closes_shops_and_lowers_prices():
     """Test that shopping online leaves fewer shops, a larger leader, and lower prices than shopping in person."""
-    local = ShopsSystem(online=0.0).prepare().simulate(until=100)
-    digital = ShopsSystem(online=1.0).prepare().simulate(until=100)
+    local = ShopsSystem(online=0.0, random_state=0).prepare().simulate(until=100)
+    digital = ShopsSystem(online=1.0, random_state=0).prepare().simulate(until=100)
     assert digital.get_values('open_shops')[-1] < local.get_values('open_shops')[-1]
     assert digital.get_values('concentration')[-1] > 2 * local.get_values('concentration')[-1]
     assert digital.get_values('mean_price')[50:].mean() < local.get_values('mean_price')[50:].mean()
@@ -154,7 +152,7 @@ def test_price_adjustment_steps_additively_and_stops_at_a_zero_signal():
 
 def test_price_adjustment_schedule_steps_every_agent_within_its_bound():
     """Test that a rule of a schedule steps every agent by its own step and keeps it above its lower bound."""
-    quotes = QuoteElement('quotes', x=[1.0, 4.0], goal=[0.0, 8.0], size=2)
+    quotes = QuoteElement('quotes', x=[1.0, 4.0], goal=[0.0, 8.0], n_members=2)
     search = PriceAdjustmentInteraction(
         'search',
         target='quotes',
@@ -175,7 +173,7 @@ def test_price_adjustment_schedule_steps_every_agent_within_its_bound():
 )
 def test_price_adjustment_agent_schedules_read_the_states_set_before(schedule, expected):
     """Test that sequential and member steps read the quotes earlier agents set, while synchronous steps do not."""
-    quotes = QuoteElement('quotes', x=[1.0, 1.0], size=2)
+    quotes = QuoteElement('quotes', x=[1.0, 1.0], n_members=2)
     search = PriceAdjustmentInteraction(
         'search',
         target='quotes',

@@ -6,7 +6,7 @@ Its residents meet their neighbours.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,18 +15,18 @@ import numpy as np
 from sage.all__sagemath_symbolics import exp, ln, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, logistic, neighbors, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, check_random_state
 
-MEETINGS_VISUAL = VisualSpec('sites', {'states': ['meetings']})
+MEETINGS_VISUAL = ('sites', {'states': ['meetings']})
 SMALLEST_ANGLE = 1e-12
 MIN_EXPONENT = 2.0
 
@@ -61,7 +61,7 @@ class CityDwellerElement(Element):
         1.5
     """
 
-    visual = MEETINGS_VISUAL
+    _visual = MEETINGS_VISUAL
 
     def __init__(
         self,
@@ -117,61 +117,98 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         temperature:
             The temperature of the network, between 0 and 1.
 
-        random_state:
-            The seed or generator of the angles of the seed city.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The exponent is not above 2, or the temperature is not between 0 and 1.
 
+    References:
+        - Ribeiro and Netto 2024, arXiv 2404.02642
+        - Papadopoulos et al. 2012, arXiv 1106.0286
+        - Papadopoulos et al. 2015
+
     Examples:
         >>> from skcomplex.systems.social.organizations import UrbanScalingInteractionsSystem
-        >>> trajectory = UrbanScalingInteractionsSystem(13, internal=0.0).prepare().simulate(until=10, random_state=0)
+        >>> trajectory = UrbanScalingInteractionsSystem(
+        ...     population=13, internal=0.0, random_state=0, until=10
+        ... ).prepare().simulate()
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
 
-    field = 'social/organizations'
-    topics = ('urban scaling', 'network', 'growth', 'hyperbolic', 'allometry')
-    references = (
-        'Ribeiro and Netto 2024, arXiv 2404.02642',
-        'Papadopoulos et al. 2012, arXiv 1106.0286',
-        'Papadopoulos et al. 2015',
-    )
-    until = 297
-    observables = (Observable('total_meetings', group='residents', variable='meetings', reduce='sum'),)
+    _topics = ('urban scaling', 'network', 'growth', 'hyperbolic', 'allometry')
 
     def __init__(
         self,
-        population: int = 300,
         *,
+        population: int = 300,
         edges: int = 2,
         internal: float = 0.002,
         meeting: float = 0.5,
         exponent: float = 2.5,
         temperature: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 297,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('total_meetings', group='residents', variable='meetings', kind='sum'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.population = population
         self.edges = edges
         self.internal = internal
         self.meeting = meeting
         self.exponent = exponent
         self.temperature = temperature
-        self.random_state = random_state
 
     @staticmethod
     def _get_closeness(node: SimpleNamespace, arrivals: int, edges: int, fading: float, temperature: float) -> object:
@@ -190,15 +227,24 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         )
         return 1 - logistic(distance, radius - 2 * ln(spread), 2 * temperature)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error for a degree exponent or a temperature the growth cannot take.
+
+        Raises:
+            ValidationError:
+                The exponent is not above 2, or the temperature is not between 0 and 1.
+        """
+        super()._check()
+        name = type(self).__name__
         if self.exponent <= MIN_EXPONENT:
-            error_msg = f'The degree exponent of the city is {self.exponent!r}. Give an exponent above {MIN_EXPONENT}.'
+            error_msg = f'The exponent of {name} is {self.exponent!r}. Give an exponent above {MIN_EXPONENT}.'
             raise ValidationError(error_msg)
         if not 0 < self.temperature < 1:
-            error_msg = f'The temperature of the city is {self.temperature!r}. Give a temperature between 0 and 1.'
+            error_msg = f'The temperature of {name} is {self.temperature!r}. Give a temperature between 0 and 1.'
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         seed_nodes = self.edges + 1
         fading = 1 / (self.exponent - 1)
         arrivals = seed_nodes + 1
@@ -206,26 +252,41 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         def closeness(node: SimpleNamespace) -> object:
             return self._get_closeness(node, arrivals, self.edges, fading, self.temperature)
 
-        angles = np.random.default_rng(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
+        angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
         ages = np.arange(seed_nodes - 1, -1, -1, dtype=float)
         space = NetworkSpace(nx.complete_graph(seed_nodes))
         residents = CityDwellerElement('residents', age=ages.tolist(), angle=angles.tolist(), space=space)
         links = Element('links', space=space, on='edges')
-        arrival = TopologyRequestSpec(
-            'add-node',
-            edges=self.edges,
-            toward=closeness,
-            values=(('angle', lambda rng: rng.uniform(0.0, 2 * np.pi)),),
-        )
+        arrival = {
+            'edges': self.edges,
+            'toward': closeness,
+            'values': (('angle', lambda rng: rng.uniform(0.0, 2 * np.pi)),),
+        }
         growth = Interaction(
             'growth',
-            laws=lambda s: [UpdateLaw(arrival, where(s.t < self.population - seed_nodes, 1, 0))],
+            params={'population': self.population},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    where(s.t < s.population - seed_nodes, 1, 0),
+                    request='add-node',
+                    request_params=arrival,
+                ),
+            ],
         )
-        bridge = TopologyRequestSpec('add-edge', toward=closeness)
+        bridge = {'toward': closeness}
         bridging = Interaction(
             'bridging',
             roles={'target': 'residents'},
-            laws=lambda s: [UpdateLaw(bridge, where(s.t < self.population - seed_nodes, self.internal, 0))],
+            params={'internal': self.internal},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    where(s.t < s.growth.population - seed_nodes, s.internal, 0),
+                    request='add-edge',
+                    request_params=bridge,
+                ),
+            ],
         )
         ageing = Interaction(
             'ageing',
@@ -240,9 +301,10 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         meetings = Interaction(
             'meetings',
             roles={'target': 'residents'},
-            laws=lambda s: [UpdateLaw(s.target.meetings, draw('meet', 'binom', n=s.target.degree, p=self.meeting))],
+            params={'meeting': self.meeting},
+            laws=lambda s: [UpdateLaw(s.target.meetings, draw('meet', 'binom', n=s.target.degree, p=s.meeting))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[residents, links],
             interactions=[growth, bridging, ageing, degree, meetings],

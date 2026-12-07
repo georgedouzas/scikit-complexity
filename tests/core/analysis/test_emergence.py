@@ -27,8 +27,8 @@ NOT_LUMPABLE = np.array(
 
 
 def _emergence(kind: str, source: object, **settings: object) -> EmergenceResult:
-    """Return the run emergence analysis of a source for one kind."""
-    return emergence(source, kind=kind, **settings)
+    """Return the emergence analysis of a source for one kind."""
+    return emergence(source, kind=kind, kind_params=settings)
 
 
 def _lumpable() -> np.ndarray:
@@ -131,8 +131,8 @@ def test_effective_information_warns_on_unobserved_states():
 
 def test_effective_information_ignores_a_partition():
     """Test that the effective information rejects a partition, which only the other kinds read."""
-    with pytest.raises(AnalysisError, match='does not read partition'):
-        emergence([0, 1, 0, 1], kind='effective-information', partition=[0, 1])
+    with pytest.raises(AnalysisError, match="does not read 'partition'"):
+        emergence([0, 1, 0, 1], kind='effective-information', kind_params={'partition': [0, 1]})
 
 
 def test_causal_emergence_noisy_micro_states():
@@ -140,7 +140,7 @@ def test_causal_emergence_noisy_micro_states():
     matrix = _noisy_chain()
     merged = [0] * NOISY_STATES + [1]
     given = _emergence('causal', matrix, partition=merged)
-    assert given.micro_information == pytest.approx(3 - 7 / 8 * np.log2(7), abs=1e-12)
+    assert given.information == pytest.approx(3 - 7 / 8 * np.log2(7), abs=1e-12)
     assert given.macro_information == pytest.approx(1.0, abs=1e-12)
     assert given.gain == pytest.approx(1 - 3 + 7 / 8 * np.log2(7), abs=1e-12)
     found = _emergence('causal', matrix)
@@ -150,10 +150,10 @@ def test_causal_emergence_noisy_micro_states():
 
 def test_causal_emergence_exhaustive_agrees_on_small_chain():
     """Test that the exhaustive search finds the merged partition and is refused above its state count."""
-    found = _emergence('causal', _noisy_chain(), search='exhaustive')
+    found = _emergence('causal', _noisy_chain(), method='exhaustive')
     assert found.partition.tolist() == [0] * NOISY_STATES + [1]
     with pytest.raises(AnalysisError, match='exhaustive'):
-        _emergence('causal', np.full((12, 12), 1 / 12), search='exhaustive')
+        _emergence('causal', np.full((12, 12), 1 / 12), method='exhaustive')
 
 
 def test_causal_emergence_permutation_has_no_gain():
@@ -189,14 +189,14 @@ def test_emergence_criteria_gaussian_difference_hides_common_noise():
         slow[t] = 0.95 * slow[t - 1] + rng.normal()
     noise = 10.0 * rng.normal(size=slow.size)
     micro = np.column_stack([slow + noise, noise])
-    criteria = _emergence('criteria', micro, partition=lambda values: values[:, 0] - values[:, 1], estimator='gaussian')
+    criteria = _emergence('criteria', micro, partition=lambda values: values[:, 0] - values[:, 1], method='gaussian')
     assert criteria.psi > 1.0
 
 
-def test_emergence_criteria_unknown_estimator():
-    """Test that an unknown estimator raises an error naming the known ones."""
+def test_emergence_criteria_unknown_method():
+    """Test that an unknown method raises an error naming the known ones."""
     with pytest.raises(AnalysisError, match='plugin'):
-        emergence([0, 1, 0, 1], kind='criteria', partition=_parity, estimator='binned')
+        emergence([0, 1, 0, 1], kind='criteria', kind_params={'partition': _parity, 'method': 'binned'})
 
 
 def test_emergence_criteria_needs_a_partition():
@@ -240,6 +240,6 @@ def test_emergence_criteria_knn_agrees_with_gaussian():
         'criteria',
         micro,
         partition=lambda values: np.column_stack([values[:, 0] - values[:, 1], values[:, 1]]),
-        estimator='knn',
+        method='knn',
     )
     assert criteria.psi > 0.5

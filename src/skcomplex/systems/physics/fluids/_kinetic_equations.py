@@ -7,30 +7,33 @@ The equations live on the phase spaces of the core.
 # License: MIT
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import SR, Expression, vector
-from sage.modules.free_module_element import FreeModuleElement
+from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable, Tags
-from ....core.components.elements import VisualSpec
-from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import coordinate, gradient, inverse_helmholtz, maximum_entropy, moment
-from ....core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver, SemiLagrangianSolver, SSPRKSolver, StrangSplittingSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+from ...general.dynamics import RelaxationInteraction
 from ...general.kinetics import EncounterInteraction
 from ..common.fields import AdvectionInteraction, PhaseSpaceDensityElement
 
 SETUPS = ('landau', 'two-stream')
 VELOCITY_AXES = ('vx', 'vy')
+KINETIC_SOLVER = StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1)
+BGK_EQUATION_SOLVER = StrangSplittingSolver(
+    RungeKuttaSolver(method='ssprk', dt=0.01),
+    RungeKuttaSolver(dt=0.005),
+    0.005,
+)
+VLASOV_EQUATION_SOLVER = SemiLagrangianSolver(0.25)
 
 
 class GasDensityElement(PhaseSpaceDensityElement):
@@ -52,10 +55,10 @@ class GasDensityElement(PhaseSpaceDensityElement):
         0.5
     """
 
-    visual = VisualSpec('image', {'moments': (0,)})
+    _visual = ('image', {'moments': (0,)})
 
 
-class RelaxationTimeInteraction(Interaction):
+class RelaxationTimeInteraction(RelaxationInteraction):
     """Relaxation of a state towards a goal over a relaxation time.
 
     The state follows `x' = (goal - x) / time`, with the noise `noise dW` when one is given. With a constant goal and
@@ -92,82 +95,12 @@ class RelaxationTimeInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.fluids import RelaxationTimeInteraction
         >>> relaxation = RelaxationTimeInteraction('relaxation', target='stock', goal=10.0, time=0.5)
-        >>> system = System(elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation]).prepare()
-        >>> round(float(system.simulate(until=5.0, dt=0.01).get_values('stock.x')[-1]), 3)
+        >>> system = System(
+        ...     elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation], until=5.0, dt=0.01
+        ... ).prepare()
+        >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
         10.0
     """
-
-    law_classes = (RateLaw, NoiseLaw)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate law, with a noise law for a noise."""
-        return self._get_variant_tags((RateLaw, NoiseLaw) if self.noise is not None else (RateLaw,))
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        state: str = 'x',
-        goal: Callable[[SimpleNamespace], object] | float = 0.0,
-        time: Callable[[SimpleNamespace], object] | float = 1.0,
-        noise: Callable[[SimpleNamespace], object] | float | None = None,
-    ) -> None:
-        super().__init__(label)
-        self.target = target
-        self.state = state
-        self.goal = goal
-        self.time = time
-        self.noise = noise
-
-    def _evaluate(self, name: str, context: SimpleNamespace) -> object:
-        """Return the value of a function of the namespace, or the symbol of a number."""
-        value = getattr(self, name)
-        return value(context) if callable(value) else getattr(context, name)
-
-    def _get_goal(self, context: SimpleNamespace) -> object:
-        """Return the goal, the hook a subclass overrides to derive it from its parameters."""
-        return self._evaluate('goal', context)
-
-    def _get_time(self, context: SimpleNamespace) -> object:
-        """Return the relaxation time."""
-        return self._evaluate('time', context)
-
-    def _get_noise(self, context: SimpleNamespace) -> object:
-        """Return the amplitude of the noise, or `None` for none."""
-        return None if self.noise is None else self._evaluate('noise', context)
-
-    def _check_arguments(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                A goal, a time, or a noise is neither callable nor a number.
-        """
-        super()._check_arguments()
-        for name in ('goal', 'time', 'noise'):
-            value = getattr(self, name)
-            if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
-                raise ValidationError(error_msg)
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the relaxation of the state of the target and its noise.
-
-        Args:
-            context:
-                The namespace of the target, the time `t`, and the parameters.
-        """
-        super()._prepare(context)
-        x = getattr(context.target, self.state)
-        goal = self._get_goal(context)
-        if isinstance(x, FreeModuleElement) and not isinstance(goal, FreeModuleElement):
-            goal = vector(SR, [goal] * len(x))
-        laws: list[BaseLaw] = [RateLaw(x.diff(context.t), (goal - x) / self._get_time(context))]
-        noise = self._get_noise(context)
-        if noise is not None:
-            laws.append(NoiseLaw(x, noise))
-        self.laws_ = laws
 
 
 class BhatnagarGrossKrookInteraction(RelaxationTimeInteraction):
@@ -238,23 +171,47 @@ class BoltzmannEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the steps the system chooses.
+            The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bellomo et al. 2017
+        - Mouhot and Pareschi 2006
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
-        >>> BoltzmannEquationSystem(4, 8).prepare().system_.elements[0].space.prepare().size_
+        >>> BoltzmannEquationSystem(positions=4, velocities=8, until=0).prepare().simulate().get_values('gas.x').shape[
+        ...     1
+        ... ]
         256
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
-    references = ('Bellomo et al. 2017', 'Mouhot and Pareschi 2006')
-    until = 0.5
-    dt = 0.1
+    _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
 
     @staticmethod
     def _get_plane_streaming(_: SimpleNamespace) -> list[Expression]:
@@ -273,7 +230,7 @@ class BoltzmannEquationSystem(BaseSystem):
         The gas has a density wave, and the rate is its collision frequency.
         """
         length = 2 * math.pi
-        axes = [AxisSpec(name, velocities, -half_width, half_width) for name in VELOCITY_AXES]
+        axes = [(name, velocities, -half_width, half_width, False) for name in VELOCITY_AXES]
         position = LatticeSpace((positions,), spacing=length / positions, discretization='finite-volume')
         space = PhaseSpace(position, axes).prepare()
         vx, vy = np.meshgrid(space.coordinates_['vx'], space.coordinates_['vy'], indexing='ij')
@@ -289,29 +246,41 @@ class BoltzmannEquationSystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         positions: int = 8,
         velocities: int = 12,
-        *,
         knudsen: float = 1.0,
         half_width: float = 6.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = KINETIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
         self.half_width = half_width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a density wave of Maxwell molecules over one position and two velocity axes.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a density wave of Maxwell molecules over one position and two velocity axes."""
         gas, frequency = BoltzmannEquationSystem._get_uniform_gas(
             self.positions,
             self.velocities,
@@ -330,11 +299,10 @@ class BoltzmannEquationSystem(BaseSystem):
             cross_section=BoltzmannEquationSystem._get_maxwell_molecules,
             factor=lambda _: frequency,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[stream, collide],
-            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(0.05), 0.1),
         )
 
 
@@ -367,51 +335,85 @@ class EnskogSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the steps the system chooses.
+            The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bellomo et al. 2017
+        - Enskog 1922
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import EnskogSystem
-        >>> EnskogSystem(4, 8).prepare().system_.elements[0].space.prepare().size_
+        >>> EnskogSystem(positions=4, velocities=8, until=0).prepare().simulate().get_values('gas.x').shape[1]
         256
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
-    references = ('Bellomo et al. 2017', 'Enskog 1922')
-    until = 0.5
-    dt = 0.1
+    _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
 
     def __init__(
         self,
+        *,
         positions: int = 8,
         velocities: int = 12,
-        *,
         knudsen: float = 1.0,
         diameter: float = 0.2,
         half_width: float = 6.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = KINETIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
         self.diameter = diameter
         self.half_width = half_width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a density wave of dense disks over one position and two velocity axes.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a density wave of dense disks over one position and two velocity axes."""
         gas, frequency = BoltzmannEquationSystem._get_uniform_gas(
             self.positions,
             self.velocities,
@@ -436,11 +438,10 @@ class EnskogSystem(BaseSystem):
             cross_section=BoltzmannEquationSystem._get_maxwell_molecules,
             factor=contact,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[stream, collide],
-            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(0.05), 0.1),
         )
 
 
@@ -468,36 +469,77 @@ class BGKEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the steps the system chooses.
+            The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bhatnagar, Gross, and Krook 1954
+        - Mieussens 2000
+        - Sod 1978
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BGKEquationSystem
-        >>> BGKEquationSystem(8, 16).prepare().system_.elements[0].space.prepare().size_
+        >>> BGKEquationSystem(positions=8, velocities=16, until=0).prepare().simulate().get_values('gas.x').shape[1]
         128
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
-    references = ('Bhatnagar, Gross, and Krook 1954', 'Mieussens 2000', 'Sod 1978')
-    until = 0.2
-    dt = 0.05
+    _topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
 
     def __init__(
         self,
+        *,
         positions: int = 100,
         velocities: int = 32,
-        *,
-        knudsen: float = 1e-2,
+        knudsen: float = 0.01,
         half_width: float = 6.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.2,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BGK_EQUATION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
@@ -522,21 +564,15 @@ class BGKEquationSystem(BaseSystem):
         """Return the drift of free streaming over one position and one velocity axis."""
         return [coordinate('v'), 0]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Sod shock tube over one position and one velocity axis.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Sod shock tube over one position and one velocity axis."""
         position = LatticeSpace(
             (self.positions,),
             spacing=1.0 / self.positions,
             boundary='reflecting',
             discretization='finite-volume',
         )
-        space = PhaseSpace(position, [AxisSpec('v', self.velocities, -self.half_width, self.half_width)]).prepare()
+        space = PhaseSpace(position, [('v', self.velocities, -self.half_width, self.half_width, False)]).prepare()
         left = np.arange(self.positions) < self.positions // 2
         density = np.where(left, 1.0, 0.125)
         temperature = np.where(left, 1.0, 0.8)
@@ -544,11 +580,10 @@ class BGKEquationSystem(BaseSystem):
         gas = GasDensityElement('gas', x=values.ravel(), space=space)
         stream = AdvectionInteraction('stream', target='gas', state='x', drift=self._get_streaming)
         relax = BhatnagarGrossKrookInteraction('relax', target='gas', axes=('v',), time=self.knudsen)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[stream, relax],
-            solver=StrangSplittingSolver(SSPRKSolver(), RK4Solver(0.005), 0.005),
         )
 
 
@@ -581,41 +616,81 @@ class VlasovEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for semi-Lagrangian steps of 0.25.
+            The solver of the problem: `'auto'` for semi-Lagrangian steps of 0.25, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The set-up is unknown.
 
+    References:
+        - Bellomo et al. 2017
+        - Cheng and Knorr 1976
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
-        >>> VlasovEquationSystem(8, 16).prepare().system_.elements[0].space.prepare().size_
+        >>> VlasovEquationSystem(positions=8, velocities=16, until=0).prepare().simulate().get_values('gas.x').shape[1]
         128
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
-    references = ('Bellomo et al. 2017', 'Cheng and Knorr 1976')
-    until = 30.0
-    dt = 0.25
+    _topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
 
     def __init__(
         self,
+        *,
         positions: int = 32,
         velocities: int = 64,
-        *,
         setup: str = 'landau',
         amplitude: float = 0.01,
         half_width: float = 6.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = VLASOV_EQUATION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.positions = positions
         self.velocities = velocities
         self.setup = setup
@@ -631,25 +706,24 @@ class VlasovEquationSystem(BaseSystem):
         density = moment(s.target.x, 0, axes=('v',))
         return [coordinate('v'), -gradient(inverse_helmholtz(1 - density), 1)[0]]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of electrons over a neutralizing background from the set-up.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The set-up is unknown.
         """
-        super()._prepare(context)
+        super()._check()
         if self.setup not in SETUPS:
-            error_msg = f'Unknown set-up {self.setup!r} of the Vlasov equation. Use one of {", ".join(SETUPS)}.'
+            error_msg = f'The setup of {self._get_owner()} is {self.setup!r}. Use one of {", ".join(SETUPS)}.'
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of electrons over a neutralizing background from the set-up."""
         length = 4 * math.pi
         space = PhaseSpace(
             LatticeSpace((self.positions,), spacing=length / self.positions, discretization='finite-volume'),
-            [AxisSpec('v', self.velocities, -self.half_width, self.half_width)],
+            [('v', self.velocities, -self.half_width, self.half_width, False)],
         )
         space.prepare()
         x = np.arange(self.positions) * length / self.positions
@@ -658,9 +732,8 @@ class VlasovEquationSystem(BaseSystem):
         if self.setup == 'two-stream':
             profile = (np.exp(-2 * (v - 1.5) ** 2) + np.exp(-2 * (v + 1.5) ** 2)) * np.sqrt(2 / np.pi) / 2
         gas = GasDensityElement('gas', x=np.outer(1.0 + self.amplitude * np.cos(0.5 * x), profile).ravel(), space=space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[AdvectionInteraction('vlasov', target='gas', state='x', drift=self._get_poisson_drift)],
-            solver=SemiLagrangianSolver(0.25),
         )

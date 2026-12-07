@@ -1,5 +1,6 @@
 """Test the `GillespieSolver` class."""
 
+import dataclasses
 import time
 from typing import Annotated
 
@@ -10,8 +11,9 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import GillespieSolver, StepSpec
+from skcomplex.core.engine.solvers import GillespieSolver
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction, SIRSystem
 
 
@@ -27,12 +29,12 @@ def test_gillespie_conserves_individuals():
     """Test that recoveries move individuals without creating or destroying them."""
     system = System(
         elements=[AmountElement('I', x=50), AmountElement('R')],
-        interactions=[RecoveryInteraction('rec', infected='I', recovered='R', gamma=0.5, stochastic=True)],
+        interactions=[RecoveryInteraction('rec', infected='I', recovered='R', gamma=0.5, mode='jump')],
     )
     problem = system.prepare()._problem
     stepper = GillespieSolver()
-    stepper.set_params(random_state=np.random.default_rng(1)).prepare(problem)
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(1)))
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert state.sum() == 50
     assert 0 < state[0] < 50
     assert np.all(state == np.round(state))
@@ -43,8 +45,8 @@ def _epidemic(backend):
     return System(
         elements=[AmountElement('S', x=990), AmountElement('I', x=10), AmountElement('R')],
         interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0003, stochastic=True),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, stochastic=True),
+            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0003, mode='jump'),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
         ],
         solver=GillespieSolver(),
         backend=backend,
@@ -53,9 +55,9 @@ def _epidemic(backend):
 
 def _gillespie_run(backend):
     """Return the duration and the trajectory of a compiled Gillespie run after a warm-up run."""
-    _epidemic(backend).prepare().simulate(until=50, dt=1.0, random_state=0)
+    _epidemic(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0)
     start = time.perf_counter()
-    trajectory = _epidemic(backend).prepare().simulate(until=50, dt=1.0, random_state=0)
+    trajectory = _epidemic(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0)
     return time.perf_counter() - start, trajectory
 
 
@@ -70,7 +72,7 @@ def test_compiled_gillespie_runs_serial_kernels():
 
 def _sir_firings():
     """Return a recorded Gillespie run of the stochastic SIR system and the law of infection."""
-    trajectory = SIRSystem(stochastic=True).prepare().simulate(until=60, random_state=1, record_draws=True)
+    trajectory = SIRSystem(mode='jump', random_state=1).prepare().simulate(until=60, record_draws=True)
     problem = trajectory.problem
     rates = problem.propensities(0.0, problem.initial_state, problem.initial_parameters)
     infection = int(np.argmax(np.isclose(rates, 0.0003 * 990 * 10)))
@@ -95,7 +97,7 @@ def test_gillespie_replay_gives_the_path_log_likelihood_at_other_rates():
     """Test the replayed log-likelihood against the closed form of a jump process path."""
     trajectory, infection = _sir_firings()
     beta, gamma = 0.0004, 0.15
-    replayed = SIRSystem(stochastic=True, beta=beta, gamma=gamma).prepare().simulate(until=60, replay=trajectory)
+    replayed = SIRSystem(mode='jump', beta=beta, gamma=gamma).prepare().simulate(until=60, replay=trajectory)
     np.testing.assert_array_equal(replayed.states, trajectory.states)
     susceptible, infected, last, expected = 990.0, 10.0, 0.0, 0.0
     for fired_at, law in zip(trajectory.draws.firing_times, trajectory.draws.firing_laws, strict=True):

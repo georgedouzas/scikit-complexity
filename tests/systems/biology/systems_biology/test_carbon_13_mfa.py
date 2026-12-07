@@ -6,38 +6,30 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, ReactionSpec
-from skcomplex.systems.biology.systems_biology import (
-    AtomMapSpec,
-    Carbon13MFASystem,
-    FragmentSpec,
-    LabelMeasurementSpec,
-    TracerSpec,
-    labelling,
-    tca_labelling_analysis,
-)
+from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction
+from skcomplex.systems.biology.systems_biology import Carbon13MFASystem, labelling, tca_labelling_analysis
 
 TRUE = {'v1': 100.0, 'v2': 100.0, 'v3': 50.0, 'v4': 50.0, 'v5': 50.0, 'v6': 50.0, 'v8': 50.0, 'v9': 50.0}
 BOUND = 300.0
 PUBLISHED = [0.3464, 0.2695, 0.2708, 0.0807, 0.0286, 0.0039]
 ATOMS = (
-    AtomMapSpec('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')]),
-    AtomMapSpec('v2', [('Cit', 'abcdef')], [('AKG', 'abcde')]),
-    AtomMapSpec('v3', [('AKG', 'abcde')], [('Glu', 'abcde')]),
-    AtomMapSpec('v4', [('AKG', 'abcde')], [('Suc', 'bcde')]),
-    AtomMapSpec('v5', [('Suc', 'abcd')], [('Fum', 'abcd')]),
-    AtomMapSpec('v6', [('Fum', 'abcd')], [('OAC', 'abcd')]),
-    AtomMapSpec('v8', [('Asp', 'abcd')], [('OAC', 'abcd')]),
+    ('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')]),
+    ('v2', [('Cit', 'abcdef')], [('AKG', 'abcde')]),
+    ('v3', [('AKG', 'abcde')], [('Glu', 'abcde')]),
+    ('v4', [('AKG', 'abcde')], [('Suc', 'bcde')]),
+    ('v5', [('Suc', 'abcd')], [('Fum', 'abcd')]),
+    ('v6', [('Fum', 'abcd')], [('OAC', 'abcd')]),
+    ('v8', [('Asp', 'abcd')], [('OAC', 'abcd')]),
 )
 REACTIONS = {
-    'v1': ReactionSpec({'OAC': -1.0, 'Cit': 1.0}, upper=BOUND),
-    'v2': ReactionSpec({'Cit': -1.0, 'AKG': 1.0}, upper=BOUND),
-    'v3': ReactionSpec({'AKG': -1.0, 'Glu': 1.0}, upper=BOUND),
-    'v4': ReactionSpec({'AKG': -1.0, 'Suc': 1.0}, upper=BOUND),
-    'v5': ReactionSpec({'Suc': -1.0, 'Fum': 1.0}, upper=BOUND),
-    'v6': ReactionSpec({'Fum': -1.0, 'OAC': 1.0}, lower=-BOUND, upper=BOUND),
-    'v8': ReactionSpec({'OAC': 1.0}, upper=BOUND),
-    'v9': ReactionSpec({'Glu': -1.0}, upper=BOUND),
+    'v1': ({'OAC': -1.0, 'Cit': 1.0}, 0.0, BOUND, ''),
+    'v2': ({'Cit': -1.0, 'AKG': 1.0}, 0.0, BOUND, ''),
+    'v3': ({'AKG': -1.0, 'Glu': 1.0}, 0.0, BOUND, ''),
+    'v4': ({'AKG': -1.0, 'Suc': 1.0}, 0.0, BOUND, ''),
+    'v5': ({'Suc': -1.0, 'Fum': 1.0}, 0.0, BOUND, ''),
+    'v6': ({'Fum': -1.0, 'OAC': 1.0}, -BOUND, BOUND, ''),
+    'v8': ({'OAC': 1.0}, 0.0, BOUND, ''),
+    'v9': ({'Glu': -1.0}, 0.0, BOUND, ''),
 }
 TRUE_FLUXES = {
     'v1': 100.0,
@@ -49,11 +41,11 @@ TRUE_FLUXES = {
     'v8': 50.0,
     'v9': 50.0,
 }
-GLUTAMATE = FragmentSpec('Glu', (1, 2, 3, 4, 5))
-ASPARTATE = TracerSpec('Asp', {'0000': 1.0})
-PUBLISHED_TRACER = (TracerSpec('AcCoA', {'00': 0.5, '01': 0.25, '11': 0.25}), ASPARTATE)
-FIRST_TRACER = (TracerSpec('AcCoA', {'00': 0.5, '10': 0.5}), ASPARTATE)
-SECOND_TRACER = (TracerSpec('AcCoA', {'00': 0.5, '11': 0.5}), ASPARTATE)
+GLUTAMATE = ('Glu', (1, 2, 3, 4, 5), '')
+ASPARTATE = {'0000': 1.0}
+PUBLISHED_TRACER = {'AcCoA': {'00': 0.5, '01': 0.25, '11': 0.25}, 'Asp': ASPARTATE}
+FIRST_TRACER = {'AcCoA': {'00': 0.5, '10': 0.5}, 'Asp': ASPARTATE}
+SECOND_TRACER = {'AcCoA': {'00': 0.5, '11': 0.5}, 'Asp': ASPARTATE}
 
 
 def test_estimation_recovers_the_split_of_alpha_ketoglutarate():
@@ -68,23 +60,46 @@ def test_estimation_recovers_the_split_of_alpha_ketoglutarate():
 
 
 def test_simulation_gives_the_published_pattern():
-    """Test the glutamate of the true fluxes and the tracer of Antoniewicz et al. (2007)."""
+    """Test the glutamate of the true fluxes and the tracer of Antoniewicz et al.
+
+    (2007).
+    """
     analysis = tca_labelling_analysis('simulation')(Carbon13MFASystem().prepare().system_)
     found = analysis.distributions['published']['Glu']
     np.testing.assert_allclose(found, [0.3464, 0.2695, 0.2708, 0.0807, 0.0286, 0.0039], atol=5e-5)
 
 
-def test_origins_of_a_valid_map():
-    """Test that the map records where atoms of citrate come from."""
-    atoms = AtomMapSpec('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')])
-    assert atoms.origins[('Cit', 1)] == ('OAC', 4)
-    assert atoms.origins[('Cit', 5)] == ('AcCoA', 1)
+def test_atom_map_carries_the_letters_of_its_reactants():
+    """Test that a product atom takes the label of the reactant atom of its letter."""
+    reactions = {'in': ({'B': 1.0}, 0.0, 1000.0, ''), 'out': ({'B': -1.0}, 0.0, 1000.0, '')}
+    found = labelling(
+        _get_system(reactions),
+        atoms=[('in', [('A', 'ab')], [('B', 'ba')])],
+        tracers={'first': {'A': {'10': 1.0}}},
+        fragments=[('B', (2,), 'second'), ('B', (1,), 'first')],
+        fluxes={'in': 1.0, 'out': 1.0},
+    ).distributions['first']
+    assert found['second'].tolist() == [0.0, 1.0]
+    assert found['first'].tolist() == [1.0, 0.0]
 
 
-def test_check_names_an_unbalanced_letter():
-    """Test that a product letter no reactant carries raises an error that names the reaction and the letter."""
-    with pytest.raises(ValidationError, match=r"reaction v1.*'z'"):
-        AtomMapSpec('v1', [('A', 'ab')], [('B', 'az')])._check()
+@pytest.mark.parametrize(
+    ('arguments', 'match'),
+    [
+        ({'atoms': [('in', [('A', 'ab')], [('B', 'az')])]}, r"atom map of the reaction 'in' in the atoms of .*'z'"),
+        ({'atoms': [('in', [('A', 'aa')], [('B', 'a')])]}, r"atom map of the reaction 'in' .* repeats .*'a'"),
+        ({'atoms': [('in', [('A', 'ab')])]}, r'atoms of labelling is no tuple \(reaction, reactants, products\)'),
+        ({'tracers': {'one': {'A': {'00': 0.5}}}}, r"tracer 'A' of the experiment 'one' in the tracers .* sum to 0.5"),
+        ({'tracers': {'one': {'A': {'0': 0.5, '11': 0.5}}}}, r"tracer 'A' of the experiment 'one' .* differ in length"),
+        ({'fragments': [('B', (1,))]}, r'fragments of labelling is no tuple \(metabolite, atoms, name\)'),
+        ({'measurements': [('one', 'B', (1.0,), 0.0)]}, r"'B' in the experiment 'one' in the measurements .* positive"),
+    ],
+)
+def test_labelling_names_the_setting_and_the_record_it_cannot_read(arguments, match):
+    """Test that an invalid atom map, tracer, fragment, or measurement raises an error naming the setting."""
+    reactions = {'in': ({'B': 1.0}, 0.0, 1000.0, ''), 'out': ({'B': -1.0}, 0.0, 1000.0, '')}
+    with pytest.raises(ValidationError, match=match):
+        labelling(_get_system(reactions), **arguments)
 
 
 def _get_system(reactions):
@@ -94,7 +109,10 @@ def _get_system(reactions):
 
 
 def _system():
-    """Return the system of the TCA example of Antoniewicz et al. (2007)."""
+    """Return the system of the TCA example of Antoniewicz et al.
+
+    (2007).
+    """
     return _get_system(REACTIONS)
 
 
@@ -117,15 +135,15 @@ def _measurements(noise=0.0, seed=0):
     found = []
     for experiment, values in _simulated(tracers).items():
         drawn = values['Glu'] + (rng.normal(0.0, noise, 6) if noise else 0.0)
-        found.append(LabelMeasurementSpec(experiment, 'Glu', drawn, 0.002))
+        found.append((experiment, 'Glu', drawn, 0.002))
     return tracers, found
 
 
 def test_check_names_an_inconsistent_atom_count():
     """Test that two reactions with different atom counts of glutamate raise an error that names all three."""
     atoms = [
-        AtomMapSpec('v1', [('A', 'abcde')], [('Glu', 'abcde')]),
-        AtomMapSpec('v2', [('B', 'abcd')], [('Glu', 'abcd')]),
+        ('v1', [('A', 'abcde')], [('Glu', 'abcde')]),
+        ('v2', [('B', 'abcd')], [('Glu', 'abcd')]),
     ]
     with pytest.raises(ValidationError, match=r'v1 gives Glu 5 atoms.*v2'):
         labelling(_system(), atoms=atoms)
@@ -206,27 +224,27 @@ def test_simulation_matches_mfapy(tmp_path):
 
 def test_simulation_of_an_unlabelled_tracer_is_unlabelled():
     """Test that unlabelled tracers give a distribution with all its mass at zero labels."""
-    tracers = {'none': (TracerSpec('AcCoA', {'00': 1.0}), ASPARTATE)}
+    tracers = {'none': {'AcCoA': {'00': 1.0}, 'Asp': ASPARTATE}}
     np.testing.assert_allclose(_simulated(tracers)['none']['Glu'], [1, 0, 0, 0, 0, 0], atol=1e-12)
 
 
 def test_simulation_scrambles_a_symmetric_metabolite():
     """Test that a label at atom 1 of a symmetric succinate reaches atoms 1 and 4 of fumarate by halves."""
     reactions = {
-        'in': ReactionSpec({'Suc': 1.0}),
-        'on': ReactionSpec({'Suc': -1.0, 'Fum': 1.0}),
-        'out': ReactionSpec({'Fum': -1.0}),
+        'in': ({'Suc': 1.0}, 0.0, 1000.0, ''),
+        'on': ({'Suc': -1.0, 'Fum': 1.0}, 0.0, 1000.0, ''),
+        'out': ({'Fum': -1.0}, 0.0, 1000.0, ''),
     }
     atoms = [
-        AtomMapSpec('in', [('Sub', 'abcd')], [('Suc', 'abcd')]),
-        AtomMapSpec('on', [('Suc', 'abcd')], [('Fum', 'abcd')]),
+        ('in', [('Sub', 'abcd')], [('Suc', 'abcd')]),
+        ('on', [('Suc', 'abcd')], [('Fum', 'abcd')]),
     ]
-    fragments = [FragmentSpec('Fum', (atom,), f'atom{atom}') for atom in (1, 2, 3, 4)]
+    fragments = [('Fum', (atom,), f'atom{atom}') for atom in (1, 2, 3, 4)]
     system = _get_system(reactions)
     found = labelling(
         system,
         atoms=atoms,
-        tracers={'first': [TracerSpec('Sub', {'1000': 1.0})]},
+        tracers={'first': {'Sub': {'1000': 1.0}}},
         fragments=fragments,
         fluxes={'in': 1.0, 'on': 1.0, 'out': 1.0},
         symmetric=('Suc',),

@@ -20,7 +20,7 @@ from skcomplex.systems.social.opinion_dynamics import JoinAClubSystem
 
 SYSTEM = 'join_a_club'
 
-system = JoinAClubSystem()
+system = JoinAClubSystem(random_state=0)
 # The graph view lays out the nodes of a changing network by forces, which these settings keep compact and centred.
 blueprint = rrb.Blueprint(
     rrb.GraphView(
@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Order against coupling
@@ -49,7 +49,7 @@ trajectory = system.prepare().simulate(observers=[observer], random_state=0)
 betas = np.linspace(0.0, 0.6, 7)
 order, crossing, mixed = [], [], []
 for beta in betas:
-    run = JoinAClubSystem(beta=beta).prepare().simulate(dt=10.0, random_state=2)
+    run = JoinAClubSystem(beta=beta, random_state=2).prepare().simulate(dt=10.0)
     members = run.get_values('voters.opinion')[-1]
     snapshot = run.get_network(-1)
     order.append(abs(2 * members.mean() - 1))

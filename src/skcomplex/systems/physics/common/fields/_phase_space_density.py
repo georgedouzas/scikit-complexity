@@ -29,10 +29,12 @@ class PhaseSpaceDensityElement(Element):
             The phase space of the points, or `None` for one point.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.fields import PhaseSpaceDensityElement
-        >>> space = PhaseSpace(LatticeSpace(4), [AxisSpec('v', 8, -3.0, 3.0)])
-        >>> PhaseSpaceDensityElement('gas', x=0.2, space=space).space.prepare().size_
+        >>> space = PhaseSpace(LatticeSpace(4), [('v', 8, -3.0, 3.0, False)])
+        >>> gas = PhaseSpaceDensityElement('gas', x=0.2, space=space)
+        >>> System(elements=[gas], until=0).prepare().simulate().get_values('gas.x').shape[1]
         32
     """
 

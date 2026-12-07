@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import SR
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
@@ -19,7 +18,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class LandCellElement(Element):
@@ -38,7 +37,7 @@ class LandCellElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of cells, or `None` for one.
 
         space:
@@ -57,10 +56,10 @@ class LandCellElement(Element):
         crop: object = 0.0,
         distance: object = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.crop = crop
         self.distance = distance
 
@@ -101,7 +100,7 @@ class BidRentInteraction(Interaction):
         (0.1,)
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -120,14 +119,14 @@ class BidRentInteraction(Interaction):
         self.costs = costs
         self.rates = rates
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for sequences without one value per crop.
 
         Raises:
             ValidationError:
                 The sequences have different lengths.
         """
-        super()._check_arguments()
+        super()._check()
         lengths = {len(self.yields), len(self.prices), len(self.costs), len(self.rates)}
         if len(lengths) != 1:
             error_msg = (
@@ -164,8 +163,8 @@ class VonThunenSystem(BaseSystem):
     neighbouring crops are equal (Giordano 2024 §7). The system has the states `plain.crop` and `plain.distance`.
 
     Args:
-        size:
-            The side of the plain in cells, one unit of distance each.
+        shape:
+            The number of rows and columns of cells of the plain, one unit of distance each.
 
         yields:
             The yield of every crop per cell.
@@ -182,49 +181,91 @@ class VonThunenSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run, or `None` for none.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Giordano 2024, arXiv 2407.02181
+        - von Thünen 1826
 
     Examples:
         >>> from skcomplex.systems.economics.resources import VonThunenSystem
-        >>> trajectory = VonThunenSystem().prepare().simulate(until=1.0)
+        >>> trajectory = VonThunenSystem(until=1.0).prepare().simulate()
         >>> sorted(set(trajectory.get_values('plain.crop')[0].ravel().tolist()))
         [0.0, 1.0, 2.0, 3.0]
     """
 
-    field = 'economics/resources'
-    topics = ('land use', 'bid rent', 'static', 'lattice')
-    references = ('Giordano 2024, arXiv 2407.02181', 'von Thünen 1826')
+    _topics = ('land use', 'bid rent', 'static', 'lattice')
 
     def __init__(
         self,
-        size: int = 41,
         *,
+        shape: Sequence[int] = (41, 41),
         yields: Sequence[float] = (4.0, 2.0, 1.0),
         prices: Sequence[float] = (3.0, 3.0, 3.5),
         costs: Sequence[float] = (1.0, 0.5, 0.5),
         rates: Sequence[float] = (0.2, 0.2, 0.2),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.yields = yields
         self.prices = prices
         self.costs = costs
         self.rates = rates
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        centre = (self.size - 1) / 2
-        rows, columns = np.indices((self.size, self.size))
-        distance = np.hypot(rows - centre, columns - centre)
-        plain = LandCellElement('plain', distance=distance, space=LatticeSpace((self.size, self.size)))
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        shape = tuple(self.shape)
+        rows, columns = np.indices(shape)
+        distance = np.hypot(rows - (shape[0] - 1) / 2, columns - (shape[1] - 1) / 2)
+        plain = LandCellElement('plain', distance=distance, space=LatticeSpace(shape))
         bid = BidRentInteraction(
             'bid',
             target='plain',
@@ -233,4 +274,4 @@ class VonThunenSystem(BaseSystem):
             costs=self.costs,
             rates=self.rates,
         )
-        self.system_ = System(self.label, elements=[plain], interactions=[bid])
+        return System(self.label, elements=[plain], interactions=[bid])

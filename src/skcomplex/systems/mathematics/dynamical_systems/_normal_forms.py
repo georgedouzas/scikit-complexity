@@ -3,17 +3,18 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class SaddleNodeFormInteraction(Interaction):
@@ -35,7 +36,7 @@ class SaddleNodeFormInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -80,11 +81,38 @@ class SaddleNodeFormSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SaddleNodeFormSystem
@@ -92,29 +120,42 @@ class SaddleNodeFormSystem(BaseSystem):
         0.5
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('bifurcation', 'normal form', 'ode')
-    references = ('Gros 2015', 'Dilão 2023')
-    until = 10.0
-    dt = 0.05
+    _topics = ('bifurcation', 'normal form', 'ode')
 
     def __init__(
         self,
-        x: float = 0.0,
         *,
+        x: float = 0.0,
         mu: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x})],
             interactions=[SaddleNodeFormInteraction('saddle_node_form', target='form', mu=self.mu)],
@@ -146,7 +187,7 @@ class HopfFormInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -206,11 +247,38 @@ class HopfFormSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import HopfFormSystem
@@ -218,35 +286,48 @@ class HopfFormSystem(BaseSystem):
         -0.1
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('bifurcation', 'normal form', 'ode', 'limit cycle')
-    references = ('Gros 2015', 'Dilão 2023')
-    until = 50.0
-    dt = 0.1
+    _topics = ('bifurcation', 'normal form', 'ode', 'limit cycle')
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 0.0,
-        *,
         mu: float = 0.25,
         omega: float = 1.0,
         a: float = -1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.mu = mu
         self.omega = omega
         self.a = a
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x, 'y': self.y})],
             interactions=[HopfFormInteraction('hopf_form', target='form', mu=self.mu, omega=self.omega, a=self.a)],
@@ -278,7 +359,7 @@ class TakensBogdanovFormInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -337,11 +418,38 @@ class TakensBogdanovFormSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import TakensBogdanovFormSystem
@@ -349,35 +457,48 @@ class TakensBogdanovFormSystem(BaseSystem):
         0.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('bifurcation', 'normal form', 'ode', 'codimension two')
-    references = ('Gros 2015', 'Dilão 2023')
-    until = 50.0
-    dt = 0.1
+    _topics = ('bifurcation', 'normal form', 'ode', 'codimension two')
 
     def __init__(
         self,
+        *,
         x: float = 0.2,
         y: float = 0.0,
-        *,
         beta1: float = 0.1,
         beta2: float = -1.0,
         sign: float = -1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.beta1 = beta1
         self.beta2 = beta2
         self.sign = sign
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x, 'y': self.y})],
             interactions=[
@@ -414,7 +535,7 @@ class CuspFormInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -464,11 +585,38 @@ class CuspFormSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CuspFormSystem
@@ -476,31 +624,44 @@ class CuspFormSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('bifurcation', 'normal form', 'ode', 'bistability', 'hysteresis')
-    references = ('Gros 2015', 'Dilão 2023')
-    until = 20.0
-    dt = 0.1
+    _topics = ('bifurcation', 'normal form', 'ode', 'bistability', 'hysteresis')
 
     def __init__(
         self,
-        x: float = 0.5,
         *,
+        x: float = 0.5,
         beta1: float = 0.0,
         beta2: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.beta1 = beta1
         self.beta2 = beta2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x})],
             interactions=[CuspFormInteraction('cusp_form', target='form', beta1=self.beta1, beta2=self.beta2)],

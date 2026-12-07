@@ -11,31 +11,26 @@ import numpy.typing as npt
 from scipy import sparse, stats
 from scipy.spatial import cKDTree
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ..types import Array, check_random_state
+from ._base import _read_series, _validate_source
 from .types import DataSource
 
 PAIR_SAMPLE = 200_000
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
 class RecurrenceResult:
     """A result of `recurrence`, the recurrence matrix and its statistics.
 
-    It holds the points, the matrix that marks every pair of times whose points lie within the radius, and the
+    It holds the matrix that marks every pair of times whose points lie within the radius, and the
     statistics of its lines, such as a determinism near 1 for a sine wave. It tells regular rhythms of a heart, regime
     changes of the climate, and periodic orbits of an oscillator apart from noise.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The points, one per row.
-
         labels:
             The label of every coordinate.
 
@@ -75,7 +70,6 @@ class RecurrenceResult:
         [[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 1, 1], [0, 0, 1, 1]]
     """
 
-    values: Array
     labels: list[str]
     radius: float
     matrix: sparse.csr_array
@@ -88,6 +82,7 @@ class RecurrenceResult:
     entropy: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def recurrence(
     source: DataSource,
     *,
@@ -96,7 +91,7 @@ def recurrence(
     rate: float = 0.05,
     min_line: int = 2,
     theiler: int = 1,
-    random_state: int | None = 0,
+    random_state: int | np.random.Generator | None = None,
 ) -> RecurrenceResult:
     """Return which states of a run come close to each other, with statistics.
 
@@ -129,11 +124,11 @@ def recurrence(
             returns. 1 leaves out the main diagonal alone.
 
         random_state:
-            The seed of the sample of pairs that sets the radius of large sets.
+            The seed or the generator of the sample of pairs that sets the radius of large sets.
 
     Returns:
         result:
-            The points, the recurrence matrix, and its quantification.
+            The recurrence matrix and its quantification.
 
     Raises:
         AnalysisError:
@@ -146,10 +141,11 @@ def recurrence(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import embedding, recurrence
-        >>> sine = embedding(np.sin(np.arange(2000) * 0.1), delay=15, dimension=2)
+        >>> sine = embedding(np.sin(np.arange(2000) * 0.1), delay=15, kind_params={'dimension': 2})
         >>> bool(recurrence(sine.points).determinism > 0.95)
         True
     """
+    _validate_source(recurrence, source)
     if (radius is not None and radius <= 0) or not 0 < rate < 1:
         error_msg = (
             f'recurrence has radius={radius!r} and rate={rate!r}. Use a positive radius or None, and a rate between 0 '
@@ -184,7 +180,6 @@ def recurrence(
     size = array.shape[0]
     allowed = size * size - size - 2 * sum(size - offset for offset in range(1, theiler))
     return RecurrenceResult(
-        values=array,
         labels=series.labels,
         radius=chosen,
         matrix=recurrences,
@@ -198,13 +193,13 @@ def recurrence(
     )
 
 
-def _radius_for_rate(array: Array, rate: float, random_state: int | None) -> float:
+def _radius_for_rate(array: Array, rate: float, random_state: int | np.random.Generator | None) -> float:
     """Return the radius at which the share of recurrent pairs is the given rate."""
     size = array.shape[0]
     if size * (size - 1) // 2 <= PAIR_SAMPLE:
         first, second = np.triu_indices(size, k=1)
     else:
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         first, second = rng.integers(0, size, (2, PAIR_SAMPLE))
         keep = first != second
         first, second = first[keep], second[keep]

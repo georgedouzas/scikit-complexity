@@ -6,12 +6,11 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.errors import MissingExtraError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.metabolism import (
     FluxBalanceInteraction,
-    ReactionSpec,
     cobra_measures,
     flux_variability,
     load_network,
@@ -31,7 +30,10 @@ def _get_system(network, **values):
 
 
 def _core_system(parsimonious=False, **values):
-    """Return the system of the E. coli core system."""
+    """Return the system of the E.
+
+    coli core system.
+    """
     return _get_system(load_network('textbook', 'cell').set_params(parsimonious=parsimonious), **values)
 
 
@@ -51,7 +53,7 @@ def test_cobra_parity_with_the_core_solve():
     """Test that COBRApy and the core agree on growth and on the parsimonious total flux."""
     system = _core_system(parsimonious=True)
     problem = system.prepare().simulate(until=0.0).problem
-    solved = problem.programs[0].run(RunStateSpec(0.0, problem.initial_state, problem.initial_parameters)).values_
+    solved = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
     reconstruction = to_cobra(system.interactions[0], system.elements[0])
     growth = -problem.states.read(solved, 'cell.objective_0')
     assert growth == pytest.approx(reconstruction.slim_optimize(), abs=1e-7)
@@ -130,9 +132,9 @@ def test_production_scan_reports_rising_fluxes_and_falling_growth():
 def test_flux_variability_reports_ranges_without_the_extra():
     """Test the ranges of a small network with two parallel routes."""
     reactions = {
-        'in': ReactionSpec({'A': 1.0}, upper=4.0),
-        'one': ReactionSpec({'A': -1.0}),
-        'two': ReactionSpec({'A': -1.0}),
+        'in': ({'A': 1.0}, 0.0, 4.0, ''),
+        'one': ({'A': -1.0}, 0.0, 1000.0, ''),
+        'two': ({'A': -1.0}, 0.0, 1000.0, ''),
     }
     system = _get_system(FluxBalanceInteraction('fba', cell='net', reactions=reactions, objective={'in': 1.0}))
     ranges = flux_variability(system).ranges
@@ -167,11 +169,14 @@ def test_strain_design_computes_every_kind(kind, settings):
 
 
 def test_flux_variability_keeps_an_objective_of_several_reactions():
-    """Test that an objective of two reactions is kept as a whole, as Raman Eq. 8.11d gives."""
+    """Test that an objective of two reactions is kept as a whole, as Raman Eq.
+
+    8.11d gives.
+    """
     reactions = {
-        'in': ReactionSpec({'A': 1.0}, upper=4.0),
-        'one': ReactionSpec({'A': -1.0}),
-        'two': ReactionSpec({'A': -1.0}),
+        'in': ({'A': 1.0}, 0.0, 4.0, ''),
+        'one': ({'A': -1.0}, 0.0, 1000.0, ''),
+        'two': ({'A': -1.0}, 0.0, 1000.0, ''),
     }
     network = FluxBalanceInteraction('fba', cell='net', reactions=reactions, objective={'one': 1.0, 'two': 1.0})
     analysis = flux_variability(_get_system(network))

@@ -12,25 +12,21 @@ import numpy as np
 import scipy.sparse
 from jax.scipy.special import logsumexp
 
-from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, OrderKind
+from ..._tags import BackendTags, Tags
+from ...components.laws import RateLaw, UpdateLaw
+from ...enums import FormKind
 from ...errors import BackendError, ValidationError
 from ...types import Array
 from ..enums import ReadKind
 from ..problems._draw_kernel import DrawKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
-from ..problems._read_spec import _ReadSpec
-from ..problems._reduction_kernel import ReductionKernel
-from ..problems._reduction_schedule_spec import ReductionScheduleSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._lowered_kernels import LoweredKernels
+from ..problems._neighborhood_kernel import _ReductionSchedule
+from ..problems._reduction_kernel import ReductionKernel, _Read
+from ..problems._reference import Reference
 from ..types import TracedArray, TracedFunction
-from ._base import BaseBackend
-from ._lowered_functions_spec import LoweredFunctionsSpec
-from ._support_spec import SupportSpec
+from ._base import BaseBackend, _LoweredFunctions
 
 FORMS = (FormKind.ODE, FormKind.DISCRETE)
 MEMBER_READS = (ReadKind.MEMBER, ReadKind.REDUCED)
@@ -68,8 +64,8 @@ class JaxBackend(BaseBackend):
     Examples:
         >>> from skcomplex.core.engine.backends import JaxBackend
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = LotkaVolterraSystem(backend=JaxBackend()).prepare()
-        >>> system.simulate(until=1.0).problem.backend
+        >>> system = LotkaVolterraSystem(backend=JaxBackend(), until=1.0).prepare()
+        >>> system.simulate().problem.backend
         'jax'
     """
 
@@ -267,15 +263,17 @@ class JaxBackend(BaseBackend):
 
         return extend
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, laws, and orders the backend writes functions of."""
-        return SupportSpec(
-            time={_ContinuousTime, _DiscreteTime},
-            space={None},
-            laws={ConstraintLaw, RateLaw, UpdateLaw},
-            noise=frozenset(),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do."""
+        return Tags(
+            'backend',
+            backend_tags=BackendTags(
+                time=frozenset({'continuous', 'discrete'}),
+                space=frozenset({'none'}),
+                law_forms=frozenset({'constraint', 'map', 'rate'}),
+                orders=frozenset({'integer'}),
+                differentiable=True,
+            ),
         )
 
     @classmethod
@@ -284,7 +282,7 @@ class JaxBackend(BaseBackend):
         return 'jax'
 
     @staticmethod
-    def _get_reader(reference: ReferenceSpec, owner: str) -> TracedRead:
+    def _get_reader(reference: Reference, owner: str) -> TracedRead:
         """Return the function that reads one symbol of a law kernel.
 
         It reads it from the state and extended parameter vectors.
@@ -317,7 +315,7 @@ class JaxBackend(BaseBackend):
         arguments = kernel.arguments
         readers = [JaxBackend._get_reader(kernel.references[item], kernel.owner) for item in arguments]
         printer = ExpressionPrinter('jax', time=kernel.time, compiled=True).prepare(arguments)
-        function = ExpressionPrinter._get_function_of(printer.run([item.expression for item in kernel.outputs]).code_)
+        function = ExpressionPrinter._get_function_of(printer.apply([item.expression for item in kernel.outputs]).code_)
         rows = kernel.rows
 
         def values(t: object, x: TracedArray, q: TracedArray) -> list[TracedArray]:
@@ -327,7 +325,7 @@ class JaxBackend(BaseBackend):
         return values
 
     @staticmethod
-    def _get_target_of(target: ReferenceSpec | None, owner: str) -> ReferenceSpec:
+    def _get_target_of(target: Reference | None, owner: str) -> Reference:
         """Return the target of an output.
 
         It checks first that the target is a member or single read.
@@ -414,12 +412,12 @@ class JaxBackend(BaseBackend):
         raise BackendError(error_msg)
 
     @staticmethod
-    def _get_weight_matrix(weights: scipy.sparse.csr_array | _ReadSpec) -> Callable[[TracedArray, TracedArray], object]:
+    def _get_weight_matrix(weights: scipy.sparse.csr_array | _Read) -> Callable[[TracedArray, TracedArray], object]:
         """Return the function that gives the weight matrix of a reduction.
 
         The matrix is a shaped parameter or a constant matrix.
         """
-        if isinstance(weights, _ReadSpec) and weights.entry is not None:
+        if isinstance(weights, _Read) and weights.entry is not None:
             is_state, index, shape = weights.is_state, weights.index, weights.entry.shape
             return lambda x, q: (x if is_state else q)[index].reshape(shape)
         matrix = np.asarray(scipy.sparse.csr_array(weights).toarray())
@@ -441,7 +439,7 @@ class JaxBackend(BaseBackend):
         reads = [(reduction.reads[item].is_state, reduction.reads[item].index) for item in symbols]
         printer = ExpressionPrinter('jax', time=reduction.time, compiled=True).prepare(symbols)
         condition = reduction.condition if reduction.condition is not None else 1
-        function = ExpressionPrinter._get_function_of(printer.run([reduction.argument, condition]).code_)
+        function = ExpressionPrinter._get_function_of(printer.apply([reduction.argument, condition]).code_)
         kind, size, entry = reduction.kind, reduction.size, reduction.entry
         matrix = JaxBackend._get_weight_matrix(reduction.weights) if reduction.weights is not None else None
 
@@ -459,7 +457,7 @@ class JaxBackend(BaseBackend):
         return step
 
     @staticmethod
-    def _get_extending(function: TracedFunction, reductions: ReductionScheduleSpec | None) -> TracedFunction:
+    def _get_extending(function: TracedFunction, reductions: _ReductionSchedule | None) -> TracedFunction:
         """Return a pure function of the parameter vector that evaluates the reductions.
 
         The reductions are evaluated before the function.
@@ -492,7 +490,7 @@ class JaxBackend(BaseBackend):
 
         return forward
 
-    def _run(self, inputs: LoweredKernelsSpec | None) -> None:
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the pure functions of the form of the kernels and their forward functions.
 
         The forward functions run on NumPy arrays.
@@ -509,7 +507,7 @@ class JaxBackend(BaseBackend):
                 The form is neither a discrete map nor ordinary differential equations, or a law has no JAX form.
         """
         if inputs is None:
-            error_msg = 'A backend runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `apply`.'
             raise ValidationError(error_msg)
         form, kernels = inputs.form, inputs.kernels
         if form not in FORMS:
@@ -520,7 +518,7 @@ class JaxBackend(BaseBackend):
                 self._get_adding(kernels.get(RateLaw, []), inputs.size),
                 inputs.reductions,
             )
-            self.functions_ = LoweredFunctionsSpec(drift=self._get_forward(self.traced_))
+            self.functions_ = _LoweredFunctions(drift=self._get_forward(self.traced_))
             return
         self.traced_ = self._get_extending(self._get_assigning(kernels.get(UpdateLaw, [])), inputs.reductions)
-        self.functions_ = LoweredFunctionsSpec(update=self._get_forward(self.traced_))
+        self.functions_ = _LoweredFunctions(update=self._get_forward(self.traced_))

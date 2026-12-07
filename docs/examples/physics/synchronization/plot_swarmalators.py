@@ -29,9 +29,9 @@ def order_parameters(positions, phases):
     return plus, minus, abs(np.exp(1j * phases).mean())
 
 
-system = SwarmalatorsSystem(J=1.0, K=0.0)
+system = SwarmalatorsSystem(J=1.0, K=0.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Order parameters of the static states

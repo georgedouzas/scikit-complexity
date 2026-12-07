@@ -17,7 +17,14 @@ def _prevalence(**settings) -> np.ndarray:
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backend):
     """Test that the share of runs in which a participant is infected after a step follows its doses."""
-    system = HypergraphExposureSisSystem(60, share=0.4, rate=0.3, exponent=1.5, seed=2, backend=backend).prepare()
+    system = HypergraphExposureSisSystem(
+        n_nodes=60,
+        share=0.4,
+        rate=0.3,
+        exponent=1.5,
+        random_state=2,
+        backend=backend,
+    ).prepare()
     participants = system.system_.elements[0]
     infected = participants.infected
     doses = np.zeros(60)
@@ -27,8 +34,11 @@ def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backe
     expected = np.where(infected == 1, 0.95, 1 - np.exp(-doses))
     runs = 200
     hits = np.zeros(60)
+    built = system.system_
     for seed in range(runs):
-        hits += system.simulate(until=1, random_state=seed, dt=1).get_values('participants.infected')[1]
+        hits += (
+            built.set_params(random_state=seed).prepare().simulate(until=1, dt=1).get_values('participants.infected')[1]
+        )
     error = np.sqrt(np.maximum(expected * (1 - expected), 0.01) / runs)
     assert np.all(np.abs(hits / runs - expected) < 4 * error)
 

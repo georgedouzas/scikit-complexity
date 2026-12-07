@@ -16,16 +16,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from skcomplex.core.analysis import distribution
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.soft_matter import OpticalTrapSystem
 
 SYSTEM = 'optical_trap'
 
-system = OpticalTrapSystem(n_particles=500, k=(1.0, 0.25))
+system = OpticalTrapSystem(n_particles=500, k=(1.0, 0.25), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-solver = EulerMaruyamaSolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=25, observers=[observer], random_state=0)
+solver = SDESolver(dt=0.01)
+trajectory = system.set_params(solver=solver).prepare().simulate(until=25, observers=[observer])
 
 # %%
 # Equipartition calibrates the trap
@@ -39,7 +39,7 @@ positions = trajectory.get_values('beads.x')[150:]
 fig, ax = plt.subplots(figsize=(7, 4))
 for axis, (stiffness, color) in enumerate(((1.0, 'tab:blue'), (0.25, 'tab:orange'))):
     values = positions[..., axis].ravel()
-    histogram = distribution(values, kind='histogram', bins=40)
+    histogram = distribution(values, kind='histogram', kind_params={'bins': 40})
     edges, density = histogram.edges, histogram.density
     grid = np.linspace(edges[0], edges[-1], 200)
     ax.stairs(density, edges, color=color, label=f'axis {axis}, measured k = {1 / values.var():.2f}')

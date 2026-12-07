@@ -9,7 +9,7 @@ from skcomplex.systems.physics.pattern_formation import NonreciprocalCahnHilliar
 def _domain_speed(**coupling):
     """Return the speed of the domains of the nonreciprocal Cahn-Hilliard system over the second half of a run."""
     length = 40.0
-    system = NonreciprocalCahnHilliardSystem((64,), length=length, **coupling)
+    system = NonreciprocalCahnHilliardSystem(shape=(64,), length=length, **coupling)
     phi = system.prepare().simulate(until=300).get_lattice('mixture.phi')
     modes = np.fft.rfft(phi, axis=1)
     mode = 1 + np.argmax(np.abs(modes[-1, 1:]))
@@ -28,7 +28,7 @@ def test_nonreciprocal_cahn_hilliard_domains_travel_above_threshold():
 def test_nonreciprocal_cahn_hilliard_dispersion_relation():
     """Test that the unstable band propagates above threshold, on the band edge of Brauns and Marchetti."""
     for alpha, travels in [(0.3, True), (0.05, False)]:
-        system = NonreciprocalCahnHilliardSystem((256,), length=200.0, alpha=alpha).prepare().system_
+        system = NonreciprocalCahnHilliardSystem(shape=(256,), length=200.0, alpha=alpha).prepare().system_
         relation = stability(system, kind='dispersion')
         growing = relation.growth_rates > 1e-9
         assert (np.abs(relation.frequencies[growing]).max() > 1e-6) == travels

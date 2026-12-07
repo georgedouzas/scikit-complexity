@@ -5,21 +5,25 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
+from typing import Any, Self
+
+import numpy as np
 
 from ...errors import ValidationError
-from .._declared_variable_spec import _DeclaredVariableSpec
-from .._role_spec import RoleSpec
+from ...types import Declaration
+from ..base import _RoleBinding
 from ..laws import BaseLaw
-from ..spaces import RadiusNeighborhood
+from ..spaces import Neighborhood
 from ._base import BaseInteraction
-from ._random_partition import RandomPartition
 
-HYPEREDGES = 'hyperedges'
-NEIGHBORHOODS = 'neighborhoods'
+ALONG_PARAMS = {'edges': ('layer',), 'hyperedges': ('size',), 'partition': ('size',), 'neighborhoods': ()}
+MATRIX_AXES = 2
 MIN_SIZE = 2
 PAIR_ROLES = ('first', 'second')
+TIME = 't'
 
 
 class Interaction(BaseInteraction):
@@ -28,10 +32,13 @@ class Interaction(BaseInteraction):
     It states the laws that change the values of the elements its roles bind, such as gravity on a ball in
     `Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])`. When a
     role binds a group, the laws run once for every member, as arrays. With `among` and `along`, they run once for every
-    edge of a network and read `s.source` and `s.target`, the members at its two ends, or once for every hyperedge or
-    random small group and read `s.member`, `s.others`, and `s.members`. With `within`, they run once for every pair of
-    members closer than a radius and read `s.first` and `s.second`. A subclass takes its roles, typed `Role`, and its
-    parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`. It states predation between two
+    edge of a network and read `s.source` and `s.target`, the members at its two ends, or once for every hyperedge,
+    random small group, or neighbourhood and read `s.member`, `s.others`, and `s.members`. With `within`, they run once
+    for every pair of members closer than a radius and read `s.first` and `s.second`. A subclass takes its roles, typed
+    `Role`, and its parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`. A rule written without
+    a class takes its model parameters in `params`, as scikit-learn's `FunctionTransformer` takes `kw_args`, and its
+    laws read them as `s.<name>`, such as the growth rate `r` of fish in
+    `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)`. It states predation between two
     populations, a reaction between two chemicals, and an infection along the contacts of a network.
 
     Read more in the user guide, under Interactions.
@@ -49,35 +56,52 @@ class Interaction(BaseInteraction):
             `lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)]`, the laws themselves when they read no element, or
             `None`.
 
+        params:
+            The model parameters of a rule written without a class, by name, such as `{'r': 0.5}`, or `None`. A
+            parameter is a number, or a list or an array of numbers. The laws read it as `s.<name>`, the functions of
+            whole arrays of an `UpdateLaw` receive it by keyword, and a system lists it as `<label>__<name>`, so
+            `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'e': 'target'}` for the ethical concern of every consumer, or `None` for entries of one value. Such an
+            entry is a parameter per member, as an argument annotated with `PerMember('target')` is: a law reads the
+            value of its own member as `s.e`, an array of one row per member gives every member a vector, and a rule
+            reads the value of one agent with `system.get_parameter('e', agent)`.
+
         among:
             The group whose members sit at the ends of the edges, such as `'people'`, or `None` to bind elements by
             their roles only. A subclass annotates it as a role, and a rule written without a class binds it as one.
 
         along:
-            `True` for the edges of the network the group lives on, the name of a layer of a network with several, such
-            as `'contacts'`, `'hyperedges'` for its hyperedges, `('hyperedges', k)` for its hyperedges of `k` members,
-            `RandomPartition(k)` for random groups of `k` members drawn at every step, `'neighborhoods'` for every
-            member with the members around it, or `None` for no edges. On the edges, the laws read the member of an
-            element that sits on them as `s.edge`, and on the hyperedges as `s.hyperedge`.
+            What the laws run along. `'edges'` runs them once for every edge of the network the group lives on,
+            `'hyperedges'` once for every hyperedge, `'partition'` once for every member of every random group of the
+            members, drawn anew at every step, and `'neighborhoods'` once for every member with the members around it.
+            `None` runs them for the elements of the roles. On the edges, the laws read the member of an element that
+            sits on them as `s.edge`, and on the hyperedges as `s.hyperedge`. Voters discuss in small groups that a
+            partition draws, while the groups of hyperedges stay fixed by the network.
+
+        along_params:
+            The settings of `along`, or `None` for the defaults. `'edges'` takes `layer`, the layer of a network with
+            several, such as `'contacts'`, or `None` for its graph. `'hyperedges'` takes `size`, the number of members
+            of the hyperedges to run along, or `None` for every size. `'partition'` takes `size`, the number of members
+            of every group, a whole number of at least 2, and the members left over form one smaller group.
 
         within:
-            A `RadiusNeighborhood(r)` for laws that run once for every pair of members of the roles `first` and `second`
-            closer than `r`, which read `s.first` and `s.second` and give the laws of both, such as the repulsion of
-            walkers of two crowds, or `None` for no pairs. With `among`, both members come from that group. The laws may
-            give the energy of the pair as `ObjectiveLaw(V)` in place of its forces, and each member then feels the
-            force `-dV/dx` on its position `x`.
+            A `Neighborhood('radius', {'radius': r})` for laws that run once for every pair of members of the roles
+            `first` and `second` closer than `r`, which read `s.first` and `s.second` and give the laws of both, such as
+            the repulsion of walkers of two crowds, or `None` for no pairs. With `among`, both members come from that
+            group. The laws may give the energy of the pair as `ObjectiveLaw(V)` in place of its forces, and each member
+            then feels the force `-dV/dx` on its position `x`.
 
     See Also:
         BaseInteraction: The base of every interaction.
-        RandomPartition: Groups the members of a group at random at every step.
-        TrainingInteraction: Trains the parameters of a nested system.
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> birth = Interaction('birth', roles={'target': 'fish'}, laws=lambda s: [RateLaw(s.target.n.diff(s.t), 1)])
-        >>> birth.roles
-        {'target': 'fish'}
+        >>> growth = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5})
+        >>> growth.roles, growth.get_params()['r']
+        ({'target': 'fish'}, 0.5)
     """
 
     def __init__(
@@ -86,34 +110,118 @@ class Interaction(BaseInteraction):
         *,
         roles: Mapping[str, object] | None = None,
         laws: Callable[[SimpleNamespace], Sequence[BaseLaw]] | Sequence[BaseLaw] | None = None,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
         among: str | None = None,
-        along: bool | str | tuple[str, int] | RandomPartition | None = None,
-        within: RadiusNeighborhood | None = None,
+        along: str | None = None,
+        along_params: Mapping[str, object] | None = None,
+        within: Neighborhood | None = None,
     ) -> None:
         super().__init__(label)
         self.roles = roles
         self.laws = laws
+        self.params = params
+        self.per_member = per_member
         self.among = among
         self.along = along
+        self.along_params = along_params
         self.within = within
 
-    def _get_declared(self) -> Mapping[str, _DeclaredVariableSpec]:
-        """Return the numeric arguments as parameters, and `roles` and `among` as roles.
+    def get_params(self, deep: bool = True) -> dict[str, Any]:
+        """Return the parameters of the interaction, with each entry of `params` when deep.
 
-        With `within`, `among` binds both members of a pair, `first` and `second`.
+        An entry of `params` is listed under its own name, so a system lists it as `<label>__<name>` and
+        `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
+
+        Args:
+            deep:
+                Whether to add the parameters of nested estimators and the entries of `params`.
+
+        Returns:
+            params:
+                The parameters by name.
+
+        Examples:
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}).get_params()['r']
+            0.5
+        """
+        params = super().get_params(deep=deep)
+        if deep:
+            params.update({name: value for name, value in self._get_params_entries().items() if name not in params})
+        return params
+
+    def set_params(self, **params: object) -> Self:
+        """Set parameters of the interaction and entries of `params` by name.
+
+        An entry of `params` takes its new value in a new mapping, so the mapping the user gave never changes. A new
+        `params` is set first, so the output of `get_params` is accepted as it is.
+
+        Args:
+            **params:
+                The new values, by the name of an argument or of an entry of `params`, such as `r=1.0`.
+
+        Returns:
+            self:
+                The interaction.
+
+        Examples:
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> rates = {'r': 0.5}
+            >>> Interaction('growth', params=rates).set_params(r=1.0).params, rates
+            ({'r': 1.0}, {'r': 0.5})
+        """
+        arguments = super().get_params(deep=True)
+        if 'params' in params:
+            super().set_params(params=params['params'])
+        entries = self._get_params_entries()
+        changed = {name: value for name, value in params.items() if name in entries and name not in arguments}
+        rest = {name: value for name, value in params.items() if name not in changed and name != 'params'}
+        super().set_params(**rest)
+        if changed:
+            self.params = {**entries, **changed}
+        return self
+
+    def _get_params_entries(self) -> dict[str, object]:
+        """Return the entries of `params`, or none when it is no mapping."""
+        return dict(self.params) if isinstance(self.params, Mapping) else {}
+
+    def _get_law_params(self) -> dict[str, object]:
+        """Return the arguments of the constructor, then the entries of `params`."""
+        return {**super()._get_law_params(), **self._get_params_entries()}
+
+    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
+        """Return the numeric arguments and `params` as parameters, and the roles.
+
+        The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and
+        `second`. An entry of `params` that `per_member` names is a parameter per member of its role, as a constructor
+        argument annotated with `PerMember` is.
         """
         declared = dict(super()._get_declared())
+        entries = self._get_params_entries()
+        per_member = self.per_member if isinstance(self.per_member, Mapping) else {}
+        for name, role in per_member.items():
+            if name in entries:
+                declared[name] = (entries[name], self._get_per_member_fields(entries[name], role))
         for name, binding in (self.roles or {}).items():
-            declared[name] = _DeclaredVariableSpec(binding, RoleSpec())
+            declared[name] = (binding, {'kind': 'role'})
         if self.among is not None and self.within is not None:
             for name in PAIR_ROLES:
-                declared.setdefault(name, _DeclaredVariableSpec(self.among, RoleSpec()))
-        elif self.among is not None and 'among' not in declared and 'among' not in self._get_specs():
-            declared['among'] = _DeclaredVariableSpec(self.among, RoleSpec())
+                declared.setdefault(name, (self.among, {'kind': 'role'}))
+        elif self.among is not None and 'among' not in declared and 'among' not in self._get_annotated_declarations():
+            declared['among'] = (self.among, {'kind': 'role'})
         return declared
 
+    def _get_per_member_fields(self, value: object, role: str) -> Declaration:
+        """Return the declaration of an entry of `params` held per member of a role.
+
+        Its values are integers or reals, as the first number of the value is.
+        """
+        first = np.asarray(value).ravel()[0].item() if isinstance(value, list | np.ndarray) else value
+        return {'kind': 'parameter', 'domain': self._get_domain_of(first), 'shape': (role,)}
+
     @classmethod
-    def _get_state_arguments(cls, role: RoleSpec) -> tuple[str, ...]:
+    def _get_state_arguments(cls, role: _RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role reads.
 
         The mapping `roles` of bindings names none.
@@ -137,15 +245,17 @@ class Interaction(BaseInteraction):
             return self.among
         return super()._get_binding(role)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for roles, laws, or groups the interaction cannot take.
 
         Raises:
             ValidationError:
-                A role of `roles` takes the name of an argument, `laws` is neither a function nor a list of laws, or
-                `along` names hyperedges of fewer than two members.
+                A role of `roles` takes the name of an argument, `laws` is neither a function nor a list of laws,
+                `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
+                come without `among`.
         """
-        clashes = sorted(set(self.roles or {}) & {'label', 'roles', 'laws', 'among', 'along'})
+        arguments = {'label', 'roles', 'laws', 'params', 'per_member', 'among', 'along', 'along_params'}
+        clashes = sorted(set(self.roles or {}) & arguments)
         if clashes:
             error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
             raise ValidationError(error_msg)
@@ -155,19 +265,111 @@ class Interaction(BaseInteraction):
                 '`s` and returns the laws, such as `laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)]`.'
             )
             raise ValidationError(error_msg)
-        if isinstance(self.along, tuple) and not self._is_sized(self.along):
+        self._check_params()
+        self._check_per_member()
+        self._check_along()
+        super()._check()
+
+    def _check_params(self) -> None:
+        """Raise an error for `params` that is no mapping, or a bad name or value."""
+        if self.params is None:
+            return
+        if not isinstance(self.params, Mapping):
             error_msg = (
-                f'{self.label!r} runs along {self.along!r}. Give the hyperedges of one size as a whole number of 2 or '
-                "more, such as `along=('hyperedges', 3)`."
+                f'Interaction {self.label!r} has params = {self.params!r}. Give a dict of its model parameters by '
+                "name, such as params={'r': 0.5}."
             )
             raise ValidationError(error_msg)
-        if isinstance(self.along, RandomPartition):
-            self.along._check()
-        grouped = isinstance(self.along, RandomPartition) or self.along == NEIGHBORHOODS
-        if grouped and self.among is None:
+        taken = {*inspect.signature(type(self)).parameters, *(self.roles or {}), TIME}
+        for name, value in self.params.items():
+            if not isinstance(name, str) or not name.isidentifier():
+                error_msg = (
+                    f'Interaction {self.label!r} has the parameter {name!r} in params. Name it by a Python '
+                    "identifier, such as 'r'."
+                )
+                raise ValidationError(error_msg)
+            if name in taken:
+                error_msg = (
+                    f'Interaction {self.label!r} has the parameter {name!r} in params, which is the name of an '
+                    'argument, a role, or the time. Rename the parameter.'
+                )
+                raise ValidationError(error_msg)
+            if not self._is_parameter_value(value):
+                error_msg = (
+                    f'Interaction {self.label!r} has the parameter {name!r} = {value!r} in params. Give a number, '
+                    'or a list or an array of numbers.'
+                )
+                raise ValidationError(error_msg)
+
+    def _check_per_member(self) -> None:
+        """Raise an error for `per_member` that is no mapping or names an unknown name."""
+        if self.per_member is None:
+            return
+        if not isinstance(self.per_member, Mapping):
+            error_msg = (
+                f'Interaction {self.label!r} has per_member = {self.per_member!r}. Give a dict from the name of an '
+                "entry of params to the role whose members it has a value for, such as per_member={'e': 'target'}."
+            )
+            raise ValidationError(error_msg)
+        entries = self._get_params_entries()
+        roles = [name for name, fields in self.get_declarations().items() if fields['kind'] == 'role']
+        for name, role in self.per_member.items():
+            if name not in entries:
+                error_msg = (
+                    f'Interaction {self.label!r} has the entry {name!r} in per_member, which is not in params. Its '
+                    f'params are: {", ".join(entries) or "none"}.'
+                )
+                raise ValidationError(error_msg)
+            if role not in roles:
+                error_msg = (
+                    f'Interaction {self.label!r} gives {name!r} one value per member of the role {role!r}, which it '
+                    f'does not have. Its roles are: {", ".join(roles) or "none"}.'
+                )
+                raise ValidationError(error_msg)
+
+    @staticmethod
+    def _is_parameter_value(value: object) -> bool:
+        """Return whether a value is a number or an array of numbers."""
+        if BaseInteraction._is_numeric(value):
+            return True
+        if not isinstance(value, list | np.ndarray):
+            return False
+        try:
+            array = np.asarray(value)
+        except ValueError:
+            return False
+        return array.ndim >= MATRIX_AXES and array.size > 0 and np.issubdtype(array.dtype, np.number)
+
+    def _check_along(self) -> None:
+        """Raise an error for an unknown `along` or a bad setting of it."""
+        if self.along is None:
+            if self.along_params is not None:
+                error_msg = f'{self.label!r} has `along_params` but no `along`. Give what the laws run along.'
+                raise ValidationError(error_msg)
+            return
+        if self.along not in ALONG_PARAMS:
+            error_msg = f'{self.label!r} runs along {self.along!r}. Use one of {", ".join(ALONG_PARAMS)}.'
+            raise ValidationError(error_msg)
+        params = dict(self.along_params or {})
+        unknown = sorted(set(params) - set(ALONG_PARAMS[self.along]))
+        if unknown:
+            accepted = ', '.join(ALONG_PARAMS[self.along]) or 'no settings'
+            error_msg = (
+                f'{self.label!r} has the unknown key {unknown[0]!r} in along_params. Along {self.along!r} takes '
+                f'{accepted}.'
+            )
+            raise ValidationError(error_msg)
+        size = params.get('size')
+        sized = isinstance(size, int) and not isinstance(size, bool) and size >= MIN_SIZE
+        if (self.along == 'partition' or size is not None) and not sized:
+            error_msg = (
+                f'{self.label!r} runs along {self.along!r} with the size {size!r}. Give a whole number of 2 or more, '
+                f"such as along_params={{'size': 3}}."
+            )
+            raise ValidationError(error_msg)
+        if self.along in {'partition', 'neighborhoods'} and self.among is None:
             error_msg = f'{self.label!r} runs along groups of members. Name their group with `among`.'
             raise ValidationError(error_msg)
-        super()._check_arguments()
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of `laws` for a binding.
@@ -180,45 +382,40 @@ class Interaction(BaseInteraction):
         if self.laws is not None:
             self.laws_ = list(self.laws(context) if callable(self.laws) else self.laws)
 
-    @staticmethod
-    def _is_sized(along: tuple[object, ...]) -> bool:
-        """Return whether `along` names hyperedges of a whole size of at least two."""
-        if len(along) != MIN_SIZE or along[0] != HYPEREDGES:
-            return False
-        size = along[1]
-        return isinstance(size, int) and not isinstance(size, bool) and size >= MIN_SIZE
+    def _get_along_setting(self, name: str) -> object:
+        """Return a setting of `along_params`, or `None` when it is not given."""
+        return (self.along_params or {}).get(name)
 
     def _get_draws(self) -> bool:
         """Return whether the interaction draws, as it does along random groups."""
-        return super()._get_draws() or isinstance(self.along, RandomPartition)
+        return super()._get_draws() or self.along == 'partition'
 
     def _runs_on_edges(self) -> bool:
         """Return whether the interaction runs along edges."""
-        grouped = self._runs_on_hyperedges() or self._get_grouping() is not None
-        return self.along is not None and self.along is not False and not grouped
+        return self.along == 'edges'
 
     def _runs_on_hyperedges(self) -> bool:
         """Return whether the interaction runs along the hyperedges of a network."""
-        return self.along == HYPEREDGES or (isinstance(self.along, tuple) and self.along[0] == HYPEREDGES)
+        return self.along == 'hyperedges'
 
     def _get_hyperedge_size(self) -> int | None:
-        """Return the size `along` gives the hyperedges, or `None` for every size."""
-        return int(self.along[-1]) if isinstance(self.along, tuple) and self._runs_on_hyperedges() else None
+        """Return the size of the hyperedges the laws run along, or `None` for every size."""
+        size = self._get_along_setting('size')
+        return int(str(size)) if self._runs_on_hyperedges() and size is not None else None
 
-    def _get_within(self) -> RadiusNeighborhood | None:
+    def _get_within(self) -> Neighborhood | None:
         """Return the neighbourhood of the pairs the laws run for, or `None` for no pairs."""
         return self.within
 
     def _get_layer(self) -> str | None:
-        """Return the layer `along` names, or `None` for no layer."""
-        if not isinstance(self.along, str) or self.along == NEIGHBORHOODS or self._runs_on_hyperedges():
-            return None
-        return self.along
+        """Return the layer of the edges the laws run along, or `None`."""
+        layer = self._get_along_setting('layer')
+        return str(layer) if self._runs_on_edges() and layer is not None else None
 
     def _get_grouping(self) -> tuple[str, int, str] | None:
         """Return the kind, size, and reduction of the groups `along` names, or `None`."""
-        if isinstance(self.along, RandomPartition):
-            return ('partition', self.along.size, 'sum')
-        if self.along == NEIGHBORHOODS:
+        if self.along == 'partition':
+            return ('partition', int(str(self._get_along_setting('size'))), 'sum')
+        if self.along == 'neighborhoods':
             return ('neighborhood', 0, 'sum')
         return None

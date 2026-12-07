@@ -3,14 +3,14 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, cos, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, RateLaw
@@ -19,11 +19,12 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.signals import PulseInteraction
 
+MIXED_MODE_CHUA_SOLVER = ScipyODESolver(method='Radau')
 CHUA_NONLINEARITIES = ('piecewise-linear', 'sine')
 
 
@@ -39,10 +40,19 @@ class KirchhoffVoltageInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the loop, which holds the charge and the values `L`, `R`, and `C`.
+            The path of the loop, which holds the charge.
 
         state:
             The name of the charge of the loop.
+
+        L:
+            The inductance of the loop.
+
+        R:
+            The resistance of the loop.
+
+        C:
+            The capacitance of the loop.
 
         V:
             The amplitude of the source voltage.
@@ -54,12 +64,13 @@ class KirchhoffVoltageInteraction(Interaction):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.engineering.circuits import KirchhoffVoltageInteraction
-        >>> loop = Element('loop', values={'q': 1.0, 'L': 1.0, 'R': 0.1, 'C': 1.0})
-        >>> System(elements=[loop], interactions=[KirchhoffVoltageInteraction('kvl', target='loop')]).prepare().states_
+        >>> loop = Element('loop', values={'q': 1.0})
+        >>> kvl = KirchhoffVoltageInteraction('kvl', target='loop', R=0.1)
+        >>> System(elements=[loop], interactions=[kvl]).prepare().states_
         ('loop.q', "loop.q'")
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -67,12 +78,18 @@ class KirchhoffVoltageInteraction(Interaction):
         *,
         target: Role,
         state: str = 'q',
+        L: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        R: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        C: Annotated[float, RealSet.open(0, oo)] = 1.0,
         V: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.state = state
+        self.L = L
+        self.R = R
+        self.C = C
         self.V = V
         self.omega = omega
 
@@ -87,7 +104,7 @@ class KirchhoffVoltageInteraction(Interaction):
         loop, t = context.target, context.t
         q = getattr(loop, self.state)
         law = ConstraintLaw(
-            loop.L * q.diff(t, 2) + loop.R * q.diff(t) + q / loop.C == context.V * cos(context.omega * t),
+            context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C == context.V * cos(context.omega * t),
         )
         self.laws_: list[BaseLaw] = [law]
 
@@ -154,7 +171,7 @@ class ChuaInteraction(Interaction):
         15.6
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -223,7 +240,7 @@ class MultiscrollChuaInteraction(Interaction):
         10.82
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -309,7 +326,7 @@ class MixedModeChuaInteraction(Interaction):
         0.00053
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -354,7 +371,8 @@ class RlcCircuitSystem(BaseSystem):
     """A series RLC circuit written as Kirchhoff's voltage law.
 
     The law is `L q'' + R q' + q / C = V cos(ω t)`. The system has the charge `circuit.q` and the current
-    `circuit.q'`.
+    `circuit.q'`, and the voltage law `kvl` holds the inductance `kvl.L`, the resistance `kvl.R`, and the capacitance
+    `kvl.C`.
 
     Args:
         q:
@@ -381,11 +399,37 @@ class RlcCircuitSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kirchhoff 1845
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import RlcCircuitSystem
@@ -393,27 +437,41 @@ class RlcCircuitSystem(BaseSystem):
         ('circuit.q', "circuit.q'")
     """
 
-    field = 'engineering/circuits'
-    topics = ('electromagnetism', 'circuit', 'ode', 'second order')
-    references = ('Kirchhoff 1845',)
-    until = 50.0
-    dt = 0.05
+    _topics = ('electromagnetism', 'circuit', 'ode', 'second order')
 
     def __init__(
         self,
+        *,
         q: float = 1.0,
         current: float = 0.0,
-        *,
         L: float = 1.0,
         R: float = 0.1,
         C: float = 1.0,
         V: float = 0.0,
         omega: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.q = q
         self.current = current
         self.L = L
@@ -422,15 +480,19 @@ class RlcCircuitSystem(BaseSystem):
         self.V = V
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the loop and its voltage law."""
-        super()._prepare(context)
-        values = {'q': self.q, "q'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}
-        self.system_ = System(
-            self.label,
-            elements=[Element('circuit', values=values)],
-            interactions=[KirchhoffVoltageInteraction('kvl', target='circuit', V=self.V, omega=self.omega)],
+    def _build_system(self) -> System:
+        """Return the loop and its voltage law."""
+        values = {'q': self.q, "q'": self.current}
+        kvl = KirchhoffVoltageInteraction(
+            'kvl',
+            target='circuit',
+            L=self.L,
+            R=self.R,
+            C=self.C,
+            V=self.V,
+            omega=self.omega,
         )
+        return System(self.label, elements=[Element('circuit', values=values)], interactions=[kvl])
 
 
 class ChuaSystem(BaseSystem):
@@ -469,15 +531,43 @@ class ChuaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The nonlinearity is neither `'piecewise-linear'` nor `'sine'`.
+
+    References:
+        - Chua, Komuro, and Matsumoto 1986
+        - Tang et al. 2001
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import ChuaSystem
@@ -485,26 +575,40 @@ class ChuaSystem(BaseSystem):
         10.82
     """
 
-    field = 'engineering/circuits'
-    topics = ('circuit', 'chaos', 'ode', 'attractor')
-    references = ('Chua, Komuro, and Matsumoto 1986', 'Tang et al. 2001', 'Trzaska 2023')
-    until = 100.0
-    dt = 0.05
+    _topics = ('circuit', 'chaos', 'ode', 'attractor')
 
     def __init__(
         self,
+        *,
         x: float | None = None,
         y: float | None = None,
         z: float = 0.0,
-        *,
         nonlinearity: str = 'piecewise-linear',
         alpha: float | None = None,
         beta: float | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -512,9 +616,8 @@ class ChuaSystem(BaseSystem):
         self.alpha = alpha
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if self.nonlinearity not in CHUA_NONLINEARITIES:
             error_msg = f"Unknown nonlinearity {self.nonlinearity!r}. Use 'piecewise-linear' or 'sine'."
             raise ParameterError(error_msg)
@@ -528,7 +631,7 @@ class ChuaSystem(BaseSystem):
             name: value for name, value in {'alpha': self.alpha, 'beta': self.beta}.items() if value is not None
         }
         chua = kind('chua', target='circuit').set_params(**settings)
-        self.system_ = System(self.label, elements=[circuit], interactions=[chua])
+        return System(self.label, elements=[circuit], interactions=[chua])
 
 
 class MixedModeChuaSystem(BaseSystem):
@@ -573,11 +676,38 @@ class MixedModeChuaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Krupa, Popović, and Kopell 2008
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MixedModeChuaSystem
@@ -585,18 +715,14 @@ class MixedModeChuaSystem(BaseSystem):
         0.0
     """
 
-    field = 'engineering/circuits'
-    topics = ('circuit', 'mixed-mode oscillations', 'canards', 'slow-fast', 'ode')
-    references = ('Krupa, Popović, and Kopell 2008', 'Trzaska 2023')
-    until = 200.0
-    dt = 0.5
+    _topics = ('circuit', 'mixed-mode oscillations', 'canards', 'slow-fast', 'ode')
 
     def __init__(
         self,
+        *,
         x: float = 0.01,
         y: float = 0.0,
         z: float = 0.0,
-        *,
         epsilon: float = 0.01,
         a: float = 1.5,
         b: float = -1.0,
@@ -605,10 +731,28 @@ class MixedModeChuaSystem(BaseSystem):
         beta: float = 0.005,
         c: float = 0.00053,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = MIXED_MODE_CHUA_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -620,9 +764,8 @@ class MixedModeChuaSystem(BaseSystem):
         self.beta = beta
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         circuit = ChuaCircuitElement('circuit', x=self.x, y=self.y, z=self.z)
         chua = MixedModeChuaInteraction(
             'chua',
@@ -635,11 +778,10 @@ class MixedModeChuaSystem(BaseSystem):
             beta=self.beta,
             c=self.c,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[circuit],
             interactions=[chua],
-            solver=ScipyODESolver(method='Radau'),
         )
 
 
@@ -676,39 +818,81 @@ class MemristorOscillatorSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Muthuswamy and Chua 2010
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MemristorOscillatorSystem
-        >>> MemristorOscillatorSystem(L=2.0).prepare().system_.elements[0].values['L']
+        >>> MemristorOscillatorSystem(L=2.0).prepare().system_.get_params()['equations__L']
         2.0
     """
 
-    field = 'engineering/circuits'
-    topics = ('circuit', 'memristor', 'chaos', 'ode')
-    references = ('Muthuswamy and Chua 2010', 'Trzaska 2023')
-    until = 200.0
-    dt = 0.1
+    _topics = ('circuit', 'memristor', 'chaos', 'ode')
 
     def __init__(
         self,
+        *,
         v: float = 0.1,
         i: float = 0.0,
         w: float = 0.1,
-        *,
         C: float = 1.0,
         L: float = 3.0,
         alpha: float = 0.6,
         beta: float = 1.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='circuit',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.v = v
         self.i = i
         self.w = w
@@ -716,10 +900,6 @@ class MemristorOscillatorSystem(DynamicalSystem):
         self.L = L
         self.alpha = alpha
         self.beta = beta
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'circuit'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -741,9 +921,9 @@ class MemristorOscillatorSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the states of the circuit."""
         return {
-            'v': lambda s: s.target.i / s.target.C,
-            'i': lambda s: -(s.target.v + s.target.beta * (s.target.w**2 - 1) * s.target.i) / s.target.L,
-            'w': lambda s: -s.target.i - s.target.alpha * s.target.w + s.target.w * s.target.i,
+            'v': lambda s: s.target.i / s.C,
+            'i': lambda s: -(s.target.v + s.beta * (s.target.w**2 - 1) * s.target.i) / s.L,
+            'w': lambda s: -s.target.i - s.alpha * s.target.w + s.target.w * s.target.i,
         }
 
 
@@ -777,48 +957,86 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - van der Pol 1926
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import TunnelDiodeOscillatorSystem
-        >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.elements[0].values['alpha']
+        >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.get_params()['equations__alpha']
         2.0
     """
 
-    field = 'engineering/circuits'
-    topics = ('circuit', 'oscillation', 'limit cycle', 'ode')
-    references = ('van der Pol 1926', 'Trzaska 2023')
-    until = 50.0
-    dt = 0.05
+    _topics = ('circuit', 'oscillation', 'limit cycle', 'ode')
 
     def __init__(
         self,
+        *,
         V: float = 0.1,
         i: float = 0.0,
-        *,
         L: float = 1.0,
         C: float = 1.0,
         alpha: float = 1.0,
         gamma: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='circuit',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.V = V
         self.i = i
         self.L = L
         self.C = C
         self.alpha = alpha
         self.gamma = gamma
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'circuit'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -839,8 +1057,8 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the states of the circuit."""
         return {
-            'V': lambda s: -(s.target.gamma * s.target.V**3 - s.target.alpha * s.target.V + s.target.i) / s.target.C,
-            'i': lambda s: s.target.V / s.target.L,
+            'V': lambda s: -(s.gamma * s.target.V**3 - s.alpha * s.target.V + s.target.i) / s.C,
+            'i': lambda s: s.target.V / s.L,
         }
 
 
@@ -850,7 +1068,8 @@ class ImpulsiveCircuitsSystem(BaseSystem):
     It follows `L x'' + R x' + x / C = (A / C) Σ δ(t - k T)`. Every impulse is an event that raises the rate of
     change `x'` by `A / (L C)`, and between impulses the circuit rings down freely. The response settles on a periodic,
     non-sinusoidal waveform of period `T`. The system has the response `circuit.x` and its rate `circuit.x'`, kicked by
-    the impulses `impulse`.
+    the impulses `impulse`, and the voltage law `free` holds the inductance `free.L`, the resistance `free.R`, and the
+    capacitance `free.C`.
 
     Args:
         x:
@@ -877,11 +1096,37 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import ImpulsiveCircuitsSystem
@@ -889,27 +1134,41 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         3.0
     """
 
-    field = 'engineering/circuits'
-    topics = ('circuit', 'impulses', 'events', 'hybrid')
-    references = ('Trzaska 2023',)
-    until = 40.0
-    dt = 0.05
+    _topics = ('circuit', 'impulses', 'events', 'hybrid')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         current: float = 0.0,
-        *,
         L: float = 1.0,
         R: float = 0.1,
         C: float = 1.0,
         A: float = 1.0,
         T: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.current = current
         self.L = L
@@ -918,16 +1177,15 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         self.A = A
         self.T = T
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the circuit, the impulses, and the voltage law of the free circuit."""
-        super()._prepare(context)
-        values = {'x': self.x, "x'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}
-        kick = {"x'": lambda s: s.target.x.diff(s.t) + self.A / (s.target.L * s.target.C)}
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the circuit, the impulses, and the voltage law of the free circuit."""
+        values = {'x': self.x, "x'": self.current}
+        kick = {"x'": lambda s: s.target.x.diff(s.t) + self.A / (s.free.L * s.free.C)}
+        return System(
             self.label,
             elements=[Element('circuit', values=values)],
             interactions=[
                 PulseInteraction('impulse', target='circuit', reset=kick, period=self.T),
-                KirchhoffVoltageInteraction('free', target='circuit', state='x'),
+                KirchhoffVoltageInteraction('free', target='circuit', state='x', L=self.L, R=self.R, C=self.C),
             ],
         )

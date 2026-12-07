@@ -33,9 +33,9 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    KinouchiCopelliSystem(graph=graph, sigma=1.0, stimulus=0.002, excited=0.0)
+    KinouchiCopelliSystem(graph=graph, sigma=1.0, stimulus=0.002, excited=0.0, random_state=0, until=280)
     .prepare()
-    .simulate(until=280, observers=[observer], random_state=0)
+    .simulate(observers=[observer])
 )
 
 # %%
@@ -54,7 +54,9 @@ for sigma in sigmas:
     responses[sigma] = []
     for rate in rates:
         run = (
-            KinouchiCopelliSystem(graph=graph, sigma=sigma, stimulus=rate).prepare().simulate(until=600, random_state=0)
+            KinouchiCopelliSystem(graph=graph, sigma=sigma, stimulus=rate, random_state=0, until=600)
+            .prepare()
+            .simulate()
         )
         responses[sigma].append((run.get_values('neurons.phase')[100:] == 1).mean())
 

@@ -8,8 +8,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...errors import ValidationError
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 MATRIX_RANK = 2
@@ -55,12 +55,12 @@ class MatrixVisual(BaseVisual):
     Examples:
         >>> from skcomplex.core.engine.viz import MatrixVisual
         >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-        >>> problem = ElmanNetworkSystem(n_bits=30).prepare().simulate(until=0).problem
+        >>> problem = ElmanNetworkSystem(n_bits=30, random_state=0, until=0).prepare().simulate().problem
         >>> MatrixVisual('A', path='net/recurrence').prepare(problem).name_
         'net/recurrence.A'
     """
 
-    numeric_options = ('color_range',)
+    _numeric_options = ('color_range',)
 
     name_: str
     shape_: tuple[int, ...]
@@ -77,7 +77,7 @@ class MatrixVisual(BaseVisual):
         self.variable = variable
         self.color_range = color_range
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Find the matrix the visual draws, and the view.
 
         The matrix is that of the element at the path, or the one named by the path and the variable. It first raises
@@ -101,8 +101,7 @@ class MatrixVisual(BaseVisual):
         element = next((item for item in context.elements if item.path == self.path), None)
         if element is not None:
             super()._prepare(context)
-            names = {**element.states, **element.parameters}
-            self.name_ = names.get(self.variable, f'{self.path}.{self.variable}')
+            self.name_ = self.value_names_.get(self.variable, f'{self.path}.{self.variable}')
         else:
             self.name_ = f'{self.path}.{self.variable}'
             self.recording_ = self.recording if self.recording is not None else rr.get_data_recording()
@@ -115,14 +114,14 @@ class MatrixVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the 2D spatial view of the matrix."""
         del problem
         return [rrb.Spatial2DView(origin=f'{element.path}/{self.variable}', name=f'{element.path}.{self.variable}')]
 
-    def _log_matrix(self, recording: rr.RecordingStream, frame: FrameSpec) -> None:
+    def _log_matrix(self, recording: rr.RecordingStream, frame: Frame) -> None:
         """Log the matrix at a frame as an image colored by value."""
         values = np.reshape(np.asarray(frame.get_value(self.name_), dtype=float), self.shape_)
         low, high = self.color_range if self.color_range is not None else (float(values.min()), float(values.max()))
@@ -131,7 +130,7 @@ class MatrixVisual(BaseVisual):
         image = rr.Image(bytes=colors.tobytes(), width=width, height=height, color_model='RGB', datatype='U8')
         recording.log(f'{self.path}/{self.variable}', image)
 
-    def _run(self, inputs: FrameSpec | None) -> None:
+    def _apply(self, inputs: Frame | None) -> None:
         """Log the matrix at a frame.
 
         Args:
@@ -143,7 +142,7 @@ class MatrixVisual(BaseVisual):
                 No frame is passed, or no Rerun recording is active.
         """
         if inputs is None:
-            error_msg = 'A visual runs on a frame. Pass the frame to `run`.'
+            error_msg = 'A visual runs on a frame. Pass the frame to `apply`.'
             raise ValidationError(error_msg)
         if self.recording_ is None:
             error_msg = 'No Rerun recording is active. Pass `recording` or start one with `rerun.init`.'

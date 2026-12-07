@@ -3,7 +3,6 @@
 The package covers Brownian particles, optical and hydrodynamically coupled traps, anomalous diffusion, and transitions.
 """
 
-from ..common.particles import DoubleWellElement
 from ._anomalous import (
     AnnealedTransientTimeMotionSystem,
     ContinuousTimeRandomWalkSystem,
@@ -77,7 +76,6 @@ __all__: list[str] = [
     'ContinuousTimeWalkerElement',
     'DiffusionInASpeckleFieldSystem',
     'DimerElement',
-    'DoubleWellElement',
     'FlashingRatchetSystem',
     'FlashingSawtoothInteraction',
     'FractionalBrownianMotionSystem',

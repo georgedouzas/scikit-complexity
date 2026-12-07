@@ -3,11 +3,10 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import count, maximum, mean, neighbors, total
+from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.compile._observables import ObservableEvaluator
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -15,17 +14,16 @@ from skcomplex.core.engine.solvers import CoSimulationSolver, MetropolisSolver, 
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import IncompatibleLawsError, SolverError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     LogisticGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import PredationInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.economics.resources import HarvestingSystem
-
-REDUCTIONS = {'sum': total, 'mean': mean, 'max': maximum}
 
 
 def breed(agent, system):
@@ -54,16 +52,16 @@ def _counting(label, target, source):
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [RateLaw(s.target.x, count(s.source))],
+        laws=lambda s: [RateLaw(s.target.x, reduction(1, kind='count', over=s.source))],
     )
 
 
-def _wealth(label, target, source, reduction='sum'):
-    """Return a one-off interaction whose rate reduces the wealth of a group, such as `dn/dt = total(source.wealth)`."""
+def _wealth(label, target, source, kind='sum'):
+    """Return a one-off interaction whose rate reduces the wealth of a group, such as `dn/dt = sum(source.wealth)`."""
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [RateLaw(s.target.x, REDUCTIONS[reduction](s.source.wealth))],
+        laws=lambda s: [RateLaw(s.target.x, reduction(s.source.wealth, kind))],
     )
 
 
@@ -71,7 +69,7 @@ def _farmers(size, label='farmers'):
     """Return a village of idle farmers who record the soil they see."""
     return System(
         'village',
-        elements=[Element(label, values={'wealth': 1.0, 'seen': 0.0}, size=size)],
+        elements=[Element(label, values={'wealth': 1.0, 'seen': 0.0}, n_members=size)],
         interactions=[_rule('observe', label, observe)],
     )
 
@@ -101,7 +99,7 @@ def _counting_system(agents=3, solver='auto', village_first=False):
     land = System('land', elements=[PopulationElement('soil', x=0.0)])
     village = System(
         'village',
-        elements=[Element('farmers', size=agents)],
+        elements=[Element('farmers', n_members=agents)],
         interactions=[_rule('breed', 'farmers', breed)],
     )
     return System(
@@ -118,7 +116,7 @@ def _ledger(interaction):
             System('ledger', elements=[Element('tally', values={'k': 0.0})]),
             System(
                 'herds',
-                elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, size=3)],
+                elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3)],
                 interactions=[ExponentialGrowthInteraction('growth', target='herd')],
             ),
         ],
@@ -146,7 +144,7 @@ def test_laws_join_the_partition_of_their_target():
     system = System(
         systems=[
             System('land', elements=[PopulationElement('soil', x=0.0)]),
-            System('village', elements=[Element('farmers', values={'wealth': 1.0}, size=2)]),
+            System('village', elements=[Element('farmers', values={'wealth': 1.0}, n_members=2)]),
         ],
         interactions=[tending],
     ).prepare()
@@ -171,7 +169,7 @@ def test_mixed_leaf_subsystem_names_itself():
         ],
     )
     with pytest.raises(IncompatibleLawsError, match=r'economy: No form takes the laws.*nested system'):
-        PassCompiler().prepare(system._get_composite()).run()
+        PassCompiler().prepare(system._get_composite()).apply()
 
 
 def test_mix_across_subsystems_gives_partitions():
@@ -208,15 +206,15 @@ def test_held_reduction_counts_agents():
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(12)
 
 
-@pytest.mark.parametrize(('reduction', 'expected'), [('sum', 3.0), ('mean', 1.0), ('max', 1.0)])
-def test_held_reductions_of_agent_states(reduction, expected):
+@pytest.mark.parametrize(('kind', 'expected'), [('sum', 3.0), ('mean', 1.0), ('max', 1.0)])
+def test_held_reductions_of_agent_states(kind, expected):
     """Test that laws read the total, the mean, and the largest value of an agent state across partitions."""
     system = System(
         systems=[System('land', elements=[PopulationElement('soil')]), _farmers(3)],
-        interactions=[_wealth('accumulate', 'land/soil', 'village/farmers', reduction)],
+        interactions=[_wealth('accumulate', 'land/soil', 'village/farmers', kind)],
     )
     trajectory = system.prepare().simulate(until=1, dt=1)
-    assert trajectory.get_values(f'village/farmers_{reduction}.value')[0] == expected
+    assert trajectory.get_values(f'village/farmers_{kind}.value')[0] == expected
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(1.0 + expected)
 
 
@@ -235,11 +233,13 @@ def test_held_reductions_of_one_group_share_an_element():
 
 
 def test_reduction_of_element_group_reads_other_partition():
-    """Test that a discrete law reads the total of an element group of an ODE partition at the synchronisation point."""
+    """Test that a discrete law reads the total of an element group of an ODE partition at the synchronisation
+    point.
+    """
     tally = Interaction(
         'tally',
         roles={'target': 'ledger/tally', 'source': 'herds/herd'},
-        laws=lambda s: [UpdateLaw(s.target.k, total(s.source.x))],
+        laws=lambda s: [UpdateLaw(s.target.k, reduction(s.source.x))],
     )
     system = _ledger(tally).prepare()
     trajectory = system.simulate(until=1, dt=1)
@@ -254,15 +254,15 @@ def test_held_observable_reduces_element_group():
         roles={'target': 'ledger/tally', 'source': 'herds/largest'},
         laws=lambda s: [UpdateLaw(s.target.k, s.source.value)],
     )
-    largest = Observable('herds/largest', group='herd', reduce=np.max, variable='x')
-    trajectory = _ledger(copy).prepare([largest]).simulate(until=1, dt=1)
+    largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
+    trajectory = _ledger(copy).set_params(observables=[largest]).prepare().simulate(until=1, dt=1)
     assert trajectory.get_values('herds/largest.value')[0] == 3.0
     assert trajectory.get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
 
 
 def test_subsystem_partitions_hold_reductions_of_agents():
     """Test that compiling one partition per subsystem holds the reductions of agents that laws read."""
-    problem = PassCompiler(partition='subsystems').prepare(HarvestingSystem()._get_composite()).run().problem_
+    problem = PassCompiler(partition='subsystems').prepare(HarvestingSystem()._get_composite()).apply().problem_
     assert [partition.name for partition in problem.partitions] == ['land', 'village']
 
 
@@ -307,9 +307,9 @@ def test_gauss_seidel_reads_already_advanced_values():
 
 
 def test_unknown_scheme_raises_error():
-    """Test that an unknown scheme is rejected."""
-    with pytest.raises(SolverError, match='gauss-seidel, jacobi'):
-        HarvestingSystem(solver=CoSimulationSolver(scheme='newton')).prepare().simulate(until=1)
+    """Test that an unknown scheme is rejected when the system is prepared."""
+    with pytest.raises(ValidationError, match=r'scheme of CoSimulationSolver.*gauss-seidel, jacobi'):
+        HarvestingSystem(solver=CoSimulationSolver(scheme='newton')).prepare()
 
 
 def test_single_form_needs_split():
@@ -333,7 +333,7 @@ def test_split_lotka_volterra_converges():
 
 def test_mixed_trajectory_holds_states_and_agents():
     """Test that a co-simulation trajectory returns ODE states per frame and agent states per agent."""
-    trajectory = HarvestingSystem(5).prepare().simulate(until=10, random_state=0)
+    trajectory = HarvestingSystem(n_farmers=5).prepare().simulate(until=10)
     assert trajectory.get_values('land/stock.n').shape == (11,)
     snapshot = trajectory.get_agents('village/farmers', 10)
     assert len(snapshot.values['wealth']) == 5
@@ -343,14 +343,14 @@ def test_mixed_trajectory_holds_states_and_agents():
 def test_cosimulation_is_reproducible():
     """Test that equal random states give equal co-simulations with agents."""
     system = _counting_system(3).prepare()
-    runs = [system.simulate(until=3, random_state=0, dt=1) for _ in range(2)]
+    runs = [system.set_params(random_state=0).prepare().simulate(until=3, dt=1) for _ in range(2)]
     assert np.array_equal(runs[0].states, runs[1].states)
 
 
 def test_live_parameter_reaches_partitions():
     """Test that a parameter change during a run applies inside the partitions."""
     trajectory = (
-        HarvestingSystem(10, effort=0.05)
+        HarvestingSystem(n_farmers=10, effort=0.05)
         .prepare()
         .simulate(
             until=30,
@@ -383,8 +383,9 @@ def test_cosimulation_nested_system_keeps_its_metropolis_solver(temperature, ord
             System('magnet', elements=[ring], interactions=[ising], solver=solver),
             System('timer', elements=[Element('clock', values={'n': 0.0})], interactions=[tick]),
         ],
+        random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=20, random_state=0)
+    trajectory = system.simulate(until=20)
     assert isinstance(system.solver_, CoSimulationSolver)
     assert trajectory.get_values('timer/clock.n')[-1] == pytest.approx(20.0)
     assert bool(trajectory.get_values('magnet/ring.s')[-1].mean() == 1.0) is ordered

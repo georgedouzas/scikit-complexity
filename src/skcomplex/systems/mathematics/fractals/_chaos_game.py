@@ -3,24 +3,23 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from .types import AffineMap
 
 AFFINE_COEFFICIENTS = 6
@@ -56,7 +55,7 @@ class ChaosPointElement(Element):
         p:
             The initial position, one row per point or shared.
 
-        size:
+        n_members:
             The number of points, or `None` for one.
 
     Examples:
@@ -65,10 +64,10 @@ class ChaosPointElement(Element):
         (0.5, 0.5)
     """
 
-    visual = VisualSpec('points', {'position': 'p', 'radius': 0.004, 'states': ()})
+    _visual = ('points', {'position': 'p', 'radius': 0.004, 'states': ()})
 
-    def __init__(self, label: str, *, p: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, p: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.p = p
 
 
@@ -107,8 +106,8 @@ class RandomAffineMapInteraction(Interaction):
         [(0.5, 0, 0, 0.5, 0, 0)]
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -125,14 +124,14 @@ class RandomAffineMapInteraction(Interaction):
         self.maps = maps
         self.weights = weights
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The number of weights differs from the number of maps, or a map does not have six coefficients.
         """
-        super()._check_arguments()
+        super()._check()
         if len(self.maps) != len(self.weights) or any(len(item) != AFFINE_COEFFICIENTS for item in self.maps):
             error_msg = (
                 f'The random affine map {self.label!r} takes one weight per map and six coefficients per map, but got '
@@ -155,7 +154,7 @@ class RandomAffineMapInteraction(Interaction):
 
     def _get_image(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the image of the position by the map drawn among the maps."""
-        chosen = categorical('map', list(self.weights))
+        chosen = draw('map', 'categorical', weights=list(self.weights))
         position = getattr(namespace.target, self.state)
         x, y = position[0], position[1]
         images: list[tuple[Expression, Expression]] = [
@@ -191,65 +190,96 @@ class ChaosGameSystem(BaseSystem):
         n_points:
             The number of points, started uniformly in the unit square.
 
-        random_state:
-            The seed or generator of the initial points.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The preset is unknown.
 
+    References:
+        - Barnsley 1988
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import ChaosGameSystem
-        >>> len(ChaosGameSystem('barnsley', n_points=10).prepare().system_.interactions[0].maps)
+        >>> len(ChaosGameSystem(preset='barnsley', n_points=10, random_state=0).prepare().system_.interactions[0].maps)
         4
     """
 
-    field = 'mathematics/fractals'
-    topics = ('fractal', 'iterated function system', 'chaos game', 'discrete map')
-    references = ('Barnsley 1988', 'Dilão 2023')
-    until = 30
-    dt = 1
+    _topics = ('fractal', 'iterated function system', 'chaos game', 'discrete map')
 
     def __init__(
         self,
-        preset: str = 'sierpinski',
         *,
+        preset: str = 'sierpinski',
         maps: Sequence[AffineMap] | None = None,
         weights: Sequence[float] | None = None,
         n_points: int = 20000,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.preset = preset
         self.maps = maps
         self.weights = weights
         self.n_points = n_points
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the points and the maps that move them.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _build_system(self) -> System:
+        """Return the system of the points and the maps that move them.
 
         Raises:
             ValidationError:
                 The preset is unknown.
         """
-        super()._prepare(context)
         if self.maps is None and self.preset not in PRESETS:
             error_msg = f'Unknown chaos game preset {self.preset!r}. Use one of {", ".join(PRESETS)}, or give the maps.'
             raise ValidationError(error_msg)
@@ -257,16 +287,16 @@ class ChaosGameSystem(BaseSystem):
             PRESETS[self.preset] if self.maps is None else (self.maps, (1.0,) * len(self.maps))
         )
         weights = self.weights if self.weights is not None else preset_weights
-        starts = np.random.default_rng(self.random_state).random((self.n_points, 2))
+        starts = check_random_state(self.random_state).random((self.n_points, 2))
         game = RandomAffineMapInteraction(
             'game',
             target='points',
             maps=tuple(map(tuple, chosen_maps)),
             weights=tuple(weights),
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[ChaosPointElement('points', p=starts, size=self.n_points)],
+            elements=[ChaosPointElement('points', p=starts, n_members=self.n_points)],
             interactions=[game],
             space=ContinuousSpace(n_dim=2),
         )

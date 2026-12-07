@@ -4,30 +4,82 @@
 # License: MIT
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
 
-from ...components.laws import DrawSpec
 from ...errors import SolverError, ValidationError
 from ...types import Array, Indices
 from ..enums import ReadKind
 from ..types import Drawn
-from ._base import BaseKernel
+from ._base import BaseKernel, BaseRecord
 from ._draw_kernel import DrawKernel
+from ._draw_recorder import _Draw
 from ._expression_printer import ExpressionPrinter
-from ._reference_spec import ReferenceSpec
-from ._renewal_record_spec import RenewalRecordSpec
-from ._run_state_spec import RunStateSpec
+from ._reference import Reference
+from ._run_state import RunState
 
 READ_SOURCES = frozenset({ReadKind.SINGLE, ReadKind.MEMBER})
 
 
-type MemberFunction = tuple[Callable[..., object], tuple[ReferenceSpec | str, ...]]
+type MemberFunction = tuple[Callable[..., object], tuple[Reference | str, ...]]
 """Function of the states and parameters of renewing members and of the values drawn for them, with its readers."""
 
-type Sampler = tuple[DrawSpec, MemberFunction]
-"""DrawSpec of a renewal law with the function of its arguments."""
+type Sampler = tuple[_Draw, MemberFunction]
+"""Draw of a renewal law with the function of its arguments."""
+
+
+@dataclass(frozen=True)
+class _RenewalRecord(BaseRecord):
+    """The renewals of one renewal law that fired in one pass.
+
+    It holds the label of the law, the time and the member of each renewal, such as the walkers that jumped, and the
+    states before and after. It records the jumps of walkers in a glass, the spikes of neurons, and the repairs of
+    machines.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        label:
+            The name of the renewal law.
+
+        times:
+            The time of every renewal.
+
+        members:
+            The member of every renewal.
+
+        before:
+            The states of every renewing member before its reset, one row per renewal and one column per state.
+
+        after:
+            The states of every renewing member after its reset.
+
+        states:
+            The dotted state name, with the component of a vector state, of every column.
+
+    See Also:
+        BaseRecord: The base of every record.
+
+    Examples:
+        >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
+        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0, until=10).prepare().simulate()
+        >>> type(trajectory.events[0]).__name__, trajectory.events[0].label
+        ('_RenewalRecord', 'jumps')
+    """
+
+    label: str
+    times: Array
+    members: npt.NDArray[np.intp]
+    before: Array
+    after: Array
+    states: tuple[str, ...]
+
+    @property
+    def time(self) -> float:
+        """Time of the last renewal of the pass."""
+        return float(np.max(self.times))
 
 
 class RenewalKernel(BaseKernel):
@@ -72,8 +124,9 @@ class RenewalKernel(BaseKernel):
             The draws of the waiting time alone, taken after the reset.
 
         sampler:
-            A function `f(rng, size=, t=, **values)` that returns the waiting times, or `None` for a symbolic one. It
-            receives the random stream, the number of renewing members, their times, and their values by name.
+            A function `f(random_state, size=, t=, **values)` that returns the waiting times, or `None` for a
+            symbolic one. It receives the random stream, the number of renewing members, their times, and their
+            values by name.
 
         reads:
             The states and parameters of the renewing members that a sampler receives, by name.
@@ -87,7 +140,7 @@ class RenewalKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import ExponentialGrowthAtRandomTimesSystem
-        >>> kernel = ExponentialGrowthAtRandomTimesSystem().prepare().simulate(until=0).problem.renewals[0]
+        >>> kernel = ExponentialGrowthAtRandomTimesSystem(until=0).prepare().simulate().problem.renewals[0]
         >>> kernel.label, kernel.members
         ('observations', 2000)
     """
@@ -108,7 +161,7 @@ class RenewalKernel(BaseKernel):
         before: tuple[Sampler, ...],
         after: tuple[Sampler, ...],
         sampler: Callable[..., npt.ArrayLike] | None = None,
-        reads: Mapping[str, ReferenceSpec] | None = None,
+        reads: Mapping[str, Reference] | None = None,
     ) -> None:
         self.label = label
         self.members = members
@@ -202,12 +255,12 @@ class RenewalKernel(BaseKernel):
         if not np.all(waiting >= 0):
             error_msg = (
                 f'The renewal law {self.label} drew the waiting time {waiting[~(waiting >= 0)][0]}, but waiting '
-                'times must be nonnegative. DrawSpec them from a distribution with nonnegative support.'
+                'times must be nonnegative. Draw them from a distribution with nonnegative support.'
             )
             raise SolverError(error_msg)
         return times + waiting
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the next renewal time of every member, drawn from the state.
 
         It is drawn as if every member renewed at its time.
@@ -227,7 +280,7 @@ class RenewalKernel(BaseKernel):
         x: Array,
         p: Array,
         rng: np.random.Generator,
-    ) -> tuple[Array, Array, RenewalRecordSpec]:
+    ) -> tuple[Array, Array, _RenewalRecord]:
         """Renew members at their times.
 
         Renewing draws, resets their states, counts the renewal, and draws the next times.
@@ -270,7 +323,7 @@ class RenewalKernel(BaseKernel):
                 state[place[fired]] = value
         state[self.counts[fired]] += 1
         following = self._wait(times, state, p, fired, drawn=drawn, rng=rng)
-        record = RenewalRecordSpec(
+        record = _RenewalRecord(
             self.label,
             times.copy(),
             fired.copy(),

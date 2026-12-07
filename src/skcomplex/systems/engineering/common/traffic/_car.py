@@ -25,7 +25,7 @@ class CarElement(Element):
         values:
             Further values by name, such as the starting speed `"x'"`.
 
-        size:
+        n_members:
             The number of cars, or `None` for one.
 
         space:
@@ -34,7 +34,7 @@ class CarElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.common.traffic import CarElement
-        >>> CarElement('cars', x=[0.0, 10.0], values={"x'": 1.0}, size=2).x
+        >>> CarElement('cars', x=[0.0, 10.0], values={"x'": 1.0}, n_members=2).x
         [0.0, 10.0]
     """
 
@@ -44,8 +44,8 @@ class CarElement(Element):
         x: object = 0.0,
         *,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x

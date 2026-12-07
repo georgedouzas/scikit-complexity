@@ -15,19 +15,18 @@ from typing import Annotated, cast
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import MatrixGroupSpec, Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.runtime import Trajectory
+from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Indices
+from ....core.types import Array, Indices, MatrixGroup, Observable, check_random_state
 from ..common.fields import WilsonSamplingInteraction
 
-COLOR = MatrixGroupSpec('SU', 3)
-ISOSPIN = MatrixGroupSpec('SU', 2)
+COLOR = MatrixGroup('SU', 3)
+ISOSPIN = MatrixGroup('SU', 2)
 KINDS = ('wilson', 'polyakov', 'charge', 'gauss')
 MATRIX_KINDS = ('wilson', 'polyakov')
 CHARGE_DIMENSIONS = 2
@@ -133,7 +132,7 @@ def gauge_observables(
     variables: str | None = None,
     extents: tuple[int, int] = (1, 1),
     charges: Sequence[float] | None = None,
-    group: MatrixGroupSpec | None = None,
+    group: MatrixGroup | None = None,
 ) -> GaugeObservablesResult:
     """Return a gauge observable of a link state on a periodic lattice's cell complex.
 
@@ -191,8 +190,8 @@ def gauge_observables(
         >>> space = CellComplexSpace(LatticeSpace((4, 4))).prepare()
         >>> gauge_observables(np.zeros(32), kind='wilson', space=space).value.tolist()
         [1.0]
-        >>> from skcomplex.core.components import MatrixGroupSpec
-        >>> group = MatrixGroupSpec('SU', 2)
+        >>> from skcomplex.core.types import MatrixGroup
+        >>> group = MatrixGroup('SU', 2)
         >>> identity = np.tile(group.identity, (32, 1))
         >>> gauge_observables(identity, kind='polyakov', space=space, group=group).value.tolist()
         [1.0]
@@ -211,7 +210,7 @@ def gauge_observables(
         error_msg = f'The topological charge is defined on a two-dimensional lattice, not on {place!r}.'
         raise AnalysisError(error_msg)
     space.prepare()
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         values = np.asarray(source.get_values(str(variables)), dtype=float)
     else:
         values = np.asarray(source, dtype=float)
@@ -248,7 +247,7 @@ def _rectangles_of(space: CellComplexSpace, extents: tuple[int, int], first: int
 
     The frame comes first and the sites next.
     """
-    shape = cast(LatticeSpace, space.space).shape_
+    shape = cast(LatticeSpace, space.space_).shape_
     faces = np.flatnonzero(np.all(space.face_planes_ == (first, second), axis=1))
     corners = np.asarray([space.hyperedges_[face][0] for face in faces], dtype=np.intp)
     flat = np.zeros((sums.shape[0], int(np.prod(shape))))
@@ -265,7 +264,7 @@ def _get_paths(space: CellComplexSpace, moves: Sequence[tuple[int, int]]) -> tup
 
     A step is forward 1 or backward -1.
     """
-    place = cast(LatticeSpace, space.space)
+    place = cast(LatticeSpace, space.space_)
     sites = np.arange(place.size_).reshape(place.shape_)
     forward = np.stack([np.roll(sites, -1, axis=axis).ravel() for axis in range(place.n_dim_)])
     backward = np.stack([np.roll(sites, 1, axis=axis).ravel() for axis in range(place.n_dim_)])
@@ -283,7 +282,7 @@ def _get_paths(space: CellComplexSpace, moves: Sequence[tuple[int, int]]) -> tup
     return np.stack(edges, axis=1), np.stack(signs, axis=1)
 
 
-def _get_traces(values: Array, group: MatrixGroupSpec, edges: Indices, signs: Array) -> Array:
+def _get_traces(values: Array, group: MatrixGroup, edges: Indices, signs: Array) -> Array:
     """Return the trace over `N` of the path-ordered product along every path.
 
     There is one row per frame.
@@ -297,7 +296,7 @@ def _get_traces(values: Array, group: MatrixGroupSpec, edges: Indices, signs: Ar
     )
 
 
-def _matrix_wilson(space: CellComplexSpace, values: Array, group: MatrixGroupSpec, extents: tuple[int, int]) -> Array:
+def _matrix_wilson(space: CellComplexSpace, values: Array, group: MatrixGroup, extents: tuple[int, int]) -> Array:
     """Return the mean of `Re tr W / N` over the rectangles of every plane."""
     rows, columns = extents
     planes = np.unique(space.face_planes_, axis=0).reshape(-1, LOOP_AXES)
@@ -308,12 +307,12 @@ def _matrix_wilson(space: CellComplexSpace, values: Array, group: MatrixGroupSpe
     return np.concatenate(loops, axis=1).mean(axis=1)
 
 
-def _matrix_polyakov(space: CellComplexSpace, values: Array, group: MatrixGroupSpec) -> Array:
+def _matrix_polyakov(space: CellComplexSpace, values: Array, group: MatrixGroup) -> Array:
     """Return the modulus of the mean of `tr P / N` over the loops along the last axis.
 
     The loops wind along the last axis.
     """
-    place = cast(LatticeSpace, space.space)
+    place = cast(LatticeSpace, space.space_)
     last = place.n_dim_ - 1
     traces = _get_traces(values, group, *_get_paths(space, [(last, 1)] * place.shape_[last]))
     return np.abs(traces.mean(axis=1))
@@ -324,13 +323,13 @@ def _wilson(space: CellComplexSpace, values: Array, extents: tuple[int, int]) ->
     sums = (space.incidences_[1] @ values.T).T
     planes = np.unique(space.face_planes_, axis=0).reshape(-1, LOOP_AXES)
     loops = [_rectangles_of(space, extents, int(first), int(second), sums) for first, second in planes]
-    axes = tuple(range(1, cast(LatticeSpace, space.space).n_dim_ + 1))
+    axes = tuple(range(1, cast(LatticeSpace, space.space_).n_dim_ + 1))
     return np.mean([np.cos(loop).mean(axis=axes) for loop in loops], axis=0)
 
 
 def _polyakov(space: CellComplexSpace, values: Array) -> Array:
     """Return the mean cosine of the sums of the link angles along the last axis."""
-    place = cast(LatticeSpace, space.space)
+    place = cast(LatticeSpace, space.space_)
     last = place.n_dim_ - 1
     links = np.flatnonzero(space.link_axes_ == last)
     flat = np.zeros((values.shape[0], place.size_))
@@ -353,14 +352,14 @@ class LatticeYangMillsSystem(BaseSystem):
     are independent, and the SU(2) mean plaquette at large size is `I_2(beta) / I_1(beta)`.
 
     Args:
-        size:
+        shape:
             The number of sites along every axis but the last.
 
         dimension:
             The number of axes of the lattice.
 
         extent:
-            The number of sites along the last axis, or `None` for `size`.
+            The number of sites along the last axis, or `None` for `shape`.
 
         colors:
             The degree `N` of the group SU(N), 2 or 3.
@@ -378,40 +377,62 @@ class LatticeYangMillsSystem(BaseSystem):
             The initial link matrices, one `N` by `N` complex matrix per link, or `None` for matrices drawn from the
             Haar measure of the group.
 
-        seed:
-            The seed of the initial link matrices.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial link matrices.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The number of colors is not 2 or 3, or the initial links do not hold one matrix of the group per link.
 
+    References:
+        - Satz 2022
+        - Schwichtenberg 2020
+        - Wilson 1974
+        - Creutz 1980
+
     Examples:
         >>> from skcomplex.systems.physics.waves import LatticeYangMillsSystem
-        >>> [element.label for element in LatticeYangMillsSystem(2, dimension=2).prepare().system_.elements]
+        >>> [element.label for element in LatticeYangMillsSystem(shape=2, dimension=2).prepare().system_.elements]
         ['links']
-        >>> type(LatticeYangMillsSystem(2, dimension=2, colors=3).prepare().system_.elements[0]).__name__
+        >>> type(LatticeYangMillsSystem(shape=2, dimension=2, colors=3).prepare().system_.elements[0]).__name__
         'ColorLinkElement'
     """
 
-    field = 'physics/waves'
-    topics = ('gauge', 'lattice', 'monte carlo', 'yang-mills', 'qcd', 'cell complex')
-    references = ('Satz 2022', 'Schwichtenberg 2020', 'Wilson 1974', 'Creutz 1980')
-    until = 100
-    dt = 1
+    _topics = ('gauge', 'lattice', 'monte carlo', 'yang-mills', 'qcd', 'cell complex')
 
     @staticmethod
     def _get_mean_plaquette(
         space: CellComplexSpace,
-        group: MatrixGroupSpec,
+        group: MatrixGroup,
         t: float,
         values: Mapping[str, object],
     ) -> float:
@@ -424,7 +445,7 @@ class LatticeYangMillsSystem(BaseSystem):
     @staticmethod
     def _get_polyakov_loop(
         space: CellComplexSpace,
-        group: MatrixGroupSpec,
+        group: MatrixGroup,
         t: float,
         values: Mapping[str, object],
     ) -> float:
@@ -438,8 +459,8 @@ class LatticeYangMillsSystem(BaseSystem):
 
     def __init__(
         self,
-        size: int = 6,
         *,
+        shape: int = 6,
         dimension: int = 4,
         extent: int | None = None,
         colors: int = 2,
@@ -447,13 +468,30 @@ class LatticeYangMillsSystem(BaseSystem):
         width: float = 0.5,
         hits: int = 4,
         links: npt.ArrayLike | None = None,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.dimension = dimension
         self.extent = extent
         self.colors = colors
@@ -461,10 +499,9 @@ class LatticeYangMillsSystem(BaseSystem):
         self.width = width
         self.hits = hits
         self.links = links
-        self.seed = seed
 
     @staticmethod
-    def _get_yang_mills_observables(space: CellComplexSpace, group: MatrixGroupSpec) -> list[Observable]:
+    def _get_yang_mills_observables(space: CellComplexSpace, group: MatrixGroup) -> list[Observable]:
         """Return the mean plaquette and the Polyakov loop of the links."""
         return [
             Observable(
@@ -474,38 +511,49 @@ class LatticeYangMillsSystem(BaseSystem):
             Observable('polyakov_loop', function=partial(LatticeYangMillsSystem._get_polyakov_loop, space, group)),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to SU(2) or SU(3) matrices on the links of a periodic lattice, sampled by the Wilson action.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The number of colors is not 2 or 3, or the initial links do not fit the lattice and the group.
         """
-        super()._prepare(context)
+        super()._check()
+        owner = self._get_owner()
         if self.colors not in LINKS:
-            error_msg = f'The lattice gauge group is SU(2) or SU(3), so colors is 2 or 3, but got {self.colors!r}.'
+            error_msg = (
+                f'The colors of {owner} is {self.colors!r}. The lattice gauge group is SU(2) or SU(3), so give 2 or 3.'
+            )
             raise ValidationError(error_msg)
-        element, group = LINKS[self.colors]
-        shape = (self.size,) * (self.dimension - 1) + (self.size if self.extent is None else self.extent,)
-        space = CellComplexSpace(LatticeSpace(shape)).prepare()
-        count = space.incidences_[0].shape[0]
         if self.links is None:
-            matrices = group.get_uniform_of(np.random.default_rng(self.seed), count)
-        else:
-            matrices = np.asarray(self.links, dtype=complex)
+            return
+        _, group = LINKS[self.colors]
+        count = self._get_space().incidences_[0].shape[0]
+        matrices = np.asarray(self.links, dtype=complex)
         if matrices.shape != (count, self.colors, self.colors) or not np.allclose(
             group.get_projection_of(matrices),
             matrices,
         ):
             error_msg = (
-                f'The initial links are {matrices.shape[0]} matrices of the shape {matrices.shape[1:]}, but the '
+                f'The links of {owner} are {matrices.shape[0]} matrices of the shape {matrices.shape[1:]}, but the '
                 f'lattice takes {count} matrices of SU({self.colors}), one per link.'
             )
             raise ValidationError(error_msg)
+
+    def _get_space(self) -> CellComplexSpace:
+        """Return the prepared cell complex of the periodic lattice, longer along time when an extent is given."""
+        shape = (self.shape,) * (self.dimension - 1) + (self.shape if self.extent is None else self.extent,)
+        return CellComplexSpace(LatticeSpace(shape)).prepare()
+
+    def _build_system(self) -> System:
+        """Return SU(2) or SU(3) matrices on the links of a periodic lattice, sampled by the Wilson action."""
+        element, group = LINKS[self.colors]
+        space = self._get_space()
+        count = space.incidences_[0].shape[0]
+        if self.links is None:
+            matrices = group.get_uniform_of(check_random_state(self.random_state), count)
+        else:
+            matrices = np.asarray(self.links, dtype=complex)
         group_links = element('links', U=group.get_components_of(matrices), space=space, on='edges')
         sampling = WilsonSamplingInteraction(
             'wilson',
@@ -516,5 +564,5 @@ class LatticeYangMillsSystem(BaseSystem):
             group=group,
             hits=self.hits,
         )
-        self.system_ = System(self.label, elements=[group_links], interactions=[sampling])
-        self.observables_ = tuple(self._get_yang_mills_observables(space, group))
+        observables = tuple(self._get_yang_mills_observables(space, group))
+        return System(self.label, elements=[group_links], interactions=[sampling], observables=observables)

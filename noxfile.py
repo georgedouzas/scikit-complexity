@@ -3,6 +3,7 @@
 import argparse
 import os
 import shutil
+import sys
 import tomllib
 from pathlib import Path
 
@@ -69,12 +70,12 @@ def check_cli(session: nox.Session, args: list[str], default: str = 'all') -> st
 
 @nox.session
 def clean(session: nox.Session) -> None:
-    """Clean build artifacts and cache files.
+    """Clean build artifacts, cache files, and the project's virtual environment.
 
     Arguments:
         session: The nox session.
     """
-    paths = [
+    dir_paths = [
         '.mypy_cache',
         '.pytest_cache',
         'tests/.pytest_cache',
@@ -86,21 +87,24 @@ def clean(session: nox.Session) -> None:
         '__pycache__',
         'docs/generated',
         '.nox',
-        '.ruff_cache',
-        'coverage.xml',
         '.venv',
+        '.ruff_cache',
     ]
-    for path in paths:
-        shutil.rmtree(path, ignore_errors=True)
+    file_patterns = ['*.rej', '.coverage*', 'coverage.xml']
+    if sys.platform == 'win32' and Path(sys.prefix).resolve().is_relative_to(Path('.venv').resolve()):
+        dir_paths.remove('.venv')
+        session.warn(
+            'Kept .venv, since Windows cannot delete the environment this task runs from. Remove it after the '
+            'task exits, with `Remove-Item -Recurse -Force .venv` in PowerShell or `rmdir /s /q .venv` in cmd.',
+        )
+    for dir_path in dir_paths:
+        shutil.rmtree(dir_path, ignore_errors=True)
     for cache_path in Path().rglob('__pycache__'):
         shutil.rmtree(cache_path, ignore_errors=True)
-    for pattern in ('*.rej', '*.rbl', '*.rrd'):
-        for file in Path().rglob(pattern):
-            if file.exists():
-                file.unlink()
-    for file in Path().rglob('.coverage*'):
-        if file.exists():
-            file.unlink()
+    for file_pattern in (*file_patterns, '*.rbl', '*.rrd'):
+        for file_path in Path().rglob(file_pattern):
+            if file_path.exists():
+                file_path.unlink()
 
 
 @nox.session(python=DOCS_PYTHON)
@@ -154,9 +158,9 @@ def formatting(session: nox.Session, file: str) -> None:
     """
     arg = check_cli(session, ['all', 'code', 'docstrings'])
     session.run('pdm', 'install', '-dG', 'formatting', '--no-default', external=True)
-    # Black runs last, since docformatter sets the blank lines around some docstrings differently.
+    # Docstrings first, so the code formatter has the last word on layout.
     if arg in ['docstrings', 'all']:
-        session.run('docformatter', file, success_codes=[0, 3])
+        session.run('pydocstringformatter', file)
     if arg in ['code', 'all']:
         session.run('black', file)
 
@@ -176,6 +180,7 @@ def checks(session: nox.Session, file: str) -> None:
         session.run('ruff', 'check', file)
         if file == 'src':
             session.run('lint-imports', env={'PYTHONPATH': 'src'})
+            session.run('vulture')
     if arg in ['types', 'all']:
         session.run('mypy', file)
     if arg in ['security', 'all']:
@@ -279,7 +284,18 @@ def release(session: nox.Session) -> None:
     session.run('git', 'push', '-u', 'origin', f'release_{version}', external=True)
 
     # Create and merge PR from release branch to main
-    session.run('gh', 'pr', 'create', '--base', 'main', '--fill', external=True)
+    session.run(
+        'gh',
+        'pr',
+        'create',
+        '--base',
+        'main',
+        '--title',
+        f'chore: Release {version}',
+        '--body',
+        f'Release {version}. The changes are listed in CHANGELOG.md.',
+        external=True,
+    )
     session.run('gh', 'pr', 'checks', '--watch', '--fail-fast', external=True)
     session.run('gh', 'pr', 'merge', '--merge', '--delete-branch', external=True)
 

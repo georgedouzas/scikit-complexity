@@ -19,14 +19,12 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, cos, oo
 from sage.sets.real_set import RealSet
 
-from .....core.base import BaseSpec
-from .....core.components import MatrixGroupSpec
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from .....core.components.laws.utils import exterior_derivative, neighbors
-from .....core.components.spaces import BaseSpace, CellComplexSpace, CofaceNeighborhood
+from .....core.components.spaces import BaseSpace, CellComplexSpace, Neighborhood
 from .....core.errors import ValidationError
-from .....core.types import Array, ComplexArray, Indices, Role
+from .....core.types import Array, ComplexArray, Indices, MatrixGroup, Role
 
 HOLONOMY_MOVES = ('rotate', 'random-value')
 HOLONOMY_SCHEDULES = ('colored', 'random-sequential')
@@ -35,61 +33,17 @@ MATRIX_AXES = 2
 
 
 @dataclass(frozen=True)
-class HolonomyScoreSpec(BaseSpec):
-    """Spec of an objective of a matrix group state on the edges of a cell complex.
+class _HolonomyScore:
+    """The objective of a matrix group state on the edges of a cell complex, a sum over the holonomies of faces.
 
-    The objective is a sum over the holonomies of faces. The objective is the sum over the faces of a class function of
-    the holonomy of every face, the path-ordered product of the matrices of the edges around it. A class function, such
-    as the real part of the trace, has the same value on every cyclic order of the product, so the local objective of an
-    edge sums it over the holonomies of the faces around the edge that start at the edge.
-
-    Args:
-        function:
-            The function `function(holonomies, **parameters)` of an array of holonomies, matrices on the last two axes,
-            and the parameters of the system that it names, which returns one number per holonomy.
-
-        group:
-            The matrix group of the state.
-
-        hits:
-            The number of moves proposed per edge and sweep.
-
-    Raises:
-        ValidationError:
-            The function is not callable, the group is invalid, or the number of hits is not positive.
-
-    Examples:
-        >>> import numpy as np
-        >>> from skcomplex.core.components import MatrixGroupSpec
-        >>> from skcomplex.systems.physics.common.fields import HolonomyScoreSpec
-        >>> trace = lambda holonomies: -np.trace(holonomies, axis1=-2, axis2=-1).real
-        >>> HolonomyScoreSpec(trace, MatrixGroupSpec('SU', 2), hits=4).hits
-        4
+    The function `function(holonomies, **parameters)` of an array of holonomies returns one number per holonomy, a class
+    function such as the real part of the trace, `group` is the matrix group of the state, and `hits` is the number of
+    moves proposed per edge and sweep.
     """
 
     function: Callable[..., object]
-    group: MatrixGroupSpec
+    group: MatrixGroup
     hits: int = 1
-
-    def _check(self) -> None:
-        """Raise an error for a function not callable, a bad group, or a bad hit count.
-
-        The number of hits must be at least 1.
-
-        Raises:
-            ValidationError:
-                The function is not callable, the group is invalid, or the number of hits is not positive.
-        """
-        if not callable(self.function):
-            error_msg = f'The function of a holonomy score must be callable, but it is {self.function!r}.'
-            raise ValidationError(error_msg)
-        if not isinstance(self.group, MatrixGroupSpec):
-            error_msg = f'The group of a holonomy score is a MatrixGroupSpec, but it is {self.group!r}.'
-            raise ValidationError(error_msg)
-        self.group._check()
-        if not isinstance(self.hits, int) or self.hits < 1:
-            error_msg = f'A holonomy score proposes at least one move per edge, but it has hits={self.hits!r}.'
-            raise ValidationError(error_msg)
 
 
 class WilsonSamplingInteraction(Interaction):
@@ -139,8 +93,8 @@ class WilsonSamplingInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.fields import WilsonSamplingInteraction
         >>> WilsonSamplingInteraction('wilson', target='links', beta=2.0).beta
         2.0
-        >>> from skcomplex.core.components import MatrixGroupSpec
-        >>> color = WilsonSamplingInteraction('wilson', target='links', state='U', group=MatrixGroupSpec('SU', 3))
+        >>> from skcomplex.core.types import MatrixGroup
+        >>> color = WilsonSamplingInteraction('wilson', target='links', state='U', group=MatrixGroup('SU', 3))
         >>> color.group.degree
         3
     """
@@ -152,7 +106,7 @@ class WilsonSamplingInteraction(Interaction):
         target: Role,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         state: str = 'theta',
-        group: MatrixGroupSpec | None = None,
+        group: MatrixGroup | None = None,
         move: str | Callable[..., object] = 'rotate',
         width: float = 1.5,
         rule: str = 'metropolis',
@@ -170,14 +124,14 @@ class WilsonSamplingInteraction(Interaction):
         self.schedule = schedule
         self.hits = hits
 
-    def _get_score(self) -> HolonomyScoreSpec | None:
+    def _get_score(self) -> _HolonomyScore | None:
         """Return the holonomy score of matrix links, or `None` for link angles."""
-        return None if self.group is None else HolonomyScoreSpec(self._get_trace_action, self.group, self.hits)
+        return None if self.group is None else _HolonomyScore(self._get_trace_action, self.group, self.hits)
 
     def _get_action(self, namespace: SimpleNamespace) -> Expression:
         """Return the terms of the Wilson action that hold the angle of a link."""
         theta = getattr(namespace.target, self.state)
-        return -namespace.beta * neighbors(cos(exterior_derivative(theta)), over=CofaceNeighborhood())
+        return -namespace.beta * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface'))
 
     def _get_trace_action(self, holonomies: ComplexArray, beta: float) -> Array:
         """Return the Wilson action `-(beta / N) Re tr U_p` of the plaquette holonomies."""
@@ -193,14 +147,15 @@ class WilsonSamplingInteraction(Interaction):
             return {}
         return {name: value for name, value in parameters.items() if name in names}
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for options matrix links do not take.
 
         Raises:
             ValidationError:
-                The holonomy score of matrix links has a move, a rule, or a schedule they do not take.
+                The group of matrix links is invalid, the number of hits is not positive, or the holonomy score of
+                matrix links has a move, a rule, or a schedule they do not take.
         """
-        super()._check_arguments()
+        super()._check()
         score = self._get_score()
         if score is not None:
             self._check_holonomy_score(score)
@@ -219,12 +174,20 @@ class WilsonSamplingInteraction(Interaction):
         else:
             self.laws_ = [UpdateLaw(links, self._sample_holonomies, label=self.label, arrays=True, stochastic=True)]
 
-    def _check_holonomy_score(self, score: HolonomyScoreSpec) -> None:
-        """Raise an error for a holonomy score with options a matrix group does not take.
+    def _check_holonomy_score(self, score: _HolonomyScore) -> None:
+        """Raise an error for a bad group or number of hits, or options a matrix group does not take.
 
         The options are a move, a rule, or a schedule.
         """
-        score._check()
+        if not isinstance(score.group, MatrixGroup):
+            error_msg = f'The group of sampling {self.label!r} is a MatrixGroup, but it is {score.group!r}.'
+            raise ValidationError(error_msg)
+        score.group._check()
+        if not isinstance(score.hits, int) or score.hits < 1:
+            error_msg = (
+                f'The sampling {self.label!r} proposes at least one move per edge, but it has hits={score.hits!r}.'
+            )
+            raise ValidationError(error_msg)
         if not callable(self.move) and self.move not in HOLONOMY_MOVES:
             error_msg = (
                 f'The holonomy score of sampling {self.label!r} moves matrices of a group. Use the move '
@@ -311,7 +274,7 @@ class WilsonSamplingInteraction(Interaction):
     def _propose_matrices(
         self,
         matrices: ComplexArray,
-        group: MatrixGroupSpec,
+        group: MatrixGroup,
         rng: np.random.Generator,
     ) -> ComplexArray:
         """Return the proposed matrices of some edges by the move."""

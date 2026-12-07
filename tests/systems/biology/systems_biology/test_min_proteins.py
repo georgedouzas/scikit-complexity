@@ -11,7 +11,7 @@ from ..conftest import _run_with_solver
 
 def test_min_protein_skeleton_conserves_both_proteins_and_forms_oscillating_bands():
     """Test that the Min skeleton system conserves MinD and MinE while an oscillatory instability forms bands."""
-    system = MinProteinSkeletonSystem(64).prepare().system_
+    system = MinProteinSkeletonSystem(n_sites=64, random_state=0).prepare().system_
     relation = stability(system, kind='dispersion')
     unstable = relation.growth_rates > 0
     assert unstable.any()

@@ -10,16 +10,10 @@ import numpy.typing as npt
 import scipy.fft
 import scipy.linalg
 
-from ...components.laws import ConstraintLaw, EventLaw, NoiseLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, NoiseKind, OrderKind
-from ...errors import SolverError, ValidationError
+from ..._tags import SolverTags, Tags
+from ...errors import HorizonError, SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
-from ._horizon_error import HorizonError
+from ..problems import Problem
 from ._solver import Solver
 
 EIGENVALUE_TOLERANCE = 1e-10
@@ -48,12 +42,6 @@ class FractionalEulerMaruyamaSolver(Solver):
         max_increments:
             The largest number of stored increments, one per step, fractional noise row, and group member.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         horizon_:
             The horizon of the drawn increments.
@@ -62,52 +50,39 @@ class FractionalEulerMaruyamaSolver(Solver):
             The Hurst index of every noise row the increments were drawn with.
 
     See Also:
-        EulerMaruyamaSolver: Steps noise without memory.
+        SDESolver: Steps noise without memory.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
-        >>> system = FractionalBrownianMotionSystem(n_walkers=10).prepare()
-        >>> type(system.system_.solver_).__name__, system.simulate(until=1, dt=1).get_values('walkers.x').shape
+        >>> system = FractionalBrownianMotionSystem(n_walkers=10, until=1, dt=1).prepare()
+        >>> type(system.system_.solver_).__name__, system.simulate().get_values('walkers.x').shape
         ('FractionalEulerMaruyamaSolver', (2, 10, 2))
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={RateLaw, ConstraintLaw, EventLaw, _BoundaryLaw, NoiseLaw},
-            noise=frozenset({NoiseKind.DIAGONAL, NoiseKind.FRACTIONAL}),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'stochastic differential equations',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'event', 'noise', 'rate'}),
+                noise=frozenset({'diagonal', 'fractional'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.SDE
-
-    @classmethod
-    def _is_fractional(cls) -> bool:
-        """Return whether the solver integrates fractional noise."""
-        return True
 
     def __init__(
         self,
         dt: float = 1e-3,
         horizon: float | None = None,
         max_increments: int = MAX_INCREMENTS,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
         self.horizon = horizon
         self.max_increments = max_increments
-        self.random_state = random_state
-        self.until = until
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem.
 
         Args:
@@ -123,7 +98,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         if problem.delays or problem.events:
             error_msg = 'FractionalEulerMaruyamaSolver does not integrate delays or events.'
             raise SolverError(error_msg)
-        self.horizon_ = self.horizon if self.horizon is not None else self.until
+        self.horizon_ = self.horizon if self.horizon is not None else problem.until
         self.hurst_: Array | None = None
         self._origin = 0.0
         self._increments: npt.NDArray[np.float64] | None = None
@@ -168,7 +143,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         increments = np.zeros((steps, hurst.size))
         for value in np.unique(hurst[fractional]):
             columns = fractional[hurst[fractional] == value]
-            noise = self._get_fractional_gaussian_noise(steps, float(value), columns.size, self.rng_)
+            noise = self._get_fractional_gaussian_noise(steps, float(value), columns.size, self.random_state_)
             increments[:, columns] = noise * self.dt**value
         self._origin, self._increments, self._ordinary, self.hurst_ = t, increments, ~mask, hurst
         return increments
@@ -188,6 +163,18 @@ class FractionalEulerMaruyamaSolver(Solver):
             )
             raise SolverError(error_msg)
         return int(index)
+
+    def _check(self) -> None:
+        """Raise an error for an internal step that is not positive.
+
+        Raises:
+            ValidationError:
+                The step dt is not positive.
+        """
+        super()._check()
+        if not self.dt > 0:
+            error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
+            raise ValidationError(error_msg)
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate the drift and the noise from time `t` to time `until`.
@@ -216,12 +203,9 @@ class FractionalEulerMaruyamaSolver(Solver):
                 The run has no finite horizon, or `until` lies beyond it.
 
             SolverError:
-                The internal step is not positive, the increments would exceed `max_increments`, `until` is not on
-                the grid, or a Hurst index changed after the increments were drawn.
+                The increments would exceed `max_increments`, `until` is not on the grid, or a Hurst index
+                changed after the increments were drawn.
         """
-        if not self.dt > 0:
-            error_msg = f'dt = {self.dt!r} must be positive.'
-            raise SolverError(error_msg)
         problem = self.problem_
         if until <= t or problem.drift is None or problem.diffusion is None:
             return x
@@ -242,7 +226,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         for index in range(self._get_grid_index(t), self._get_grid_index(until)):
             time = self._origin + index * self.dt
             noise = increments[index].copy()
-            noise[ordinary] = self.rng_.standard_normal(int(np.count_nonzero(ordinary))) * root
+            noise[ordinary] = self.random_state_.standard_normal(int(np.count_nonzero(ordinary))) * root
             following = state + problem.drift(time, state, p) * self.dt
             np.add.at(following, rows, problem.diffusion(time, state, p) * noise)
             state = self._get_bounded(time + self.dt, following, p)

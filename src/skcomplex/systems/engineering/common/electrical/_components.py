@@ -43,7 +43,7 @@ class BranchInteraction(Interaction):
         'bottom'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, a: Role, b: Role) -> None:
         super().__init__(label)
@@ -139,8 +139,8 @@ class CapacitorInteraction(BranchInteraction):
         ...     ResistorInteraction('load', a='top', b='bottom', R=2.0),
         ...     GroundInteraction('ground', node='bottom', branch='earth'),
         ... ]
-        >>> system = System(elements=nodes + branches, interactions=interactions).prepare()
-        >>> round(float(system.simulate(until=1.0, dt=1.0).get_values('tank.u')[-1]), 4)
+        >>> system = System(elements=nodes + branches, interactions=interactions, until=1.0, dt=1.0).prepare()
+        >>> round(float(system.simulate().get_values('tank.u')[-1]), 4)
         0.3679
     """
 
@@ -311,7 +311,7 @@ class GroundInteraction(Interaction):
         'bottom'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, node: Role, branch: Role) -> None:
         super().__init__(label)
@@ -445,7 +445,7 @@ class OperationalAmplifierInteraction(Interaction):
         'output'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, p: Role, n: Role, out: Role, branch: Role) -> None:
         super().__init__(label)

@@ -6,7 +6,8 @@ The barter is in an Edgeworth box and among prisoners with Red Cross parcels.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
@@ -14,17 +15,27 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, check_random_state
 from ..common.exchange import ExchangeInteraction, cobb_douglas
 
 GOODS = ('chocolate', 'cigarettes')
-WEIGHTS = tuple(f'{good}_weight' for good in GOODS)
 EDGEWORTH_BARTERERS = 2
+
+
+def _get_utility(s: SimpleNamespace) -> float:
+    """Return the logarithm of the Cobb-Douglas utility of a barterer, with its weights held by the exchange."""
+    return cobb_douglas(s, GOODS, (s.exchange.first_weight, s.exchange.second_weight))
+
+
+OBSERVABLES = (
+    Observable('utility', _get_utility, group='barterers', kind='mean'),
+    *(Observable(good, group='barterers', variable=good, kind='sum') for good in GOODS),
+)
 
 
 def contract_curve(
@@ -73,7 +84,7 @@ def contract_curve(
 class BartererElement(Element):
     """Barterer who holds chocolate and cigarettes.
 
-    It values them with Cobb-Douglas weights.
+    It values them with Cobb-Douglas weights, which the exchange holds.
 
     Args:
         label:
@@ -85,22 +96,16 @@ class BartererElement(Element):
         cigarettes:
             The holding of cigarettes.
 
-        chocolate_weight:
-            The Cobb-Douglas weight of chocolate.
-
-        cigarettes_weight:
-            The Cobb-Douglas weight of cigarettes.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BartererElement
-        >>> BartererElement('barterers', chocolate=[8.0, 2.0], size=2).size
+        >>> BartererElement('barterers', chocolate=[8.0, 2.0], n_members=2).n_members
         2
     """
 
-    visual = VisualSpec('agents', {'color_by': 'chocolate_weight', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'chocolate'})
 
     def __init__(
         self,
@@ -108,20 +113,11 @@ class BartererElement(Element):
         *,
         chocolate: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         cigarettes: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        chocolate_weight: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        cigarettes_weight: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.chocolate = chocolate
         self.cigarettes = cigarettes
-        self.chocolate_weight = chocolate_weight
-        self.cigarettes_weight = cigarettes_weight
-
-
-def _get_utility(agent: object) -> float:
-    """Return the logarithm of the Cobb-Douglas utility of a barterer."""
-    return cobb_douglas(agent, GOODS, WEIGHTS)
 
 
 class BarterSystem(BaseSystem):
@@ -156,65 +152,106 @@ class BarterSystem(BaseSystem):
         quantity:
             The quantity of the bought good in every trade.
 
-        random_state:
-            The seed or generator of the parcels and the weights of more than two barterers.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValueError:
             There are fewer than two barterers.
 
+    References:
+        - Hamill and Gilbert 2016 ch. 5
+        - Radford 1945
+
     Examples:
         >>> from skcomplex.systems.economics.markets import BarterSystem
-        >>> BarterSystem().prepare().system_.elements[0].size
+        >>> BarterSystem().prepare().system_.elements[0].n_members
         2
     """
 
-    field = 'economics/markets'
-    topics = ('market', 'agents', 'barter', 'Edgeworth box', 'contract curve')
-    references = ('Hamill and Gilbert 2016 ch. 5', 'Radford 1945')
-    until = 20
-    observables = (
-        Observable('utility', _get_utility, group='barterers', reduce='mean'),
-        *(Observable(good, group='barterers', variable=good, reduce='sum') for good in GOODS),
-    )
+    _topics = ('market', 'agents', 'barter', 'Edgeworth box', 'contract curve')
 
     def __init__(
         self,
-        n_barterers: int = 2,
         *,
+        n_barterers: int = 2,
         chocolate: tuple[float, float] = (9.0, 1.0),
         cigarettes: tuple[float, float] = (2.0, 8.0),
         weights: tuple[float, float] = (0.6, 0.3),
         quantity: float = 0.02,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_barterers = n_barterers
         self.chocolate = chocolate
         self.cigarettes = cigarettes
         self.weights = weights
         self.quantity = quantity
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error for a number of barterers the system cannot take.
+
+        Raises:
+            ValidationError:
+                There are fewer than two barterers, named in the message.
+        """
+        super()._check()
         if self.n_barterers < EDGEWORTH_BARTERERS:
-            error_msg = f'Barter needs at least two barterers, but got {self.n_barterers}.'
-            raise ValueError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+            error_msg = f'The n_barterers of the system {self.label!r} must be at least two, not {self.n_barterers!r}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         if self.n_barterers == EDGEWORTH_BARTERERS:
             holdings: dict[str, list[float] | npt.NDArray[np.float64]] = {
                 'chocolate': list(self.chocolate),
@@ -227,14 +264,8 @@ class BarterSystem(BaseSystem):
                 'cigarettes': rng.uniform(min(self.cigarettes), max(self.cigarettes), self.n_barterers),
             }
             shares = rng.uniform(min(self.weights), max(self.weights), self.n_barterers)
-        barterers = BartererElement(
-            'barterers',
-            chocolate_weight=shares,
-            cigarettes_weight=1 - shares,
-            **holdings,
-            size=self.n_barterers,
-        )
-        self.system_ = System(
+        barterers = BartererElement('barterers', **holdings, n_members=self.n_barterers)
+        return System(
             self.label,
             elements=[barterers],
             interactions=[
@@ -243,7 +274,9 @@ class BarterSystem(BaseSystem):
                     target='barterers',
                     goods=GOODS,
                     quantity=self.quantity,
+                    first_weight=shares,
+                    second_weight=1 - shares,
                 ),
             ],
-            solver=MesaSolver(phases=[PhaseSpec('trade')]),
+            solver=MesaSolver(phases={'trade': {}}),
         )

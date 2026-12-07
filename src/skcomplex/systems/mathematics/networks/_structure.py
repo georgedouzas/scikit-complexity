@@ -6,20 +6,20 @@ A recorded network has its centralities, mixing, communities, and motifs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 
 from ....core.analysis import motifs, network_measures
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.networks import NetworkNodeElement
 
 BLOCKS = 4
@@ -122,59 +122,100 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         null_samples:
             The number of edge-switched graphs of the triangle z-score, which is reported only when positive.
 
-        random_state:
-            The seed of the block system, the community detection, and the null graphs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Newman 2010
+        - Milo et al. 2002
+        - Blondel et al. 2008
+        - Bertin 2021
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkStructureAnalysisSystem
-        >>> karate = NetworkStructureAnalysisSystem(nx.karate_club_graph(), reference='club', null_samples=0)
+        >>> karate = NetworkStructureAnalysisSystem(
+        ...     graph=nx.karate_club_graph(), reference='club', null_samples=0, random_state=0
+        ... )
         >>> karate.prepare().system_.elements[0].degree.size
         34
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
-    references = ('Newman 2010', 'Milo et al. 2002', 'Blondel et al. 2008', 'Bertin 2021')
-    until = 1
-    dt = 1
-    observables = (
-        Observable('clustering', group='nodes', variable='clustering', reduce='mean'),
+    _topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
+    _observables = (
+        Observable('clustering', group='nodes', variable='clustering', kind='mean'),
         Observable('path_length', _get_path_length),
         Observable('assortativity', _get_assortativity),
         Observable('modularity', _get_modularity),
         Observable('agreement', _get_agreement),
         Observable('triangle_zscore', _get_triangle_zscore),
     )
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         reference: str | None = 'block',
         null_samples: int = 10,
-        random_state: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
         self.reference = reference
         self.null_samples = null_samples
-        self.random_state = random_state
 
     @staticmethod
-    def _get_planted_partition(random_state: int | None) -> nx.Graph:
+    def _get_planted_partition(random_state: int | np.random.Generator | None) -> nx.Graph:
         """Return a stochastic block graph of 4 blocks of 100 nodes.
 
         The mean degree is 16 in a block and 2 out of it.
@@ -195,22 +236,21 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         values = nx.get_node_attributes(graph, attribute)
         return [values[node] for node in graph.nodes()] if len(values) == graph.number_of_nodes() else None
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _build_system(self) -> System:
         """Return a recorded network with centralities, mixing, communities, and motifs.
 
         The mixing is degree mixing, and the motifs are measured by the triangle z-score.
         """
-        super()._prepare(context)
         network = self._get_planted_partition(self.random_state) if self.graph is None else self.graph
         found = network_measures(
             network,
             kind='communities',
-            reference=self._get_reference(network, self.reference),
+            kind_params={'reference': self._get_reference(network, self.reference)},
             random_state=self.random_state,
         )
         summary = network_measures(network)
         clustering = nx.clustering(network)
-        centrality = network_measures(network, kind='centrality', measure='betweenness').centrality
+        centrality = network_measures(network, kind='centrality', kind_params={'centrality': 'betweenness'}).centrality
         assortativity = network_measures(network, kind='assortativity').assortativity
         labels, modularity, path_length = found.labels, found.modularity, summary.path_length
         if labels is None or modularity is None or path_length is None or centrality is None or assortativity is None:
@@ -230,7 +270,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
             scores = motifs(
                 network,
                 kind='z-scores',
-                samples=self.null_samples,
+                kind_params={'n_samples': self.null_samples},
                 random_state=self.random_state,
             ).z_scores
             zscore = 0.0 if scores is None else scores[0]['triangle']
@@ -242,4 +282,4 @@ class NetworkStructureAnalysisSystem(BaseSystem):
             agreement=0.0 if found.agreement is None else float(found.agreement[0]),
             triangle_zscore=zscore,
         )
-        self.system_ = System(self.label, elements=[nodes, measures])
+        return System(self.label, elements=[nodes, measures])

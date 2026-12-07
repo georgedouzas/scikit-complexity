@@ -7,8 +7,8 @@ import numpy as np
 
 from ...errors import ConservationError, SimulationError, ValidationError
 from ...types import Array
-from ..problems import BaseProblemSpec, FrameSpec
-from ..problems._transfer_network_spec import TransferNetworkSpec
+from ..problems import BaseProblem, Frame
+from ..problems._transfer_network import TransferNetwork
 from ._base import BaseObserver
 
 
@@ -53,7 +53,7 @@ class ConservationObserver(BaseObserver):
         >>> from skcomplex.core.engine.runtime import ConservationObserver
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
         >>> observer = ConservationObserver()
-        >>> _ = BathtubSystem().prepare().simulate(until=10, dt=1, observers=[observer])
+        >>> _ = BathtubSystem(until=10, dt=1).prepare().simulate(observers=[observer])
         >>> round(observer.totals_['water'], 6)
         25.0
     """
@@ -76,10 +76,21 @@ class ConservationObserver(BaseObserver):
             totals[quantity] = total - (float(np.sum(layout.read(state, boundary))) if boundary is not None else 0.0)
         return totals
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
-        """Keep the quantities of the problem.
+    def _check(self) -> None:
+        """Raise an error unless both tolerances are nonnegative numbers.
 
-        It first raises an error unless both tolerances are nonnegative numbers.
+        Raises:
+            ValidationError:
+                The relative or the absolute tolerance is no nonnegative number.
+        """
+        super()._check()
+        for name, value in (('rtol', self.rtol), ('atol', self.atol)):
+            if isinstance(value, bool) or not isinstance(value, int | float) or not value >= 0:
+                error_msg = f'The {name} of ConservationObserver is {value!r}. Give a nonnegative number.'
+                raise ValidationError(error_msg)
+
+    def _prepare(self, context: BaseProblem | None) -> None:
+        """Keep the quantities of the problem.
 
         Args:
             context:
@@ -89,10 +100,6 @@ class ConservationObserver(BaseObserver):
             SimulationError:
                 No problem is passed, or the problem has no transfer network, such as a partitioned problem.
         """
-        for name, value in (('rtol', self.rtol), ('atol', self.atol)):
-            if isinstance(value, bool) or not isinstance(value, int | float) or not value >= 0:
-                error_msg = f'{name} = {value!r} must be a nonnegative number.'
-                raise ValidationError(error_msg)
         if context is None:
             error_msg = 'The conservation monitor prepares on a compiled problem. Pass the problem to `prepare`.'
             raise SimulationError(error_msg)
@@ -102,12 +109,12 @@ class ConservationObserver(BaseObserver):
             error_msg = 'The conservation monitor needs a problem compiled as one partition with its transfer network.'
             raise SimulationError(error_msg)
         self.problem_ = problem
-        self.transfer_network_: TransferNetworkSpec = transfer_network
+        self.transfer_network_: TransferNetwork = transfer_network
         self.totals_: dict[str, float] = {}
         self.initial_: dict[str, float] | None = None
         self.scale_: dict[str, float] = {}
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _apply(self, frame: Frame | None = None) -> None:
         """Check the totals of a frame against the first frame.
 
         Args:

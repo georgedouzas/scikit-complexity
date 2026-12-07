@@ -30,9 +30,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = (
-    BitStringEvolutionSystem(random_state=0).prepare().simulate(until=200, dt=1, observers=[observer], random_state=0)
-)
+trajectory = BitStringEvolutionSystem(random_state=0).prepare().simulate(until=200, dt=1, observers=[observer])
 landscape = np.random.default_rng(0)
 zero_values, one_values = landscape.random(8), landscape.random(8)
 snapshots = [trajectory.get_agents('genomes', frame) for frame in range(len(trajectory.times))]

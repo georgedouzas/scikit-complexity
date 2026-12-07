@@ -7,28 +7,30 @@ The cells form adaptive networks of oscillators.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.spaces import BaseSpace, LayerSpec, NetworkSpace
+from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, PerMember, Role, check_random_state
 
 
 class CellOscillatorElement(Element):
-    """Cell oscillators, functional units of a tissue layer reduced to a phase `phi` and a natural frequency `omega`.
+    """Cell oscillators, functional units of a tissue layer reduced to a phase `phi`.
+
+    `CellRotationInteraction` turns the phase at the natural frequency of every cell.
 
     Args:
         label:
@@ -37,15 +39,12 @@ class CellOscillatorElement(Element):
         phi:
             The initial phase.
 
-        omega:
-            The natural frequency.
-
         space:
             The network whose nodes hold one cell each, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellOscillatorElement
-        >>> CellOscillatorElement('cell', omega=0.2).omega
+        >>> CellOscillatorElement('cell', phi=0.2).phi
         0.2
     """
 
@@ -54,12 +53,10 @@ class CellOscillatorElement(Element):
         label: str,
         *,
         phi: Annotated[float | Array, Period(2 * math.pi)] = 0.0,
-        omega: float | Array = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.phi = phi
-        self.omega = omega
 
 
 class CellRotationInteraction(Interaction):
@@ -73,7 +70,10 @@ class CellRotationInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the cells, whose values are `phi` and `omega`.
+            The path of the cells, whose value is `phi`.
+
+        omega:
+            The natural frequency of every cell.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellRotationInteraction
@@ -81,11 +81,18 @@ class CellRotationInteraction(Interaction):
         'cells'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        omega: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.omega = omega
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rotation of the phase.
@@ -95,14 +102,13 @@ class CellRotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        self.laws_ = [RateLaw(s.phi, s.omega)]
+        self.laws_ = [RateLaw(context.target.phi, context.omega)]
 
 
 class CytokineLinkElement(Element):
-    """Link between two cells of a layer.
+    """Link between two cells of a layer, with an adaptive cytokine coupling `kappa`.
 
-    It has a fixed connectivity `a` and an adaptive cytokine coupling `kappa`.
+    The fixed connectivity of every link is the parameter `a` of `AdaptivePhaseCouplingInteraction`.
 
     Args:
         label:
@@ -110,9 +116,6 @@ class CytokineLinkElement(Element):
 
         kappa:
             The initial adaptive coupling, between -1 and 1.
-
-        a:
-            The fixed connectivity, between 0 and 1.
 
         space:
             The network whose edges hold one link each, or `None` for one link.
@@ -122,8 +125,8 @@ class CytokineLinkElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CytokineLinkElement
-        >>> CytokineLinkElement('link', a=1.0).a
-        1.0
+        >>> CytokineLinkElement('link', kappa=0.5).kappa
+        0.5
     """
 
     def __init__(
@@ -131,13 +134,11 @@ class CytokineLinkElement(Element):
         label: str,
         *,
         kappa: Annotated[float | Array, RealSet.closed(-1, 1)] = 0.0,
-        a: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
         super().__init__(label, space=space, on=on)
         self.kappa = kappa
-        self.a = a
 
 
 class AdaptivePhaseCouplingInteraction(Interaction):
@@ -147,8 +148,8 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
     Along the link from cell `j` to cell `i`, `dphi_i/dt += -(a_ij + kappa_ij) sin(phi_i - phi_j + alpha) / N` and
     `dkappa_ij/dt = -epsilon (kappa_ij + sin(phi_i - phi_j - beta))`. The phase lag `alpha` sets the preferred phase
-    difference of the coupling, and the age parameter `beta` the rule of the adaptation. The links are the element on
-    the edges the coupling runs along.
+    difference of the coupling, and the age parameter `beta` the rule of the adaptation. The links are the group on
+    the edges the coupling runs along, and the fixed connectivity `a` holds one value per link.
 
     Args:
         label:
@@ -157,8 +158,17 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         among:
             The path of the group of cells on the nodes.
 
+        links:
+            The path of the group of links on the edges, whose value is `kappa`.
+
         along:
-            The edges of the layer, `True` for those of the graph of the network or the name of a layer.
+            The edges of the layer, `'edges'` for those of the graph of the network or of the layer of `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
+        a:
+            The fixed connectivity of every link, between 0 and 1.
 
         N:
             The number of cells of the layer, which normalizes the coupling.
@@ -174,8 +184,10 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptivePhaseCouplingInteraction
-        >>> AdaptivePhaseCouplingInteraction('coupling', among='cells', along='immune', epsilon=0.3).epsilon
-        0.3
+        >>> immune = {'layer': 'immune'}
+        >>> coupling = AdaptivePhaseCouplingInteraction('coupling', among='cells', links='links', along_params=immune)
+        >>> coupling.links
+        'links'
     """
 
     def __init__(
@@ -183,13 +195,18 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
-        along: bool | str = True,
+        links: Role,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+        a: Annotated[npt.ArrayLike, PerMember('links'), RealSet.closed(0, 1)] = 0.0,
         N: Annotated[float, RealSet.open(0, oo)] = 1.0,
         alpha: float = 0.0,
         beta: float = 0.0,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
+        self.links = links
+        self.a = a
         self.N = N
         self.alpha = alpha
         self.beta = beta
@@ -200,14 +217,15 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two cells of an edge, its link, and the parameters.
+                The namespace of the two cells of an edge, its link, and the parameters, with the connectivity `a` of
+                the link.
         """
         super()._prepare(context)
         s = context
         difference = s.target.phi - s.source.phi
         kappa = s.edge.kappa
         self.laws_ = [
-            RateLaw(s.target.phi, -(s.edge.a + kappa) * sin(difference + s.alpha) / s.N),
+            RateLaw(s.target.phi, -(s.a + kappa) * sin(difference + s.alpha) / s.N),
             RateLaw(kappa, -s.epsilon * (kappa + sin(difference - s.beta))),
         ]
 
@@ -227,15 +245,19 @@ class LayerCouplingInteraction(Interaction):
             The path of the group of cells on the nodes.
 
         along:
-            The layer of the network whose edges join the partners.
+            `'edges'`, with the layer of the network whose edges join the partners in `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         sigma:
             The strength of the coupling between the layers.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import LayerCouplingInteraction
-        >>> LayerCouplingInteraction('interlayer', among='cells', along='partners', sigma=0.5).along
-        'partners'
+        >>> partners = {'layer': 'partners'}
+        >>> LayerCouplingInteraction('interlayer', among='cells', along_params=partners, sigma=0.5).along_params
+        {'layer': 'partners'}
     """
 
     def __init__(
@@ -243,10 +265,11 @@ class LayerCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.sigma = sigma
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -313,34 +336,54 @@ class TwoLayerSepsisSystem(BaseSystem):
         connectivity:
             The probability of a fixed parenchymal link.
 
-        seed:
-            The seed of the fixed links, the pathological cells, and the initial phases and couplings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the fixed links, the pathological cells, and the initial phases and couplings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sawicki et al. 2022
+        - Berner et al. 2023
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import TwoLayerSepsisSystem
-        >>> TwoLayerSepsisSystem(5).prepare().system_.elements[0].phi.size
+        >>> TwoLayerSepsisSystem(n_cells=5, random_state=0).prepare().system_.elements[0].phi.size
         10
     """
 
-    field = 'biology/physiology'
-    topics = ('sepsis', 'adaptive network', 'multiplex', 'phase oscillators', 'ode')
-    references = ('Sawicki et al. 2022', 'Berner et al. 2023')
-    until = 200.0
-    dt = 1.0
+    _topics = ('sepsis', 'adaptive network', 'multiplex', 'phase oscillators', 'ode')
 
     def __init__(
         self,
-        n_cells: int = 20,
         *,
+        n_cells: int = 20,
         beta: float = 0.5 * math.pi,
         sigma: float = 1.0,
         pathological: float = 0.0,
@@ -352,12 +395,29 @@ class TwoLayerSepsisSystem(BaseSystem):
         epsilon_p: float = 0.03,
         epsilon_s: float = 0.3,
         connectivity: float = 0.5,
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cells = n_cells
         self.beta = beta
         self.sigma = sigma
@@ -370,17 +430,10 @@ class TwoLayerSepsisSystem(BaseSystem):
         self.epsilon_p = epsilon_p
         self.epsilon_s = epsilon_s
         self.connectivity = connectivity
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the two-layer model of tumour disease and sepsis.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the system of the two-layer model of tumour disease and sepsis."""
+        rng = check_random_state(self.random_state)
         n = self.n_cells
         parenchyma = nx.complete_graph(range(n), create_using=nx.DiGraph)
         parenchyma.add_nodes_from(range(n, 2 * n))
@@ -390,28 +443,26 @@ class TwoLayerSepsisSystem(BaseSystem):
         partners = nx.DiGraph()
         partners.add_nodes_from(range(2 * n))
         partners.add_edges_from([(i, i + n) for i in range(n)] + [(i + n, i) for i in range(n)])
-        space = NetworkSpace(parenchyma, layers=[LayerSpec('immune', immune), LayerSpec('partners', partners)])
+        space = NetworkSpace(parenchyma, layers={'immune': immune, 'partners': partners})
         frequencies = np.full(2 * n, self.omega_immune)
         sick = rng.random(n) < self.pathological
         frequencies[:n] = np.where(sick, self.omega_pathological, self.omega_healthy)
-        cells = CellOscillatorElement('cells', phi=rng.uniform(0, 2 * math.pi, 2 * n), omega=frequencies, space=space)
+        cells = CellOscillatorElement('cells', phi=rng.uniform(0, 2 * math.pi, 2 * n), space=space)
         edges = n * (n - 1)
-        parenchymal_links = CytokineLinkElement(
-            'parenchymal_links',
-            kappa=rng.uniform(-1, 1, edges),
-            a=(rng.random(edges) < self.connectivity).astype(float),
-            space=space,
-            on='edges',
-        )
+        kappa = rng.uniform(-1, 1, edges)
+        connectivity = (rng.random(edges) < self.connectivity).astype(float)
+        parenchymal_links = CytokineLinkElement('parenchymal_links', kappa=kappa, space=space, on='edges')
         immune_links = CytokineLinkElement('immune_links', kappa=rng.uniform(-1, 1, edges), space=space, on='immune')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells, parenchymal_links, immune_links],
             interactions=[
-                CellRotationInteraction('rotation', target='cells'),
+                CellRotationInteraction('rotation', target='cells', omega=frequencies),
                 AdaptivePhaseCouplingInteraction(
                     'parenchymal_coupling',
                     among='cells',
+                    links='parenchymal_links',
+                    a=connectivity,
                     N=n,
                     alpha=self.alpha_p,
                     beta=self.beta,
@@ -420,12 +471,20 @@ class TwoLayerSepsisSystem(BaseSystem):
                 AdaptivePhaseCouplingInteraction(
                     'immune_coupling',
                     among='cells',
-                    along='immune',
+                    links='immune_links',
+                    along='edges',
+                    along_params={'layer': 'immune'},
                     N=n,
                     alpha=self.alpha_s,
                     beta=self.beta,
                     epsilon=self.epsilon_s,
                 ),
-                LayerCouplingInteraction('interlayer', among='cells', along='partners', sigma=self.sigma),
+                LayerCouplingInteraction(
+                    'interlayer',
+                    among='cells',
+                    along='edges',
+                    along_params={'layer': 'partners'},
+                    sigma=self.sigma,
+                ),
             ],
         )

@@ -6,11 +6,10 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.types import SystemViewProtocol
+from skcomplex.core.components.types import Pairing, SystemViewProtocol
 from skcomplex.core.engine.solvers import AgentView
 from skcomplex.core.systems import System
-from skcomplex.systems.general.matching import MatchingInteraction, MatchSpec
-from skcomplex.systems.general.matching.types import MatchingRule
+from skcomplex.systems.general.matching import MatchingInteraction
 
 type Clearing = Callable[..., list[tuple[float, float, float, float, float]]]
 
@@ -41,9 +40,9 @@ class ParticipantElement(Element):
         money: object = 0.0,
         goods: object = 0.0,
         value: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.reserve = reserve
         self.quantity = quantity
         self.cap = cap
@@ -59,27 +58,34 @@ class ParticipantElement(Element):
 
 
 def _clear(
-    rule: MatchingRule,
+    rule: str | Pairing,
     requesters: Mapping[str, object],
     providers: Mapping[str, object],
     steps: int = 1,
+    rule_params: Mapping[str, object] | None = None,
 ) -> list[tuple[float, float, float, float, float]]:
     """Return the reserves of both sides, the provider's value, the quantity, and the price of every match of a run."""
     records: list[tuple[float, float, float, float, float]] = []
 
-    def record(match: MatchSpec, system: SystemViewProtocol) -> None:
+    def record(
+        *,
+        requester: object,
+        provider: object,
+        quantity: float,
+        value: float,
+        system: SystemViewProtocol,
+    ) -> None:
         """Record the reserves of both sides, the provider's value, the quantity, and the price of a match."""
         del system
-        requester, provider = match.requester, match.provider
         if not isinstance(requester, ParticipantView) or not isinstance(provider, ParticipantView):
             return
-        records.append((requester.reserve, provider.reserve, provider.value, match.quantity, match.value))
+        records.append((requester.reserve, provider.reserve, provider.value, quantity, value))
 
     sizes = [len(np.atleast_1d(np.asarray(values['reserve']))) for values in (providers, requesters)]
     system = System(
         elements=[
-            ParticipantElement('providers', size=sizes[0], **providers),
-            ParticipantElement('requesters', size=sizes[1], **requesters),
+            ParticipantElement('providers', n_members=sizes[0], **providers),
+            ParticipantElement('requesters', n_members=sizes[1], **requesters),
         ],
         interactions=[
             MatchingInteraction(
@@ -87,11 +93,13 @@ def _clear(
                 requesters='requesters',
                 providers='providers',
                 rule=rule,
+                rule_params=rule_params,
                 on_match=record,
             ),
         ],
+        random_state=0,
     )
-    system.prepare().simulate(until=steps, random_state=0)
+    system.prepare().simulate(until=steps)
     return records
 
 

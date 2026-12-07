@@ -3,21 +3,27 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import EventsResult, FitLawResult, distribution, events, fit_law
+from skcomplex.core.analysis import EventsResult, FitLawResult, distribution, events, fit_law, spectrum
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws.utils import where
 from skcomplex.core.errors import AnalysisError
+from skcomplex.core.systems import System
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
+from skcomplex.systems.physics.criticality import SandpileSystem
 
 MAX_GENERATIONS = 5000
 
 
-def _events(kind: str, source: object, **settings: object) -> EventsResult:
-    """Return the event analysis of a source for one kind, run."""
-    return events(source, kind=kind, **settings)
+def _events(kind: str, source: object, variables: list[str] | None = None, **settings: object) -> EventsResult:
+    """Return the event analysis of a source for one kind."""
+    return events(source, kind=kind, kind_params=settings, variables=variables)
 
 
 def _exponent(values: np.ndarray, minimum: float) -> FitLawResult:
     """Return the discrete power law fitted above a fixed lower cutoff."""
-    return fit_law(values, law='power', minimum=minimum, discrete=True, bootstrap=0)
+    return fit_law(values, kind='power', kind_params={'minimum': minimum, 'discrete': True, 'n_resamples': 0})
 
 
 def _galton_watson(rng: np.random.Generator, trees: int) -> np.ndarray:
@@ -61,7 +67,7 @@ def test_avalanche_sizes():
 
 def test_events_of_a_trajectory_use_its_times():
     """Test that the events of a trajectory start at its times."""
-    trajectory = PoissonProcessSystem(n_processes=1).prepare().simulate(50.0, random_state=0)
+    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(50.0)
     events = _events('detect', trajectory, variables=['counters.count'])
     assert set(events.starts) <= set(trajectory.times)
 
@@ -85,7 +91,7 @@ def test_laminar_durations_of_on_off_intermittency():
     for t in range(1, size):
         values[t] = max(factors[t] * values[t - 1] * (1 - values[t - 1]), 1e-12)
     durations = _events('laminar-durations', values, threshold=1e-3).durations
-    fit = fit_law(durations, minimum=10, discrete=True, bootstrap=0)
+    fit = fit_law(durations, kind_params={'minimum': 10, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(1.5, abs=0.1)
     assert _events('laminar-durations', [1, 0, 0, 1, 0, 1], threshold=0.5).durations.tolist() == [2.0, 1.0]
 
@@ -94,8 +100,8 @@ def test_unknown_kind_ignored_setting_and_missing_window():
     """Test that an unknown kind, an ignored setting, a missing window, and several series raise errors."""
     with pytest.raises(AnalysisError, match='detect, counts, laminar-durations'):
         events([0, 1, 0, 1], kind='unknown')
-    with pytest.raises(AnalysisError, match='does not read window'):
-        events([0, 1, 0, 1], kind='detect', window=1.0)
+    with pytest.raises(AnalysisError, match="does not read 'window'"):
+        events([0, 1, 0, 1], kind='detect', kind_params={'window': 1.0})
     with pytest.raises(AnalysisError, match='positive window'):
         events([0, 1, 0, 1], kind='counts')
     with pytest.raises(AnalysisError, match='Pick one'):
@@ -114,6 +120,16 @@ def test_excursions_of_an_activity_series():
     found = _events('excursions', np.asarray([0, 2, 3, 0, 1, 0]), threshold=0.5)
     assert found.sizes.tolist() == [4.0, 0.5]
     assert [shape.size for shape in found.shapes] == [2, 1]
+
+
+def test_branching_ratio_prints_nothing_and_warns(capsys: pytest.CaptureFixture[str]):
+    """Test that a branching ratio prints nothing and raises the messages of its estimator as warnings."""
+    activity = _branching_activity(np.random.default_rng(0), 0.98, 5.0, 300)
+    with pytest.warns(RuntimeWarning, match='autocorrelationtime'):
+        _events('branching', activity, max_step=40)
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    assert captured.err == ''
 
 
 def test_branching_ratio_subsampled_network():
@@ -142,12 +158,12 @@ def test_branching_ratio_neuronal_and_epidemic_activity():
 
 def test_excursions_and_branching_reject_sources():
     """Test that the branching ratio takes no records, excursions take one series, and branching reads its steps."""
-    with pytest.raises(AnalysisError, match='does not read max_step'):
-        events([0, 1, 0, 1], kind='excursions', max_step=10)
+    with pytest.raises(AnalysisError, match="does not read 'max_step'"):
+        events([0, 1, 0, 1], kind='excursions', kind_params={'max_step': 10})
     with pytest.raises(AnalysisError, match='reads one series'):
         _events('excursions', np.ones((5, 2)))
     with pytest.raises(AnalysisError, match='Use positive values'):
-        events([0, 1, 0, 1], kind='branching', max_step=0)
+        events([0, 1, 0, 1], kind='branching', kind_params={'max_step': 0})
 
 
 def test_counts_laminar_durations_and_excursions_of_short_series():
@@ -167,3 +183,41 @@ def test_branching_ratio_of_a_driven_poisson_series():
     for t in range(1, activity.size):
         activity[t] = rng.poisson(0.9 * activity[t - 1] + 10)
     assert round(_events('branching', activity).branching_ratio, 1) == 0.9
+
+
+def _two_avalanches() -> list[object]:
+    """Return the records of a counter whose activity `0, 1, 2, 0, 3, 0` gives the profiles `(1, 2)` and `(3,)`."""
+
+    def laws(s):
+        """Return the count of steps, active by the series at every count."""
+        n = s.target.n
+        level = sum(where(n == step, value, 0) for step, value in enumerate([0, 1, 2, 0, 3, 0]))
+        return [UpdateLaw(n, n + 1, activity=level, label='avalanche')]
+
+    rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
+    system = System(elements=[Element('counter', values={'n': 0.0})], interactions=[rule])
+    return system.prepare().simulate(until=5, dt=1).events
+
+
+def test_activity_and_shapes_of_two_avalanches():
+    """Test that the records of two avalanches give the series `0, 1, 2, 0, 3` and their profiles as shapes."""
+    records = _two_avalanches()
+    activity = _events('activity', records)
+    assert activity.activity.tolist() == [0.0, 1.0, 2.0, 0.0, 3.0]
+    assert [shape.tolist() for shape in _events('excursions', records).shapes] == [[1.0, 2.0], [3.0]]
+    with pytest.raises(AnalysisError, match='records of cascades'):
+        events([0, 1, 0], kind='activity')
+    with pytest.raises(AnalysisError, match='excursions and activity'):
+        events(records, kind='detect')
+
+
+@pytest.mark.slow
+def test_activity_spectrum_of_a_sandpile():
+    """Test that the fast-time activity of a sandpile has a round per round and per avalanche, and red power."""
+    records = SandpileSystem(shape=(50, 50), random_state=0).prepare().simulate(until=100_000, dt=100_000).events
+    activity = _events('activity', records)
+    assert activity.activity.size == sum(record.duration for record in records) + len(records)
+    power = spectrum(activity.activity, kind_params={'segment_length': 8192})
+    low = power.power[0][(power.frequencies > 1e-3) & (power.frequencies < 2e-3)].mean()
+    high = power.power[0][(power.frequencies > 1e-1) & (power.frequencies < 2e-1)].mean()
+    assert low > 10 * high

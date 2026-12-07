@@ -3,15 +3,16 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, pi
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import CompartmentElement
 from ..common.pharmacokinetics import DosingInteraction
@@ -123,44 +124,64 @@ class ImmunoOncologyQspSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Wang et al. 2024
+        - Jafarnejad et al. 2019
+        - Milberg et al. 2019
 
     Examples:
         Treatment shrinks the tumour of the default patient within six months.
         >>> from skcomplex.systems.biology.oncology import ImmunoOncologyQspSystem
-        >>> treated = ImmunoOncologyQspSystem().prepare().simulate(until=180.0, dt=1.0)
-        >>> untreated = ImmunoOncologyQspSystem(dose=0.0).prepare().simulate(until=180.0, dt=1.0)
+        >>> treated = ImmunoOncologyQspSystem(until=180.0, dt=1.0).prepare().simulate()
+        >>> untreated = ImmunoOncologyQspSystem(dose=0.0, until=180.0, dt=1.0).prepare().simulate()
         >>> round(float(treated.get_values('diameter')[-1]), 2), round(float(untreated.get_values('diameter')[-1]), 2)
         (1.7, 3.85)
     """
 
-    field = 'biology/oncology'
-    topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing', 'quantitative systems pharmacology')
-    references = ('Wang et al. 2024', 'Jafarnejad et al. 2019', 'Milberg et al. 2019')
-    until = 180.0
-    dt = 1.0
-    observables = (
-        Observable('diameter', _get_diameter),
-        Observable('effector_treg_ratio', _get_effector_treg_ratio),
-    )
+    _topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing', 'quantitative systems pharmacology')
 
     def __init__(
         self,
-        cancer: float = 4e9,
-        effector: float = 1e8,
-        treg: float = 5e7,
         *,
+        cancer: float = 4000000000.0,
+        effector: float = 100000000.0,
+        treg: float = 50000000.0,
         growth: float = 0.02,
-        capacity: float = 1e12,
+        capacity: float = 1000000000000.0,
         kill: float = 1e-10,
         recruitment: float = 0.01,
         treg_recruitment: float = 0.002,
         proliferation: float = 0.05,
-        suppression: float = 1e9,
+        suppression: float = 1000000000.0,
         effector_death: float = 0.1,
         treg_death: float = 0.1,
         inhibition: float = 0.9,
@@ -173,10 +194,31 @@ class ImmunoOncologyQspSystem(BaseSystem):
         k12: float = 0.2,
         k21: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 180.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (
+            Observable('diameter', _get_diameter),
+            Observable('effector_treg_ratio', _get_effector_treg_ratio),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.cancer = cancer
         self.effector = effector
         self.treg = treg
@@ -199,14 +241,8 @@ class ImmunoOncologyQspSystem(BaseSystem):
         self.k12 = k12
         self.k21 = k21
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of cells and the antibody of the patient, and their reactions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of cells and the antibody of the patient, and their reactions."""
         elements = [
             CompartmentElement('cancer', x=self.cancer),
             CompartmentElement('effector', x=self.effector),
@@ -256,4 +292,4 @@ class ImmunoOncologyQspSystem(BaseSystem):
             ReactionInteraction('redistribution', reactants={PERIPHERAL: 1}, products={CENTRAL: 1}, k=self.k21),
             ReactionInteraction('elimination', reactants={CENTRAL: 1}, k=self.clearance),
         ]
-        self.system_ = System(self.label, elements=elements, interactions=interactions, solver=QSP_SOLVER)
+        return System(self.label, elements=elements, interactions=interactions, solver=QSP_SOLVER)

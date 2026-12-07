@@ -4,15 +4,12 @@
 # License: MIT
 
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR, Expression
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
-from ..spaces._static_time import _StaticTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
 
 
 @dataclass(frozen=True)
@@ -57,8 +54,6 @@ class ConstraintLaw(BaseLaw):
         -g*sin(theta(t))
     """
 
-    law_tag: ClassVar[str] = 'equation'
-
     lhs: object
     rhs: object = None
     _: KW_ONLY
@@ -73,9 +68,9 @@ class ConstraintLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
-        """Return what the law requires of a system: continuous or static time."""
-        return RequirementSpec(time=(_ContinuousTime, _StaticTime))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('constraint', 'constraint', time=frozenset({'continuous', 'static'})))
 
     def _get_sides(self) -> tuple[Expression, Expression]:
         """Return the two sides of the equation as expressions.

@@ -15,26 +15,49 @@ import numpy as np
 import scipy.sparse
 from sage.all__sagemath_symbolics import Expression, cos, sin, sqrt
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import codifferential, exterior_derivative, mean
-from ....core.components.spaces import CellComplexSpace, NetworkSpace
+from ....core.components.laws.utils import codifferential, exterior_derivative, reduction
+from ....core.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
-from ..common.oscillators import LinkElement, PhaseOscillatorElement, PhaseRotationInteraction
+from ....core.types import Observable, Role, check_random_state
+from ..common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 
 MODELS = ('NL', 'NLT')
+
+
+class TriangleElement(Element):
+    """Triangles of a cell complex with the unit weight `w`, which the order parameter of the triangles reduces over.
+
+    Args:
+        label:
+            The label of the group on the triangles.
+
+        w:
+            The weight of every triangle.
+
+        space:
+            The cell complex of the triangles, or `None` for one triangle.
+
+    Examples:
+        >>> from skcomplex.systems.physics.synchronization import TriangleElement
+        >>> TriangleElement('triangles').w
+        1.0
+    """
+
+    def __init__(self, label: str, *, w: object = 1.0, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space, on='hyperedges' if space is not None else None)
+        self.w = w
 
 
 class LinkOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a link, drawn as a cell coloured by its phase."""
 
-    visual = VisualSpec('cell', {'state': 'theta'})
+    _visual = ('cell', {'state': 'theta'})
 
 
 class NodeCouplingInteraction(Interaction):
@@ -63,7 +86,7 @@ class NodeCouplingInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, nodes: Role, links: Role, K: float = 1.0) -> None:
         super().__init__(label)
@@ -74,7 +97,10 @@ class NodeCouplingInteraction(Interaction):
     @staticmethod
     def _get_order_of(expression: Expression, over: SimpleNamespace) -> Expression:
         """Return the modulus of the mean unit vector of the angles of an expression over a group."""
-        return sqrt(mean(cos(expression), over=over) ** 2 + mean(sin(expression), over=over) ** 2)
+        return sqrt(
+            reduction(cos(expression), kind='mean', over=over) ** 2
+            + reduction(sin(expression), kind='mean', over=over) ** 2,
+        )
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the node phases.
@@ -120,7 +146,7 @@ class LinkCouplingInteraction(Interaction):
         True
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -140,7 +166,10 @@ class LinkCouplingInteraction(Interaction):
     @staticmethod
     def _get_order_of(expression: Expression, over: SimpleNamespace) -> Expression:
         """Return the modulus of the mean unit vector of the angles of an expression over a group."""
-        return sqrt(mean(cos(expression), over=over) ** 2 + mean(sin(expression), over=over) ** 2)
+        return sqrt(
+            reduction(cos(expression), kind='mean', over=over) ** 2
+            + reduction(sin(expression), kind='mean', over=over) ** 2,
+        )
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the link phases.
@@ -181,7 +210,8 @@ class TopologicalKuramotoSystem(BaseSystem):
     projection of the link phases on the triangles. Every projection then couples to another, so all three order
     parameters jump together at one explosive transition, while in the Nodes-Links system `R_up` moves on its own. The
     system has a group `triangles` of unit weights on the faces for the Nodes-Links-Triangles system, which only gives
-    the order parameter of the projection on the triangles.
+    the order parameter of the projection on the triangles. The rotations `node_rotation` and `link_rotation` hold
+    the natural frequencies.
 
     Args:
         n_nodes:
@@ -196,37 +226,57 @@ class TopologicalKuramotoSystem(BaseSystem):
         width:
             The standard deviation of the natural frequencies of the nodes and the links.
 
-        seed:
-            The seed of the graph, the frequencies, and the initial phases.
-
         model:
             The coupling, `'NL'` for the Nodes-Links system or `'NLT'` for the Nodes-Links-Triangles system.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the graph, the frequencies, and the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The model is neither `'NL'` nor `'NLT'`.
 
+    References:
+        - Majhi, Perc, and Ghosh 2022
+        - Ghorbanchian et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import TopologicalKuramotoSystem
-        >>> system = TopologicalKuramotoSystem(6, density=0.8).prepare().system_
+        >>> system = TopologicalKuramotoSystem(n_nodes=6, density=0.8, random_state=0).prepare().system_
         >>> [len(element.theta) for element in system.elements]
         [6, 13]
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'phase', 'simplicial complex', 'cell complex', 'explosive')
-    references = ('Majhi, Perc, and Ghosh 2022', 'Ghorbanchian et al. 2021')
-    until = 40.0
-    dt = 0.2
+    _topics = ('synchronization', 'oscillators', 'phase', 'simplicial complex', 'cell complex', 'explosive')
 
     @staticmethod
     def _get_modulus(values: object) -> float:
@@ -263,23 +313,39 @@ class TopologicalKuramotoSystem(BaseSystem):
 
     def __init__(
         self,
-        n_nodes: int = 30,
         *,
+        n_nodes: int = 30,
         density: float = 0.4,
         coupling: float = 2.0,
         width: float = 1.0,
-        seed: int = 0,
         model: str = 'NL',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.density = density
         self.coupling = coupling
         self.width = width
-        self.seed = seed
         self.model = model
 
     @staticmethod
@@ -293,46 +359,47 @@ class TopologicalKuramotoSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the phases on the nodes and links of a clique complex of a random graph.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for the order parameters.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The model is neither `'NL'` nor `'NLT'`.
         """
-        super()._prepare(context)
+        super()._check()
         if self.model not in MODELS:
-            error_msg = f'Unknown model {self.model!r}. Use one of {", ".join(MODELS)}.'
+            error_msg = f'The model of {self._get_owner()} is {self.model!r}. Use one of {", ".join(MODELS)}.'
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.seed)
-        graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=self.seed)
+
+    def _build_system(self) -> System:
+        """Return the phases on the nodes and links of a clique complex of a random graph."""
+        rng = check_random_state(self.random_state)
+        graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=self.random_state)
         space = CellComplexSpace(NetworkSpace(graph), faces='cliques').prepare()
         n_links = space.incidences_[0].shape[0]
+        node_phases = rng.uniform(-np.pi, np.pi, self.n_nodes)
+        node_frequencies = rng.normal(0.0, self.width, self.n_nodes)
+        link_phases = rng.uniform(-np.pi, np.pi, n_links)
+        link_frequencies = rng.normal(0.0, self.width, n_links)
         nodes = PhaseOscillatorElement(
             'nodes',
-            theta=rng.uniform(-np.pi, np.pi, self.n_nodes),
-            omega=rng.normal(0.0, self.width, self.n_nodes),
+            theta=node_phases,
             space=space,
         )
         links = LinkOscillatorElement(
             'links',
-            theta=rng.uniform(-np.pi, np.pi, n_links),
-            omega=rng.normal(0.0, self.width, n_links),
+            theta=link_phases,
             space=space,
             on='edges',
         )
         elements: list[Element] = [nodes, links]
         triangles = None
         if self.model == 'NLT':
-            elements.append(LinkElement('triangles', space=space, on='hyperedges'))
+            elements.append(TriangleElement('triangles', space=space))
             triangles = 'triangles'
         interactions = [
-            PhaseRotationInteraction('node_rotation', target='nodes'),
-            PhaseRotationInteraction('link_rotation', target='links'),
+            PhaseRotationInteraction('node_rotation', target='nodes', omega=node_frequencies),
+            PhaseRotationInteraction('link_rotation', target='links', omega=link_frequencies),
             NodeCouplingInteraction('node_coupling', nodes='nodes', links='links', K=self.coupling),
             LinkCouplingInteraction(
                 'link_coupling',
@@ -342,6 +409,5 @@ class TopologicalKuramotoSystem(BaseSystem):
                 K=self.coupling,
             ),
         ]
-        if not context:
-            self.observables_ = tuple(self._get_topological_observables(space))
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+        observables = () if self.observables else tuple(self._get_topological_observables(space))
+        return System(self.label, elements=elements, interactions=interactions, observables=observables)

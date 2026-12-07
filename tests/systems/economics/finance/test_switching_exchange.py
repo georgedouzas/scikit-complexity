@@ -18,7 +18,7 @@ def test_kirman_exchange_rate_is_bimodal_and_more_volatile_with_chartists():
     """Test that the fundamentalists are mostly near the extremes and that chartists make the rate volatile."""
     system = KirmanExchangeRateSystem()
     trajectory = _run(system, 40000)
-    share, deviation = trajectory.get_values('market.fundamentalists'), trajectory.get_values('market.x')
+    share, deviation = trajectory.get_values('fundamentalists'), trajectory.get_values('market.x')
     assert np.mean((share < 0.2) | (share > 0.8)) > 0.5
     changes = np.abs(np.diff(deviation))
     assert changes[share[1:] < 0.2].mean() > 2 * changes[share[1:] > 0.8].mean()

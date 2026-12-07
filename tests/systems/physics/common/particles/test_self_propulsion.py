@@ -16,7 +16,7 @@ from skcomplex.systems.physics.common.particles import ActiveParticleElement, Se
 class TurningInteraction(Interaction):
     """Turning of a heading at the angular velocity `omega`."""
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, omega: float = 1.0) -> None:
         super().__init__(label)

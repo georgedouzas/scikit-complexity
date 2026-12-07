@@ -25,7 +25,7 @@ def test_undecided_drive_leaves_undecided_agents_only_above_the_critical_size():
     above = _run_seeded(UndecidedFlowsSystem().prepare().system_, 50.0, 1.0, UndecidedFlowsSystem())
     np.testing.assert_allclose(_final(above), [20.0, 50.0, 30.0], rtol=1e-4)
     assert above.get_values('population.critical_size')[-1] == pytest.approx(70.0)
-    below = _run_seeded(UndecidedFlowsSystem(50.0).prepare().system_, 50.0, 1.0)
+    below = _run_seeded(UndecidedFlowsSystem(n_agents=50.0).prepare().system_, 50.0, 1.0)
     against, support, undecided = _final(below)
     assert undecided < 1e-3
     assert against + support == pytest.approx(50.0)
@@ -35,7 +35,7 @@ def test_three_state_opinion_orders_only_above_the_critical_sensitivity():
     """Test that the mean opinion stays near zero below `beta_c = 4 / q` and departs from it well above."""
     means = {}
     for sensitivity in (0.5, 8.0):
-        trajectory = _run(ThreeStateOpinionSystem(sensitivity=sensitivity), 100)
+        trajectory = _run(ThreeStateOpinionSystem(sensitivity=sensitivity, random_state=0), 100)
         means[sensitivity] = np.mean(
             [abs(np.mean(_values(trajectory, 'voters', 'opinion', frame))) for frame in range(50, 101)],
         )
@@ -45,6 +45,15 @@ def test_three_state_opinion_orders_only_above_the_critical_sensitivity():
 
 def test_three_state_opinion_draws_half_undecided():
     """Test that half of the draws are undecided, since `f(t) + f(-t) = 1 / 2`."""
-    trajectory = _run(ThreeStateOpinionSystem(400, sensitivity=1.0), 20)
+    trajectory = _run(ThreeStateOpinionSystem(n_agents=400, sensitivity=1.0, random_state=0), 20)
     undecided = np.mean([np.mean(_values(trajectory, 'voters', 'opinion', frame) == 0) for frame in range(5, 21)])
     assert undecided == pytest.approx(0.5, abs=0.03)
+
+
+def test_three_state_opinion_holds_the_sensitivity_on_the_redraw():
+    """Test that the sensitivity is a parameter of the redraw, which the voters read during the run."""
+    built = ThreeStateOpinionSystem(n_agents=20, sensitivity=3.0, random_state=0).prepare().system_
+    assert built.get_params()['redraw__sensitivity'] == 3.0
+    calm = built.set_params(redraw__sensitivity=0.0).prepare().simulate(until=20)
+    opinions = calm.get_values('voters.opinion')[1:]
+    assert abs(float(np.mean(opinions))) < 0.2

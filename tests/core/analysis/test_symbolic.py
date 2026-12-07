@@ -22,11 +22,12 @@ from skcomplex.core.types import Role
 from skcomplex.systems.biology.common.populations import LogisticGrowthInteraction, PopulationElement
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.biology.epidemiology import RecoveryInteraction
-from skcomplex.systems.economics.finance import AssetElement, GeometricBrownianMotionInteraction
+from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.mathematics.fractals import KochCurveSystem
 from skcomplex.systems.physics.common.particles import (
     ConstantForceInteraction,
+    InertiaInteraction,
 )
 from skcomplex.systems.physics.common.quantum import QuantumCompiler
 from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem, QuantumHeisenbergSystem
@@ -64,7 +65,12 @@ def _free_particle(*interactions):
     """Return a body at a position of one component on a line, with no force on it but the interactions given."""
     free = Interaction('free', roles={'target': 'p'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
     interactions = interactions or (free,)
-    return System(elements=[BodyElement('p', x=[0.0])], interactions=list(interactions), space=ContinuousSpace(n_dim=1))
+    inertia = InertiaInteraction('inertia', target='p')
+    return System(
+        elements=[BodyElement('p', x=[0.0])],
+        interactions=[inertia, *interactions],
+        space=ContinuousSpace(n_dim=1),
+    )
 
 
 def test_equations_of_logistic_growth():
@@ -92,7 +98,7 @@ def test_equations_of_discrete_map_gives_next_value():
 
 def test_equations_of_group_with_pair_forces_are_of_order_two():
     """Test that a group with pair forces has one second order equation per component of its position."""
-    system = LennardJonesFluidSystem(16).prepare().system_
+    system = LennardJonesFluidSystem(n_particles=16).prepare().system_
     equations = symbolic(system).equations
     t = system.prepare()._problem.time
     assert list(equations) == ['fluid.x[i, 0]', 'fluid.x[i, 1]']
@@ -103,7 +109,7 @@ def test_equations_of_jump_process_raises_error():
     """Test that jump processes have no symbolic equations."""
     system = System(
         elements=[AmountElement('I', x=1), AmountElement('R')],
-        interactions=[RecoveryInteraction('r', infected='I', recovered='R', stochastic=True)],
+        interactions=[RecoveryInteraction('r', infected='I', recovered='R', mode='jump')],
     )
     with pytest.raises(AnalysisError, match='jump process'):
         symbolic(system)
@@ -126,8 +132,8 @@ def test_solve_symbolically_constant_acceleration():
     system = _free_particle(ConstantForceInteraction('push', target='p', F=3.0))
     problem = system.prepare()._problem
     F = problem.symbols['push.F']
-    m = problem.symbols['p.m']
-    solution = symbolic(system, kind='solve', use_initial_state=True).solutions['p.x[0]']
+    m = problem.symbols['inertia.mass']
+    solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['p.x[0]']
     assert (solution.rhs() - F * problem.time**2 / (2 * m)).simplify_full() == 0
 
 
@@ -135,13 +141,14 @@ def test_solve_symbolically_harmonic_oscillator():
     """Test that an oscillator from its initial state oscillates with frequency `sqrt(k / m)`."""
     system = System(
         elements=[BodyElement('p', x=[1.0], values={"x'": [0.0]})],
-        interactions=[HarmonicPotentialInteraction('trap', target='p')],
+        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
         space=ContinuousSpace(n_dim=1),
     )
     problem = system.prepare()._problem
-    k, m, t = problem.symbols['trap.k'], problem.symbols['p.m'], problem.time
+    k, m, t = problem.symbols['trap.k'], problem.symbols['inertia.mass'], problem.time
     center = problem.symbols['trap.center']
-    solution = symbolic(system, kind='solve', use_initial_state=True).solutions['p.x[0]'].rhs().subs({center: 0})
+    solutions = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions
+    solution = solutions['p.x[0]'].rhs().subs({center: 0})
     expected = cos(sqrt(k / m) * t)
     values = {k: 2.0, m: 0.5}
     for time in np.linspace(0, 5, 6):
@@ -259,7 +266,7 @@ def test_small_angle_pendulum_solved_with_plain_numbers():
     solution = symbolic(
         _pendulum(_small_angle_rates),
         kind='solve',
-        use_initial_state=True,
+        kind_params={'use_initial_state': True},
     ).solutions['bob.theta']
     values = {SR.var('g_bob'): 9.81, SR.var('l_bob'): 2.0}
     for time in (0.3, 1.0, 2.5):
@@ -272,7 +279,7 @@ def test_third_order_equation_solved():
     solution = symbolic(
         _third_order(),
         kind='solve',
-        use_initial_state=True,
+        kind_params={'use_initial_state': True},
     ).solutions['a.x']
     t = SR.var('t')
     for time in (0.3, 1.0, 2.5):
@@ -287,16 +294,15 @@ def test_third_order_equation_solved():
 def test_nonlinear_pendulum_has_no_false_solution(system):
     """Test that the nonlinear pendulum raises the no-closed-form error instead of returning unevaluated transforms."""
     with pytest.raises(AnalysisError, match='No closed form was found'):
-        symbolic(system, kind='solve', use_initial_state=True)
+        symbolic(system, kind='solve', kind_params={'use_initial_state': True})
 
 
 def test_remaining_sign_question_names_parameter():
     """Test that a sign Maxima still needs raises an error that names the parameter and the domain to declare."""
-
     spring = Element('a', values={'x': 0.1, "x'": 0.0, 'k': 0.0})
     system = _system(spring, lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.k * s.target.x)])
     with pytest.raises(AnalysisError, match=r'sign of k_a.*Solve the equations numerically'):
-        symbolic(system, kind='solve', use_initial_state=True)
+        symbolic(system, kind='solve', kind_params={'use_initial_state': True})
 
 
 def test_symbolic_refuses_rewriting_systems_with_an_analysis_error():
@@ -308,7 +314,7 @@ def test_symbolic_refuses_rewriting_systems_with_an_analysis_error():
 def test_hamiltonian_prints_operators_and_equations_refuse():
     """Test that an operator system prints its Hamiltonian and has no state equations."""
     system = QuantumHeisenbergSystem(n_sites=2, boundary='open').prepare().system_
-    problem = QuantumCompiler().prepare(system).run().problem_
+    problem = QuantumCompiler().prepare(system).apply().problem_
     hamiltonian = symbolic(problem, kind='hamiltonian').hamiltonian
     assert {'J_exchange', 'delta_exchange', 'h_field'} <= {str(variable) for variable in hamiltonian.variables()}
     assert 'local_operator(psi_chain_0, x)*local_operator(psi_chain_1, x)' in str(hamiltonian)
@@ -318,8 +324,8 @@ def test_hamiltonian_prints_operators_and_equations_refuse():
 
 def test_settings_the_kind_ignores_are_rejected():
     """Test that the initial state, which only solving reads, is rejected for the equations."""
-    with pytest.raises(AnalysisError, match='does not read use_initial_state'):
-        symbolic(LogisticGrowthSystem().prepare().system_, use_initial_state=True)
+    with pytest.raises(AnalysisError, match="does not read 'use_initial_state'"):
+        symbolic(LogisticGrowthSystem().prepare().system_, kind_params={'use_initial_state': True})
 
 
 def test_mittag_leffler_exponential_case():
@@ -371,7 +377,7 @@ def test_mittag_leffler_rejects_nonpositive_alpha():
 def test_solve_symbolically_fractional_relaxation():
     """Test that linear fractional relaxation is solved by the Mittag-Leffler function of its order."""
     system = _relaxing()
-    solution = symbolic(system, kind='solve', use_initial_state=True).solutions['r.x']
+    solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['r.x']
     assert str(solution) == 'x_r(t) == 2*mittag_leffler(3/5, 1, -lam_r*t^(3/5))'
     symbols = {str(item): item for item in solution.rhs().variables()}
     value = float(solution.rhs().subs({symbols['t']: 2.0, symbols['lam_r']: 0.5}))

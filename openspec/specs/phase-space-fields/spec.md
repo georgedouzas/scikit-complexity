@@ -8,8 +8,8 @@ phase space, let them encounter and collide over their class axes, and read thei
 
 ### Requirement: Phase spaces are products of position and class axes
 `PhaseSpace` SHALL be the product of a position lattice and one or more class axes, each a uniform grid over an
-interval with zero-flux edges or a periodic grid. It SHALL be a lattice space, so a `FieldElement` of
-`NonnegativeElement`, or of a realization of it, on it holds one value `x` per point of the product, and its laws are
+interval with zero-flux edges or a periodic grid. It SHALL be a lattice space, so a `NonnegativeElement`, or a
+realization of it, given it as its `space` holds one value `x` per point of the product, and its laws are
 written for one point. The compile report SHALL hold a phase space larger than its size limit, with the size it would
 take.
 
@@ -33,7 +33,7 @@ not on a phase space, or of an axis the space does not hold.
 - **THEN** the density moment equals 1 at every position within the quadrature error of the grid
 
 ### Requirement: Advection streams and accelerates phase-space fields
-`ConservationInteraction` with the flux of a drift times the field SHALL carry a phase-space field along the position
+The rate `-divergence(a f)` of a drift `a` times the field `f` SHALL carry a phase-space field along the position
 axes at a drift that reads the class coordinates, and along the class axes at a drift that depends on position, class,
 time, or other fields, in the field's discretization. Transport SHALL conserve the total on periodic axes and on axes
 whose edges carry no inflow. Physics SHALL name this flux in its `AdvectionInteraction` of
@@ -49,7 +49,7 @@ whose edges carry no inflow. Physics SHALL name this flux in its `AdvectionInter
 - **THEN** the field does not change
 
 #### Scenario: Same trajectory as the physics realization
-- **WHEN** a field streams once by `ConservationInteraction` with the flux `a f` and once by the physics
+- **WHEN** a field streams once by an `Interaction` with the rate `-divergence(a f)` and once by the physics
   `AdvectionInteraction` with the drift `a`
 - **THEN** both trajectories are equal
 
@@ -75,7 +75,7 @@ SHALL conserve the density at every position in the conservative outcome.
 
 ### Requirement: Relaxation towards the maximum-entropy equilibrium conserves moments
 `maximum_entropy` SHALL return the density on the class axes with the largest entropy whose discrete moments up to its
-order equal those of the expression at every position, so a `RateInteraction` with the rate `(equilibrium - f) / time`
+order equal those of the expression at every position, so an `Interaction` with the `RateLaw` of rate `(equilibrium - f) / time`
 towards it conserves those moments to round-off.
 
 #### Scenario: Conservation under BGK
@@ -102,7 +102,7 @@ hold a collision on a phase space without interval class axes.
 
 #### Scenario: Collision without velocity axes
 - **WHEN** an `EncounterInteraction` with a `cross_section` targets a field on a position lattice with no class axis
-- **THEN** the compile report holds a `law-space` issue whose fix declares an interval `AxisSpec`
+- **THEN** the compile report holds a `law-space` issue whose fix declares interval axes, each a tuple `(name, size, low, high, False)`
 
 ### Requirement: Phase-space fields couple with position fields
 A drift over a phase space SHALL read a moment of its own field and a field over the position lattice through its

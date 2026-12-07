@@ -21,7 +21,7 @@ SYSTEM = 'run_and_tumble'
 
 system = RunAndTumbleSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=299, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=299, observers=[observer])
 
 # %%
 # Persistent random walk
@@ -41,7 +41,6 @@ for rate, color in ((0.1, 'tab:blue'), (1.0, 'tab:orange')):
         .simulate(
             until=300,
             dt=1,
-            random_state=1,
         )
     )
     positions = np.stack([run.get_agents('bacteria', frame).locations for frame in range(301)])

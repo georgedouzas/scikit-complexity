@@ -5,8 +5,9 @@
 
 import math
 from collections import Counter
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import ennemi
 import numpy as np
@@ -14,74 +15,61 @@ import numpy.typing as npt
 import ordpy
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import AnyArray, Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_real, _read_series
+from ._base import _check_choice, _get_kind_params, _read_real, _read_series, _validate_source
 from ._entropy import _block_entropies, _shannon
 from ._utils import load_module
 from .types import DataSource
 
-KINDS = (
-    'mutual',
-    'auto-mutual',
-    'transfer',
-    'active-storage',
-    'correlation-information',
-    'total-correlation',
-    'dual-total-correlation',
-    'o-information',
-    'o-information-gradients',
-    'kl-divergence',
-)
+KINDS: dict[str, dict[str, object]] = {
+    'mutual': {},
+    'auto-mutual': {'max_delay': 100},
+    'transfer': {'history': 1, 'lag': 1, 'method': 'plugin', 'n_neighbors': 3},
+    'active-storage': {'history': 1},
+    'correlation-information': {'dimension': 8},
+    'total-correlation': {'method': 'plugin', 'n_neighbors': 3},
+    'dual-total-correlation': {'method': 'plugin', 'n_neighbors': 3},
+    'o-information': {'method': 'plugin', 'n_neighbors': 3},
+    'o-information-gradients': {'method': 'plugin', 'n_neighbors': 3},
+    'kl-divergence': {},
+}
+SYMBOLS: dict[str, dict[str, object]] = {
+    'bins': {'n_bins': 2},
+    'quantiles': {'n_bins': 2},
+    'ordinal': {'order': 3, 'delay': 1},
+}
 PAIRWISE = ('mutual', 'transfer', 'kl-divergence')
 JOINT = ('total-correlation', 'dual-total-correlation', 'o-information', 'o-information-gradients')
-SYMBOLS = ('bins', 'quantiles', 'ordinal')
-TRANSFER_ESTIMATORS = ('plugin', 'knn')
-JOINT_ESTIMATORS = ('plugin', 'gaussian', 'knn')
-SETTINGS = {
-    'mutual': {'symbols', 'base'},
-    'auto-mutual': {'symbols', 'max_delay', 'base'},
-    'transfer': {'symbols', 'history', 'lag', 'estimator', 'k', 'base'},
-    'active-storage': {'symbols', 'history', 'base'},
-    'correlation-information': {'symbols', 'dimension', 'base'},
-    'total-correlation': {'symbols', 'estimator', 'k', 'base'},
-    'dual-total-correlation': {'symbols', 'estimator', 'k', 'base'},
-    'o-information': {'symbols', 'estimator', 'k', 'base'},
-    'o-information-gradients': {'symbols', 'estimator', 'k', 'base'},
-    'kl-divergence': {'base'},
-}
-SYMBOL_SETTINGS = {None: set(), 'bins': {'bins'}, 'quantiles': {'bins'}, 'ordinal': {'order', 'delay'}}
+TRANSFER_METHODS = ('plugin', 'knn')
+JOINT_METHODS = ('plugin', 'gaussian', 'knn')
 MIN_DIMENSION = 2
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
 class InformationResult:
     """A result of `information`, the information among series.
 
-    It holds the series, the symbols it read them as, and the measure of the kind, a matrix for pairs, a value per
-    series, or one value for all series, such as the 1 bit a copied coin flip passes to its copy. It reports the flow
+    It holds the measure of the kind, a matrix for pairs, a value per series, or one value for all series, and the
+    symbols the series were turned into, such as the 1 bit a copied coin flip passes to its copy. It reports the flow
     of information between regions of the brain, between markets, and between the members of a flock.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, one per column.
-
         labels:
             The label of every series.
-
-        symbols:
-            The symbols the kinds measure, one column per series, the series themselves without `symbols`.
 
         information:
             A matrix with the measure from the series of every row to the series of every column for `'mutual'`,
             `'transfer'`, and `'kl-divergence'`, `nan` from a series to itself for `'transfer'`. One value per series,
             with one column per delay or block length for `'auto-mutual'` and `'correlation-information'`. One value
             per series for `'o-information-gradients'`. A single value for the other kinds of all series together.
+
+        symbols:
+            The symbols the series were turned into, one column per series, or `None` when the series are read as
+            symbols.
 
     See Also:
         information: Returns this result.
@@ -93,27 +81,20 @@ class InformationResult:
         -1.0
     """
 
-    values: Array
     labels: list[str]
-    symbols: AnyArray
     information: float | Array
+    symbols: npt.NDArray[np.int64] | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def information(
     source: DataSource,
     *,
     kind: str = 'mutual',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
     symbols: str | None = None,
-    bins: int = 2,
-    order: int = 3,
-    delay: int = 1,
-    history: int = 1,
-    lag: int = 1,
-    max_delay: int = 100,
-    dimension: int = 8,
-    estimator: str = 'plugin',
-    k: int = 3,
+    symbols_params: Mapping[str, object] | None = None,
     base: float = 2.0,
 ) -> InformationResult:
     """Return the information among the series of a source, of one kind.
@@ -132,62 +113,46 @@ def information(
         kind:
             What to return. `'mutual'` gives the mutual information `H(X) + H(Y) - H(X, Y)` of every pair of series, by
             counts of symbols. `'transfer'` gives the transfer entropy `H(Y_t | Y_past) - H(Y_t | Y_past, X_{t-lag})`
-            from every series to every series, the target conditioned on `history` past values, by counts or by the
-            Kraskov, Stögbauer, and Grassberger estimate of `k` neighbours. `'kl-divergence'` gives the Kullback-Leibler
-            divergence of every series, a probability vector, from every series. `'auto-mutual'` gives the mutual
-            information of every series with itself delayed by 0 to `max_delay` steps. `'active-storage'` gives the
-            information the past `history` values of every series hold about its next value.
-            `'correlation-information'` gives the correlation information of Lindgren, `k_m = ΔS_{m-1} - ΔS_m`, of
-            every series for block lengths 2 to `dimension`. `'total-correlation'` gives the information all series
-            share at any order, `'dual-total-correlation'` the information two or more of them share, and
-            `'o-information'` their difference, positive for redundancy and negative for synergy, by counts with
-            `dit`, the closed form of a fitted Gaussian, or chains of neighbour estimates. `'o-information-gradients'`
-            gives the O-information every series adds to the others.
+            from every series to every series, the target conditioned on `history` past values. `'kl-divergence'`
+            gives the Kullback-Leibler divergence of every series, a probability vector, from every series.
+            `'auto-mutual'` gives the mutual information of every series with itself delayed by 0 to `max_delay`
+            steps. `'active-storage'` gives the information the past `history` values of every series hold about its
+            next value. `'correlation-information'` gives the correlation information of Lindgren,
+            `k_m = ΔS_{m-1} - ΔS_m`, of every series for block lengths 2 to `dimension`. `'total-correlation'` gives
+            the information all series share at any order, `'dual-total-correlation'` the information two or more of
+            them share, and `'o-information'` their difference, positive for redundancy and negative for synergy.
+            `'o-information-gradients'` gives the O-information every series adds to the others.
+
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `history` is
+            the number of past values of the target of the transfer entropy or of the series of the storage, `lag`
+            the delay of the source of the transfer entropy, `max_delay` the largest delay of the auto mutual
+            information, and `dimension` the largest block length of the correlation information. `method` is
+            `'plugin'` for counts of symbols, `'gaussian'` for the closed form of a fitted Gaussian, or `'knn'` for the
+            Kraskov, Stögbauer, and Grassberger estimate of `n_neighbors` neighbours, and the transfer entropy takes
+            `'plugin'` or `'knn'`.
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series.
 
         symbols:
-            `None` to read the series as symbols, `'bins'` for `bins` bins of equal width, `'quantiles'` for `bins`
-            equally populated bins, or `'ordinal'` for the rank pattern of every `order` values spaced by `delay` steps.
+            `None` to read the series as symbols, `'bins'` for bins of equal width, `'quantiles'` for equally populated
+            bins, or `'ordinal'` for the rank pattern of every window of values.
 
-        bins:
-            The number of symbols of bins and quantiles.
-
-        order:
-            The length of ordinal patterns.
-
-        delay:
-            The number of steps between the values of an ordinal pattern.
-
-        history:
-            The number of past values of the target of the transfer entropy, or of the series of the storage.
-
-        lag:
-            The delay of the source of the transfer entropy.
-
-        max_delay:
-            The largest delay of the auto mutual information.
-
-        dimension:
-            The largest block length of the correlation information.
-
-        estimator:
-            `'plugin'` for counts of symbols, `'gaussian'` for a fitted Gaussian, or `'knn'` for nearest neighbours.
-
-        k:
-            The number of neighbours of the `'knn'` estimator.
+        symbols_params:
+            The settings of the symbols, or `None` for their defaults, which `SYMBOLS` lists: `n_bins` for bins and
+            quantiles, and the length `order` and the steps `delay` between values of an ordinal pattern.
 
         base:
             The base of the logarithm, 2 for bits.
 
     Returns:
         result:
-            The series, their symbols, and the information among them.
+            The information among the series, and the symbols they were turned into.
 
     Raises:
         AnalysisError:
-            A choice is unknown, a setting the kind does not read is changed, or a setting is out of range.
+            A choice is unknown, a setting the kind or the symbols do not read is given, or a setting is out of range.
 
     See Also:
         partial_information: Splits the information of two sources into unique, shared, and synergistic parts.
@@ -202,61 +167,41 @@ def information(
         >>> transfer.information.round(1).tolist()
         [[nan, 1.0], [0.0, nan]]
     """
-    _check_choice('information', 'kind', kind, KINDS)
-    _check_choice('information', 'symbols', symbols, (None, *SYMBOLS))
-    _check_settings(
-        information,
-        'kind',
-        SETTINGS[kind] | SYMBOL_SETTINGS[symbols] | {'variables'},
-        kind=kind,
-        variables=variables,
-        symbols=symbols,
-        bins=bins,
-        order=order,
-        delay=delay,
-        history=history,
-        lag=lag,
-        max_delay=max_delay,
-        dimension=dimension,
-        estimator=estimator,
-        k=k,
-        base=base,
-    )
-    estimators = TRANSFER_ESTIMATORS if kind == 'transfer' else JOINT_ESTIMATORS
-    _check_choice('information', 'estimator', estimator, estimators)
-    counts = {'bins': bins, 'order': order, 'delay': delay, 'history': history, 'lag': lag, 'k': k}
+    _validate_source(information, source)
+    params = _get_kind_params('information', kind, kind_params, KINDS)
+    coding = _get_symbols_params(kind, symbols, symbols_params)
+    if 'method' in params:
+        _check_choice(
+            'information',
+            'method',
+            params['method'],
+            TRANSFER_METHODS if kind == 'transfer' else JOINT_METHODS,
+        )
+    counts = {name: params[name] for name in ('history', 'lag', 'n_neighbors') if name in params} | {
+        name: coding[name] for name in ('n_bins', 'order', 'delay') if name in coding
+    }
     small = [f'{name}={value!r}' for name, value in counts.items() if value < 1]
     if small:
         error_msg = f'information has {", ".join(small)}. Use 1 or more.'
         raise AnalysisError(error_msg)
-    if max_delay < 0 or dimension < MIN_DIMENSION or base <= 0:
+    if params.get('max_delay', 0) < 0 or params.get('dimension', MIN_DIMENSION) < MIN_DIMENSION or base <= 0:
         error_msg = (
-            f'information has max_delay={max_delay!r}, dimension={dimension!r}, and base={base!r}. Use a max_delay '
-            'of 0 or more, a dimension of 2 or more, and a positive base.'
+            f'information has the settings {params!r} and base={base!r}. Use a max_delay of 0 or more, a dimension '
+            'of 2 or more, and a positive base.'
         )
         raise AnalysisError(error_msg)
     series = _read_series(source, variables)
     columns: AnyArray = series.values
+    coded = None
     if symbols is not None:
-        columns = np.column_stack(
-            [_symbolize(column, symbols, bins, order=order, delay=delay) for column in series.values.T],
-        )
+        coded = np.column_stack([_symbolize(column, symbols, coding) for column in series.values.T])
+        columns = coded
     measure: float | Array
     if kind in PAIRWISE:
         measure = np.asarray(
             [
                 [
-                    _compute_pair(
-                        kind,
-                        first,
-                        second,
-                        history=history,
-                        lag=lag,
-                        estimator=estimator,
-                        k=k,
-                        base=base,
-                        same=row == column,
-                    )
+                    _compute_pair(kind, first, second, params, base, same=row == column)
                     for column, second in enumerate(columns.T)
                 ]
                 for row, first in enumerate(columns.T)
@@ -264,28 +209,48 @@ def information(
             dtype=float,
         )
     elif kind in JOINT:
-        measure = _compute_joint(kind, columns, estimator, k, base)
+        measure = _compute_joint(kind, columns, params['method'], params['n_neighbors'], base)
     else:
-        measure = np.asarray(
-            [
-                _compute_series(kind, column, max_delay=max_delay, history=history, dimension=dimension, base=base)
-                for column in columns.T
-            ],
-            dtype=float,
+        measure = np.asarray([_compute_series(kind, column, params, base) for column in columns.T], dtype=float)
+    return InformationResult(series.labels, measure, coded)
+
+
+def _get_symbols_params(
+    kind: str,
+    symbols: str | None,
+    symbols_params: Mapping[str, object] | None,
+) -> dict[str, Any]:
+    """Return the settings of the symbols, the given ones over their defaults."""
+    if symbols is None:
+        if symbols_params is not None:
+            error_msg = f'information has symbols_params={symbols_params!r} but no symbols. Set `symbols`.'
+            raise AnalysisError(error_msg)
+        return {}
+    _check_choice('information', 'symbols', symbols, SYMBOLS)
+    if kind == 'kl-divergence':
+        error_msg = 'information of kind kl-divergence reads probability vectors, not symbols. Leave symbols=None.'
+        raise AnalysisError(error_msg)
+    if symbols_params is not None and not isinstance(symbols_params, Mapping):
+        error_msg = f'information has symbols_params={symbols_params!r}. Give a dict of the settings or None.'
+        raise AnalysisError(error_msg)
+    given = dict(symbols_params or {})
+    unknown = sorted(set(given) - set(SYMBOLS[symbols]))
+    if unknown:
+        error_msg = (
+            f'information of symbols {symbols!r} does not read {", ".join(map(repr, unknown))} in symbols_params. It '
+            f'reads {", ".join(map(repr, SYMBOLS[symbols]))}.'
         )
-    return InformationResult(series.values, series.labels, columns, measure)
+        raise AnalysisError(error_msg)
+    return {**SYMBOLS[symbols], **given}
 
 
 def _compute_pair(
     kind: str,
     first: AnyArray,
     second: AnyArray,
-    *,
-    history: int,
-    lag: int,
-    estimator: str,
-    k: int,
+    params: dict[str, Any],
     base: float,
+    *,
     same: bool,
 ) -> float:
     """Return the mutual information, transfer entropy, or divergence of two series.
@@ -297,44 +262,47 @@ def _compute_pair(
     if kind == 'mutual':
         return _mutual_information(first, second, base=base)
     if kind == 'transfer':
-        return _transfer_entropy(first, second, history=history, lag=lag, base=base, estimator=estimator, k=k)
+        return _transfer_entropy(
+            first,
+            second,
+            history=params['history'],
+            lag=params['lag'],
+            base=base,
+            method=params['method'],
+            n_neighbors=params['n_neighbors'],
+        )
     return _kl_divergence(first, second, base=base)
 
 
-def _compute_series(
-    kind: str,
-    symbols: AnyArray,
-    *,
-    max_delay: int,
-    history: int,
-    dimension: int,
-    base: float,
-) -> float | Array:
+def _compute_series(kind: str, symbols: AnyArray, params: dict[str, Any], base: float) -> float | Array:
     """Return the auto mutual information, storage, or correlation information.
 
     They are those of one series.
     """
     if kind == 'auto-mutual':
-        return _delayed_information(symbols, max_delay, base=base)
+        return _delayed_information(symbols, params['max_delay'], base=base)
     if kind == 'active-storage':
-        return _active_information_storage(symbols, history, base=base)
-    return _correlation_information(symbols, dimension, base=base)
+        return _active_information_storage(symbols, params['history'], base=base)
+    return _correlation_information(symbols, params['dimension'], base=base)
 
 
-def _compute_joint(kind: str, columns: AnyArray, estimator: str, k: int, base: float) -> float | Array:
+def _compute_joint(kind: str, columns: AnyArray, method: str, n_neighbors: int, base: float) -> float | Array:
     """Return the total correlations, the O-information, or its gradients.
 
     They are those of all series together.
     """
     scale = math.log(base)
     if kind == 'total-correlation':
-        return _total(columns, estimator, k) / scale
+        return _total(columns, method, n_neighbors) / scale
     if kind == 'dual-total-correlation':
-        return _dual(columns, estimator, k) / scale
-    whole = _o_information(columns, estimator, k, base)
+        return _dual(columns, method, n_neighbors) / scale
+    whole = _o_information(columns, method, n_neighbors, base)
     if kind == 'o-information':
         return whole
-    parts = [_o_information(np.delete(columns, index, axis=1), estimator, k, base) for index in range(columns.shape[1])]
+    parts = [
+        _o_information(np.delete(columns, index, axis=1), method, n_neighbors, base)
+        for index in range(columns.shape[1])
+    ]
     return whole - np.asarray(parts, dtype=float)
 
 
@@ -359,26 +327,19 @@ def _ordinal_patterns(values: npt.ArrayLike, order: int = 3, *, delay: int = 1) 
     return _rank_index(patterns.reshape(-1, order))
 
 
-def _symbolize(
-    values: npt.ArrayLike,
-    method: str = 'quantiles',
-    n: int = 2,
-    *,
-    order: int = 3,
-    delay: int = 1,
-) -> npt.NDArray[np.int64]:
+def _symbolize(values: npt.ArrayLike, symbols: str, params: Mapping[str, Any]) -> npt.NDArray[np.int64]:
     """Return a series as bins or ordinal patterns.
 
-    The bins are `n` equal-width or `n` equally filled bins, and the patterns have length `order`.
+    The bins are `n_bins` equal-width or equally filled bins, and the patterns have length `order`.
     """
     array = _read_real(values, 'values')
-    if method == 'bins':
-        edges = np.linspace(array.min(), array.max(), n + 1)[1:-1]
+    if symbols == 'bins':
+        edges = np.linspace(array.min(), array.max(), params['n_bins'] + 1)[1:-1]
         return np.digitize(array, edges).astype(np.int64)
-    if method == 'quantiles':
-        edges = np.quantile(array, np.linspace(0, 1, n + 1)[1:-1])
+    if symbols == 'quantiles':
+        edges = np.quantile(array, np.linspace(0, 1, params['n_bins'] + 1)[1:-1])
         return np.digitize(array, edges).astype(np.int64)
-    return _ordinal_patterns(array, order, delay=delay)
+    return _ordinal_patterns(array, params['order'], delay=params['delay'])
 
 
 def _codes(items: Sequence[Hashable]) -> list[int]:
@@ -468,16 +429,16 @@ def _transfer_entropy(
     history: int = 1,
     lag: int = 1,
     base: float = 2.0,
-    estimator: str = 'plugin',
-    k: int = 3,
+    method: str = 'plugin',
+    n_neighbors: int = 3,
 ) -> float:
     """Return the transfer entropy by plug-in counts or nearest neighbours.
 
     It is `H(Y_t | Y_past) - H(Y_t | Y_past, X_{t-lag})`.
     """
-    if estimator == 'knn':
+    if method == 'knn':
         x, y = np.asarray(source, dtype=float).ravel(), np.asarray(target, dtype=float).ravel()
-        return _knn_transfer(x, y, history, lag, k) / math.log(base)
+        return _knn_transfer(x, y, history, lag, n_neighbors) / math.log(base)
     x, y = np.asarray(source).ravel(), np.asarray(target).ravel()
     start = max(history, lag)
     future = [(value,) for value in y[start:]]

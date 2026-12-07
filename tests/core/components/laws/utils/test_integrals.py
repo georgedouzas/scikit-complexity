@@ -13,7 +13,6 @@ import pytest
 from sage.all__sagemath_symbolics import Expression, exp, oo, tanh, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -23,10 +22,11 @@ from skcomplex.core.components.laws.utils import (
     integral_transform,
     integration_variable,
 )
-from skcomplex.core.components.spaces import AxisSpec, BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 
 
 class AmountElement(Element):
@@ -63,12 +63,12 @@ def light(s: SimpleNamespace) -> object:
     return exp(-cumulative_integral(s.x * coordinate('h') ** 2, 1, reverse=True))
 
 
-def _observed(values: np.ndarray, axis: AxisSpec, function: Callable[[SimpleNamespace], object]) -> np.ndarray:
+def _observed(values: np.ndarray, axis: tuple, function: Callable[[SimpleNamespace], object]) -> np.ndarray:
     """Return an observable of a constant density on one class axis at every cell."""
     space = PhaseSpace(LatticeSpace((1,)), [axis]).prepare()
-    observables = [Observable('value', function, group='g', reduce=np.asarray)]
-    system = System(elements=[AmountElement('g', x=values, space=space)]).prepare(observables)
-    trajectory = system.simulate(until=0.1, dt=0.1, observables=observables)
+    observables = [Observable('value', function, group='g', kind=np.asarray)]
+    system = System(elements=[AmountElement('g', x=values, space=space)], observables=observables).prepare()
+    trajectory = system.set_params(observables=observables).prepare().simulate(until=0.1, dt=0.1)
     return np.asarray(trajectory.get_values('value'), dtype=float)[-1].ravel()
 
 
@@ -87,7 +87,7 @@ def test_cumulative_integral_rejects_an_axis_that_is_no_integer() -> None:
 
 def test_integral_transform_samples_a_kernel_of_both_coordinates() -> None:
     """Integrate a density of one against the kernel `z u` into `z / 2` at every cell centre."""
-    axis = AxisSpec('z', 20, 0.0, 1.0)
+    axis = ('z', 20, 0.0, 1.0, False)
     rate = _observed(np.ones((1, 20)), axis, product_integral)
     centres = (np.arange(20) + 0.5) / 20
     np.testing.assert_allclose(rate, centres / 2, rtol=1e-12)
@@ -103,13 +103,13 @@ def test_integral_transform_with_an_antisymmetric_kernel_conserves_the_total() -
     def rate(s: SimpleNamespace) -> object:
         return s.target.x * integral_transform(s.target.x, victory(z, u) - victory(u, z), ('z',))
 
-    space = PhaseSpace(LatticeSpace((1,)), [AxisSpec('z', 50, 0.0, 1.0)]).prepare()
+    space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)]).prepare()
     start = 1.0 + np.sin(3 * space.coordinates_['z'])[None, :]
     transform = Interaction('r', roles={'target': 'g'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), rate(s))])
     system = System(
         elements=[AmountElement('g', x=start, space=space)],
         interactions=[transform],
-        solver=RK4Solver(dt=0.05),
+        solver=RungeKuttaSolver(dt=0.05),
     )
     final = system.prepare().simulate(until=5.0, dt=1.0)
     values = final.get_values('g.x')
@@ -119,7 +119,7 @@ def test_integral_transform_with_an_antisymmetric_kernel_conserves_the_total() -
 
 def test_cumulative_integral_from_every_site_to_the_end() -> None:
     """Integrate a field of one along a class axis of 10 cells into `1 - h` at the cell of centre `h`."""
-    axis = AxisSpec('h', 10, 0.0, 1.0)
+    axis = ('h', 10, 0.0, 1.0, False)
     rate = _observed(np.ones((1, 10)), axis, tail_integral)
     centres = (np.arange(10) + 0.5) / 10
     np.testing.assert_allclose(rate, 1 - centres, rtol=1e-12)
@@ -127,14 +127,14 @@ def test_cumulative_integral_from_every_site_to_the_end() -> None:
 
 def test_cumulative_integral_from_the_start_to_every_site() -> None:
     """Integrate a field of one along a class axis from its low end into the distance from it."""
-    axis = AxisSpec('h', 10, 2.0, 3.0)
+    axis = ('h', 10, 2.0, 3.0, False)
     rate = _observed(np.ones((1, 10)), axis, head_integral)
     np.testing.assert_allclose(rate, (np.arange(10) + 0.5) / 10, rtol=1e-12)
 
 
 def test_cumulative_integral_shades_by_beer_lambert() -> None:
     """Give a light of one above the canopy that decreases downward through it."""
-    axis = AxisSpec('h', 40, 0.0, 4.0)
+    axis = ('h', 40, 0.0, 4.0, False)
     centres = 0.05 + 0.1 * np.arange(40)
     canopy = np.where(centres < 3.0, 1.0, 0.0)[None, :]
     rate = _observed(canopy, axis, light)

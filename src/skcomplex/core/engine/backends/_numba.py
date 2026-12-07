@@ -16,40 +16,27 @@ import numba
 import numpy as np
 from numba.core.dispatcher import Dispatcher
 
-from ...components import EntrySpec
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _SampleLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, NoiseKind, OrderKind
+from ..._tags import BackendTags, Tags
+from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
 from ..enums import ReadKind
-from ..problems._accelerated_spec import _AcceleratedSpec
-from ..problems._bilinear_law import BilinearLaw
+from ..problems import Entry
 from ..problems._draw_kernel import DrawKernel
-from ..problems._edge_row_search import EdgeRowSearch
-from ..problems._edge_search import EdgeSearch
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
-from ..problems._metric_search import MetricSearch
-from ..problems._neighbor_read_spec import _NeighborReadSpec
-from ..problems._reduction_schedule_spec import ReductionScheduleSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._lowered_kernels import LoweredKernels, _BoundaryLaw
+from ..problems._neighbor_search import NeighborSearch
+from ..problems._neighborhood_kernel import _ReductionSchedule
+from ..problems._problem import _Accelerated
+from ..problems._reference import Reference, _NeighborRead
 from ..problems._source_loader import SourceLoader
 from ..problems._steps import step_count
 from . import _numba_components, _numba_neighbours, _numba_stencils
-from ._base import BaseBackend
-from ._lowered_functions_spec import LoweredFunctionsSpec
+from ._base import BaseBackend, _LoweredFunctions
 from ._numba_loops import LOOPS, NO_BOUNDARY
 from ._numba_printer import NumbaPrinter
-from ._support_spec import SupportSpec
 
 FORM_KINDS: dict[FormKind, list[type]] = {
     FormKind.ODE: [RateLaw],
@@ -95,7 +82,8 @@ class NumbaBackend(BaseBackend):
             The directory of the generated kernel sources and Numba's cache, or `None` for `~/.cache/skcomplex`.
 
         parallel:
-            Whether member and pair loops over groups of at least 1000 members run in parallel threads. Kernels that
+            Whether pair loops over groups of at least 1000 members and member loops over groups of at least 200000
+            members run in parallel threads. Kernels that
             the compiled loops of jump processes and discrete maps call once per event always run serially.
 
     See Also:
@@ -106,35 +94,43 @@ class NumbaBackend(BaseBackend):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.backends import NumbaBackend
         >>> from skcomplex.core.systems import System
-        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend())
-        >>> system.prepare().simulate(until=0).problem.backend
+        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend(), until=0)
+        >>> system.prepare().simulate().problem.backend
         'numba'
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return what the backend writes functions of.
-
-        It is the times, spaces, laws, noise, and orders.
-        """
-        return SupportSpec(
-            time={_ContinuousTime, _DiscreteTime, _StaticTime},
-            space={None, BaseSpace},
-            laws={
-                _BoundaryLaw,
-                EventLaw,
-                ConstraintLaw,
-                JumpLaw,
-                _LocalRuleLaw,
-                NoiseLaw,
-                BilinearLaw,
-                RateLaw,
-                _RuleLaw,
-                _SampleLaw,
-                UpdateLaw,
-            },
-            noise=frozenset(NoiseKind),
-            orders=frozenset(OrderKind),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do."""
+        return Tags(
+            'backend',
+            backend_tags=BackendTags(
+                time=frozenset({'continuous', 'discrete', 'static'}),
+                law_forms=frozenset(
+                    {
+                        'agent',
+                        'array',
+                        'flux',
+                        'linear program',
+                        'objective',
+                        'relaxation',
+                        'bilinear',
+                        'boundary',
+                        'constraint',
+                        'event',
+                        'jump',
+                        'lattice',
+                        'map',
+                        'noise',
+                        'rate',
+                        'renewal',
+                        'sampling',
+                    },
+                ),
+                noise=frozenset({'conserved', 'correlated', 'diagonal', 'fractional', 'shared'}),
+                orders=frozenset({'fractional', 'integer'}),
+                neighbor_sets=True,
+                compiled=True,
+            ),
         )
 
     @classmethod
@@ -146,7 +142,22 @@ class NumbaBackend(BaseBackend):
         self.cache_dir = cache_dir
         self.parallel = parallel
 
-    def _run(self, inputs: LoweredKernelsSpec | None) -> None:
+    def _check(self) -> None:
+        """Raise an error for a cache directory or a parallel flag of the wrong type.
+
+        Raises:
+            ValidationError:
+                The cache directory is neither a path nor `None`, or `parallel` is no boolean.
+        """
+        super()._check()
+        if self.cache_dir is not None and not isinstance(self.cache_dir, str | Path):
+            error_msg = f'The cache_dir of NumbaBackend is {self.cache_dir!r}. Give a path or None.'
+            raise ValidationError(error_msg)
+        if not isinstance(self.parallel, bool):
+            error_msg = f'The parallel of NumbaBackend is {self.parallel!r}. Give True or False.'
+            raise ValidationError(error_msg)
+
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels.
 
         They are compiled with Numba where every law compiles.
@@ -160,7 +171,7 @@ class NumbaBackend(BaseBackend):
                 No kernels are passed, or they have no form.
         """
         if inputs is None or inputs.form is None:
-            error_msg = 'A backend runs on the kernels of a problem of one form. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = 'NumbaBackend runs on the kernels of a problem of one form. Pass a `LoweredKernels` to `apply`.'
             raise ValidationError(error_msg)
         form, size, kernels, draws = inputs.form, inputs.size, inputs.kernels, inputs.draws
         used: dict[type[BaseLaw], list[LawKernel]] = {
@@ -170,7 +181,7 @@ class NumbaBackend(BaseBackend):
             JumpLaw: kernels.get(JumpLaw, []) if form == FormKind.JUMP else [],
             UpdateLaw: kernels.get(UpdateLaw, []) if form in (FormKind.DISCRETE, FormKind.STATIC) else [],
         }
-        reductions = inputs.reductions or ReductionScheduleSpec()
+        reductions = inputs.reductions or _ReductionSchedule()
         reduced = bool(reductions.steps)
         fused = self._get_reductions_compile(reductions)
         compiled: dict[type[BaseLaw], bool] = {
@@ -197,7 +208,7 @@ class NumbaBackend(BaseBackend):
             if compiled[kind]
         ]
         printer = NumbaPrinter(parallel=self.parallel and form not in EVENT_FORMS)
-        lines = printer.prepare(reductions if reduced and fused else None).run(parts).code_
+        lines = printer.prepare(reductions if reduced and fused else None).apply(parts).code_
         accelerated_loop = {
             FormKind.ODE: 'rk4',
             FormKind.SDE: 'euler_maruyama',
@@ -242,12 +253,12 @@ class NumbaBackend(BaseBackend):
         *,
         used: Mapping[type[BaseLaw], list[LawKernel]],
         compiled: Mapping[type[BaseLaw], bool],
-        changes: Mapping[int, list[tuple[ReferenceSpec, object]]],
+        changes: Mapping[int, list[tuple[Reference, object]]],
         size: int,
         module: ModuleType,
         layout: tuple[np.ndarray, list[tuple[int, np.ndarray]]],
-        reductions: ReductionScheduleSpec,
-    ) -> LoweredFunctionsSpec:
+        reductions: _ReductionSchedule,
+    ) -> _LoweredFunctions:
         """Return the lowering that binds the compiled functions to the layout.
 
         It has NumPy fallbacks. The layout comes with the orders drawn at every step and the start of their data in it,
@@ -291,7 +302,7 @@ class NumbaBackend(BaseBackend):
             )
             for kind in needed
         }
-        lowering = LoweredFunctionsSpec(
+        lowering = _LoweredFunctions(
             drift=functions[RateLaw] if form in RATE_FORMS else None,
             diffusion=(
                 functions.get(NoiseLaw, BaseBackend._get_concatenating_function([])) if form == FormKind.SDE else None
@@ -319,14 +330,14 @@ class NumbaBackend(BaseBackend):
         loop: str,
         module: ModuleType,
         layout: np.ndarray,
-        lowering: LoweredFunctionsSpec,
+        lowering: _LoweredFunctions,
         draws: DrawKernel | None,
-    ) -> _AcceleratedSpec:
+    ) -> _Accelerated:
         """Return the compiled stepper loop of a form bound to the layout."""
         function = getattr(module, loop)
         if loop == 'rk4':
             verlet, yoshida4 = module.velocity_verlet, module.yoshida4
-            return _AcceleratedSpec(
+            return _Accelerated(
                 rk4=lambda t, x, p, until, h: function(t, x, p, layout, until, h),
                 yoshida4=lambda t, x, p, until, h, first, second, weights: yoshida4(
                     t,
@@ -352,31 +363,35 @@ class NumbaBackend(BaseBackend):
             )
         if loop == 'euler_maruyama':
             noise = self._get_noise_arrays(lowering)
-            return _AcceleratedSpec(
+            return _Accelerated(
                 euler_maruyama=lambda t, x, p, until, h, rng: function(t, x, p, layout, until, h, rng, *noise),
             )
         if loop == 'gillespie':
             targets, increments = self._get_channel_arrays(lowering)
-            return _AcceleratedSpec(
+            return _Accelerated(
                 gillespie=lambda t, x, p, until, rng: function(t, x, p, layout, until, rng, targets, increments),
             )
         if loop == 'iterate_random' and draws is not None:
             offset, flags = draws.offset, draws.normal
-            return _AcceleratedSpec(
+            return _Accelerated(
                 iterate=lambda t, x, p, until, rng: function(t, x, p, layout, until, rng, offset, flags),
             )
-        return _AcceleratedSpec(iterate=lambda t, x, p, until: function(t, x, p, layout, until))
+        return _Accelerated(iterate=lambda t, x, p, until: function(t, x, p, layout, until))
 
     @staticmethod
-    def _search_entries(search: object) -> dict[str, EntrySpec]:
+    def _search_entries(search: NeighborSearch) -> dict[str, Entry]:
         """Return the entries a neighbourhood search reads.
 
         They are a changing layer's edges, or positions and directions.
         """
-        if isinstance(search, EdgeRowSearch):
+        if search.method == 'edge_rows':
+            assert search.source is not None
+            assert search.target is not None
+            assert search.active is not None
             return {entry.name: entry for entry in (search.source, search.target, search.active)}
-        if not isinstance(search, MetricSearch):
+        if search.method != 'metric':
             return {}
+        assert search.positions is not None
         placed = search.positions if isinstance(search.positions, tuple) else (search.positions,)
         found = {entry.name: entry for entry in placed}
         if search.direction is not None:
@@ -386,8 +401,8 @@ class NumbaBackend(BaseBackend):
     @staticmethod
     def _get_layout_entries(
         used: Mapping[type[BaseLaw], list[LawKernel]],
-        reductions: ReductionScheduleSpec,
-    ) -> dict[str, EntrySpec]:
+        reductions: _ReductionSchedule,
+    ) -> dict[str, Entry]:
         """Return every entry the kernels and the reductions of a problem read, by name."""
         entries = {
             reference.entry.name: reference.entry
@@ -398,12 +413,17 @@ class NumbaBackend(BaseBackend):
         for items in used.values():
             for kernel in items:
                 search = kernel.pairs
-                if isinstance(search, EdgeSearch) and search.source is not None and search.target is not None:
+                if (
+                    search is not None
+                    and search.method == 'edges'
+                    and search.source is not None
+                    and search.target is not None
+                ):
                     entries[search.source.name] = search.source
                     entries[search.target.name] = search.target
                 for reference in kernel.references.values():
                     read = reference.neighbor
-                    if isinstance(read, _NeighborReadSpec) and read.entry is not None:
+                    if isinstance(read, _NeighborRead) and read.entry is not None:
                         entries[read.entry.name] = read.entry
         for item in reductions.reductions:
             entries[item.entry.name] = item.entry
@@ -444,7 +464,7 @@ class NumbaBackend(BaseBackend):
         )
 
     @staticmethod
-    def _get_reductions_compile(reductions: ReductionScheduleSpec) -> bool:
+    def _get_reductions_compile(reductions: _ReductionSchedule) -> bool:
         """Check whether every reduction compiles with Numba.
 
         Every reduction must print in Numba's dialect, and no reduction may run shortest paths in NetworkX.
@@ -456,15 +476,15 @@ class NumbaBackend(BaseBackend):
         try:
             for reduction in reductions.reductions:
                 condition = reduction.condition if reduction.condition is not None else 1
-                ExpressionPrinter('scalar').prepare().run([reduction.argument, condition])
+                ExpressionPrinter('scalar').prepare().apply([reduction.argument, condition])
             for neighbourhood in reductions.neighbourhoods:
-                ExpressionPrinter('scalar').prepare().run([neighbourhood.argument, neighbourhood.weight])
+                ExpressionPrinter('scalar').prepare().apply([neighbourhood.argument, neighbourhood.weight])
         except ValidationError:
             return False
         return True
 
     @staticmethod
-    def _get_noise_arrays(lowering: LoweredFunctionsSpec) -> tuple[object, ...]:
+    def _get_noise_arrays(lowering: _LoweredFunctions) -> tuple[object, ...]:
         """Return the arrays of the noise of a lowering.
 
         They are the rows, columns, process count, and flattened covariance blocks.
@@ -484,7 +504,7 @@ class NumbaBackend(BaseBackend):
         )
 
     @staticmethod
-    def _get_channel_arrays(lowering: LoweredFunctionsSpec) -> tuple[np.ndarray, np.ndarray]:
+    def _get_channel_arrays(lowering: _LoweredFunctions) -> tuple[np.ndarray, np.ndarray]:
         """Return the state targets and increments of every jump channel.
 
         They are padded with -1 targets.
@@ -501,7 +521,7 @@ class NumbaBackend(BaseBackend):
         return targets, increments
 
     @staticmethod
-    def _get_unprinted_reduction(reductions: ReductionScheduleSpec) -> str | None:
+    def _get_unprinted_reduction(reductions: _ReductionSchedule) -> str | None:
         """Return the first reduction that does not print in the scalar dialect.
 
         It returns `None` when every one prints.
@@ -511,14 +531,14 @@ class NumbaBackend(BaseBackend):
                 return f'the function reduction {reduction.argument}'
             try:
                 condition = reduction.condition if reduction.condition is not None else 1
-                ExpressionPrinter('scalar').prepare().run([reduction.argument, condition])
+                ExpressionPrinter('scalar').prepare().apply([reduction.argument, condition])
             except ValidationError:
                 return f'the {reduction.kind} reduction {reduction.argument}'
         for neighbourhood in reductions.neighbourhoods:
             if neighbourhood.kind.startswith('path-'):
                 return f'the shortest paths reduction {neighbourhood.kind}, which NetworkX computes,'
             try:
-                ExpressionPrinter('scalar').prepare().run([neighbourhood.argument, neighbourhood.weight])
+                ExpressionPrinter('scalar').prepare().apply([neighbourhood.argument, neighbourhood.weight])
             except ValidationError:
                 return f'the neighbourhood {neighbourhood.kind} reduction {neighbourhood.argument}'
         return None
@@ -528,7 +548,7 @@ class NumbaBackend(BaseBackend):
         name: str,
         used: Mapping[type[BaseLaw], list[LawKernel]],
         compiled: Mapping[type[BaseLaw], bool],
-        reductions: ReductionScheduleSpec,
+        reductions: _ReductionSchedule,
     ) -> dict[str, str]:
         """Warn once about the kinds run in Python, and return the runners.
 
@@ -601,7 +621,7 @@ class NumbaBackend(BaseBackend):
         """
         cached = text.replace('cache=CACHE', f'cache={not functions}')
         source = f'# Compiled helpers: {HELPERS_FINGERPRINT}\n{cached}'
-        return SourceLoader('skcomplex_kernels', functions).prepare(cache_dir).run(source).module_
+        return SourceLoader('skcomplex_kernels', functions).prepare(cache_dir).apply(source).module_
 
 
 HELPERS_FINGERPRINT = NumbaBackend._get_helpers_fingerprint()

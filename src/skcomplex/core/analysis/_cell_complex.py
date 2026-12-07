@@ -3,26 +3,25 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
 import scipy.sparse
 import scipy.sparse.linalg
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.spaces import CellComplexSpace
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice
+from ._base import _get_kind_params, _validate_source
 from .types import DataSource
 
-KINDS = ('hodge', 'betti', 'curvature')
+KINDS: dict[str, dict[str, object]] = {'hodge': {}, 'betti': {}, 'curvature': {}}
 DEFAULT_PERIOD = 2 * np.pi
 SOLVER_TOLERANCE = 1e-14
 FLAT_TOLERANCE = 1e-9
-TAGS = AnalysisTags(DataKind.FIELD)
 
 
 @dataclass(frozen=True)
@@ -37,15 +36,6 @@ class CellComplexResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        complex:
-            The cell complex the analysis reads.
-
-        values:
-            The values of the source, with one row per frame.
-
-        period:
-            The period of the values.
-
         betti:
             The Betti numbers of every degree, for the kind `'betti'`.
 
@@ -78,9 +68,6 @@ class CellComplexResult:
         (1, 2, 1)
     """
 
-    complex: CellComplexSpace
-    values: Array
-    period: float
     betti: tuple[int, ...] | None = None
     gradient: Array | None = None
     curl: Array | None = None
@@ -90,10 +77,12 @@ class CellComplexResult:
     energy: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field')))
 def cell_complex(
     source: DataSource,
     *,
     kind: str,
+    kind_params: Mapping[str, object] | None = None,
     space: CellComplexSpace | None = None,
     variables: str | None = None,
 ) -> CellComplexResult:
@@ -115,6 +104,9 @@ def cell_complex(
         kind:
             `'hodge'`, `'betti'`, or `'curvature'`.
 
+        kind_params:
+            The settings of the kind, `None` or an empty dict, as no kind reads a setting. `KINDS` lists them.
+
         space:
             The cell complex, or `None` for the complex of the group of `variables` on a trajectory.
 
@@ -123,11 +115,12 @@ def cell_complex(
 
     Returns:
         result:
-            The complex, the values, and the results of the kind.
+            The results of the kind.
 
     Raises:
         AnalysisError:
-            The kind is unknown, the source names no state of a cell complex, or the values do not fit the complex.
+            The kind is unknown, a setting the kind does not read is given, the source names no state of a cell
+            complex, or the values do not fit the complex.
 
     See Also:
         network_measures: Measures the structure of a graph.
@@ -139,12 +132,13 @@ def cell_complex(
         >>> cell_complex(None, kind='betti', space=space).betti
         (1, 2, 1)
     """
-    _check_choice('cell_complex', 'kind', kind, KINDS)
+    _validate_source(cell_complex, source)
+    _get_kind_params('cell_complex', kind, kind_params, KINDS)
     if space is not None and not isinstance(space, CellComplexSpace):
         error_msg = f'cell_complex reads a CellComplexSpace, not {space!r}.'
         raise AnalysisError(error_msg)
     values, period = (np.empty((0, 0)), DEFAULT_PERIOD) if source is None else _read_values(source, variables)
-    found = _space_of(source, variables) if space is None and isinstance(source, Trajectory) else space
+    found = _space_of(source, variables) if space is None and isinstance(source, TrajectoryResult) else space
     if found is None:
         error_msg = 'cell_complex reads no complex. Give `space`, or the state of a group on a cell complex.'
         raise AnalysisError(error_msg)
@@ -156,17 +150,17 @@ def cell_complex(
         )
         raise AnalysisError(error_msg)
     if kind == 'hodge':
-        return _hodge(complex_space, values, period)
+        return _hodge(complex_space, values)
     if kind == 'betti':
-        return _betti(complex_space, values, period)
+        return _betti(complex_space)
     return _curvature(complex_space, values, period)
 
 
-def _space_of(trajectory: Trajectory, variables: str | None) -> CellComplexSpace | None:
+def _space_of(trajectory: TrajectoryResult, variables: str | None) -> CellComplexSpace | None:
     """Return the complex of the group of the state a trajectory holds."""
     owner = str(variables).rpartition('.')[0]
     for element in trajectory.problem.elements:
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if element.path.replace('/', '.') == owner and isinstance(space, CellComplexSpace):
             return space
     return None
@@ -177,7 +171,7 @@ def _read_values(source: DataSource, variables: str | None) -> tuple[Array, floa
 
     The period they read is returned too.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         if variables is None:
             error_msg = 'cell_complex reads a trajectory by the dotted name of a state. Give `variables`.'
             raise AnalysisError(error_msg)
@@ -193,7 +187,7 @@ def _solve(matrix: scipy.sparse.csr_array, values: Array) -> Array:
     return scipy.sparse.linalg.lsqr(matrix, values, atol=SOLVER_TOLERANCE, btol=SOLVER_TOLERANCE, conlim=0.0)[0]
 
 
-def _hodge(complex_space: CellComplexSpace, values: Array, period: float) -> CellComplexResult:
+def _hodge(complex_space: CellComplexSpace, values: Array) -> CellComplexResult:
     """Return the gradient, curl, harmonic part, and site potential of every frame."""
     edges, faces = complex_space.incidences_[:2]
     potentials = np.stack([_solve(edges, flow) for flow in values])
@@ -201,9 +195,6 @@ def _hodge(complex_space: CellComplexSpace, values: Array, period: float) -> Cel
     circulations = np.stack([_solve(faces.T, flow) for flow in values]) if faces.shape[0] else None
     curl = np.zeros_like(values) if circulations is None else (faces.T @ circulations.T).T
     return CellComplexResult(
-        complex_space,
-        values,
-        period,
         gradient=gradient,
         curl=curl,
         harmonic=values - gradient - curl,
@@ -211,13 +202,13 @@ def _hodge(complex_space: CellComplexSpace, values: Array, period: float) -> Cel
     )
 
 
-def _betti(complex_space: CellComplexSpace, values: Array, period: float) -> CellComplexResult:
+def _betti(complex_space: CellComplexSpace) -> CellComplexResult:
     """Return the Betti numbers from the ranks of the incidence matrices."""
     matrices = complex_space.incidences_
     ranks = [0, *(int(np.linalg.matrix_rank(matrix.toarray())) for matrix in matrices), 0]
     sizes = [matrices[0].shape[1], *(matrix.shape[0] for matrix in matrices)]
     betti = tuple(sizes[k] - ranks[k + 1] - ranks[k] for k in range(len(sizes)))
-    return CellComplexResult(complex_space, values, period, betti=betti)
+    return CellComplexResult(betti=betti)
 
 
 def _curvature(complex_space: CellComplexSpace, values: Array, period: float) -> CellComplexResult:
@@ -229,9 +220,6 @@ def _curvature(complex_space: CellComplexSpace, values: Array, period: float) ->
     angles = (faces @ values.T).T * (2 * np.pi / period)
     wrapped = np.angle(np.exp(1j * angles))
     return CellComplexResult(
-        complex_space,
-        values,
-        period,
         share=(np.abs(wrapped) > FLAT_TOLERANCE).mean(axis=1),
         energy=(1.0 - np.cos(angles)).sum(axis=1),
     )

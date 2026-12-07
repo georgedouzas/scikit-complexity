@@ -6,21 +6,23 @@ The resource is nonrenewable or renewable.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import clip, series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, Quantity
 from ...general.dynamics import StockFlowSystem
 from ...general.dynamics.types import FlowTable
 
@@ -37,8 +39,8 @@ class FisheryElement(Element):
 
     Its price rises as the yield falls. The resource regenerates at a rate per unit of stock that is a hump-shaped table
     of the stock, zero when it is empty or full. The harvest is the capital times the yield per unit of capital, a table
-    of the stock. The fishery holds the stocks, the parameters, and the tables, and transfers within it of the system
-    move the resource and the capital.
+    of the stock. The fishery holds the stocks, and transfers within it of the system move the resource and the
+    capital, read the tables, and hold the cost, the growth goal, and the lifetime of the capital.
 
     Args:
         label:
@@ -50,28 +52,10 @@ class FisheryElement(Element):
         capital:
             The initial capital.
 
-        cost:
-            The operating cost per unit of capital.
-
-        growth_goal:
-            The largest investment per unit of capital.
-
-        lifetime:
-            The average lifetime of the capital.
-
-        yield_table:
-            The yield per unit of capital at the resource levels 0, 100, ..., 1000.
-
-        regeneration_table:
-            The regeneration rate at the resource levels 0, 100, ..., 1000.
-
-        price_table:
-            The price at the yields 0, 0.1, 0.2, 0.4, 0.6, 0.8, and 1.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryElement
-        >>> FisheryElement('fishery', lifetime=15.0).lifetime
-        15.0
+        >>> FisheryElement('fishery', capital=10.0).capital
+        10.0
     """
 
     def __init__(
@@ -80,22 +64,10 @@ class FisheryElement(Element):
         *,
         resource: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 1000.0,
         capital: Annotated[float, RealSet.closed_open(0, oo), Quantity('capital')] = 5.0,
-        cost: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        growth_goal: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        lifetime: Annotated[float, RealSet.open(0, oo)] = 20.0,
-        yield_table: Sequence[float] = FISH_YIELD,
-        regeneration_table: Sequence[float] = REGENERATION,
-        price_table: Sequence[float] = PRICE_BY_YIELD,
     ) -> None:
         super().__init__(label)
         self.resource = resource
         self.capital = capital
-        self.cost = cost
-        self.growth_goal = growth_goal
-        self.lifetime = lifetime
-        self.yield_table = yield_table
-        self.regeneration_table = regeneration_table
-        self.price_table = price_table
 
 
 class OilEconomySystem(StockFlowSystem):
@@ -130,23 +102,45 @@ class OilEconomySystem(StockFlowSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.economics.resources import OilEconomySystem
-        >>> OilEconomySystem(resource=2000.0).prepare().system_.elements[0].values['resource']
-        2000.0
+        >>> OilEconomySystem(resource=2000.0, price=4.0).prepare().system_.get_params()['flows__price']
+        4.0
     """
 
-    field = 'economics/resources'
-    topics = ('nonrenewable resource', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
-    until = 100.0
-    dt = 1.0
+    _topics = ('nonrenewable resource', 'system dynamics', 'ode')
 
     @staticmethod
     def _get_efficiency(holder: SimpleNamespace, yields: Sequence[float]) -> Expression:
@@ -154,12 +148,13 @@ class OilEconomySystem(StockFlowSystem):
         return series(holder.resource, RESOURCE_LEVELS, yields)
 
     @staticmethod
-    def _get_investment(holder: SimpleNamespace, revenue: Expression) -> Expression:
+    def _get_investment(holder: SimpleNamespace, revenue: Expression, rates: SimpleNamespace) -> Expression:
         """Return the investment.
 
-        It is the profit of a revenue clipped to the growth goal per unit of capital.
+        It is the profit of a revenue clipped to the growth goal per unit of capital, at the cost and the growth goal of
+        `rates`.
         """
-        return clip(revenue - holder.cost * holder.capital, 0, holder.growth_goal * holder.capital)
+        return clip(revenue - rates.cost * holder.capital, 0, rates.growth_goal * holder.capital)
 
     @staticmethod
     def _harvest(holder: SimpleNamespace, yields: Sequence[float]) -> Expression:
@@ -171,19 +166,38 @@ class OilEconomySystem(StockFlowSystem):
 
     def __init__(
         self,
+        *,
         resource: float = 1000.0,
         capital: float = 5.0,
-        *,
         price: float = 3.0,
         cost: float = 0.1,
         growth_goal: float = 0.1,
         lifetime: float = 20.0,
         price_table: Sequence[float] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='oil',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.resource = resource
         self.capital = capital
         self.price = price
@@ -193,17 +207,31 @@ class OilEconomySystem(StockFlowSystem):
         self.price_table = price_table
 
     @staticmethod
-    def _get_oil_price(holder: SimpleNamespace, yields: Sequence[float], prices: Sequence[float] | None) -> Expression:
-        """Return the price of the oil, constant or a table of the yield."""
+    def _get_oil_price(s: SimpleNamespace, yields: Sequence[float], prices: Sequence[float] | None) -> Expression:
+        """Return the price of the oil, the constant `price` of the namespace or a table of the yield."""
         return (
-            holder.price
+            s.price
             if prices is None
-            else series(OilEconomySystem._get_efficiency(holder, yields), YIELD_LEVELS, prices)
+            else series(OilEconomySystem._get_efficiency(s.target, yields), YIELD_LEVELS, prices)
         )
 
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the stocks."""
-        return 'oil'
+    def _check(self) -> None:
+        """Raise an error for a parameter outside its allowed values.
+
+        Raises:
+            ValidationError:
+                The price or the lifetime is not positive, or the cost or the growth goal is negative, named in the
+                message.
+        """
+        super()._check()
+        for name, value in (('price', self.price), ('lifetime', self.lifetime)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+        for name, value in (('cost', self.cost), ('growth_goal', self.growth_goal)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_stocks(self) -> dict[str, object]:
         """Return the initial value of every stock by name."""
@@ -213,14 +241,10 @@ class OilEconomySystem(StockFlowSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the stocks and parameters that have them, by name."""
+        """Return the allowed values of the stocks, by name."""
         return {
             'resource': RealSet.closed_open(0, oo),
             'capital': RealSet.closed_open(0, oo),
-            'price': RealSet.open(0, oo),
-            'cost': RealSet.closed_open(0, oo),
-            'growth_goal': RealSet.closed_open(0, oo),
-            'lifetime': RealSet.open(0, oo),
         }
 
     def _get_quantities(self) -> dict[str, str]:
@@ -249,10 +273,11 @@ class OilEconomySystem(StockFlowSystem):
                 'capital',
                 lambda s: OilEconomySystem._get_investment(
                     s.target,
-                    self._get_oil_price(s.target, OIL_YIELD, prices) * OilEconomySystem._harvest(s.target, OIL_YIELD),
+                    self._get_oil_price(s, OIL_YIELD, prices) * OilEconomySystem._harvest(s.target, OIL_YIELD),
+                    s,
                 ),
             ),
-            'depreciation': ('capital', None, lambda s: s.target.capital / s.target.lifetime),
+            'depreciation': ('capital', None, lambda s: s.target.capital / s.lifetime),
         }
 
 
@@ -286,38 +311,78 @@ class FisheryCapitalSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryCapitalSystem
-        >>> FisheryCapitalSystem(lifetime=10.0).prepare().system_.elements[0].lifetime
+        >>> FisheryCapitalSystem(lifetime=10.0).prepare().system_.get_params()['depreciation__lifetime']
         10.0
     """
 
-    field = 'economics/resources'
-    topics = ('renewable resource', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
-    until = 100.0
-    dt = 1.0
+    _topics = ('renewable resource', 'system dynamics', 'ode')
 
     def __init__(
         self,
+        *,
         resource: float = 1000.0,
         capital: float = 5.0,
-        *,
         cost: float = 1.0,
         growth_goal: float = 0.1,
         lifetime: float = 20.0,
         yield_table: Sequence[float] = FISH_YIELD,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.resource = resource
         self.capital = capital
         self.cost = cost
@@ -334,19 +399,11 @@ class FisheryCapitalSystem(BaseSystem):
             prices,
         ) * OilEconomySystem._harvest(holder, yields)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        fishery = FisheryElement(
-            'fishery',
-            resource=self.resource,
-            capital=self.capital,
-            cost=self.cost,
-            growth_goal=self.growth_goal,
-            lifetime=self.lifetime,
-            yield_table=tuple(float(value) for value in self.yield_table),
-        )
-        yields, regenerations, prices = fishery.yield_table, fishery.regeneration_table, fishery.price_table
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        fishery = FisheryElement('fishery', resource=self.resource, capital=self.capital)
+        yields, regenerations, prices = tuple(float(value) for value in self.yield_table), REGENERATION, PRICE_BY_YIELD
+
         fish = Interaction(
             'fish',
             roles={'target': 'fishery'},
@@ -362,10 +419,11 @@ class FisheryCapitalSystem(BaseSystem):
         investment = Interaction(
             'investment',
             roles={'target': 'fishery'},
+            params={'cost': self.cost, 'growth_goal': self.growth_goal},
             laws=lambda s: [
                 RateLaw(
                     {s.target.capital: +1},
-                    OilEconomySystem._get_investment(s.target, self._get_fish_revenue(s.target, yields, prices)),
+                    OilEconomySystem._get_investment(s.target, self._get_fish_revenue(s.target, yields, prices), s),
                     label='investment',
                 ),
             ],
@@ -373,11 +431,10 @@ class FisheryCapitalSystem(BaseSystem):
         depreciation = Interaction(
             'depreciation',
             roles={'target': 'fishery'},
-            laws=lambda s: [
-                RateLaw({s.target.capital: -1}, s.target.capital / s.target.lifetime, label='depreciation'),
-            ],
+            params={'lifetime': self.lifetime},
+            laws=lambda s: [RateLaw({s.target.capital: -1}, s.target.capital / s.lifetime, label='depreciation')],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[fishery],
             interactions=[fish, investment, depreciation],

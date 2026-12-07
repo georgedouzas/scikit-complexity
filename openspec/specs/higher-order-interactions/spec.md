@@ -15,26 +15,26 @@ SHALL derive its incidence matrix and the hyperedges around every node.
 - **THEN** it has 10 hyperedges of size 3 and every node lies in 6 of them
 
 ### Requirement: Laws run once per hyperedge
-The laws of a `HyperedgeInteraction` SHALL run once per hyperedge of its declared size, SHALL read the members of the
-hyperedge, the focal member, and the member of a group on hyperedges or edges that a second role binds, and SHALL
+The laws of an `Interaction` bound `along=('hyperedges', k)` SHALL run once per hyperedge of its declared size, SHALL read the members of the
+hyperedge, the focal member, and the member of a group on hyperedges or edges as `s.hyperedge` or `s.edge`, and SHALL
 compile to gathers and scatter-adds on the NumPy and Numba backends.
 
 #### Scenario: Hyperedge law against a loop
-- **WHEN** a `HyperedgeInteraction` adds `total(x, over=members) - size * x` to the rate of every focal member on a
+- **WHEN** an `Interaction` along hyperedges adds `total(x, over=members) - size * x` to the rate of every focal member on a
   hypergraph with hyperedges of sizes 3 and 4
 - **THEN** the compiled drift equals a direct loop over the hyperedges within 1e-12 on both backends
 
 #### Scenario: Missing hyperedge size
-- **WHEN** a `HyperedgeInteraction` of size 4 runs in a network space whose hyperedges all have size 3
+- **WHEN** an `Interaction` along hyperedges of size 4 runs in a network space whose hyperedges all have size 3
 - **THEN** the compiler reports an issue with the code `binding` that names the size and the sizes the space has
 
 ### Requirement: Laws reduce over the hyperedges of a member
 The reduction `hyperedges` SHALL reduce an expression of one hyperedge over the hyperedges around every member, and
-`CouplingInteraction` SHALL couple through it in the mode `'hyperedges'`.
+an `Interaction` SHALL couple through it with laws that call it.
 
 #### Scenario: Three-body Kuramoto
 - **WHEN** phase oscillators couple only through the triangles of a hypergraph by
-  `CouplingInteraction(mode='hyperedges', size=3)` with the term `sin(theta_j + theta_k - 2 theta_i)`
+  an `Interaction` whose rate reads `hyperedges(..., size=3)` of the term `sin(theta_j + theta_k - 2 theta_i)`
 - **THEN** the compiled drift equals a direct loop over the triangles within 1e-12 on both backends
 
 #### Scenario: Hyperedge reduction outside a hypergraph
@@ -42,9 +42,9 @@ The reduction `hyperedges` SHALL reduce an expression of one hyperedge over the 
 - **THEN** the compiler reports an issue with the code `law-space`
 
 ### Requirement: Groupings take a symbolic form
-`GroupingInteraction(form='symbolic')` SHALL compile a function of one group as an update of a state of its members,
+An `Interaction` bound `along=RandomPartition(k)` SHALL compile a function of one group as an update of a state of its members,
 reduced over the groups that hold a member, with pairs and partitions drawn every step from the random stream of the
-simulation. The agent form SHALL stay the default.
+simulation. It SHALL name the group it partitions with `among`.
 
 #### Scenario: Majority in partitions
 - **WHEN** a symbolic grouping of partitions of size 3 sets every member to the majority opinion of its group
@@ -52,13 +52,14 @@ simulation. The agent form SHALL stay the default.
   same partitions
 
 #### Scenario: Agent setting in the symbolic form
-- **WHEN** a symbolic grouping is given `act`
-- **THEN** `prepare` raises `ValidationError` that names `act` as a setting of the agent form
+- **WHEN** a symbolic grouping along `RandomPartition(3)` is given no `among`
+- **THEN** `prepare` raises `ValidationError` that asks to name the group of the members
 
 ### Requirement: Symbolic updates run in ordered phases
-An `UpdateLaw` SHALL take a `phase`, and the phases of a `PhasesScheduleSpec` of the discrete time SHALL run one after
-the other within a step on the NumPy and Numba backends, each reading the states the phases before it set, with laws
-without a phase in the default phase, first unless the schedule places it. Without phases, every update law SHALL read
+An `UpdateLaw` SHALL take a `phase`, and the phases of the `phases` of the solver, a dict of the settings of every
+phase by name such as `IterationSolver(phases={'count': {}})`, SHALL run one after the other within a step on the
+NumPy and Numba backends, each reading the states the phases before it set, with laws without a phase in the
+default phase, first unless the `phases` place it. Without phases, every update law SHALL read
 the states at the start of the step, as before.
 
 #### Scenario: Payoffs then imitation in one step
@@ -68,11 +69,11 @@ the states at the start of the step, as before.
   backends
 
 #### Scenario: Update law in an undeclared phase
-- **WHEN** an update law names a phase that the schedule of the discrete time does not declare
+- **WHEN** an update law names a phase that the `phases` of the solver do not declare
 - **THEN** compilation raises `ValidationError` naming the phase
 
 ### Requirement: Nodes regulate links
-A `HyperedgeInteraction` SHALL bind a group on the edges of the same network through its second role, whose member is
+An `Interaction` along hyperedges SHALL read a group on the edges of the same network as `s.edge`, whose member is
 the edge joining the first two members of the hyperedge, so a regulating node switches the activity of a link with an
 update law every step.
 
@@ -81,7 +82,7 @@ update law every step.
 - **THEN** the giant component shows period two above the bifurcation point of the paper within the finite-size error
 
 ### Requirement: Networks grow by hyperedges
-`TopologyInteraction(action='add-node', hyperedge=k)` SHALL add every new node together with a hyperedge of size `k`
+`UpdateLaw('add-node', p, request_params={'hyperedge': k})` SHALL add every new node together with a hyperedge of size `k`
 holding it and `k - 1` existing nodes.
 
 #### Scenario: Triangle attachment
@@ -129,7 +130,7 @@ that names the NumPy and Numba backends.
 - **THEN** the compiler reports an issue with the code `law-space`
 
 ### Requirement: Hyperedge couplings run over current neighbours
-`CouplingInteraction(mode='hyperedges')` with a `neighborhood` SHALL couple every member through the hyperedges that
+The reduction `hyperedges` with `over=Neighborhood('radius', {'radius': r})` or `over=Neighborhood('nearest', {'k': k})` SHALL couple every member through the hyperedges that
 the member forms with its current neighbours, with the same function, weights, and reductions as on a network.
 
 #### Scenario: Flanking alignment

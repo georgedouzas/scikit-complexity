@@ -7,25 +7,25 @@ Quasispecies evolve under mutation and selection, and hypercycles are made of ca
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 from ..common.populations import ReplicatorInteraction
 
 
@@ -61,8 +61,8 @@ class MasterSequenceElement(GenotypeClassElement):
     In the landscape every other genome is less fit.
 
     The master sequence has fitness 1 and every other genome `1 - sigma`. A genome mutates at one locus with
-    probability `u` per generation. The master sequence holds the parameters of the landscape that the maps of every
-    class read.
+    probability `u` per generation. The maps of every class hold these parameters of the landscape and read the share
+    of the master sequence.
 
     Args:
         label:
@@ -71,35 +71,17 @@ class MasterSequenceElement(GenotypeClassElement):
         x:
             The initial share.
 
-        u:
-            The mutation rate per genome and generation.
-
-        sigma:
-            The selective disadvantage of the other genomes.
-
     Examples:
         >>> from skcomplex.systems.biology.evolution import MasterSequenceElement
-        >>> MasterSequenceElement('master', u=0.2).u
-        0.2
+        >>> MasterSequenceElement('master', x=1.0).x
+        1.0
     """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: float = 0.0,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-    ) -> None:
-        super().__init__(label, x=x)
-        self.u = u
-        self.sigma = sigma
 
 
 class MoleculeElement(Element):
     """Self-replicating molecule of a prebiotic soup.
 
-    It has its concentration `x` and its own growth rate.
+    It has its concentration `x`, which `CatalysisInteraction` grows at a rate of its own.
 
     Args:
         label:
@@ -108,15 +90,12 @@ class MoleculeElement(Element):
         x:
             The initial concentration.
 
-        growth:
-            The rate of replication without catalysis.
-
-        size:
+        n_members:
             The number of molecules, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import MoleculeElement
-        >>> MoleculeElement('molecule', growth=0.1).growth
+        >>> MoleculeElement('molecule', x=0.1).x
         0.1
     """
 
@@ -125,12 +104,10 @@ class MoleculeElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        growth: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
-        self.growth = growth
 
 
 class CatalysisInteraction(ReplicatorInteraction):
@@ -155,6 +132,9 @@ class CatalysisInteraction(ReplicatorInteraction):
         topology:
             The catalytic links, 1 where molecule `j` catalyses molecule `i`.
 
+        growth:
+            The rate of replication without catalysis of every molecule.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import CatalysisInteraction
         >>> CatalysisInteraction('catalysis', target='soup', topology=((0, 1), (1, 0))).topology
@@ -168,10 +148,12 @@ class CatalysisInteraction(ReplicatorInteraction):
         target: Role,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         topology: Sequence[Sequence[float]] = ((0.0, 1.0), (1.0, 0.0)),
+        growth: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label, target=target)
         self.omega = omega
         self.topology = topology
+        self.growth = growth
 
     def _check_fitness(self) -> None:
         """Leave the fitness unchecked, since the catalysis derives it from its topology."""
@@ -188,7 +170,7 @@ class CatalysisInteraction(ReplicatorInteraction):
                 The fitness of the molecule.
         """
         molecule = namespace.target
-        fitness: Expression = molecule.growth + namespace.omega * total(
+        fitness: Expression = namespace.growth + namespace.omega * reduction(
             molecule.x,
             weights=np.asarray(self.topology, dtype=float),
         )
@@ -218,46 +200,87 @@ class EigenQuasispeciesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Eigen 1971
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import EigenQuasispeciesSystem
-        >>> [element.label for element in EigenQuasispeciesSystem(2).prepare().system_.elements]
+        >>> [element.label for element in EigenQuasispeciesSystem(classes=2).prepare().system_.elements]
         ['master', 'k1', 'k2']
     """
 
-    field = 'biology/evolution'
-    topics = ('quasispecies', 'error threshold', 'discrete map', 'mutation', 'selection')
-    references = ('Eigen 1971', 'Gros 2015')
-    until = 100
-    dt = 1
+    _topics = ('quasispecies', 'error threshold', 'discrete map', 'mutation', 'selection')
 
     def __init__(
         self,
-        classes: int = 12,
         *,
+        classes: int = 12,
         u: float = 0.3,
         sigma: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.classes = classes
         self.u = u
         self.sigma = sigma
 
     @staticmethod
-    def _get_mean_fitness(master: SimpleNamespace) -> Expression:
+    def _get_mean_fitness(master: SimpleNamespace, sigma: Expression) -> Expression:
         """Return the mean fitness of a population around a master sequence.
 
         The mean fitness is `x0 + (1 - sigma) (1 - x0)`.
         """
-        return master.x + (1 - master.sigma) * (1 - master.x)
+        return master.x + (1 - sigma) * (1 - master.x)
 
     def _replicate_master(self, s: SimpleNamespace) -> Expression:
         """Return the next share of the master sequence, replicated without mutation.
@@ -265,7 +288,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         The share is `x0 (1 - u) / <W>`.
         """
         master = s.target
-        return master.x * (1 - master.u) / self._get_mean_fitness(master)
+        return master.x * (1 - s.u) / self._get_mean_fitness(master, s.sigma)
 
     def _replicate_mutants(self, s: SimpleNamespace, *, first: bool, last: bool) -> list[BaseLaw]:
         """Return the update of the share of a class of mutants.
@@ -276,40 +299,37 @@ class EigenQuasispeciesSystem(BaseSystem):
         source is 1 for the first class, whose source is the master sequence, and the last class keeps its own mutants.
         """
         source, master = s.source, s.master
-        u, sigma = master.u, master.sigma
+        u, sigma = s.u, s.sigma
         source_fitness = 1 if first else 1 - sigma
         kept = 1 if last else 1 - u
         gained = u * source_fitness * source.x + kept * (1 - sigma) * s.target.x
-        return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master))]
+        return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master, sigma))]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of shares of a population around a master sequence.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of shares of a population around a master sequence."""
         labels = ['master', *(f'k{k}' for k in range(1, self.classes + 1))]
+        landscape = {'u': self.u, 'sigma': self.sigma}
         elements = [
-            MasterSequenceElement('master', x=1.0, u=self.u, sigma=self.sigma),
+            MasterSequenceElement('master', x=1.0),
             *(GenotypeClassElement(label) for label in labels[1:]),
         ]
         selection = Interaction(
             'selection',
             roles={'target': 'master'},
             laws=lambda s: [UpdateLaw(s.target.x, self._replicate_master(s))],
+            params=landscape,
         )
         mutations = [
             Interaction(
                 f'mutation_{target}',
                 roles={'target': target, 'source': source, 'master': 'master'},
                 laws=partial(self._replicate_mutants, first=source == 'master', last=target == labels[-1]),
+                params=landscape,
             )
             for source, target in itertools.pairwise(labels)
         ]
         interactions = [selection, *mutations]
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, elements=elements, interactions=interactions)
 
 
 class HypercyclesSystem(BaseSystem):
@@ -339,53 +359,88 @@ class HypercyclesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The topology is unknown.
 
+    References:
+        - Eigen and Schuster 1977
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import HypercyclesSystem
-        >>> HypercyclesSystem(3).prepare().system_.interactions[0].topology
+        >>> HypercyclesSystem(molecules=3).prepare().system_.interactions[0].topology
         ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     """
 
-    field = 'biology/evolution'
-    topics = ('hypercycle', 'autocatalysis', 'prebiotic', 'ode')
-    references = ('Eigen and Schuster 1977', 'Gros 2015')
-    until = 50.0
-    dt = 0.5
+    _topics = ('hypercycle', 'autocatalysis', 'prebiotic', 'ode')
 
     def __init__(
         self,
-        molecules: int = 4,
         *,
+        molecules: int = 4,
         alpha: float = 0.1,
         omega: float = 1.0,
         topology: str = 'cycle',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.molecules = molecules
         self.alpha = alpha
         self.omega = omega
         self.topology = topology
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a hypercycle of self-replicating molecules.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a hypercycle of self-replicating molecules."""
         if self.topology == 'cycle':
             links = np.roll(np.eye(self.molecules), 1, axis=0)
         elif self.topology == 'complete':
@@ -396,13 +451,13 @@ class HypercyclesSystem(BaseSystem):
         soup = MoleculeElement(
             'soup',
             x=[1 / self.molecules] * self.molecules,
-            growth=[float(self.alpha * index) for index in range(1, self.molecules + 1)],
-            size=self.molecules,
+            n_members=self.molecules,
         )
         catalysis = CatalysisInteraction(
             'catalysis',
             target='soup',
             omega=self.omega,
             topology=tuple(tuple(float(value) for value in row) for row in links),
+            growth=[float(self.alpha * index) for index in range(1, self.molecules + 1)],
         )
-        self.system_ = System(self.label, elements=[soup], interactions=[catalysis])
+        return System(self.label, elements=[soup], interactions=[catalysis])

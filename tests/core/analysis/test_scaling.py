@@ -13,9 +13,15 @@ from skcomplex.core.errors import AnalysisError
 from skcomplex.systems.physics.synchronization import OttAntonsenSystem
 
 
-def _scaling(kind: str, source: object, **settings: object) -> ScalingResult:
-    """Return the scaling analysis of a source for one kind, run."""
-    return scaling(source, kind=kind, **settings)
+def _scaling(
+    kind: str,
+    source: object,
+    variables: list[str] | None = None,
+    random_state: int | None = 0,
+    **settings: object,
+) -> ScalingResult:
+    """Return the scaling analysis of a source for one kind."""
+    return scaling(source, kind=kind, kind_params=settings, variables=variables, random_state=random_state)
 
 
 def _fractional_gaussian_noise(size: int, hurst: float, rng: np.random.Generator) -> np.ndarray:
@@ -34,6 +40,17 @@ def _sierpinski(size: int) -> np.ndarray:
     """Return a Sierpinski triangle as Pascal's triangle modulo 2."""
     rows, columns = np.indices((size, size))
     return (rows & columns) == columns
+
+
+def _sierpinski_chaos_game(size: int, rng: np.random.Generator) -> np.ndarray:
+    """Return points of the chaos game of a Sierpinski triangle, each halfway to a random corner."""
+    corners = np.asarray([[0.0, 0.0], [1.0, 0.0], [0.5, np.sqrt(3) / 2]])
+    points = np.zeros((size, 2))
+    point = np.asarray([0.1, 0.1])
+    for index, corner in enumerate(rng.integers(3, size=size)):
+        point = (point + corners[corner]) / 2
+        points[index] = point
+    return points
 
 
 def _lorenz_states(rho: float, step: float, duration: float) -> np.ndarray:
@@ -90,6 +107,24 @@ def test_detrended_fluctuation_rejects_short_series():
 def test_sierpinski_dimension():
     """Test that the box-counting dimension of a Sierpinski triangle is within 0.05 of log 3 / log 2."""
     assert _scaling('box-counting', _sierpinski(1024)).exponent == pytest.approx(np.log(3) / np.log(2), abs=0.05)
+
+
+def test_box_counting_of_chaos_game_points():
+    """Test that 50000 chaos game points of a Sierpinski triangle have a dimension near log 3 / log 2."""
+    points = _sierpinski_chaos_game(50_000, np.random.default_rng(0))
+    expected = np.log(3) / np.log(2)
+    assert _scaling('box-counting', points).exponent == pytest.approx(expected, abs=0.05)
+    assert _scaling('box-counting', points, as_points=True).exponent == pytest.approx(expected, abs=0.05)
+
+
+def test_box_counting_rejects_thin_grids():
+    """Test that a grid thinner than its largest box raises an error naming the short side."""
+    grid = np.zeros((1, 512))
+    grid[0, ::3] = 1
+    with pytest.raises(AnalysisError, match='side 1 along axis 0'):
+        _scaling('box-counting', grid)
+    with pytest.raises(AnalysisError, match='side 1 along axis 0'):
+        _scaling('box-counting', grid, scales=[2, 4, 8])
 
 
 def test_correlation_dimension_of_attractors_and_agents():
@@ -149,7 +184,7 @@ def test_power_exponent_of_two_mean_field_transitions():
     """Test that the mean-field Ising system and the Ott-Antonsen Kuramoto system give the exponent 1/2."""
     temperatures = np.linspace(0.95, 0.995, 10)
     magnetizations = [optimize.brentq(lambda m, t=t: m - math.tanh(m / t), 1e-6, 1.0) for t in temperatures]
-    power = _scaling('power', magnetizations, parameters=temperatures, critical=1.0)
+    power = _scaling('power', magnetizations, control_values=temperatures, critical=1.0)
     assert power.exponent[0] == pytest.approx(0.5, abs=0.05)
     couplings = np.linspace(1.02, 1.2, 10)
     orders = [
@@ -158,22 +193,22 @@ def test_power_exponent_of_two_mean_field_transitions():
     ]
     names = orders[0].problem.states.names
     final = [float(np.abs(trajectory.get_values(names[0])[-1])) for trajectory in orders]
-    power = _scaling('power', final, parameters=couplings, critical=1.0, above=True)
+    power = _scaling('power', final, control_values=couplings, critical=1.0, above=True)
     assert power.exponent[0] == pytest.approx(0.5, abs=0.05)
     with pytest.raises(AnalysisError, match='chosen side'):
-        _scaling('power', [0.1, 0.2], parameters=[1.5, 2.0], critical=1.0)
+        _scaling('power', [0.1, 0.2], control_values=[1.5, 2.0], critical=1.0)
 
 
 def test_unknown_kind_and_ignored_setting():
     """Test that an unknown kind and a setting the kind ignores raise errors."""
     with pytest.raises(AnalysisError, match='detrended-fluctuation, rescaled-range'):
         scaling(np.zeros(10), kind='wavelet')
-    with pytest.raises(AnalysisError, match='does not read order'):
-        scaling(np.zeros(10), kind='box-counting', order=2)
+    with pytest.raises(AnalysisError, match="does not read 'order'"):
+        scaling(np.zeros(10), kind='box-counting', kind_params={'order': 2})
     with pytest.raises(AnalysisError, match="against='variance'"):
-        scaling(np.zeros(10), kind='variance-mean', against='variance')
+        scaling(np.zeros(10), kind='variance-mean', kind_params={'against': 'variance'})
     with pytest.raises(AnalysisError, match='critical value'):
-        scaling(np.zeros(10), kind='power', parameters=[1.0, 2.0])
+        scaling(np.zeros(10), kind='power', kind_params={'control_values': [1.0, 2.0]})
 
 
 def _allometric_samples(seed: int, sigma: float = 0.3) -> dict[float, np.ndarray]:
@@ -192,9 +227,10 @@ def test_run_allometric_interval_contains_a_known_exponent():
 
 def test_run_allometric_interval_covers_the_exponent_at_about_its_level():
     """Test that the 95% interval contains the exponent in about 95 of 100 data sets, and a 50% one in about half."""
-    wide = [_scaling('allometric', _allometric_samples(seed), resamples=300).interval for seed in range(100)]
+    wide = [_scaling('allometric', _allometric_samples(seed), n_resamples=300).interval for seed in range(100)]
     narrow = [
-        _scaling('allometric', _allometric_samples(seed), resamples=300, confidence=0.5).interval for seed in range(100)
+        _scaling('allometric', _allometric_samples(seed), n_resamples=300, confidence_level=0.5).interval
+        for seed in range(100)
     ]
     assert sum(low < 1.15 < high for low, high in wide) >= 88
     assert 30 <= sum(low < 1.15 < high for low, high in narrow) <= 70
@@ -210,7 +246,7 @@ def test_run_allometric_reads_two_columns():
 def test_run_allometric_is_reproducible_with_its_seed():
     """Test that one seed gives one interval."""
     samples = _allometric_samples(2)
-    first, second = (_scaling('allometric', samples, resamples=100, random_state=3).interval for _ in range(2))
+    first, second = (_scaling('allometric', samples, n_resamples=100, random_state=3).interval for _ in range(2))
     assert first == second
 
 
@@ -228,14 +264,14 @@ def test_prepare_allometric_rejects_bad_samples(source: object, message: str):
         scaling(source, kind='allometric')
 
 
-@pytest.mark.parametrize('settings', [{'confidence': 1.5}, {'resamples': 0}])
+@pytest.mark.parametrize('settings', [{'confidence_level': 1.5}, {'n_resamples': 0}])
 def test_check_allometric_rejects_bad_settings(settings: dict[str, float]):
     """Test that a confidence level outside the unit interval and no resamples raise an error."""
     with pytest.raises(AnalysisError, match=next(iter(settings))):
-        scaling(np.zeros(10), kind='allometric', **settings)
+        scaling(np.zeros(10), kind='allometric', kind_params=settings)
 
 
 def test_check_other_kinds_reject_the_allometric_settings():
     """Test that a kind other than allometric does not read a confidence level."""
-    with pytest.raises(AnalysisError, match='does not read confidence'):
-        scaling(np.zeros(10), kind='rescaled-range', confidence=0.9)
+    with pytest.raises(AnalysisError, match="does not read 'confidence_level'"):
+        scaling(np.zeros(10), kind='rescaled-range', kind_params={'confidence_level': 0.9})

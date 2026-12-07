@@ -34,7 +34,10 @@ def _get_system(network, **values):
 
 
 def _core_system(**values):
-    """Return the system of the E. coli core system."""
+    """Return the system of the E.
+
+    coli core system.
+    """
     return _get_system(load_network('textbook', 'cell'), **values)
 
 
@@ -45,7 +48,10 @@ def _objective(system):
 
 
 def test_bundled_core_system_grows_with_and_without_oxygen():
-    """Test the aerobic and anaerobic growth of the bundled E. coli core system in the core solve."""
+    """Test the aerobic and anaerobic growth of the bundled E.
+
+    coli core system in the core solve.
+    """
     assert _objective(_core_system()) == pytest.approx(AEROBIC, abs=1e-4)
     assert _objective(_core_system(lower_EX_o2_e=0.0)) == pytest.approx(ANAEROBIC, abs=1e-4)
 
@@ -58,14 +64,14 @@ def test_round_trip_keeps_the_network(tmp_path, suffix):
     save_network(original, path)
     copy = load_network(path, 'cell')
     assert set(copy.reactions) == set(original.reactions)
-    for name, spec in original.reactions.items():
-        other = copy.reactions[name]
-        assert (other.lower, other.upper) == (spec.lower, spec.upper)
-        assert set(other.rule.replace('(', '').replace(')', '').split()) == set(
-            spec.rule.replace('(', '').replace(')', '').split(),
+    for name, (coefficients, lower, upper, rule) in original.reactions.items():
+        other_coefficients, other_lower, other_upper, other_rule = copy.reactions[name]
+        assert (other_lower, other_upper) == (lower, upper)
+        assert set(other_rule.replace('(', '').replace(')', '').split()) == set(
+            rule.replace('(', '').replace(')', '').split(),
         )
-        for metabolite, value in spec.coefficients.items():
-            assert other.coefficients[metabolite] == pytest.approx(value)
+        for metabolite, value in coefficients.items():
+            assert other_coefficients[metabolite] == pytest.approx(value)
     optimum = _objective(_get_system(copy))
     assert optimum == pytest.approx(AEROBIC, abs=1e-6)
 

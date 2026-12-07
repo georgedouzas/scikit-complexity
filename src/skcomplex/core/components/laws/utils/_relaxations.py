@@ -3,16 +3,47 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from __future__ import annotations
+
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from sage.all__sagemath_symbolics import SR, Expression, var
 
 from ....errors import ValidationError
 from .._base import BaseLaw
-from .._relaxation_spec import _RelaxationSpec
 from ._operators import _OperatorFunction
 
-RELAXATIONS: dict[str, _RelaxationSpec] = {}
+RELAXATIONS: dict[str, _Relaxation] = {}
+
+
+@dataclass(frozen=True)
+class _Relaxation:
+    """Relaxation that a call of `relax` names.
+
+    Args:
+        rules:
+            The laws applied in turn until the state is stable.
+
+        stable:
+            The function of the arrays of the targets of the rules that returns whether the state is stable.
+
+        drive:
+            The laws applied once per step before the relaxation.
+
+        activity:
+            The function of the arrays of the targets that marks the active members of an iteration, or `None` to count
+            the members that change.
+
+        max_iter:
+            The largest number of iterations in one step.
+    """
+
+    rules: tuple[BaseLaw, ...]
+    stable: Callable[..., bool]
+    drive: tuple[BaseLaw, ...] = ()
+    activity: Callable[..., object] | None = None
+    max_iter: int = 100_000
 
 
 class _RelaxFunction(_OperatorFunction):
@@ -34,7 +65,7 @@ def relax(
     *,
     drive: BaseLaw | Sequence[BaseLaw] = (),
     activity: Callable[..., object] | None = None,
-    max_iterations: int = 100_000,
+    max_iter: int = 100_000,
 ) -> Expression:
     """Return a state after a push and the rules that settle it until it is stable.
 
@@ -42,9 +73,12 @@ def relax(
     `stable` holds, so a slow push and the fast cascade it starts fit in one step, such as
     `relax(height, topple, stable, drive=grain)` for a sandpile that gets one grain per step. Every cascade that changes
     the state is recorded as an event under the label of the update law, with its size, the number of member updates,
-    its duration, the number of rounds, and its area, the number of distinct members updated. A member update is a
-    member that changes in a round, or one that `activity` marks as active. It gives the avalanches of a sandpile, the
-    spread of a forest fire after lightning, and the slips along a fault in an earthquake.
+    its duration, the number of rounds, its area, the number of distinct members updated, and its profile, the member
+    updates of every round, which sums to the size. A member update is a member that changes in a round, or one that
+    `activity` marks as active. The profiles are the shapes of the avalanches that `events(records, kind='excursions')`
+    returns, and `events(records, kind='activity')` joins them into the activity of every round in fast time. It gives
+    the avalanches of a sandpile, the spread of a forest fire after lightning, and the slips along a fault in an
+    earthquake.
 
     Read more in the user guide, under Laws.
 
@@ -66,7 +100,7 @@ def relax(
             A function of the arrays of the targets that returns a boolean array of the active members of a round, or
             `None` to count the members that change.
 
-        max_iterations:
+        max_iter:
             The largest number of rounds in one step.
 
     Returns:
@@ -96,13 +130,13 @@ def relax(
     if not all(isinstance(law, BaseLaw) for law in (*rules, *drive)):
         error_msg = 'The rules and the drive of a relaxation must be laws, such as an UpdateLaw.'
         raise ValidationError(error_msg)
-    spec = _RelaxationSpec(rules, stable, drive, activity, int(max_iterations))
-    name = f'_relaxation_{id(spec)}'
-    RELAXATIONS[name] = spec
+    relaxation = _Relaxation(rules, stable, drive, activity, int(max_iter))
+    name = f'_relaxation_{id(relaxation)}'
+    RELAXATIONS[name] = relaxation
     return RELAX(SR(state), var(name))
 
 
-def relaxation_of(value: object) -> _RelaxationSpec | None:
+def relaxation_of(value: object) -> _Relaxation | None:
     """Return the settings of the relaxation an update value calls, or `None`.
 
     It reads back what `relax` stored, the rules, the stability test, the drive, the activity, and the largest number of

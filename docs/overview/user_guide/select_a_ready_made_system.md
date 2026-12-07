@@ -24,29 +24,30 @@ run. Its method `get_values` returns the values of a state, an observable, or a 
 
 A system class says what it is through plain attributes and methods.
 
-- The first line of its docstring describes it.
-- `field`, `topics`, and `references` are class attributes.
+- The first line of its docstring describes it, and its References section lists the works the model comes from.
+- `get_field()` returns the field path, the package of its module, and `all_systems(topics=...)` selects systems
+  by topic.
 - `get_params()` returns the parameters of its model with their defaults, as for any scikit-learn estimator.
 - `get_tags()` returns its capability [tags](glossary.md#tag), such as its time, its space, the kinds of its laws, and
   its randomness.
-- `get_run_settings()` returns the tuned run settings that `simulate` uses for every argument a call leaves out, such as
-  the end time `until` and the time between frames `dt`.
+- `until` and `dt` are the end time of a run and the time between frames that `simulate` uses when a call leaves
+  them out.
 
 ```python continuation
-SIRSystem.__doc__.splitlines()[0], SIRSystem.field, SIRSystem.topics, SIRSystem.references
+SIRSystem.__doc__.splitlines()[0], SIRSystem.get_field(), 'Kermack' in SIRSystem.__doc__
 ```
 
 The docstring reads "An epidemic that moves individuals from susceptible to infected to recovered." The field path is
-`'biology/epidemiology'`, the topics are `'compartments'`, `'ode'`, and `'jump'`, and the reference is Kermack and
+`'biology/epidemiology'`, and the References section of the docstring names Kermack and
 McKendrick (1927).
 
 ```python continuation
 system = SIRSystem()
-system.get_params(), system.get_tags().laws, system.until
+system.get_params(), system.get_tags().system_tags.laws, system.until
 ```
 
 The parameters are 990 susceptible, 10 infected, and 0 recovered people, the infection rate `beta = 0.0003`, the
-recovery rate `gamma = 0.1`, `stochastic=False`, and the label. The system holds rate laws, so it runs as differential
+recovery rate `gamma = 0.1`, `mode='rate'`, the label, and the run settings. The system holds rate laws, so it runs as differential
 equations, and its tuned run ends at time 160.
 
 ## Finding a system
@@ -64,7 +65,7 @@ The first five systems of ecology are `AgentBasedLotkaVolterraSystem`, `CometsSy
 `CompetitionSystem`, and `ConsumerResourceSystem`. A field alone, such as `'chemistry'`, selects all its subfields.
 
 ```python continuation
-sorted({cls.field for _, cls in all_systems(field='chemistry')})
+sorted({cls.get_field() for _, cls in all_systems(field='chemistry')})
 ```
 
 The systems of chemistry belong to `'chemistry/kinetics'` and `'chemistry/pattern_formation'`. A topic selects systems
@@ -74,8 +75,8 @@ across every field.
 [name for name, _ in all_systems(topics='oscillation')][:5]
 ```
 
-The first five oscillators are `AdlerEquationSystem`, `AgentBasedLotkaVolterraSystem`, `BrusselatorODESystem`,
-`BrusselatorSystem`, and `CoupledPendulumsSystem`. Tags select systems by what they do, here the systems of chemistry
+The first five oscillators are `AdlerEquationSystem`, `AgentBasedLotkaVolterraSystem`, `BrusselatorSystem`,
+`CoupledPendulumsSystem`, and `DrivenDampedOscillatorSystem`. Tags select systems by what they do, here the systems of chemistry
 that draw random numbers.
 
 ```python continuation
@@ -85,7 +86,7 @@ that draw random numbers.
 They are `ChemicalLangevinEquationSystem` and `ChemicalLangevinNetworkSystem`. A listing by field and topics reads the
 sources of the catalog, so it imports only the modules of the systems it returns. A filter by tags builds every
 selected class with its default parameters, and the tags describe that default. `SIRSystem` is deterministic by
-default, and `SIRSystem(stochastic=True)` is stochastic.
+default, and `SIRSystem(mode='jump')` is stochastic.
 
 `simulate`, the analyses, and the experiments take a system instance, never a name. A function that builds several
 systems, such as a sweep, takes a class or a factory.

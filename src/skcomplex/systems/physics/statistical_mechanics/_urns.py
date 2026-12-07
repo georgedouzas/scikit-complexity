@@ -6,28 +6,28 @@ The module holds the Ehrenfest system of balls moved one at a time between two b
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import bernoulli
+from ....core.components.laws.utils import draw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class EhrenfestMoveInteraction(Interaction):
     """Move of one ball drawn at random between the two boxes of the Ehrenfest urn.
 
-    The count `n` of the first box falls by one with probability `n / N` and rises by one otherwise.
+    The count `n` of the first box falls by one with probability `n / n_balls` and rises by one otherwise.
 
     Args:
         label:
@@ -36,24 +36,24 @@ class EhrenfestMoveInteraction(Interaction):
         target:
             The path of the urn, whose value `n` counts the balls of the first box.
 
-        N:
+        n_balls:
             The number of balls.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EhrenfestMoveInteraction
-        >>> EhrenfestMoveInteraction('move', target='urn', N=10).N
+        >>> EhrenfestMoveInteraction('move', target='urn', n_balls=10).n_balls
         10
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, N: Annotated[float, RealSet.open(0, oo)] = 40) -> None:
+    def __init__(self, label: str, *, target: Role, n_balls: Annotated[float, RealSet.open(0, oo)] = 40) -> None:
         super().__init__(label)
         self.target = target
-        self.N = N
+        self.n_balls = n_balls
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the move of one ball, out of the first box with probability `n / N` and into it otherwise.
+        """Set the move of one ball, out of the first box with probability `n / n_balls` and into it otherwise.
 
         Args:
             context:
@@ -61,7 +61,7 @@ class EhrenfestMoveInteraction(Interaction):
         """
         super()._prepare(context)
         n = context.target.n
-        self.laws_ = [UpdateLaw(n, n + 1 - 2 * bernoulli('pick', n / context.N))]
+        self.laws_ = [UpdateLaw(n, n + 1 - 2 * draw('pick', 'bernoulli', p=n / context.n_balls))]
 
 
 class EhrenfestUrnSystem(BaseSystem):
@@ -86,49 +86,85 @@ class EhrenfestUrnSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ehrenfest and Ehrenfest 1907
+        - Barsky 2020
+        - Kac 1947
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EhrenfestUrnSystem
-        >>> trajectory = EhrenfestUrnSystem(10).prepare().simulate(until=1, random_state=0)
+        >>> trajectory = EhrenfestUrnSystem(n_balls=10, random_state=0, until=1).prepare().simulate()
         >>> int(trajectory.get_values('urn.n')[0])
         10
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('markov chain', 'irreversibility', 'entropy', 'discrete map')
-    references = ('Ehrenfest and Ehrenfest 1907', 'Barsky 2020', 'Kac 1947')
-    until = 200
-    dt = 1
+    _topics = ('markov chain', 'irreversibility', 'entropy', 'discrete map')
 
     def __init__(
         self,
-        n_balls: int = 40,
         *,
+        n_balls: int = 40,
         in_first: int | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_balls = n_balls
         self.in_first = in_first
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the urn and the move of its balls.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the urn and the move of its balls."""
         n = self.n_balls if self.in_first is None else self.in_first
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('urn', values={'n': n})],
-            interactions=[EhrenfestMoveInteraction('move', target='urn', N=self.n_balls)],
+            interactions=[EhrenfestMoveInteraction('move', target='urn', n_balls=self.n_balls)],
         )

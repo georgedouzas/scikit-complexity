@@ -21,7 +21,7 @@ SYSTEM = 'deffuant'
 
 system = DeffuantSystem(confidence=0.2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Number of clusters against the bound
@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(observers=[observer], random_state=0)
 
 def clusters(confidence, seed):
     """Return the number of clusters of at least five people at the end of a run."""
-    run = DeffuantSystem(confidence=confidence, random_state=seed).prepare().simulate(random_state=seed)
+    run = DeffuantSystem(confidence=confidence, random_state=seed).prepare().simulate()
     opinions = np.sort(run.get_agents('people', len(run.times) - 1).values['opinion'])
     groups = np.split(opinions, np.flatnonzero(np.diff(opinions) > 0.01) + 1)
     return sum(len(group) >= 5 for group in groups)
@@ -60,10 +60,12 @@ plt.show()
 # over 50 steps. The log-likelihood should peak at the true bound 0.25, and the estimate should lie within 0.02 of it.
 
 recorded = (
-    DeffuantSystem(100, confidence=0.25, steepness=50.0).prepare().simulate(until=50, random_state=0, record_draws=True)
+    DeffuantSystem(n_agents=100, confidence=0.25, steepness=50.0, random_state=0)
+    .prepare()
+    .simulate(until=50, record_draws=True)
 )
 fit = calibrate(
-    DeffuantSystem(100, steepness=50.0),
+    DeffuantSystem(n_agents=100, steepness=50.0, random_state=0),
     recorded,
     {'confidence': (0.05, 0.5)},
     loss='events',
@@ -71,9 +73,9 @@ fit = calibrate(
 )
 grid = np.linspace(0.15, 0.35, 21)
 scores = [
-    DeffuantSystem(100, confidence=bound, steepness=50.0)
+    DeffuantSystem(n_agents=100, confidence=bound, steepness=50.0, random_state=0)
     .prepare()
-    .simulate(until=50, random_state=0, replay=recorded)
+    .simulate(until=50, replay=recorded)
     .log_probability
     for bound in grid
 ]

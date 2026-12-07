@@ -20,7 +20,7 @@ from skcomplex.systems.social.opinion_dynamics import EchoChamberRadicalizationS
 SYSTEM = 'echo_chamber_radicalization'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = EchoChamberRadicalizationSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = EchoChamberRadicalizationSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Consensus, radicalization, and polarization
@@ -29,13 +29,13 @@ trajectory = EchoChamberRadicalizationSystem().prepare().simulate(observers=[obs
 # without homophily, and split into two radical groups with homophily.
 
 cases = {
-    'consensus, alpha = 0.05': EchoChamberRadicalizationSystem(controversy=0.05, homophily=2.0),
-    'radicalization, beta = 0': EchoChamberRadicalizationSystem(homophily=0.0),
-    'polarization, beta = 3': EchoChamberRadicalizationSystem(),
+    'consensus, alpha = 0.05': EchoChamberRadicalizationSystem(controversy=0.05, homophily=2.0, random_state=0),
+    'radicalization, beta = 0': EchoChamberRadicalizationSystem(homophily=0.0, random_state=0),
+    'polarization, beta = 3': EchoChamberRadicalizationSystem(random_state=0),
 }
 fig, axes = plt.subplots(1, 3, figsize=(12, 4))
 for axis, (name, system) in zip(axes, cases.items(), strict=True):
-    trajectory = system.prepare().simulate(until=100, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=100)
     opinions = np.array([trajectory.get_agents('agents', frame).values['opinion'] for frame in range(101)])
     axis.plot(np.asarray(trajectory.times) / 10, opinions[:, ::5], linewidth=0.6)
     axis.set_xlabel('time')

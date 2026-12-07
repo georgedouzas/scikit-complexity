@@ -82,7 +82,9 @@ def test_delayed_resting_hunting_chemotherapy_infusion_clears_oscillating_tumour
 
 
 def test_delayed_metastasis_tumour_takes_over_both_sites():
-    """Test that untreated tumours outcompete the normal cells and settle at their logistic capacities at both sites."""
+    """Test that untreated tumours outcompete the normal cells and settle at their logistic capacities at both
+    sites.
+    """
     trajectory = _run(DelayedMetastasisSystem(), until=10.0, dt=0.1)
     assert abs(trajectory.get_values('patient.Ap')[-1] / ((1 - 0.1 / 10.0) / 0.00047) - 1) < 1e-4
     assert abs(trajectory.get_values('patient.As')[-1] * 0.00043 - 1) < 1e-3

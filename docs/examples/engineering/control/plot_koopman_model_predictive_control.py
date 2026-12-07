@@ -7,8 +7,9 @@ bounded least-squares problem at every sample. The primary view shows the forced
 """
 
 # %%
-# The factory fits `mode_decomposition(runs, dictionary=PolynomialFeatures(3), inputs=['input.u'])` to 100 runs of
-# 1000 samples each under a random binary input, as the review of Brunton et al. does. The system then nests the
+# The factory identifies a linear system by `identify(runs, method='dmd')`, with the dictionary `PolynomialFeatures(3)`
+# and the input `input.u`, from 100 runs of 1000 samples each under a random binary input, as the review of Brunton
+# et al. does. The system then nests the
 # controller, whose update steps once per sample, and the plant, whose rates run in continuous time, and
 # `CoSimulationSolver` holds the input between samples. One time unit of a run is one sample, 0.1 time units of the
 # Duffing oscillator.
@@ -30,7 +31,7 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = KoopmanModelPredictiveControlSystem()
+system = KoopmanModelPredictiveControlSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 trajectory = system.prepare().simulate(until=200.0, observers=[observer])
 time = [rr.TimeColumn('sim_time', duration=trajectory.times)]
@@ -54,7 +55,13 @@ observer.recording_.flush()
 def tracked(plant, *, controlled):
     """Return the times, the output, the reference, and the mean squared error of a run of a plant."""
     until = 300.0 if plant == 'motor' else 150.0
-    system = KoopmanModelPredictiveControlSystem(plant=plant, controlled=controlled, n_runs=20, duration=200)
+    system = KoopmanModelPredictiveControlSystem(
+        plant=plant,
+        controlled=controlled,
+        n_runs=20,
+        duration=200,
+        random_state=0,
+    )
     found = system.prepare().simulate(until=until)
     output, reference = found.get_values('plant/state.y'), found.get_values('reference')
     return found.times, output, reference, np.mean((output - reference) ** 2)

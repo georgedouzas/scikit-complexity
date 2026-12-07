@@ -3,41 +3,73 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import NN, oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
-MOORE = RadiusNeighborhood(1, metric='chebyshev', center=True)
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 
 
 class HodgepodgeCellElement(Element):
     """Cell of the hodgepodge machine of Gerhardt and Schuster.
 
-    It is healthy at 0, infected below `n`, and ill at `n`.
+    It is healthy at 0, infected below the level of illness, and ill at it.
 
-    Healthy cells catch the infection from their infected and ill neighbours, infected cells worsen by the mean of their
-    neighbourhood plus `g`, and ill cells heal, by the local rule of `HodgepodgeSystem`.
+    Healthy cells catch the infection from their infected and ill neighbours, infected cells worsen, and ill cells heal,
+    by the local rule of `HodgepodgeSystem`.
 
     Args:
         label:
             The label of the cell or the lattice group.
 
         level:
-            The initial level of infection from 0 to `n`.
+            The initial level of infection, from 0 to the level of illness.
+
+        space:
+            The lattice of the cells, or `None` for one cell.
+
+    Examples:
+        >>> from skcomplex.systems.chemistry.kinetics import HodgepodgeCellElement
+        >>> HodgepodgeCellElement('cell', level=5).level
+        5
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        level: Annotated[object, NN] = 0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.level = level
+
+
+class HodgepodgeInteraction(Interaction):
+    """Infection, worsening, and healing of the cells of the hodgepodge machine.
+
+    A healthy cell catches the infection from its infected and ill neighbours, an infected cell worsens by the mean of
+    its Moore neighbourhood plus `g`, and an ill cell heals at the level of illness `n`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The cells whose state `level` the rule updates.
 
         n:
             The level of illness.
@@ -51,58 +83,50 @@ class HodgepodgeCellElement(Element):
         g:
             The speed of the infection.
 
-        space:
-            The lattice of the cells, or `None` for one cell.
+    Raises:
+        ValidationError:
+            The level of illness or a weight is not positive, or the speed is negative.
 
     Examples:
-        >>> from skcomplex.systems.chemistry.kinetics import HodgepodgeCellElement
-        >>> HodgepodgeCellElement('cell').n
+        >>> from skcomplex.systems.chemistry.kinetics import HodgepodgeInteraction
+        >>> HodgepodgeInteraction('infection', target='cells').n
         100.0
     """
+
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        level: Annotated[object, NN] = 0,
-        n: Annotated[float, RealSet.open(0, oo)] = 100.0,
-        k1: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        k2: Annotated[float, RealSet.open(0, oo)] = 3.0,
-        g: Annotated[float, RealSet.closed_open(0, oo)] = 34.0,
-        space: BaseSpace | None = None,
+        target: Role = 'cells',
+        n: float = 100.0,
+        k1: float = 2.0,
+        k2: float = 3.0,
+        g: float = 34.0,
     ) -> None:
-        super().__init__(label, space=space)
-        self.level = level
+        super().__init__(label)
+        self.target = target
         self.n = n
         self.k1 = k1
         self.k2 = k2
         self.g = g
 
+    def _check(self) -> None:
+        """Raise an error for a level of illness or a weight that is not positive, or a negative speed.
 
-class HodgepodgeInteraction(Interaction):
-    """Infection, worsening, and healing of the cells of the hodgepodge machine.
-
-    A healthy cell catches the infection from its infected and ill neighbours, an infected cell worsens by the mean of
-    its Moore neighbourhood plus `g`, and an ill cell heals, with `n`, `k1`, `k2`, and `g` the parameters of its cell.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The cells whose state `level` the rule updates.
-
-    Examples:
-        >>> from skcomplex.systems.chemistry.kinetics import HodgepodgeInteraction
-        >>> HodgepodgeInteraction('infection', target='cells').target
-        'cells'
-    """
-
-    law_classes = (UpdateLaw,)
-
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
-        super().__init__(label)
-        self.target = target
+        Raises:
+            ValidationError:
+                The level of illness or a weight is not positive, or the speed is negative, named in the message.
+        """
+        super()._check()
+        for name, value in (('n', self.n), ('k1', self.k1), ('k2', self.k2)):
+            if value <= 0:
+                error_msg = f'The {name} of {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+        if self.g < 0:
+            error_msg = f'The g of {self.label!r} must not be negative, not {self.g!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _infect(
@@ -160,70 +184,112 @@ class HodgepodgeSystem(BaseSystem):
         g:
             The speed of the infection.
 
-        random_state:
-            The seed or generator of the initial levels.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gerhardt and Schuster 1989
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import HodgepodgeSystem
-        >>> HodgepodgeSystem((10, 10)).prepare().system_.elements[0].g
+        >>> HodgepodgeSystem(shape=(10, 10)).prepare().system_.get_params()['infection__g']
         34.0
     """
 
-    field = 'chemistry/kinetics'
-    topics = ('lattice', 'excitable media', 'spirals')
-    references = ('Gerhardt and Schuster 1989', 'Charbonneau 2017')
-    until = 200
-    dt = 1
+    _topics = ('lattice', 'excitable media', 'spirals')
 
     def __init__(
         self,
-        shape: Sequence[int] = (100, 100),
         *,
+        shape: Sequence[int] = (100, 100),
         n: float = 100.0,
         k1: float = 2.0,
         k2: float = 3.0,
         g: float = 34.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.n = n
         self.k1 = k1
         self.k2 = k2
         self.g = g
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the lattice of cells with random levels and the rule of the infection."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error for a shape or a level of illness the system cannot take.
+
+        Raises:
+            ValidationError:
+                The shape is no positive sizes, or the level of illness is not positive, named in the message.
+        """
+        super()._check()
+        if not all(isinstance(size, int | np.integer) and size > 0 for size in self.shape):
+            error_msg = f'The shape of the system {self.label!r} must be positive sizes, not {self.shape!r}.'
+            raise ValidationError(error_msg)
+        if self.n <= 0:
+            error_msg = f'The level of illness n of the system {self.label!r} must be positive, not {self.n!r}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the lattice of cells with random levels and the rule of the infection."""
         shape = tuple(self.shape)
-        levels = np.random.default_rng(self.random_state).integers(0, int(self.n) + 1, size=shape).astype(float)
-        self.system_ = System(
+        levels = check_random_state(self.random_state).integers(0, int(self.n) + 1, size=shape).astype(float)
+        return System(
             self.label,
             elements=[
-                HodgepodgeCellElement(
-                    'cells',
-                    level=levels,
-                    n=self.n,
-                    k1=self.k1,
-                    k2=self.k2,
-                    g=self.g,
-                    space=LatticeSpace(shape),
-                ),
+                HodgepodgeCellElement('cells', level=levels, space=LatticeSpace(shape)),
             ],
             interactions=[
-                HodgepodgeInteraction('infection', target='cells'),
+                HodgepodgeInteraction('infection', target='cells', n=self.n, k1=self.k1, k2=self.k2, g=self.g),
             ],
         )

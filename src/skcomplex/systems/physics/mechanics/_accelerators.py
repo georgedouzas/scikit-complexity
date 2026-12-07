@@ -6,22 +6,24 @@ The module holds the beam-beam map of colliding beams and a mass that sticks and
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import cos, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import both, where
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+
+FRICTION_OSCILLATOR_SOLVER = RungeKuttaSolver(dt=0.005)
 
 
 class BeamBeamInteraction(Interaction):
@@ -49,7 +51,7 @@ class BeamBeamInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -94,6 +96,9 @@ class StickSlipInteraction(Interaction):
         target:
             The path of the mass.
 
+        m:
+            The mass.
+
         k:
             The stiffness of the spring.
 
@@ -118,13 +123,14 @@ class StickSlipInteraction(Interaction):
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         target: Role,
+        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         mu_s: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
@@ -134,6 +140,7 @@ class StickSlipInteraction(Interaction):
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.m = m
         self.k = k
         self.c = c
         self.mu_s = mu_s
@@ -149,7 +156,7 @@ class StickSlipInteraction(Interaction):
                 The namespace of the mass, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, x, v, m = context.t, context.target.x, context.target.v, context.target.m
+        t, x, v, m = context.t, context.target.x, context.target.v, context.m
         force = -context.k * x - context.c * v
         moving = abs(v) > context.v_stick
         direction = where(moving, where(v > 0, 1, -1), where(force > 0, 1, -1))
@@ -186,11 +193,38 @@ class BeamBeamMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão and Alves-Pires 1996
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BeamBeamMapSystem
@@ -198,38 +232,46 @@ class BeamBeamMapSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/mechanics'
-    topics = ('discrete map', 'hamiltonian', 'area preserving', 'accelerator', 'chaos')
-    references = ('Dilão and Alves-Pires 1996', 'Dilão 2023')
-    until = 2000
-    dt = 1
+    _topics = ('discrete map', 'hamiltonian', 'area preserving', 'accelerator', 'chaos')
 
     def __init__(
         self,
+        *,
         x: float = 0.5,
         y: float = 0.0,
-        *,
         nu: float = 0.3,
         c: float = 0.05,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.nu = nu
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a particle that meets the opposite beam once every turn.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a particle that meets the opposite beam once every turn."""
+        return System(
             self.label,
             elements=[Element('particle', values={'x': self.x, 'y': self.y})],
             interactions=[BeamBeamInteraction('turn', target='particle', nu=self.nu, c=self.c)],
@@ -258,6 +300,9 @@ class FrictionOscillatorSystem(BaseSystem):
         m:
             The mass.
 
+        m:
+            The mass.
+
         k:
             The stiffness of the spring.
 
@@ -279,11 +324,38 @@ class FrictionOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Khalil 2002
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import FrictionOscillatorSystem
@@ -291,17 +363,13 @@ class FrictionOscillatorSystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'ode', 'friction', 'stick-slip', 'piecewise linear')
-    references = ('Khalil 2002', 'Trzaska 2023')
-    until = 40.0
-    dt = 0.01
+    _topics = ('mechanics', 'ode', 'friction', 'stick-slip', 'piecewise linear')
 
     def __init__(
         self,
+        *,
         x: float = 1.03,
         v: float = 0.0,
-        *,
         m: float = 1.0,
         k: float = 1.0,
         c: float = 0.0,
@@ -310,10 +378,28 @@ class FrictionOscillatorSystem(BaseSystem):
         g: float = 1.0,
         v_stick: float = 0.01,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FRICTION_OSCILLATOR_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.m = m
@@ -324,17 +410,12 @@ class FrictionOscillatorSystem(BaseSystem):
         self.g = g
         self.v_stick = v_stick
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a mass on a spring that sticks and slips under friction.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a mass on a spring that sticks and slips under friction."""
         friction = StickSlipInteraction(
             'friction',
             target='mass',
+            m=self.m,
             k=self.k,
             c=self.c,
             mu_s=self.mu_s,
@@ -342,9 +423,8 @@ class FrictionOscillatorSystem(BaseSystem):
             g=self.g,
             v_stick=self.v_stick,
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[Element('mass', values={'x': self.x, 'v': self.v, 'm': self.m})],
+            elements=[Element('mass', values={'x': self.x, 'v': self.v})],
             interactions=[friction],
-            solver=RK4Solver(dt=0.005),
         )

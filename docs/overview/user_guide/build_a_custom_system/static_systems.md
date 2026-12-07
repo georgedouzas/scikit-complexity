@@ -32,11 +32,11 @@ def dose_response(dose=2.0):
     return System(elements=[cells], interactions=[Interaction('radiation', roles={'target': 'cells'}, laws=survive)])
 
 
-result = sweep(dose_response, {'dose': [0.0, 2.0]}, until=0.0, outputs=['cells.survival'])
-[round(float(row['cells.survival']), 4) for row in result.rows]
+result = sweep(dose_response, {'dose': [0.0, 2.0]}, until=0.0, scoring={'survival': 'cells.survival'})
+result['score_survival'].round(4).tolist()
 ```
 
-The survival is 1.0 without a dose and 0.4868 after a dose of 2. Each static run gives one row of the sweep. The
+The survival is 1.0 without a dose and 0.4868 after a dose of 2. Each static run gives one score of the sweep. The
 equations are solved in one of two ways.
 
 - The compiler solves the equations with Sage when it finds a unique explicit solution, and `problem.equations` holds
@@ -46,7 +46,7 @@ equations are solved in one of two ways.
 
 Equations combine across the components of a system.
 
-- A target on a group gives one unknown per member, and reductions such as `total` couple the members.
+- A target on a group gives one unknown per member, and reductions such as `reduction` couple the members.
 - The equations of one target from every element and interaction add.
 - A system without equations solves to its initial state, so its observables run on quenched states in one frame.
 
@@ -55,8 +55,8 @@ that is not a state.
 
 ## Log-sum-exp
 
-This section reduces over a group without overflow. `log_sum_exp(expression, over=None)` reduces over the members of a
-group like `total`, as `log sum_j exp(a_j)`, without overflow for values of any size. A system-level observable cannot
+This section reduces over a group without overflow. `reduction(expression, kind='logsumexp')` reduces over the members of a
+group like a sum, as `log sum_j exp(a_j)`, without overflow for values of any size. A system-level observable cannot
 reach a group from another element. So a quantity built on it is an `ConstraintLaw` on a scalar element, read by an
 interaction that binds the group. The random energy system of Derrida, `RandomEnergySystem` of the catalog, computes
 its entropy this way, from the energies of all the configurations of its spins.
@@ -64,7 +64,7 @@ its entropy this way, from the energies of all the configurations of its spins.
 ```python
 from skcomplex.systems.physics.statistical_mechanics import RandomEnergySystem
 
-trajectory = RandomEnergySystem(n_spins=12, temperature=2.0).prepare().simulate(until=1.0)
+trajectory = RandomEnergySystem(n_spins=12, temperature=2.0, random_state=0, until=1.0).prepare().simulate()
 round(float(trajectory.get_values('ensemble.entropy')[0]), 4)
 ```
 

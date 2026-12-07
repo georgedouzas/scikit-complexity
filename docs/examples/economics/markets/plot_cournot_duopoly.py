@@ -30,8 +30,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-system = CournotDuopolySystem(outputs=(0.0, 0.0), costs=COSTS, a=A, b=B, error=0.05)
-trajectory = system.prepare().simulate(until=60, observers=[observer], random_state=0)
+system = CournotDuopolySystem(outputs=(0.0, 0.0), costs=COSTS, a=A, b=B, error=0.05, random_state=0, until=60)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Reaction curves and convergence
@@ -47,9 +47,9 @@ def outputs(trajectory):
     return np.array([trajectory.get_agents('firms', frame).values['output'] for frame in range(len(trajectory.times))])
 
 
-exact_system = CournotDuopolySystem(outputs=(100.0, 0.0), costs=COSTS, a=A, b=B)
+exact_system = CournotDuopolySystem(outputs=(100.0, 0.0), costs=COSTS, a=A, b=B, random_state=0, until=20)
 exact = outputs(
-    exact_system.prepare().simulate(until=20, random_state=0),
+    exact_system.prepare().simulate(),
 )
 noisy = outputs(trajectory)
 grid = np.linspace(0.0, 150.0, 2)

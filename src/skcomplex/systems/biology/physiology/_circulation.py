@@ -5,14 +5,14 @@
 
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -20,7 +20,7 @@ from ....core.components.laws.utils import mod, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class ChamberElement(Element):
@@ -28,9 +28,8 @@ class ChamberElement(Element):
 
     Its pressure is the elastance times the volume.
 
-    The pressure is `E(t) (V - V0)`. The elastance of a heart chamber rises from `E_min` to `E_max` and back as a half
-    sine during the systole that starts every `period`, and the elastance of a vessel stays at `E_min` when `E_max`
-    equals it. Volumes are in ml, pressures in mmHg, and times in s.
+    The pressure is `E(t) (V - V0)`, with the unstressed volume `V0` and the elastance `E(t)` of the chamber, which
+    the flows into and out of it hold. Volumes are in ml, pressures in mmHg, and times in s.
 
     Args:
         label:
@@ -39,25 +38,10 @@ class ChamberElement(Element):
         V:
             The initial volume.
 
-        V0:
-            The unstressed volume.
-
-        E_min:
-            The elastance in diastole, the inverse of the compliance.
-
-        E_max:
-            The largest elastance in systole.
-
-        period:
-            The duration of a heartbeat.
-
-        systole:
-            The duration of the contraction.
-
     Examples:
         >>> from skcomplex.systems.biology.physiology import ChamberElement
-        >>> ChamberElement('arteries', V=150.0, E_min=0.8, E_max=0.8).E_max
-        0.8
+        >>> ChamberElement('arteries', V=150.0).V
+        150.0
     """
 
     def __init__(
@@ -65,19 +49,9 @@ class ChamberElement(Element):
         label: str,
         *,
         V: Annotated[float, RealSet.closed_open(0, oo)] = 100.0,
-        V0: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        E_min: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        E_max: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        period: Annotated[float, RealSet.open(0, oo)] = 0.8,
-        systole: Annotated[float, RealSet.open(0, oo)] = 0.3,
     ) -> None:
         super().__init__(label)
         self.V = V
-        self.V0 = V0
-        self.E_min = E_min
-        self.E_max = E_max
-        self.period = period
-        self.systole = systole
 
 
 class ResistiveFlowInteraction(Interaction):
@@ -85,7 +59,10 @@ class ResistiveFlowInteraction(Interaction):
 
     The flow is `Q = (P_source - P_target) / R`.
 
-    A valve lets blood pass forward only, so the flow is zero when the target pressure is higher.
+    A valve lets blood pass forward only, so the flow is zero when the target pressure is higher. The pressure of a
+    chamber is `E(t) (V - V0)`. The elastance of a heart chamber rises from `E_min` to `E_max` and back as a half sine
+    during the systole that starts every `period`, and the elastance of a vessel stays at `E_min` when `E_max` equals
+    it.
 
     Args:
         label:
@@ -103,13 +80,37 @@ class ResistiveFlowInteraction(Interaction):
         valve:
             Whether a valve prevents backward flow.
 
+        V0_source:
+            The unstressed volume of the source chamber.
+
+        E_min_source:
+            The elastance of the source chamber in diastole, the inverse of its compliance.
+
+        E_max_source:
+            The largest elastance of the source chamber in systole.
+
+        V0_target:
+            The unstressed volume of the target chamber.
+
+        E_min_target:
+            The elastance of the target chamber in diastole, the inverse of its compliance.
+
+        E_max_target:
+            The largest elastance of the target chamber in systole.
+
+        period:
+            The duration of a heartbeat.
+
+        systole:
+            The duration of the contraction.
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import ResistiveFlowInteraction
         >>> ResistiveFlowInteraction('aortic_valve', source='ventricle', target='arteries', valve=True).valve
         True
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -119,12 +120,28 @@ class ResistiveFlowInteraction(Interaction):
         target: Role,
         R: Annotated[float, RealSet.open(0, oo)] = 1.0,
         valve: bool = False,
+        V0_source: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        E_min_source: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        E_max_source: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        V0_target: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        E_min_target: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        E_max_target: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        period: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        systole: Annotated[float, RealSet.open(0, oo)] = 0.3,
     ) -> None:
         super().__init__(label)
         self.source = source
         self.target = target
         self.R = R
         self.valve = valve
+        self.V0_source = V0_source
+        self.E_min_source = E_min_source
+        self.E_max_source = E_max_source
+        self.V0_target = V0_target
+        self.E_min_target = E_min_target
+        self.E_max_target = E_max_target
+        self.period = period
+        self.systole = systole
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow of blood from the source chamber to the target chamber.
@@ -137,21 +154,33 @@ class ResistiveFlowInteraction(Interaction):
         flow = {context.source.V: -1, context.target.V: +1}
         self.laws_: list[BaseLaw] = [RateLaw(flow, self._get_flow(context), label='flow')]
 
-    def _get_pressure(self, chamber: SimpleNamespace, t: Expression) -> Expression:
+    @staticmethod
+    def _get_pressure(
+        s: SimpleNamespace,
+        volume: Expression,
+        unstressed: Expression,
+        elastances: tuple[Expression, Expression],
+    ) -> Expression:
         """Return the pressure of a chamber.
 
-        It is its elastance times its volume above the unstressed volume.
+        It is its elastance, between the smallest and the largest, times its volume above the unstressed volume.
         """
-        phase = mod(t, chamber.period)
-        activation = where(phase < chamber.systole, sin(math.pi * phase / chamber.systole), 0)
-        return (chamber.E_min + (chamber.E_max - chamber.E_min) * activation) * (chamber.V - chamber.V0)
+        phase = mod(s.t, s.period)
+        activation = where(phase < s.systole, sin(math.pi * phase / s.systole), 0)
+        smallest, largest = elastances
+        return (smallest + (largest - smallest) * activation) * (volume - unstressed)
 
     def _get_flow(self, s: SimpleNamespace) -> Expression:
         """Return the flow of the pressure drop through the resistance.
 
         It is zero backwards through a valve.
         """
-        drop = self._get_pressure(s.source, s.t) - self._get_pressure(s.target, s.t)
+        drop = self._get_pressure(s, s.source.V, s.V0_source, (s.E_min_source, s.E_max_source)) - self._get_pressure(
+            s,
+            s.target.V,
+            s.V0_target,
+            (s.E_min_target, s.E_max_target),
+        )
         return where(drop > 0, drop / s.R, 0) if self.valve else drop / s.R
 
 
@@ -188,11 +217,38 @@ class CardiovascularSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Suga and Sagawa 1974
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CardiovascularSystem
@@ -200,11 +256,7 @@ class CardiovascularSystem(BaseSystem):
         1500.0
     """
 
-    field = 'biology/physiology'
-    topics = ('cardiovascular', 'circulation', 'lumped system', 'hybrid')
-    references = ('Suga and Sagawa 1974', 'Trzaska 2023')
-    until = 8.0
-    dt = 0.02
+    _topics = ('cardiovascular', 'circulation', 'lumped system', 'hybrid')
 
     def __init__(
         self,
@@ -216,10 +268,28 @@ class CardiovascularSystem(BaseSystem):
         C_venous: float = 50.0,
         volume: float = 1500.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 8.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.heart_rate = heart_rate
         self.E_max = E_max
         self.R_systemic = R_systemic
@@ -227,46 +297,38 @@ class CardiovascularSystem(BaseSystem):
         self.C_venous = C_venous
         self.volume = volume
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set a closed lumped system of the systemic circulation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return a closed lumped system of the systemic circulation."""
         period = 60.0 / self.heart_rate
         systole = 0.375 * period
-        ventricle = ChamberElement(
-            'ventricle',
-            V=0.1 * self.volume,
-            V0=10.0,
-            E_min=0.08,
-            E_max=self.E_max,
-            period=period,
-            systole=systole,
-        )
-        arteries = ChamberElement(
-            'arteries',
-            V=0.3 * self.volume,
-            V0=250.0,
-            E_min=1 / self.C_arterial,
-            E_max=1 / self.C_arterial,
-            period=period,
-            systole=systole,
-        )
-        veins = ChamberElement(
-            'veins',
-            V=0.6 * self.volume,
-            V0=500.0,
-            E_min=1 / self.C_venous,
-            E_max=1 / self.C_venous,
-            period=period,
-            systole=systole,
-        )
+        ventricle = ChamberElement('ventricle', V=0.1 * self.volume)
+        arteries = ChamberElement('arteries', V=0.3 * self.volume)
+        veins = ChamberElement('veins', V=0.6 * self.volume)
+        chambers = {
+            'ventricle': (10.0, 0.08, self.E_max),
+            'arteries': (250.0, 1 / self.C_arterial, 1 / self.C_arterial),
+            'veins': (500.0, 1 / self.C_venous, 1 / self.C_venous),
+        }
         flows = [
-            ResistiveFlowInteraction('aortic_valve', source='ventricle', target='arteries', R=0.02, valve=True),
-            ResistiveFlowInteraction('systemic', source='arteries', target='veins', R=self.R_systemic),
-            ResistiveFlowInteraction('mitral_valve', source='veins', target='ventricle', R=0.02, valve=True),
+            ResistiveFlowInteraction(
+                label,
+                source=source,
+                target=target,
+                R=resistance,
+                valve=valve,
+                V0_source=chambers[source][0],
+                E_min_source=chambers[source][1],
+                E_max_source=chambers[source][2],
+                V0_target=chambers[target][0],
+                E_min_target=chambers[target][1],
+                E_max_target=chambers[target][2],
+                period=period,
+                systole=systole,
+            )
+            for label, source, target, resistance, valve in (
+                ('aortic_valve', 'ventricle', 'arteries', 0.02, True),
+                ('systemic', 'arteries', 'veins', self.R_systemic, False),
+                ('mitral_valve', 'veins', 'ventricle', 0.02, True),
+            )
         ]
-        self.system_ = System(self.label, elements=[ventricle, arteries, veins], interactions=flows)
+        return System(self.label, elements=[ventricle, arteries, veins], interactions=flows)

@@ -6,22 +6,22 @@ They lose it from within.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import exp, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import bernoulli, clip, normal, where
+from ....core.components.laws.utils import clip, draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class UnstablePopulationsElement(Element):
@@ -87,7 +87,7 @@ class ResidentMapInteraction(Interaction):
         0.1
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -116,7 +116,7 @@ class ResidentMapInteraction(Interaction):
         super()._prepare(context)
         s = context
         x, y = s.target.x, s.target.y
-        resident = (x - s.eta * (x - s.mean)) * exp(-s.alpha * y) + sqrt(x) * s.sigma * normal('chi_x')
+        resident = (x - s.eta * (x - s.mean)) * exp(-s.alpha * y) + sqrt(x) * s.sigma * draw('chi_x', 'norm')
         self.laws_ = [UpdateLaw(x, clip(resident, low=0))]
 
 
@@ -152,7 +152,7 @@ class InvaderMapInteraction(Interaction):
         0.001
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -181,8 +181,8 @@ class InvaderMapInteraction(Interaction):
         super()._prepare(context)
         s = context
         x, y = s.target.x, s.target.y
-        grown = y * (1 + s.beta) + sqrt(y) * s.sigma * normal('chi_y')
-        self.laws_ = [UpdateLaw(y, clip(where(bernoulli('mutation', s.p) > 0, y + s.nu * x, grown), low=0))]
+        grown = y * (1 + s.beta) + sqrt(y) * s.sigma * draw('chi_y', 'norm')
+        self.laws_ = [UpdateLaw(y, clip(where(draw('mutation', 'bernoulli', p=s.p) > 0, y + s.nu * x, grown), low=0))]
 
 
 class IntrinsicInstabilitySystem(BaseSystem):
@@ -220,11 +220,37 @@ class IntrinsicInstabilitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import IntrinsicInstabilitySystem
@@ -232,13 +258,9 @@ class IntrinsicInstabilitySystem(BaseSystem):
         0.01
     """
 
-    draws = True
+    _draws = True
 
-    field = 'biology/ecology'
-    topics = ('tipping point', 'stochastic', 'discrete map', 'early warning')
-    references = ('Jensen 2023',)
-    until = 2000
-    dt = 10
+    _topics = ('tipping point', 'stochastic', 'discrete map', 'early warning')
 
     def __init__(
         self,
@@ -251,10 +273,28 @@ class IntrinsicInstabilitySystem(BaseSystem):
         p: float = 0.001,
         sigma: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000,
+        dt: float | None = 10,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.eta = eta
         self.alpha = alpha
@@ -263,15 +303,9 @@ class IntrinsicInstabilitySystem(BaseSystem):
         self.p = p
         self.sigma = sigma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Jensen's coupled populations.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of Jensen's coupled populations."""
+        return System(
             self.label,
             elements=[UnstablePopulationsElement('populations', x=self.x)],
             interactions=[

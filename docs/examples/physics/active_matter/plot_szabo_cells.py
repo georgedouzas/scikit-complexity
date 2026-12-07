@@ -41,7 +41,9 @@ blueprint = rrb.Blueprint(
 )
 system = SzaboCellsSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.set_params(backend=NumbaBackend()).prepare().simulate(observers=[observer], random_state=1)
+trajectory = (
+    system.set_params(backend=NumbaBackend()).set_params(random_state=1).prepare().simulate(observers=[observer])
+)
 
 
 # %%

@@ -17,7 +17,7 @@ from skcomplex.systems.engineering.common.signals import PulseInteraction
 class DecayInteraction(Interaction):
     """Decay of the amount `c` at rate 1."""
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -64,7 +64,7 @@ def test_periodic_pulses_without_a_count_fire_until_the_end():
 
 def test_pulses_on_a_group_set_every_member_from_its_own_state():
     """Test that pulses on a group set the state of every member from that member's own state."""
-    bodies = Element('bodies', size=3, values={'c': [0.0, 1.0, 2.0]})
+    bodies = Element('bodies', n_members=3, values={'c': [0.0, 1.0, 2.0]})
     dose = PulseInteraction('dose', target='bodies', reset={'c': lambda s: s.target.c + 1.0}, times=(1.0,))
     decay = DecayInteraction('decay', target='bodies')
     trajectory = System(elements=[bodies], interactions=[decay, dose]).prepare().simulate(until=2.0, dt=0.25)
@@ -75,7 +75,7 @@ def test_pulses_on_a_group_set_every_member_from_its_own_state():
 class CoastInteraction(Interaction):
     """Motion of `x` without force, `x'' = 0`."""
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

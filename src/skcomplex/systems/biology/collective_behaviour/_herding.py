@@ -10,8 +10,7 @@ from typing import Annotated, Protocol, cast
 import numpy as np
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -19,7 +18,9 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
+
+N_WEIGHTS = 5
 
 
 class HerdedSheepView(AgentViewProtocol, Protocol):
@@ -50,7 +51,7 @@ class HerdedSheepElement(Element):
         values:
             Further values by name, such as the coordinates `x` and `y` of the sheep, or `None`.
 
-        size:
+        n_members:
             The number of sheep, or `None` for one.
 
         space:
@@ -62,7 +63,7 @@ class HerdedSheepElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {})
+    _visual = ('agents', {})
 
     def __init__(
         self,
@@ -71,10 +72,10 @@ class HerdedSheepElement(Element):
         hx: float | Array = 0.0,
         hy: float | Array = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.hx = hx
         self.hy = hy
 
@@ -103,7 +104,7 @@ class ShepherdElement(Element):
         values:
             Further values by name, such as the coordinates `x` and `y` of the shepherd, or `None`.
 
-        size:
+        n_members:
             The number of shepherds, or `None` for one.
 
         space:
@@ -115,7 +116,7 @@ class ShepherdElement(Element):
         0.0
     """
 
-    visual = VisualSpec('agents', {})
+    _visual = ('agents', {})
 
     def __init__(
         self,
@@ -123,10 +124,10 @@ class ShepherdElement(Element):
         *,
         driving: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.driving = driving
 
 
@@ -184,9 +185,9 @@ class ShepherdingInteraction(Interaction):
         65.0
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -223,9 +224,9 @@ class ShepherdingInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.herd)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._herd)]
 
-    def herd(self, system: SystemView) -> None:
+    def _herd(self, system: SystemView) -> None:
         """Move every sheep and every shepherd from the positions at the start of the step.
 
         Args:
@@ -237,12 +238,15 @@ class ShepherdingInteraction(Interaction):
         sheep = np.array([np.asarray(item.location, dtype=float) for item in flock])
         shepherds = np.array([np.asarray(item.location, dtype=float) for item in dogs])
         headings = np.array([[item.hx, item.hy] for item in flock])
-        moved, headings = self._move_sheep(sheep, shepherds, headings, system.rng)
-        targets, driving = self._get_targets(sheep, shepherds)
-        steps = self._get_unit(targets - shepherds) + 0.3 * self._get_unit(system.rng.normal(size=shepherds.shape))
+        ra = system.get_parameter('ra')
+        moved, headings = self._move_sheep(sheep, shepherds, headings, system)
+        targets, driving = self._get_targets(sheep, shepherds, ra)
+        steps = self._get_unit(targets - shepherds) + 0.3 * self._get_unit(
+            system.random_state.normal(size=shepherds.shape),
+        )
         distances = np.linalg.norm(sheep[None, :, :] - shepherds[:, None, :], axis=2)
-        blocked = distances.min(axis=1) < 3 * self.ra
-        shepherds = shepherds + np.where(blocked[:, None], 0.0, self.delta_s * self._get_unit(steps))
+        blocked = distances.min(axis=1) < 3 * ra
+        shepherds = shepherds + np.where(blocked[:, None], 0.0, system.get_parameter('delta_s') * self._get_unit(steps))
         width, height = system.dimensions or (np.inf, np.inf)
         for sheep_view, position, heading in zip(flock, moved, headings, strict=True):
             sheep_view.move_to(self._get_inside(position, width, height))
@@ -256,36 +260,37 @@ class ShepherdingInteraction(Interaction):
         sheep: Array,
         shepherds: Array,
         headings: Array,
-        rng: np.random.Generator,
+        system: SystemView,
     ) -> tuple[Array, Array]:
-        """Return the new positions and headings of the sheep."""
-        h, c, rho_a, rho_s, e = self.weights
+        """Return the new positions and headings of the sheep, with the parameters of the interaction."""
+        h, c, rho_a, rho_s, e = (system.get_parameter(f'weights[{index}]') for index in range(N_WEIGHTS))
+        rng = system.random_state
         offsets = sheep[:, None, :] - sheep[None, :, :]
         distances = np.linalg.norm(offsets, axis=2)
         np.fill_diagonal(distances, np.inf)
-        close = distances < self.ra
+        close = distances < system.get_parameter('ra')
         repulsion = self._get_unit((offsets * close[:, :, None] / np.maximum(distances, 1e-9)[:, :, None]).sum(axis=1))
         nearest = np.argsort(distances, axis=1)[:, : self.n]
         attraction = self._get_unit(sheep[nearest].mean(axis=1) - sheep)
         dog_offsets = sheep[:, None, :] - shepherds[None, :, :]
         dog_distances = np.linalg.norm(dog_offsets, axis=2)
-        alert = dog_distances.min(axis=1) < self.rs
+        alert = dog_distances.min(axis=1) < system.get_parameter('rs')
         fear = self._get_unit((dog_offsets / np.maximum(dog_distances, 1e-9)[:, :, None]).sum(axis=1))
         noise = self._get_unit(rng.normal(size=sheep.shape))
         herded = h * self._get_unit(headings) + c * attraction + rho_a * repulsion + rho_s * fear + e * noise
-        grazing = rho_a * repulsion + (rng.random(len(sheep)) < self.graze)[:, None] * noise
+        grazing = rho_a * repulsion + (rng.random(len(sheep)) < system.get_parameter('graze'))[:, None] * noise
         heading = np.where(alert[:, None], self._get_unit(herded), grazing)
-        return sheep + self.delta * heading, heading
+        return sheep + system.get_parameter('delta') * heading, heading
 
-    def _get_targets(self, sheep: Array, shepherds: Array) -> tuple[Array, Array]:
-        """Return the points the shepherds head to and whether each drives the flock."""
+    def _get_targets(self, sheep: Array, shepherds: Array, ra: float) -> tuple[Array, Array]:
+        """Return the points the shepherds head to and whether each drives the flock, with the radius `ra`."""
         centre, goal = sheep.mean(axis=0), np.asarray(self.goal, dtype=float)
         spread = np.linalg.norm(sheep - centre, axis=1)
         stray = int(np.argmax(spread))
-        if spread[stray] > self.ra * len(sheep) ** (2 / 3):
-            target = sheep[stray] + self.ra * self._get_unit((sheep[stray] - centre)[None, :])[0]
+        if spread[stray] > ra * len(sheep) ** (2 / 3):
+            target = sheep[stray] + ra * self._get_unit((sheep[stray] - centre)[None, :])[0]
             return np.broadcast_to(target, shepherds.shape), np.zeros(len(shepherds), dtype=bool)
-        target = centre + self.ra * np.sqrt(len(sheep)) * self._get_unit((centre - goal)[None, :])[0]
+        target = centre + ra * np.sqrt(len(sheep)) * self._get_unit((centre - goal)[None, :])[0]
         return np.broadcast_to(target, shepherds.shape), np.ones(len(shepherds), dtype=bool)
 
     def _get_unit(self, vectors: Array) -> Array:
@@ -323,67 +328,98 @@ class ShepherdingSystem(BaseSystem):
         goal:
             The position of the goal.
 
-        seed:
-            The seed of the initial positions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial positions.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Strömbom et al. 2014
+        - Long et al. 2020
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ShepherdingSystem
-        >>> [group.label for group in ShepherdingSystem(10).prepare().system_.elements]
+        >>> [group.label for group in ShepherdingSystem(n_sheep=10, random_state=0).prepare().system_.elements]
         ['sheep', 'shepherds']
     """
 
-    field = 'biology/collective_behaviour'
-    topics = ('shepherding', 'herding', 'agents', 'swarm control')
-    references = ('Strömbom et al. 2014', 'Long et al. 2020')
-    until = 300
+    _topics = ('shepherding', 'herding', 'agents', 'swarm control')
 
     def __init__(
         self,
-        n_sheep: int = 30,
         *,
+        n_sheep: int = 30,
         size: float = 100.0,
         goal: tuple[float, float] = (5.0, 5.0),
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_sheep = n_sheep
         self.size = size
         self.goal = goal
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a shepherd that drives a scattered flock to a goal.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the system of a shepherd that drives a scattered flock to a goal."""
+        rng = check_random_state(self.random_state)
         positions = rng.uniform(0.4 * self.size, 0.7 * self.size, (self.n_sheep, 2))
         space = ContinuousSpace(extent=(self.size, self.size))
         sheep = HerdedSheepElement(
             'sheep',
             values={'x': positions[:, 0], 'y': positions[:, 1]},
-            size=self.n_sheep,
+            n_members=self.n_sheep,
             space=space,
         )
         dogs = ShepherdElement(
             'shepherds',
             values={'x': [0.9 * self.size], 'y': [0.9 * self.size]},
-            size=1,
+            n_members=1,
             space=space,
         )
         herding = ShepherdingInteraction(
@@ -393,7 +429,7 @@ class ShepherdingSystem(BaseSystem):
             goal=self.goal,
             n=max(1, round(0.9 * self.n_sheep)),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[sheep, dogs],
             interactions=[herding],

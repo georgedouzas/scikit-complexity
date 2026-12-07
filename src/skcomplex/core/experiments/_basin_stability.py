@@ -10,15 +10,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..engine.problems import ProblemSpec
-from ..engine.runtime import Trajectory
+from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.problems import Problem
+from ..engine.runtime import TrajectoryResult
 from ..enums import DomainKind
 from ..errors import ValidationError
 from ._designs import _get_rows
 from ._replicate import _run_replicated
-from ._runs import _check_count, _check_source, _run_experiment
-from ._scenario_spec import ScenarioSpec
-from ._utils import build_system, get_problem
+from ._runs import _check_count, _check_source, _run_experiment, _Scenario
+from ._utils import _check_experiment, build_system, check_executor, get_problem, set_verbosity
 from .types import Row, SystemSource
 
 INTEGER_KINDS = (DomainKind.INTEGER, DomainKind.BOOLEAN)
@@ -62,17 +62,19 @@ class BasinStabilityResult:
     errors: dict[object, float]
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def basin_stability(
     system: SystemSource,
     bounds: Mapping[str, tuple[float, float]],
-    classifier: Callable[[Trajectory], object],
+    classifier: Callable[[TrajectoryResult], object],
     *,
     n: int = 500,
     until: float | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     vectorized: bool = False,
+    verbose: int = 0,
 ) -> BasinStabilityResult:
     """Return the share of random initial states that end in each final behaviour.
 
@@ -104,13 +106,17 @@ def basin_stability(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the initial states and the runs.
+            The seed or the generator of the initial states and the runs.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the separate runs.
 
         vectorized:
             Whether to run every initial state as a member of one simulation of the replicated system.
+
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
 
     Returns:
         result:
@@ -135,42 +141,39 @@ def basin_stability(
         >>> basin_stability(LogisticGrowthSystem(), bounds, lambda run: 'capacity', n=5, until=5).fractions
         {'capacity': 1.0}
     """
-    _check_source(system)
-    if not bounds:
-        error_msg = 'Basin stability needs the bounds of at least one initial state.'
-        raise ValidationError(error_msg)
-    _check_count('n', n)
-    states = get_problem(build_system(system, {})).states
-    integers = [path for path in bounds if states.has(path) and states.get_entry(path).kind in INTEGER_KINDS]
-    rows = _get_rows(bounds, 'random', n, random_state, integers)
-    if vectorized:
-        values = {path: np.asarray([row[path] for row in rows], dtype=float) for path in bounds}
-        trajectory, problem = _run_replicated(system, values, until, dt, random_state)
-        if not isinstance(problem, ProblemSpec):
-            error_msg = f'A vectorised basin reads the members of a general problem, not of a {type(problem).__name__}.'
+    with set_verbosity(verbose):
+        _check_experiment(basin_stability, _check_source(system))
+        check_executor(executor)
+        if not bounds:
+            error_msg = 'Basin stability needs the bounds of at least one initial state.'
             raise ValidationError(error_msg)
-        labels = [classifier(trajectory.get_member(index, problem)) for index in range(n)]
-    else:
-
-        def attractor(trajectory: Trajectory) -> object:
-            return classifier(trajectory)
-
-        result = _run_experiment(
-            system,
-            rows,
-            [ScenarioSpec()],
-            1,
-            analyses=None,
-            until=until,
-            dt=dt,
-            solver=None,
-            outputs=[attractor],
-            warmup=0.0,
-            observables=(),
-            random_state=random_state,
-            executor=executor,
-        )
-        labels = [row['attractor'] for row in result.rows]
-    fractions = {label: count / n for label, count in Counter(labels).items()}
-    errors = {label: float(np.sqrt(fraction * (1 - fraction) / n)) for label, fraction in fractions.items()}
-    return BasinStabilityResult(rows, labels, fractions, errors)
+        _check_count('n', n)
+        states = get_problem(build_system(system, {})).states
+        integers = [path for path in bounds if states.has(path) and states.get_entry(path).kind in INTEGER_KINDS]
+        rows = _get_rows(bounds, 'random', n, random_state, integers)
+        if vectorized:
+            values = {path: np.asarray([row[path] for row in rows], dtype=float) for path in bounds}
+            trajectory, original = _run_replicated(system, values, until, dt, random_state)
+            problem = get_problem(original)
+            if not isinstance(problem, Problem):
+                error_msg = (
+                    f'A vectorised basin reads the members of a general problem, not of a {type(problem).__name__}.'
+                )
+                raise ValidationError(error_msg)
+            labels = [classifier(trajectory.get_member(index, original)) for index in range(n)]
+        else:
+            result = _run_experiment(
+                system,
+                rows,
+                [_Scenario()],
+                1,
+                scoring={'label': classifier},
+                until=until,
+                dt=dt,
+                random_state=random_state,
+                executor=executor,
+            )
+            labels = result['score_label'].tolist()
+        fractions = {label: count / n for label, count in Counter(labels).items()}
+        errors = {label: float(np.sqrt(fraction * (1 - fraction) / n)) for label, fraction in fractions.items()}
+        return BasinStabilityResult(rows, labels, fractions, errors)

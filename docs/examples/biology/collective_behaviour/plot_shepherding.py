@@ -19,7 +19,7 @@ from skcomplex.systems.biology.collective_behaviour import ShepherdingSystem
 SYSTEM = 'shepherding'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ShepherdingSystem().prepare().simulate(observers=[observer], random_state=0, until=200)
+trajectory = ShepherdingSystem(random_state=0, until=200).prepare().simulate(observers=[observer])
 
 # %%
 # Path of the flock to the goal

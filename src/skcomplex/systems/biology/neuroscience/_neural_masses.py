@@ -6,14 +6,14 @@ The neural masses are those of quadratic integrate-and-fire populations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, pi
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -21,7 +21,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 FIELDS = ('r', 's')
 SETUPS = ('ping', 'ing')
@@ -35,8 +35,8 @@ class NeuralMassElement(Element):
     The excitabilities of the neurons follow a Lorentzian distribution of median `H` and half-width `delta`, so the
     firing rate `r` and the mean membrane potential `v` of the population follow `dr/dt = delta / (tau^2 pi) + 2 r v
     / tau` and `dv/dt = (v^2 + H) / tau - tau (pi r)^2` exactly, with the membrane time constant `tau`. The synaptic
-    field `s` filters the rate with exponential synapses, `ds/dt = (r - s) / tau_d`. The element holds the states and
-    parameters, a `NeuralMassInteraction` gives these laws, and couplings and inputs add to the rate of `v`.
+    field `s` filters the rate with exponential synapses, `ds/dt = (r - s) / tau_d`. The element holds the states, a
+    `NeuralMassInteraction` gives these laws with their parameters, and couplings and inputs add to the rate of `v`.
 
     Args:
         label:
@@ -51,6 +51,39 @@ class NeuralMassElement(Element):
         s:
             The initial synaptic field.
 
+    Examples:
+        >>> from skcomplex.systems.biology.neuroscience import NeuralMassElement
+        >>> NeuralMassElement('excitatory', r=0.02).r
+        0.02
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        r: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        v: float = -1.0,
+        s: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.r = r
+        self.v = v
+        self.s = s
+
+
+class NeuralMassInteraction(Interaction):
+    """Exact mean-field dynamics of one population of quadratic integrate-and-fire neurons.
+
+    It gives the population of its target the rate `dr/dt = delta / (tau^2 pi) + 2 r v / tau`, the potential
+    `dv/dt = (v^2 + H) / tau - tau (pi r)^2`, and the synaptic field `ds/dt = (r - s) / tau_d`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the population.
+
         tau:
             The membrane time constant, in milliseconds.
 
@@ -64,58 +97,29 @@ class NeuralMassElement(Element):
             The decay time of the synapses, in milliseconds.
 
     Examples:
-        >>> from skcomplex.systems.biology.neuroscience import NeuralMassElement
-        >>> NeuralMassElement('excitatory', tau=20.0).tau
-        20.0
+        >>> from skcomplex.systems.biology.neuroscience import NeuralMassInteraction
+        >>> NeuralMassInteraction('mean_field', target='e', tau=10.0).tau
+        10.0
     """
+
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        r: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
-        v: float = -1.0,
-        s: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        target: Role,
         tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
         delta: Annotated[float, RealSet.open(0, oo)] = 1.0,
         H: float = -5.0,
         tau_d: Annotated[float, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
-        self.r = r
-        self.v = v
-        self.s = s
+        self.target = target
         self.tau = tau
         self.delta = delta
         self.H = H
         self.tau_d = tau_d
-
-
-class NeuralMassInteraction(Interaction):
-    """Exact mean-field dynamics of one population of quadratic integrate-and-fire neurons.
-
-    It gives the population of its target the rate `dr/dt = delta / (tau^2 pi) + 2 r v / tau`, the potential
-    `dv/dt = (v^2 + H) / tau - tau (pi r)^2`, and the synaptic field `ds/dt = (r - s) / tau_d`, with the parameters of
-    the target.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the population.
-
-    Examples:
-        >>> from skcomplex.systems.biology.neuroscience import NeuralMassInteraction
-        >>> NeuralMassInteraction('mean_field', target='e').target
-        'e'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the mean-field rate, potential, and synaptic field of the target.
@@ -125,11 +129,11 @@ class NeuralMassInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        p = context.target
+        p, tau = context.target, context.tau
         self.laws_ = [
-            RateLaw(p.r, p.delta / (p.tau**2 * pi) + 2 * p.r * p.v / p.tau),
-            RateLaw(p.v, (p.v**2 + p.H) / p.tau - p.tau * (pi * p.r) ** 2),
-            RateLaw(p.s, (p.r - p.s) / p.tau_d),
+            RateLaw(p.r, context.delta / (tau**2 * pi) + 2 * p.r * p.v / tau),
+            RateLaw(p.v, (p.v**2 + context.H) / tau - tau * (pi * p.r) ** 2),
+            RateLaw(p.s, (p.r - p.s) / context.tau_d),
         ]
 
 
@@ -167,7 +171,7 @@ class SynapticDriveInteraction(Interaction):
         -10.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -184,14 +188,14 @@ class SynapticDriveInteraction(Interaction):
         self.J = J
         self.field = field
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The field is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.field not in FIELDS:
             error_msg = f'The field must be one of {", ".join(FIELDS)}, not {self.field!r}.'
             raise ValidationError(error_msg)
@@ -229,13 +233,16 @@ class ThetaForcingInteraction(Interaction):
         nu:
             The frequency of the forcing, in hertz.
 
+        tau:
+            The membrane time constant of the population, in milliseconds.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ThetaForcingInteraction
         >>> ThetaForcingInteraction('theta', target='e', nu=8.0).nu
         8.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -244,11 +251,13 @@ class ThetaForcingInteraction(Interaction):
         target: Role,
         I0: float = 10.0,
         nu: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.I0 = I0
         self.nu = nu
+        self.tau = tau
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the forcing current of the potential.
@@ -260,7 +269,7 @@ class ThetaForcingInteraction(Interaction):
         super()._prepare(context)
         s = context
         current = s.I0 / 2 * (1 - cos(2 * pi * s.nu * s.t / 1000))
-        self.laws_ = [RateLaw(s.target.v, current / s.target.tau)]
+        self.laws_ = [RateLaw(s.target.v, current / s.tau)]
 
 
 class NextGenerationNeuralMassSystem(BaseSystem):
@@ -311,32 +320,55 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The setup is unknown.
 
+    References:
+        - Montbrió, Pazó, and Roxin 2015
+        - Segneri et al. 2020
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import NextGenerationNeuralMassSystem
-        >>> [element.label for element in NextGenerationNeuralMassSystem('ing').prepare().system_.elements]
+        >>> [element.label for element in NextGenerationNeuralMassSystem(setup='ing').prepare().system_.elements]
         ['inhibitory']
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neural mass', 'next generation', 'gamma oscillations', 'theta-gamma', 'ode')
-    references = ('Montbrió, Pazó, and Roxin 2015', 'Segneri et al. 2020')
-    until = 1000.0
-    dt = 0.5
+    _topics = ('neural mass', 'next generation', 'gamma oscillations', 'theta-gamma', 'ode')
 
     def __init__(
         self,
-        setup: str = 'ping',
         *,
+        setup: str = 'ping',
         H_e: float = 1.3,
         H_i: float | None = None,
         J_ee: float = 8.0,
@@ -347,10 +379,28 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         I0: float | None = None,
         nu: float = 5.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.setup = setup
         self.H_e = H_e
         self.H_i = H_i
@@ -362,29 +412,36 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         self.I0 = I0
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the exact quadratic integrate-and-fire neural mass.
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
         if self.setup not in SETUPS:
-            error_msg = f'The setup must be one of {", ".join(SETUPS)}, not {self.setup!r}.'
-            raise ValidationError(error_msg)
-        if self.setup == 'ing':
-            population = NeuralMassElement(
-                'inhibitory',
-                tau=10.0,
-                delta=0.3 if self.delta is None else self.delta,
-                H=2.0 if self.H_i is None else self.H_i,
+            error_msg = (
+                f'NextGenerationNeuralMassSystem {self.label!r}: the setup must be one of {", ".join(SETUPS)}, not '
+                f'{self.setup!r}.'
             )
-            self.system_ = System(
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the exact quadratic integrate-and-fire neural mass."""
+        if self.setup == 'ing':
+            population = NeuralMassElement('inhibitory')
+            return System(
                 self.label,
                 elements=[population],
                 interactions=[
-                    NeuralMassInteraction('inhibitory_mean_field', target='inhibitory'),
+                    NeuralMassInteraction(
+                        'inhibitory_mean_field',
+                        target='inhibitory',
+                        tau=10.0,
+                        delta=0.3 if self.delta is None else self.delta,
+                        H=2.0 if self.H_i is None else self.H_i,
+                    ),
                     SynapticDriveInteraction(
                         'ii',
                         target='inhibitory',
@@ -397,20 +454,26 @@ class NextGenerationNeuralMassSystem(BaseSystem):
                         target='inhibitory',
                         I0=9.0 if self.I0 is None else self.I0,
                         nu=self.nu,
+                        tau=10.0,
                     ),
                 ],
             )
-            return
         width = 1.0 if self.delta is None else self.delta
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
-                NeuralMassElement('excitatory', tau=20.0, delta=width, H=self.H_e),
-                NeuralMassElement('inhibitory', tau=10.0, delta=width, H=-5.0 if self.H_i is None else self.H_i),
+                NeuralMassElement('excitatory'),
+                NeuralMassElement('inhibitory'),
             ],
             interactions=[
-                NeuralMassInteraction('excitatory_mean_field', target='excitatory'),
-                NeuralMassInteraction('inhibitory_mean_field', target='inhibitory'),
+                NeuralMassInteraction('excitatory_mean_field', target='excitatory', tau=20.0, delta=width, H=self.H_e),
+                NeuralMassInteraction(
+                    'inhibitory_mean_field',
+                    target='inhibitory',
+                    tau=10.0,
+                    delta=width,
+                    H=-5.0 if self.H_i is None else self.H_i,
+                ),
                 SynapticDriveInteraction('ee', target='excitatory', source='excitatory', J=self.J_ee),
                 SynapticDriveInteraction('ie', target='excitatory', source='inhibitory', J=-self.J_ie),
                 SynapticDriveInteraction('ei', target='inhibitory', source='excitatory', J=self.J_ei),
@@ -425,6 +488,7 @@ class NextGenerationNeuralMassSystem(BaseSystem):
                     target='excitatory',
                     I0=10.0 if self.I0 is None else self.I0,
                     nu=self.nu,
+                    tau=20.0,
                 ),
             ],
         )

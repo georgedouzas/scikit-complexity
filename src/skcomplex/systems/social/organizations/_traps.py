@@ -6,23 +6,24 @@ They run from success to the successful to drift to low performance.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import distributed_delay, series, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, Quantity
 
-ACTORS = ('a', 'b', 'c')
 ALLOCATION_TABLE = ((0.0, 0.2, 0.5, 0.8, 1.0), (0.0, 0.05, 0.5, 0.95, 1.0))
 
 
@@ -35,16 +36,10 @@ class ArmsRaceElement(Element):
         *,
         a: Annotated[object, RealSet.closed_open(0, oo), Quantity('arms')] = 10.0,
         b: Annotated[object, RealSet.closed_open(0, oo), Quantity('arms')] = 10.5,
-        margin: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        adjustment_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        perception_delay: Annotated[object, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
-        self.margin = margin
-        self.adjustment_time = adjustment_time
-        self.perception_delay = perception_delay
 
 
 class BurdenElement(Element):
@@ -56,20 +51,10 @@ class BurdenElement(Element):
         *,
         capability: Annotated[object, RealSet.closed_open(0, oo), Quantity('capability')] = 0.5,
         intervention: Annotated[object, RealSet.closed_open(0, oo), Quantity('intervention')] = 0.0,
-        desired: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        fix_rate: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        build_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        solution_delay: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        erosion: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label)
         self.capability = capability
         self.intervention = intervention
-        self.desired = desired
-        self.fix_rate = fix_rate
-        self.build_time = build_time
-        self.solution_delay = solution_delay
-        self.erosion = erosion
 
 
 class ContestElement(Element):
@@ -81,14 +66,10 @@ class ContestElement(Element):
         *,
         a: Annotated[object, RealSet.closed_open(0, oo), Quantity('resources')] = 55.0,
         b: Annotated[object, RealSet.closed_open(0, oo), Quantity('resources')] = 45.0,
-        budget: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
-        lifetime: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
-        self.budget = budget
-        self.lifetime = lifetime
 
 
 class PerformanceElement(Element):
@@ -101,21 +82,11 @@ class PerformanceElement(Element):
         performance: Annotated[object, Quantity('performance')] = 1.0,
         perceived: Annotated[object, Quantity('performance')] = 1.0,
         desired: Annotated[object, Quantity('performance')] = 1.0,
-        bias: Annotated[object, RealSet.open(-oo, 1)] = 0.1,
-        perception_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        correction_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        goal_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        erosion: Annotated[object, RealSet.closed(0, 1)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.performance = performance
         self.perceived = perceived
         self.desired = desired
-        self.bias = bias
-        self.perception_time = perception_time
-        self.correction_time = correction_time
-        self.goal_time = goal_time
-        self.erosion = erosion
 
 
 class StandoffElement(Element):
@@ -129,26 +100,12 @@ class StandoffElement(Element):
         effort_a: Annotated[object, Quantity('effort')] = 0.0,
         effort_b: Annotated[object, Quantity('effort')] = 0.0,
         effort_c: Annotated[object, Quantity('effort')] = 0.0,
-        goal_a: object = 80.0,
-        goal_b: object = 20.0,
-        goal_c: object = 50.0,
-        strength_a: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        strength_b: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        strength_c: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        intensification_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.stock = stock
         self.effort_a = effort_a
         self.effort_b = effort_b
         self.effort_c = effort_c
-        self.goal_a = goal_a
-        self.goal_b = goal_b
-        self.goal_c = goal_c
-        self.strength_a = strength_a
-        self.strength_b = strength_b
-        self.strength_c = strength_c
-        self.intensification_time = intensification_time
 
 
 def _get_success(s: SimpleNamespace) -> Expression:
@@ -191,11 +148,37 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.social.organizations import SuccessToTheSuccessfulSystem
@@ -203,42 +186,71 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         60.0
     """
 
-    field = 'social/organizations'
-    topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
-    until = 100.0
-    dt = 0.5
-    observables = (
+    _topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (
         Observable('success', _get_success, element='contest'),
         Observable('allocation', _get_allocation, element='contest'),
     )
 
     def __init__(
         self,
+        *,
         a: float = 55.0,
         b: float = 45.0,
-        *,
         budget: float = 10.0,
         lifetime: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.a = a
         self.b = b
         self.budget = budget
         self.lifetime = lifetime
 
+    def _check(self) -> None:
+        """Raise an error for a negative budget or a lifetime that is not positive.
+
+        Raises:
+            ValidationError:
+                The budget is negative or the lifetime is not positive, named in the message.
+        """
+        super()._check()
+        if self.budget < 0:
+            error_msg = f'The budget of the system {self.label!r} must not be negative, not {self.budget!r}.'
+            raise ValidationError(error_msg)
+        if self.lifetime <= 0:
+            error_msg = f'The lifetime of the system {self.label!r} must be positive, not {self.lifetime!r}.'
+            raise ValidationError(error_msg)
+
     @staticmethod
     def _get_allocation_a(s: SimpleNamespace) -> Expression:
         """Return the share of the budget that flows to the first competitor."""
-        return s.target.budget * _get_allocation(s.target)
+        return s.budget * _get_allocation(s.target)
 
     @staticmethod
     def _get_allocation_b(s: SimpleNamespace) -> Expression:
         """Return the share of the budget that flows to the second competitor."""
-        return s.target.budget * (1 - _get_allocation(s.target))
+        return s.budget * (1 - _get_allocation(s.target))
 
     @staticmethod
     def _get_depreciation_a(s: SimpleNamespace) -> Expression:
@@ -246,7 +258,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
 
         The resources depreciate over their lifetime.
         """
-        return s.target.a / s.target.lifetime
+        return s.target.a / s.lifetime
 
     @staticmethod
     def _get_depreciation_b(s: SimpleNamespace) -> Expression:
@@ -254,14 +266,14 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
 
         The resources depreciate over their lifetime.
         """
-        return s.target.b / s.target.lifetime
+        return s.target.b / s.lifetime
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         allocation = Interaction(
             'allocation',
             roles={'target': 'contest'},
+            params={'budget': self.budget, 'lifetime': self.lifetime},
             laws=lambda s: [
                 RateLaw({s.target.a: +1}, self._get_allocation_a(s), label='allocation_a'),
                 RateLaw({s.target.b: +1}, self._get_allocation_b(s), label='allocation_b'),
@@ -269,19 +281,24 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
                 RateLaw({s.target.b: -1}, self._get_depreciation_b(s), label='depreciation_b'),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[ContestElement('contest', a=self.a, b=self.b, budget=self.budget, lifetime=self.lifetime)],
+            elements=[ContestElement('contest', a=self.a, b=self.b)],
             interactions=[allocation],
         )
 
 
-def _get_symptom(s: SimpleNamespace) -> Expression:
+def _get_symptom(burden: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the symptom.
 
-    It is the gap between the desired and the current state of the problem.
+    It is the gap between the desired state of `rates` and the current state of the problem.
     """
-    return s.desired - s.capability - s.intervention
+    return rates.desired - burden.capability - burden.intervention
+
+
+def _observe_symptom(s: SimpleNamespace) -> Expression:
+    """Return the symptom of the burden of the namespace of the system, with the desired state of its flows."""
+    return _get_symptom(s.burden, s.flows)
 
 
 class ShiftingTheBurdenSystem(BaseSystem):
@@ -322,40 +339,80 @@ class ShiftingTheBurdenSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ShiftingTheBurdenSystem
-        >>> ShiftingTheBurdenSystem(fix_rate=0.0).prepare().system_.elements[0].fix_rate
+        >>> ShiftingTheBurdenSystem(fix_rate=0.0).prepare().system_.get_params()['flows__fix_rate']
         0.0
     """
 
-    field = 'social/organizations'
-    topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
-    until = 60.0
-    dt = 0.5
-    observables = (Observable('symptom', _get_symptom, element='burden'),)
+    _topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (Observable('burden.symptom', _observe_symptom),)
 
     def __init__(
         self,
+        *,
         capability: float = 0.5,
         intervention: float = 0.0,
-        *,
         desired: float = 1.0,
         fix_rate: float = 1.0,
         build_time: float = 5.0,
         solution_delay: float = 2.0,
         erosion: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.capability = capability
         self.intervention = intervention
         self.desired = desired
@@ -364,61 +421,85 @@ class ShiftingTheBurdenSystem(BaseSystem):
         self.solution_delay = solution_delay
         self.erosion = erosion
 
+    def _check(self) -> None:
+        """Raise an error for a negative rate or desired state, or a time that is not positive.
+
+        Raises:
+            ValidationError:
+                The desired state, the fix rate, or the erosion is negative, or the build time or the solution delay
+                is not positive, named in the message.
+        """
+        super()._check()
+        for name, value in (('desired', self.desired), ('fix_rate', self.fix_rate), ('erosion', self.erosion)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
+        for name, value in (('build_time', self.build_time), ('solution_delay', self.solution_delay)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _get_fixing(s: SimpleNamespace) -> Expression:
         """Return the quick fix, in proportion to the symptom."""
-        return s.target.fix_rate * _get_symptom(s.target)
+        return s.fix_rate * _get_symptom(s.target, s)
 
     @staticmethod
     def _get_building(s: SimpleNamespace) -> Expression:
         """Return the building of capability, the delayed symptom over the build time."""
-        burden = s.target
-        return distributed_delay(_get_symptom(burden), conserved=False, time=burden.solution_delay) / burden.build_time
+        return distributed_delay(_get_symptom(s.target, s), conserved=False, time=s.solution_delay) / s.build_time
 
     @staticmethod
     def _get_erosion(s: SimpleNamespace) -> Expression:
         """Return the erosion of capability by the intervention."""
-        return s.target.erosion * s.target.intervention * s.target.capability
+        return s.erosion * s.target.intervention * s.target.capability
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        burden = BurdenElement(
-            'burden',
-            capability=self.capability,
-            intervention=self.intervention,
-            desired=self.desired,
-            fix_rate=self.fix_rate,
-            build_time=self.build_time,
-            solution_delay=self.solution_delay,
-            erosion=self.erosion,
-        )
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        burden = BurdenElement('burden', capability=self.capability, intervention=self.intervention)
         flows = Interaction(
             'flows',
             roles={'target': 'burden'},
+            params={
+                'desired': self.desired,
+                'fix_rate': self.fix_rate,
+                'build_time': self.build_time,
+                'solution_delay': self.solution_delay,
+                'erosion': self.erosion,
+            },
             laws=lambda s: [
                 RateLaw({s.target.intervention: +1}, self._get_fixing(s), label='fixing'),
                 RateLaw({s.target.capability: +1}, self._get_building(s), label='building'),
                 RateLaw({s.target.capability: -1}, self._get_erosion(s), label='erosion'),
             ],
         )
-        self.system_ = System(self.label, elements=[burden], interactions=[flows])
+        return System(self.label, elements=[burden], interactions=[flows])
 
 
-def _get_desired_a(s: SimpleNamespace) -> Expression:
+def _get_desired_a(race: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the stock the first party desires.
 
-    It is a margin above its delayed view of the second's.
+    It is the margin of `rates` above its view of the second's, delayed by the perception delay of `rates`.
     """
-    return (1 + s.margin) * distributed_delay(s.b, conserved=False, time=s.perception_delay)
+    return (1 + rates.margin) * distributed_delay(race.b, conserved=False, time=rates.perception_delay)
 
 
-def _get_desired_b(s: SimpleNamespace) -> Expression:
+def _get_desired_b(race: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the stock the second party desires.
 
-    It is a margin above its delayed view of the first's.
+    It is the margin of `rates` above its view of the first's, delayed by the perception delay of `rates`.
     """
-    return (1 + s.margin) * distributed_delay(s.a, conserved=False, time=s.perception_delay)
+    return (1 + rates.margin) * distributed_delay(race.a, conserved=False, time=rates.perception_delay)
+
+
+def _observe_desired_a(s: SimpleNamespace) -> Expression:
+    """Return the stock the first party of the namespace of the system desires, with the parameters of the build."""
+    return _get_desired_a(s.race, s.build)
+
+
+def _observe_desired_b(s: SimpleNamespace) -> Expression:
+    """Return the stock the second party of the namespace of the system desires, with the parameters of the build."""
+    return _get_desired_b(s.race, s.build)
 
 
 class EscalationSystem(BaseSystem):
@@ -452,90 +533,145 @@ class EscalationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EscalationSystem
-        >>> EscalationSystem(margin=0.2).prepare().system_.elements[0].margin
+        >>> EscalationSystem(margin=0.2).prepare().system_.get_params()['build__margin']
         0.2
     """
 
-    field = 'social/organizations'
-    topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
-    until = 100.0
-    dt = 0.5
-    observables = (
-        Observable('desired_a', _get_desired_a, element='race'),
-        Observable('desired_b', _get_desired_b, element='race'),
+    _topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (
+        Observable('race.desired_a', _observe_desired_a),
+        Observable('race.desired_b', _observe_desired_b),
     )
 
     def __init__(
         self,
+        *,
         a: float = 10.0,
         b: float = 10.5,
-        *,
         margin: float = 0.1,
         adjustment_time: float = 2.0,
         perception_delay: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.a = a
         self.b = b
         self.margin = margin
         self.adjustment_time = adjustment_time
         self.perception_delay = perception_delay
 
+    def _check(self) -> None:
+        """Raise an error for a negative margin or a time that is not positive.
+
+        Raises:
+            ValidationError:
+                The margin is negative, or the adjustment time or the perception delay is not positive, named in the
+                message.
+        """
+        super()._check()
+        if self.margin < 0:
+            error_msg = f'The margin of the system {self.label!r} must not be negative, not {self.margin!r}.'
+            raise ValidationError(error_msg)
+        for name, value in (('adjustment_time', self.adjustment_time), ('perception_delay', self.perception_delay)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _build_a(s: SimpleNamespace) -> Expression:
         """Return the build-up of the first party toward its desired stock."""
         race = s.target
-        desired = _get_desired_a(race)
-        return where(desired > race.a, desired - race.a, 0) / race.adjustment_time
+        desired = _get_desired_a(race, s)
+        return where(desired > race.a, desired - race.a, 0) / s.adjustment_time
 
     @staticmethod
     def _build_b(s: SimpleNamespace) -> Expression:
         """Return the build-up of the second party toward its desired stock."""
         race = s.target
-        desired = _get_desired_b(race)
-        return where(desired > race.b, desired - race.b, 0) / race.adjustment_time
+        desired = _get_desired_b(race, s)
+        return where(desired > race.b, desired - race.b, 0) / s.adjustment_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        race = ArmsRaceElement(
-            'race',
-            a=self.a,
-            b=self.b,
-            margin=self.margin,
-            adjustment_time=self.adjustment_time,
-            perception_delay=self.perception_delay,
-        )
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        race = ArmsRaceElement('race', a=self.a, b=self.b)
         build = Interaction(
             'build',
             roles={'target': 'race'},
+            params={
+                'adjustment_time': self.adjustment_time,
+                'margin': self.margin,
+                'perception_delay': self.perception_delay,
+            },
             laws=lambda s: [
                 RateLaw({s.target.a: +1}, self._build_a(s), label='build_a'),
                 RateLaw({s.target.b: +1}, self._build_b(s), label='build_b'),
             ],
         )
-        self.system_ = System(self.label, elements=[race], interactions=[build])
+        return System(self.label, elements=[race], interactions=[build])
 
 
 def _get_compromise(s: SimpleNamespace) -> Expression:
-    """Return the goal the stock settles at.
+    """Return the goal the stock settles at, with the goals and strengths of the actions of the namespace of the system.
 
     It is the mean of the goals weighted by the strengths of the actors.
     """
-    strengths = [getattr(s, f'strength_{actor}') for actor in ACTORS]
-    goals = [getattr(s, f'goal_{actor}') for actor in ACTORS]
+    actions = s.actions
+    strengths = [actions.strength_a, actions.strength_b, actions.strength_c]
+    goals = [actions.goal_a, actions.goal_b, actions.goal_c]
     return sum(strength * goal for strength, goal in zip(strengths, goals, strict=True)) / sum(strengths)
 
 
@@ -571,49 +707,107 @@ class PolicyResistanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.social.organizations import PolicyResistanceSystem
-        >>> PolicyResistanceSystem(strengths=(0.1, 0.0, 0.1)).prepare().system_.elements[0].strength_b
+        >>> PolicyResistanceSystem(strengths=(0.1, 0.0, 0.1)).prepare().system_.get_params()['actions__strength_b']
         0.0
     """
 
-    field = 'social/organizations'
-    topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
-    until = 100.0
-    dt = 0.5
-    observables = (Observable('compromise', _get_compromise, element='standoff'),)
+    _topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (Observable('standoff.compromise', _get_compromise),)
 
     @staticmethod
-    def _pull(s: SimpleNamespace, actor: str) -> Expression:
+    def _pull(stock: Expression, goal: Expression, strength: Expression) -> Expression:
         """Return the corrective pull of an actor.
 
         It is its strength times the gap from its goal to the stock.
         """
-        return getattr(s, f'strength_{actor}') * (getattr(s, f'goal_{actor}') - s.stock)
+        return strength * (goal - stock)
 
     def __init__(
         self,
-        stock: float = 50.0,
         *,
+        stock: float = 50.0,
         goals: tuple[float, float, float] = (80.0, 20.0, 50.0),
         strengths: tuple[float, float, float] = (0.1, 0.1, 0.1),
         intensification_time: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.stock = stock
         self.goals = goals
         self.strengths = strengths
         self.intensification_time = intensification_time
+
+    def _check(self) -> None:
+        """Raise an error for a negative strength or an intensification time that is not positive.
+
+        Raises:
+            ValidationError:
+                A strength is negative or the intensification time is not positive, named in the message.
+        """
+        super()._check()
+        if any(strength < 0 for strength in self.strengths):
+            error_msg = f'The strengths of the system {self.label!r} must not be negative, not {self.strengths!r}.'
+            raise ValidationError(error_msg)
+        if self.intensification_time <= 0:
+            error_msg = (
+                f'The intensification_time of the system {self.label!r} must be positive, not '
+                f'{self.intensification_time!r}.'
+            )
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _push(s: SimpleNamespace) -> Expression:
@@ -622,9 +816,12 @@ class PolicyResistanceSystem(BaseSystem):
         It is the corrective pulls and the efforts of all three actors.
         """
         standoff = s.target
-        return sum(
-            PolicyResistanceSystem._pull(standoff, actor) + getattr(standoff, f'effort_{actor}') for actor in ACTORS
+        pulls = (
+            PolicyResistanceSystem._pull(standoff.stock, s.goal_a, s.strength_a),
+            PolicyResistanceSystem._pull(standoff.stock, s.goal_b, s.strength_b),
+            PolicyResistanceSystem._pull(standoff.stock, s.goal_c, s.strength_c),
         )
+        return sum(pulls) + standoff.effort_a + standoff.effort_b + standoff.effort_c
 
     @staticmethod
     def _intensify_a(s: SimpleNamespace) -> Expression:
@@ -632,7 +829,7 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target, 'a') / s.target.intensification_time
+        return PolicyResistanceSystem._pull(s.target.stock, s.goal_a, s.strength_a) / s.intensification_time
 
     @staticmethod
     def _intensify_b(s: SimpleNamespace) -> Expression:
@@ -640,7 +837,7 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target, 'b') / s.target.intensification_time
+        return PolicyResistanceSystem._pull(s.target.stock, s.goal_b, s.strength_b) / s.intensification_time
 
     @staticmethod
     def _intensify_c(s: SimpleNamespace) -> Expression:
@@ -648,25 +845,23 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target, 'c') / s.target.intensification_time
+        return PolicyResistanceSystem._pull(s.target.stock, s.goal_c, s.strength_c) / s.intensification_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        standoff = StandoffElement(
-            'standoff',
-            stock=self.stock,
-            goal_a=self.goals[0],
-            goal_b=self.goals[1],
-            goal_c=self.goals[2],
-            strength_a=self.strengths[0],
-            strength_b=self.strengths[1],
-            strength_c=self.strengths[2],
-            intensification_time=self.intensification_time,
-        )
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        standoff = StandoffElement('standoff', stock=self.stock)
         actions = Interaction(
             'actions',
             roles={'target': 'standoff'},
+            params={
+                'intensification_time': self.intensification_time,
+                'goal_a': self.goals[0],
+                'goal_b': self.goals[1],
+                'goal_c': self.goals[2],
+                'strength_a': self.strengths[0],
+                'strength_b': self.strengths[1],
+                'strength_c': self.strengths[2],
+            },
             laws=lambda s: [
                 RateLaw({s.target.stock: +1}, self._push(s), label='push'),
                 RateLaw({s.target.effort_a: +1}, self._intensify_a(s), label='intensify_a'),
@@ -674,7 +869,7 @@ class PolicyResistanceSystem(BaseSystem):
                 RateLaw({s.target.effort_c: +1}, self._intensify_c(s), label='intensify_c'),
             ],
         )
-        self.system_ = System(self.label, elements=[standoff], interactions=[actions])
+        return System(self.label, elements=[standoff], interactions=[actions])
 
 
 def _get_discrepancy(s: SimpleNamespace) -> Expression:
@@ -720,39 +915,79 @@ class DriftToLowPerformanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.social.organizations import DriftToLowPerformanceSystem
-        >>> DriftToLowPerformanceSystem(absolute=True).prepare().system_.elements[0].erosion
+        >>> DriftToLowPerformanceSystem(absolute=True).prepare().system_.get_params()['flows__erosion']
         0.0
     """
 
-    field = 'social/organizations'
-    topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
-    until = 100.0
-    dt = 0.5
-    observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)
+    _topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)
 
     def __init__(
         self,
-        performance: float = 1.0,
         *,
+        performance: float = 1.0,
         bias: float = 0.1,
         perception_time: float = 2.0,
         correction_time: float = 2.0,
         goal_time: float = 5.0,
         absolute: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.performance = performance
         self.bias = bias
         self.perception_time = perception_time
@@ -760,13 +995,35 @@ class DriftToLowPerformanceSystem(BaseSystem):
         self.goal_time = goal_time
         self.absolute = absolute
 
+    def _check(self) -> None:
+        """Raise an error for a bias of at least one or a time that is not positive.
+
+        Raises:
+            ValidationError:
+                The bias is not below 1, or the perception, correction, or goal time is not positive, named in the
+                message.
+        """
+        super()._check()
+        if self.bias >= 1:
+            error_msg = f'The bias of the system {self.label!r} must be below 1, not {self.bias!r}.'
+            raise ValidationError(error_msg)
+        times = (
+            ('perception_time', self.perception_time),
+            ('correction_time', self.correction_time),
+            ('goal_time', self.goal_time),
+        )
+        for name, value in times:
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _get_correction(s: SimpleNamespace) -> Expression:
         """Return the corrective action.
 
         It is the gap from the performance to the desired state over the correction time.
         """
-        return (s.target.desired - s.target.performance) / s.target.correction_time
+        return (s.target.desired - s.target.performance) / s.correction_time
 
     @staticmethod
     def _get_perception(s: SimpleNamespace) -> Expression:
@@ -775,7 +1032,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         The performance is lowered by the negative bias.
         """
         performance = s.target
-        return ((1 - performance.bias) * performance.performance - performance.perceived) / performance.perception_time
+        return ((1 - s.bias) * performance.performance - performance.perceived) / s.perception_time
 
     @staticmethod
     def _get_goal_erosion(s: SimpleNamespace) -> Expression:
@@ -784,29 +1041,30 @@ class DriftToLowPerformanceSystem(BaseSystem):
         It is zero for absolute standards.
         """
         performance = s.target
-        return performance.erosion * (performance.perceived - performance.desired) / performance.goal_time
+        return s.erosion * (performance.perceived - performance.desired) / s.goal_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         element = PerformanceElement(
             'performance',
             performance=self.performance,
             perceived=self.performance,
             desired=self.performance,
-            bias=self.bias,
-            perception_time=self.perception_time,
-            correction_time=self.correction_time,
-            goal_time=self.goal_time,
-            erosion=0.0 if self.absolute else 1.0,
         )
         flows = Interaction(
             'flows',
             roles={'target': 'performance'},
+            params={
+                'bias': self.bias,
+                'perception_time': self.perception_time,
+                'correction_time': self.correction_time,
+                'goal_time': self.goal_time,
+                'erosion': 0.0 if self.absolute else 1.0,
+            },
             laws=lambda s: [
                 RateLaw({s.target.performance: +1}, self._get_correction(s), label='correction'),
                 RateLaw({s.target.perceived: +1}, self._get_perception(s), label='perception'),
                 RateLaw({s.target.desired: +1}, self._get_goal_erosion(s), label='goal_erosion'),
             ],
         )
-        self.system_ = System(self.label, elements=[element], interactions=[flows])
+        return System(self.label, elements=[element], interactions=[flows])

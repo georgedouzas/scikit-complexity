@@ -5,14 +5,14 @@ import math
 import numpy as np
 import numpy.typing as npt
 
-from skcomplex.core.engine.problems import ProblemSpec
+from skcomplex.core.engine.problems import Problem
 from skcomplex.core.systems import BaseSystem
 
 
-def _random_drift(system: BaseSystem) -> tuple[ProblemSpec, npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+def _random_drift(system: BaseSystem) -> tuple[Problem, npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """Return the phases at a random state and the drift of a phase system there."""
     problem = system.prepare().system_._problem
-    assert isinstance(problem, ProblemSpec)
+    assert isinstance(problem, Problem)
     state = problem.initial_state.copy()
     state[:] = np.random.default_rng(3).uniform(0, 2 * math.pi, state.size)
     assert problem.drift is not None

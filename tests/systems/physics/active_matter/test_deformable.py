@@ -9,7 +9,7 @@ from skcomplex.systems.physics.active_matter import DeformableActiveParticlesSys
 
 def _velocities(kappa):
     """Return the speeds and the unwrapped directions of the velocities over a run at a relaxation rate."""
-    trajectory = DeformableActiveParticlesSystem(kappa=kappa).prepare().simulate(random_state=0)
+    trajectory = DeformableActiveParticlesSystem(kappa=kappa, random_state=0).prepare().simulate()
     velocity = np.asarray(trajectory.get_values('cells.v'))
     return np.hypot(velocity[..., 0], velocity[..., 1]), np.unwrap(
         np.arctan2(velocity[..., 1], velocity[..., 0]),
@@ -25,7 +25,9 @@ def test_deformable_particles_move_straight_at_the_published_speed_for_fast_rela
 
 
 def test_deformable_particles_circle_for_slow_relaxation():
-    """Test that for `kappa = 0.5` every particle circles at the speed and angular velocity of the circular solution."""
+    """Test that for `kappa = 0.5` every particle circles at the speed and angular velocity of the circular
+    solution.
+    """
     speeds, directions = _velocities(0.5)
     np.testing.assert_allclose(speeds[-1], math.sqrt(0.75), rtol=2e-3)
     turning = np.abs(directions[-1] - directions[-41]) / 10.0

@@ -21,9 +21,9 @@ from skcomplex.systems.physics.active_matter import KellerSegelSystem
 
 SYSTEM = 'keller_segel'
 
-system = KellerSegelSystem()
+system = KellerSegelSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Linear instability and conservation

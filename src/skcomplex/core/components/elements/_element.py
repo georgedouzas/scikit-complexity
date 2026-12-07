@@ -14,22 +14,20 @@ from typing import Annotated, Any, ClassVar, Self, get_args, get_origin
 import numpy as np
 from sage.all__sagemath_symbolics import CC, RR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
+from sklearn.base import clone
 
+from ..._tags import Tags
 from ...errors import ValidationError
-from .._matrix_group_spec import MatrixGroupSpec
-from .._parameter_spec import _ParameterSpec
-from .._power_series_spec import PowerSeriesSpec
-from .._state_spec import _StateSpec
-from .._subshift_spec import SubshiftSpec
-from .._tags import Tags
+from ...types import MatrixGroup, PowerSeries, Subshift
+from ..base import _Parameter, _State
 from ..spaces import BaseSpace, NetworkSpace
 from ._base import BaseElement
 
-RESERVED = ('label', 'size', 'space', 'values', 'on')
+RESERVED = ('label', 'n_members', 'space', 'values', 'on')
 BOOLEAN = FiniteEnumeratedSet([0, 1])
 LINKS = ('edges', 'hyperedges')
 RESERVED_MEANINGS = {
-    'size': 'number of members',
+    'n_members': 'number of members',
     'space': 'space of the members',
     'values': 'mapping of values by name',
     'on': 'part of a network space that holds one member each',
@@ -41,11 +39,11 @@ class Element(BaseElement):
 
     It holds its values by name, such as the height and mass of a ball in
     `Element('ball', values={'x': 10.0, 'm': 1.0})`, and the laws of the interactions decide which values change. With
-    `size` it holds a group of members with values of their own, such as 1000 molecules of a gas, and with `space` one
-    member per site, such as the cells of a grid. A subclass may take its values as arguments of `__init__` instead,
-    such as a population class with a growth rate. Members whose values change by agent rules, Python functions run for
-    each member at each step, act as agents, and their values may be any Python object. It holds a prey population, a
-    firm of an economy, and the charge of a capacitor.
+    `n_members` it holds a group of members with values of their own, such as 1000 molecules of a gas, and with `space`
+    one member per site, such as the cells of a grid. A subclass may take its values as arguments of `__init__`
+    instead, such as a population class with a growth rate. Members whose values change by agent rules, Python
+    functions run for each member at each step, act as agents, and their values may be any Python object. It holds a
+    prey population, a firm of an economy, and the charge of a capacitor.
 
     Read more in the user guide, under Elements.
 
@@ -58,7 +56,7 @@ class Element(BaseElement):
             the value named with primes or a past index, such as `{'x': 10.0, "x'": 3.0}` for a ball thrown upwards or
             `{'y': 1.0, 'y[-1]': 0.5}` for an economy. A group of members takes one value per member as an array.
 
-        size:
+        n_members:
             The number of members, each with its own values, such as `1000` molecules of a gas, or `None` for one.
 
         space:
@@ -70,7 +68,7 @@ class Element(BaseElement):
 
     Attributes:
         default_visual_:
-            How the element is drawn by default, the `visual` of its class.
+            How the element is drawn by default, the `_visual` of its class.
 
     See Also:
         BaseElement: The base of every element.
@@ -83,20 +81,20 @@ class Element(BaseElement):
         10.0
     """
 
-    law_classes: ClassVar[tuple[type, ...]] = ()
+    _law_classes: ClassVar[tuple[type, ...]] = ()
 
     def __init__(
         self,
         label: str,
         *,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
         super().__init__(label)
         self.values = values
-        self.size = size
+        self.n_members = n_members
         self.space = space
         self.on: object = on
 
@@ -165,8 +163,36 @@ class Element(BaseElement):
         values = self.values if isinstance(self.values, Mapping) else {}
         return {name: value for name, value in values.items() if name.isidentifier()}
 
+    def _check(self) -> None:
+        """Raise an error for a reserved name that holds a value of another kind.
+
+        Raises:
+            ValidationError:
+                `n_members` is not a number of members, `space` is not a space, or `values` is not a mapping, as when a
+                subclass stores a quantity of its own under a reserved name.
+        """
+        super()._check()
+        n_members = self.n_members
+        checks = {
+            'n_members': (
+                n_members,
+                n_members is None
+                or (isinstance(n_members, numbers.Integral) and not isinstance(n_members, bool) and n_members >= 1),
+            ),
+            'space': (self.space, self.space is None or isinstance(self.space, BaseSpace)),
+            'values': (self.values, self.values is None or isinstance(self.values, Mapping)),
+        }
+        for name, (value, valid) in checks.items():
+            if not valid:
+                error_msg = (
+                    f'Element {self.label!r} has {name} = {value!r}, but {name} is the '
+                    f'{RESERVED_MEANINGS[name]}. The names {", ".join(RESERVED)} are reserved, so rename the value, '
+                    f'such as half_side for the half side of a table.'
+                )
+                raise ValidationError(error_msg)
+
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `default_visual_`, checking the reserved names.
+        """Set `default_visual_`, checking that `on` names a part of the space.
 
         Args:
             context:
@@ -175,24 +201,9 @@ class Element(BaseElement):
 
         Raises:
             ValidationError:
-                `size` is not a number of members, `space` is not a space, or `values` is not a mapping, as when a
-                subclass stores a quantity of its own under a reserved name.
+                `on` names no part of a network space.
         """
         super()._prepare(context)
-        size = self.size
-        checks = {
-            'size': size is None or (isinstance(size, numbers.Integral) and not isinstance(size, bool) and size >= 1),
-            'space': self.space is None or isinstance(self.space, BaseSpace),
-            'values': self.values is None or isinstance(self.values, Mapping),
-        }
-        for name, valid in checks.items():
-            if not valid:
-                error_msg = (
-                    f'Element {self.label!r} has {name} = {getattr(self, name)!r}, but {name} is the '
-                    f'{RESERVED_MEANINGS[name]}. The names {", ".join(RESERVED)} are reserved, so rename the value, '
-                    f'such as half_side for the half side of a table.'
-                )
-                raise ValidationError(error_msg)
         self._check_on(self.space if self.space is not None else context)
 
     def _get_tags(self) -> Tags:
@@ -201,9 +212,10 @@ class Element(BaseElement):
         A field on a phase space thus asks for a solver that supports phase spaces, as a group on it does.
         """
         tags = super()._get_tags()
-        if not isinstance(self.space, BaseSpace):
+        held, space = tags.system_tags, self.space.get_tags().system_tags if isinstance(self.space, BaseSpace) else None
+        if held is None or space is None:
             return tags
-        return replace(tags, space=self.space.get_tags().space)
+        return replace(tags, system_tags=replace(held, space=space.space))
 
     def _check_on(self, space: BaseSpace | None) -> None:
         """Raise an error for an `on` that names no part of a network space.
@@ -211,10 +223,10 @@ class Element(BaseElement):
         A value named `on` that the element declares as its own state or parameter names no place. The space is the
         element's own, or else that of its system.
         """
-        if isinstance(type(self)._get_specs().get('on'), _StateSpec | _ParameterSpec):
+        if isinstance(type(self)._get_annotated_declarations().get('on'), _State | _Parameter):
             return
-        on = getattr(self, 'on', None)
-        if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in space.prepare().graphs_)):
+        on = self.on
+        if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in clone(space).prepare().graphs_)):
             return
         error_msg = (
             f'Element {self.label!r} has on = {on!r}, but on is the part of a network space that holds one member '
@@ -231,17 +243,17 @@ class Element(BaseElement):
 
         A value without an annotation, such as one given through `values`, takes the domain of its type, so `3` is an
         integer and `0.5 + 1j` is complex. The annotation `object` says nothing of the kind, so a value annotated so,
-        such as a point that may be one number or an array of complex numbers, also takes the domain of its type, and
-        so does a value of one of several types, such as `float | Sequence[float]`. A subshift, such as
-        `Annotated[int, SubshiftSpec(LatticeNeighborhood(((0,), (1,))), ((1, 1),))]`, is the domain of the cells of a
+        such as a point that may be one number or an array of complex numbers, also takes the domain of its type, and so
+        does a value of one of several types, such as `float | Sequence[float]`. A subshift, such as `Annotated[int,
+        Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))]`, is the domain of the cells of a
         lattice whose configurations hold no forbidden word.
         """
         if get_origin(annotation) is Annotated:
             for item in get_args(annotation)[1:]:
                 if isinstance(item, set | frozenset):
                     return FiniteEnumeratedSet(sorted(item, key=str))
-                allowed = hasattr(item, '__contains__') and not isinstance(item, str | MatrixGroupSpec)
-                if allowed or isinstance(item, SubshiftSpec | PowerSeriesSpec):
+                allowed = hasattr(item, '__contains__') and not isinstance(item, str | MatrixGroup)
+                if allowed or isinstance(item, Subshift | PowerSeries):
                     return item
             annotation = get_args(annotation)[0]
         annotated = isinstance(annotation, type) and annotation not in {inspect.Parameter.empty, object}
@@ -260,14 +272,14 @@ class Element(BaseElement):
         An element that declares no states has the domains of all its numeric values, since the laws of the system
         decide which of them are states, such as `boolean` for `opinion: Annotated[int, {0, 1}] = 0`.
         """
-        if self._get_component_specs():
+        if self._get_own_declarations():
             return super()._get_domain_tags()
         params = self.get_params(deep=False)
         values = {name: params.get(name) for name in self._get_hints()}
         values |= {name: value for name, value in (self.values or {}).items() if name.isidentifier()}
         hints = self._get_hints()
         domains = {
-            _StateSpec(domain=self._get_domain_of(hints.get(name, inspect.Parameter.empty), value))._get_domain_tag()
+            _State(domain=self._get_domain_of(hints.get(name, inspect.Parameter.empty), value))._get_domain_tag()
             for name, value in values.items()
             if isinstance(value, numbers.Number | list | np.ndarray)
         }
@@ -277,9 +289,9 @@ class Element(BaseElement):
         """Return the type hint of every value argument by name, in their order.
 
         The hints are the annotations of the arguments of the class, such as `Annotated[float, Quantity('energy')]`,
-        from which the kind, the allowed values, the quantity, and the period of each value are read. A generic
-        subclass that takes its values through `values` gives their hints here instead, and the arguments it leaves
-        out, such as the allowed values themselves, are no values.
+        from which the kind, the allowed values, the quantity, and the period of each value are read. A generic subclass
+        that takes its values through `values` gives their hints here instead, and the arguments it leaves out, such as
+        the allowed values themselves, are no values.
         """
         parameters = inspect.signature(type(self)).parameters
         return {name: parameter.annotation for name, parameter in parameters.items() if name not in RESERVED}

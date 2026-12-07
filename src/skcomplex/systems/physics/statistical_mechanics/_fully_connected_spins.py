@@ -7,7 +7,7 @@ The module covers the Curie-Weiss magnet and the Sherrington-Kirkpatrick glass.
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,16 +16,18 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
-from ....core.components.laws.utils import count, mean, total, where
+from ....core.components.laws.utils import reduction, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
+
+INITIALS = ('up', 'random')
 
 
 class FullyConnectedSpinElement(Element):
@@ -47,7 +49,7 @@ class FullyConnectedSpinElement(Element):
         1.0
     """
 
-    visual = VisualSpec('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
+    _visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
 
     def __init__(self, label: str, *, spin: object = 1.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
@@ -87,7 +89,7 @@ class GlauberFlipInteraction(Interaction):
         0.5
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -110,8 +112,8 @@ class GlauberFlipInteraction(Interaction):
         """Return the local field of a spin, without its own contribution."""
         spin = s.target.spin
         if self.couplings is None:
-            return s.J * (mean(spin) - spin / count()) + s.h
-        return s.J * total(spin, weights=np.asarray(self.couplings, dtype=float)) + s.h
+            return s.J * (reduction(spin, kind='mean') - spin / reduction(1, kind='count')) + s.h
+        return s.J * reduction(spin, weights=np.asarray(self.couplings, dtype=float)) + s.h
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flips of up spins and of down spins at the Glauber rate.
@@ -157,70 +159,111 @@ class CurieWeissSystem(BaseSystem):
         initial:
             `'random'` for random spins or `'up'` for all spins up.
 
-        random_state:
-            The seed or generator of the random initial spins.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the random initial spins.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Glauber 1963
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
-        >>> trajectory = CurieWeissSystem(10).prepare().simulate(until=0.2, random_state=0)
+        >>> trajectory = CurieWeissSystem(n_spins=10, random_state=0, until=2.0).prepare().simulate()
         >>> trajectory.get_values('spins.spin').shape
         (3, 10)
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('mean field', 'phase transition', 'spins', 'jump process')
-    references = ('Bertin 2021', 'Glauber 1963')
-    until = 30.0
-    dt = 0.1
-    observables = (_get_magnetization(),)
+    _topics = ('mean field', 'phase transition', 'spins', 'jump process')
 
     @staticmethod
     def _get_initial_spins(n_spins: int, initial: str, random_state: int | np.random.Generator | None) -> Array:
         """Return all spins up, or random spins, for `initial` set to `'up'` or `'random'`."""
         if initial == 'up':
             return np.ones(n_spins)
-        return np.random.default_rng(random_state).choice([-1.0, 1.0], size=n_spins).astype(np.float64)
+        return check_random_state(random_state).choice([-1.0, 1.0], size=n_spins).astype(np.float64)
 
     def __init__(
         self,
-        n_spins: int = 500,
         *,
+        n_spins: int = 500,
         temperature: float = 0.5,
         J: float = 1.0,
         h: float = 0.0,
         initial: str = 'random',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (_get_magnetization(),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_spins = n_spins
         self.temperature = temperature
         self.J = J
         self.h = h
         self.initial = initial
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the spins and their Glauber flips.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The initial spins are neither `'up'` nor `'random'`, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
+        if self.initial not in INITIALS:
+            error_msg = f'The initial of {self._get_owner()} is {self.initial!r}. Use one of {", ".join(INITIALS)}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the spins and their Glauber flips."""
         spins = CurieWeissSystem._get_initial_spins(self.n_spins, self.initial, self.random_state)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins))],
             interactions=[
@@ -253,60 +296,90 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         h:
             The external field.
 
-        random_state:
-            The seed or generator of the couplings and of the random initial spins.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the couplings and of the random initial spins.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sherrington and Kirkpatrick 1975
+        - Bertin 2021
+        - Mezard, Parisi, and Virasoro 1987
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SherringtonKirkpatrickSystem
-        >>> couplings = SherringtonKirkpatrickSystem(10).prepare().system_.interactions[0].couplings
+        >>> couplings = SherringtonKirkpatrickSystem(n_spins=10).prepare().system_.interactions[0].couplings
         >>> bool((couplings == couplings.T).all()), float(couplings.trace())
         (True, 0.0)
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('spin glass', 'disorder', 'mean field', 'spins', 'jump process')
-    references = ('Sherrington and Kirkpatrick 1975', 'Bertin 2021', 'Mezard, Parisi, and Virasoro 1987')
-    until = 50.0
-    dt = 0.5
-    observables = (_get_magnetization(),)
+    _topics = ('spin glass', 'disorder', 'mean field', 'spins', 'jump process')
 
     def __init__(
         self,
-        n_spins: int = 200,
         *,
+        n_spins: int = 200,
         temperature: float = 0.5,
         J: float = 1.0,
         h: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (_get_magnetization(),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_spins = n_spins
         self.temperature = temperature
         self.J = J
         self.h = h
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the spins and their Glauber flips on quenched Gaussian couplings.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the spins and their Glauber flips on quenched Gaussian couplings."""
+        rng = check_random_state(self.random_state)
         upper = np.triu(rng.normal(0.0, 1.0 / np.sqrt(self.n_spins), (self.n_spins, self.n_spins)), 1)
         spins = CurieWeissSystem._get_initial_spins(self.n_spins, 'random', rng)
         flips = GlauberFlipInteraction(
@@ -317,7 +390,7 @@ class SherringtonKirkpatrickSystem(BaseSystem):
             temperature=self.temperature,
             couplings=upper + upper.T,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins))],
             interactions=[flips],

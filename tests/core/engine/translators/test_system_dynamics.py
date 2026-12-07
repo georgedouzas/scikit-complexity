@@ -9,12 +9,12 @@ import pysd
 import pytest
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.engine.solvers import EulerSolver
-from skcomplex.core.engine.translators import RunSettingsSpec, SystemDynamicsTranslator
+from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.core.engine.translators import SystemDynamicsTranslator
 from skcomplex.core.errors import ConservationError, IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import BaseSystem
+from skcomplex.core.types import Observable
 from skcomplex.systems.general.dynamics import FlowInteraction, StockFlowSystem
 
 REFERENCES = {
@@ -53,10 +53,22 @@ def _create(module, **params):
     return system_class(**params)
 
 
-def _run(system, solver=None, **run):
-    """Return the trajectory of a system, prepared and simulated with a solver if given."""
+def _run(system, solver=None, observables=(), invariants=None, **run):
+    """Return the trajectory of a system, prepared and simulated with a solver, observables and invariants if given.
+
+    The observables are recorded beside those of the system, and both settings go to its composite, which takes them and
+    runs until the end time of the system.
+    """
     system = system if solver is None else system.set_params(solver=solver)
-    return system.prepare().simulate(**run)
+    if not observables and invariants is None:
+        return system.prepare().simulate(**run)
+    composite = system.prepare().system_
+    composite.set_params(
+        until=system.until,
+        observables=[*composite.observables, *observables],
+        invariants=invariants,
+    )
+    return composite.prepare().simulate(**run)
 
 
 def _composite_of(module):
@@ -66,7 +78,7 @@ def _composite_of(module):
 
 def _simulate(module):
     """Return the trajectory of a translated module with the integration and the time step of its file."""
-    return _run(_create(module), solver=EulerSolver(dt=module.DT), dt=module.DT)
+    return _run(_create(module), solver=RungeKuttaSolver(method='euler', dt=module.DT), dt=module.DT)
 
 
 def _at_saved_times(trajectory, values, module, reference):
@@ -90,6 +102,11 @@ def _total(s):
 def _growing_total(s):
     """Return a total that the births of a system break."""
     return s.population
+
+
+def test_translators_export_the_translator_and_no_record():
+    """The translators package exports the translator alone, and no record."""
+    assert importlib.import_module('skcomplex.core.engine.translators').__all__ == ['SystemDynamicsTranslator']
 
 
 @pytest.mark.parametrize('file_name', REFERENCES)
@@ -123,8 +140,9 @@ def test_run_teacup_runs_like_pysd(fixtures_folder, translate, file_name):
 
 def test_run_keeps_settings_of_the_file(fixtures_folder):
     """Test that the settings hold the control section, whose length runs from the initial time."""
-    translator = SystemDynamicsTranslator(fixtures_folder / 'signals.mdl').prepare().run()
-    assert translator.settings_ == RunSettingsSpec(start=10.0, until=20.0, dt=0.125, save_every=0.25)
+    translator = SystemDynamicsTranslator(fixtures_folder / 'signals.mdl').prepare().apply()
+    settings = translator.settings_
+    assert (settings.start, settings.until, settings.dt, settings.save_every) == (10.0, 20.0, 0.125, 0.25)
     assert 'START = 10.0' in translator.source_
     assert 'UNTIL = 20.0' in translator.source_
     assert 'SAVE_EVERY = 0.25' in translator.source_
@@ -132,7 +150,7 @@ def test_run_keeps_settings_of_the_file(fixtures_folder):
 
 def test_run_reads_saving_interval_from_the_time_step(fixtures_folder):
     """Test that a saving interval written as the time step takes its value."""
-    translator = SystemDynamicsTranslator(fixtures_folder / 'teacup.mdl').prepare().run()
+    translator = SystemDynamicsTranslator(fixtures_folder / 'teacup.mdl').prepare().apply()
     assert translator.settings_.save_every == translator.settings_.dt
 
 
@@ -146,8 +164,8 @@ def test_run_default_solver_finds_the_exact_solution(translate):
 
 def test_run_xmile_reads_like_vensim(fixtures_folder, translate):
     """Test that the same system from a Vensim and an XMILE file has the same states, parameters, and interactions."""
-    vensim = SystemDynamicsTranslator(fixtures_folder / 'sir.mdl').prepare().run().source_
-    xmile = SystemDynamicsTranslator(fixtures_folder / 'sir.xmile').prepare().run().source_
+    vensim = SystemDynamicsTranslator(fixtures_folder / 'sir.mdl').prepare().apply().source_
+    xmile = SystemDynamicsTranslator(fixtures_folder / 'sir.xmile').prepare().apply().source_
     assert vensim == xmile
     first, second = _composite_of(translate('sir.mdl')), _composite_of(translate('sir.xmile'))
     assert first.elements[0].get_params().keys() == second.elements[0].get_params().keys()
@@ -162,10 +180,10 @@ def test_run_module_has_one_shape(translate):
     system = module.SirSystem(contact_rate=2.0)
     assert issubclass(module.SirSystem, StockFlowSystem)
     assert not any(name.endswith('Element') for name in vars(module))
-    assert system.prepare().system_.elements[0].get_params()['values']['contact_rate'] == 2.0
+    assert system.prepare().system_.get_params()['flows__contact_rate'] == 2.0
     assert system.get_params()['contact_rate'] == 2.0
     assert module.SirSystem().get_params()['contact_rate'] != 2.0
-    assert all(isinstance(spec, Observable) for spec in system.observables)
+    assert all(isinstance(observable, Observable) for observable in system.observables)
     assert (system.until, system.dt) == (module.UNTIL, module.SAVE_EVERY)
     assert (module.START, module.UNTIL, module.DT, module.SAVE_EVERY) == (0.0, 40.0, 0.125, 0.125)
 
@@ -176,7 +194,7 @@ def test_run_auxiliaries_are_observables(fixtures_folder, translate):
     reference = _load_reference(fixtures_folder, 'sir.mdl')
     trajectory = _simulate(module)
     for name, column in (
-        ('sir.prevalence', 'Prevalence'),
+        ('prevalence', 'Prevalence'),
         ('sir.infection', 'Infection'),
         ('sir.recovery', 'Recovery'),
     ):
@@ -188,13 +206,13 @@ def test_run_sir_flows_are_named_flows(translate):
     """Test that the infection is a flow named after the flow variable, recorded under the element, keeping people."""
     module = translate('sir.mdl')
     system = _create(module)
-    infection = next(item for item in system.prepare().system_.interactions if item.label == 'infection')
-    assert isinstance(infection, FlowInteraction)
-    assert (infection.leaves, infection.enters) == ('susceptible', 'infected')
+    flows = next(item for item in system.prepare().system_.interactions if item.label == 'flows')
+    assert isinstance(flows, FlowInteraction)
+    assert flows.flows['infection'][:2] == ('susceptible', 'infected')
     total = Observable('people', _total, element='sir')
     trajectory = _run(
         system,
-        solver=EulerSolver(dt=module.DT),
+        solver=RungeKuttaSolver(method='euler', dt=module.DT),
         dt=module.DT,
         observables=[total],
         invariants={'sir.people': 1e-6},
@@ -203,12 +221,14 @@ def test_run_sir_flows_are_named_flows(translate):
 
 
 def test_run_invariant_catches_a_total_that_changes(translate):
-    """Test that an invariant on a stock with births and deaths fails, so the conserved total of SIR means something."""
+    """Test that an invariant on a stock with births and deaths fails, so the conserved total of SIR means
+    something.
+    """
     module = translate('population.mdl')
     with pytest.raises(ConservationError, match=r'population\.people'):
         _run(
             _create(module),
-            solver=EulerSolver(dt=module.DT),
+            solver=RungeKuttaSolver(method='euler', dt=module.DT),
             dt=module.DT,
             observables=[Observable('people', _growing_total, element='population')],
             invariants={'population.people': 1e-6},
@@ -228,8 +248,8 @@ def test_run_loops_of_a_translated_system(translate):
 def test_run_flows_with_the_environment_have_one_stock(translate):
     """Test that a flow into a stock leaves no stock, and a flow out of a stock enters none."""
     interactions = {item.label: item for item in _composite_of(translate('population.mdl')).interactions}
-    assert (interactions['births'].leaves, interactions['births'].enters) == (None, 'population')
-    assert (interactions['deaths'].leaves, interactions['deaths'].enters) == ('population', None)
+    assert interactions['flows'].flows['births'][:2] == (None, 'population')
+    assert interactions['flows'].flows['deaths'][:2] == ('population', None)
 
 
 def test_run_goal_seeking_becomes_relaxation(fixtures_folder, translate):
@@ -239,7 +259,7 @@ def test_run_goal_seeking_becomes_relaxation(fixtures_folder, translate):
     assert [type(item) for item in system.interactions] == [Interaction]
     relaxation = system.interactions[0]
     assert (relaxation.roles, relaxation.laws.__name__) == ({'target': 'goal_seeking'}, '_laws__stock')
-    source = SystemDynamicsTranslator(fixtures_folder / 'goal_seeking.mdl').prepare().run().source_
+    source = SystemDynamicsTranslator(fixtures_folder / 'goal_seeking.mdl').prepare().apply().source_
     assert '(_goal__stock(namespace) - namespace.target.stock) / _time__stock(namespace)' in source
     reference = _load_reference(fixtures_folder, 'goal_seeking.mdl')
     trajectory = _simulate(module)
@@ -252,7 +272,7 @@ def test_run_goal_seeking_becomes_relaxation(fixtures_folder, translate):
 def test_run_gap_times_a_rate_becomes_relaxation(tmp_path):
     """Test that the gap to a goal times a rate relaxes over the inverse of the rate."""
     text = 'Level = INTEG((Goal + 1 - Level) * Speed, 0) ~ ~ |\nGoal = 2 ~ ~ |\nSpeed = 0.5 ~ ~ |\n'
-    source = _translate_text(tmp_path, text).run().source_
+    source = _translate_text(tmp_path, text).apply().source_
     assert 'def _goal__level(' in source
     assert '1 / (s.speed)' in source
 
@@ -264,7 +284,7 @@ def test_run_gap_times_a_rate_becomes_relaxation(tmp_path):
 def test_run_other_remaining_rates_become_rates(tmp_path, equation):
     """Test that a remaining rate of any other form becomes an interaction that returns its rate law."""
     text = f'Level = INTEG({equation}, 1) ~ ~ |\nGoal = 2 ~ ~ |\nSpeed = 0.5 ~ ~ |\n'
-    source = _translate_text(tmp_path, text).run().source_
+    source = _translate_text(tmp_path, text).apply().source_
     assert 'return [RateLaw(namespace.target.level, _rate__level(namespace))]' in source
     assert 'def _goal__level(' not in source
     assert 'class SystemElement(Element)' in source
@@ -274,7 +294,7 @@ def test_run_other_remaining_rates_become_rates(tmp_path, equation):
 def test_run_flow_of_several_stocks_stays_in_the_rates(tmp_path):
     """Test that a variable that enters two stocks stays in their remaining rates."""
     text = 'A = INTEG(Inflow, 1) ~ ~ |\nB = INTEG(Inflow, 1) ~ ~ |\nInflow = A + B ~ ~ |\n'
-    source = _translate_text(tmp_path, text).run().source_
+    source = _translate_text(tmp_path, text).apply().source_
     assert 'FlowInteraction(' not in source
     assert source.count('laws=_laws__') == 2
 
@@ -296,20 +316,24 @@ def test_run_third_order_delay(fixtures_folder, translate):
     [('signals.mdl', 'signals', {'Delayed Fixed'}), ('xmile_signals.xmile', 'xmile_signals', set())],
 )
 def test_run_built_in_functions_run_like_pysd(fixtures_folder, translate, file_name, label, skipped):
-    """Test that every built-in function, with a start time other than zero, follows PySD's run."""
+    """Test that every built-in function, with a start time other than zero, follows PySD's run.
+
+    A stock of a module of flows only is recorded under its element, and an auxiliary under its name.
+    """
     module = translate(file_name)
     assert module.START != 0.0
     reference = _load_reference(fixtures_folder, file_name)
     trajectory = _simulate(module)
     for column in set(reference.columns) - skipped:
-        name = f'{label}.{column.lower().replace(" ", "_")}'
+        name = column.lower().replace(' ', '_')
+        name = name if name in trajectory.names else f'{label}.{name}'
         values = _at_saved_times(trajectory, trajectory.get_values(name), module, reference)
         assert np.max(np.abs(values - reference[column].to_numpy())) < TOLERANCE, column
 
 
 def test_run_maps_min_of_max_to_clip(fixtures_folder):
     """Test that the source writes the built-in functions with the law utilities."""
-    source = SystemDynamicsTranslator(fixtures_folder / 'signals.mdl').prepare().run().source_
+    source = SystemDynamicsTranslator(fixtures_folder / 'signals.mdl').prepare().apply().source_
     assert 'clip(s.level, 1.0, 3.0)' in source
     for name in ('series', 'where', 'step', 'ramp', 'pulse', 'pulse_train', 'distributed_delay'):
         assert f'{name}(' in source
@@ -325,10 +349,10 @@ def test_run_random_functions_become_draws_that_rate_laws_reject(tmp_path, monke
         'Level = INTEG(Noise + Gauss + Unit + Plain, 1) ~ ~ |\nNoise = RANDOM UNIFORM(0, 1, 7) ~ ~ |\n'
         'Gauss = RANDOM NORMAL(-1, 1, 0, 0.5, 7) ~ ~ |\nUnit = RANDOM 0 1() ~ ~ |\nPlain = 1 + 2 ~ ~ |\n'
     )
-    translator = _translate_text(tmp_path, text, 'noisy.mdl').run()
-    assert "uniform('Noise_1', 0, 1)" in translator.source_
-    assert "clip(normal('Gauss_1', 0, 0.5), -1, 1)" in translator.source_
-    assert "uniform('Unit_1', 0, 1)" in translator.source_
+    translator = _translate_text(tmp_path, text, 'noisy.mdl').apply()
+    assert "draw('Noise_1', 'uniform', loc=0, scale=1 - (0))" in translator.source_
+    assert "clip(draw('Gauss_1', 'norm', loc=0, scale=0.5), -1, 1)" in translator.source_
+    assert "draw('Unit_1', 'uniform')" in translator.source_
     (tmp_path / 'translated_noisy.py').write_text(translator.source_)
     monkeypatch.syspath_prepend(tmp_path)
     module = importlib.import_module('translated_noisy')
@@ -339,7 +363,7 @@ def test_run_random_functions_become_draws_that_rate_laws_reject(tmp_path, monke
 def test_run_regional_populations(fixtures_folder, translate):
     """Test that the trajectory holds one row per region for each stock, equal to PySD's run within the tolerance."""
     module = translate('regions.mdl')
-    assert _composite_of(module).elements[0].get_params()['size'] == 3
+    assert _composite_of(module).elements[0].get_params()['n_members'] == 3
     reference = _load_reference(fixtures_folder, 'regions.mdl')
     trajectory = _simulate(module)
     values = _at_saved_times(trajectory, trajectory.get_values('regions.population'), module, reference)
@@ -362,16 +386,16 @@ def test_run_group_records_flows_and_auxiliaries(fixtures_folder, translate):
 
 def test_run_sum_becomes_total(fixtures_folder):
     """Test that a sum over the range is a total, and a read of one region a reduction over that member."""
-    source = SystemDynamicsTranslator(fixtures_folder / 'regions.mdl').prepare().run().source_
-    assert 'return total(s.population)' in source
-    assert 'total(s.population, where=s.member == 0)' in source
+    source = SystemDynamicsTranslator(fixtures_folder / 'regions.mdl').prepare().apply().source_
+    assert 'return reduction(s.population)' in source
+    assert 'reduction(s.population, where=s.member == 0)' in source
 
 
 def test_run_unsupported_functions(fixtures_folder):
     """Test that one error names both variables and both functions."""
     translator = SystemDynamicsTranslator(fixtures_folder / 'unsupported.mdl').prepare()
     with pytest.raises(ValidationError) as error:
-        translator.run()
+        translator.apply()
     message = str(error.value)
     for word in ('Shipments', 'ALLOCATE BY PRIORITY', 'Sales Data', 'GET XLS DATA'):
         assert word in message
@@ -414,7 +438,7 @@ def test_run_reports_what_does_not_translate(tmp_path, text, words):
     """Test that every construct without a counterpart appears in one error with its variable."""
     translator = _translate_text(tmp_path, text)
     with pytest.raises(ValidationError) as error:
-        translator.run()
+        translator.apply()
     for word in words:
         assert word in str(error.value), str(error.value)
 
@@ -423,7 +447,7 @@ def test_run_reports_every_construct_at_once(tmp_path):
     """Test that one error lists every unsupported construct of a file."""
     text = 'Level = INTEG(A + B, 1) ~ ~ |\nA = GAME(Level) ~ ~ |\nB = QUANTUM(Level, 2) ~ ~ |\n'
     with pytest.raises(ValidationError) as error:
-        _translate_text(tmp_path, text).run()
+        _translate_text(tmp_path, text).apply()
     assert 'A: GAME' in str(error.value)
     assert 'B: QUANTUM' in str(error.value)
 
@@ -432,8 +456,8 @@ def test_run_reports_a_file_name_that_is_no_identifier(tmp_path):
     """Test that a file whose name cannot name the element asks for a name, which then works."""
     translator = _translate_text(tmp_path, 'Level = INTEG(1, 0) ~ ~ |\n', '2 system.mdl')
     with pytest.raises(ValidationError, match='Give `name`'):
-        translator.run()
-    named = SystemDynamicsTranslator(tmp_path / '2 system.mdl', name='renamed').prepare().run()
+        translator.apply()
+    named = SystemDynamicsTranslator(tmp_path / '2 system.mdl', name='renamed').prepare().apply()
     assert 'class RenamedElement(Element):' in named.source_
 
 
@@ -441,13 +465,13 @@ def test_run_reports_an_element_named_like_a_flow(tmp_path):
     """Test that a file named like an auxiliary asks for a name, since labels are unique among components."""
     translator = _translate_text(tmp_path, 'Level = INTEG(Flow, 0) ~ ~ |\nFlow = Level + 1 ~ ~ |\n', 'flow.mdl')
     with pytest.raises(ValidationError, match='Give `name`'):
-        translator.run()
+        translator.apply()
 
 
 def test_run_gives_generated_labels_that_no_variable_holds(tmp_path):
     """Test that the label of a generated interaction avoids a variable of that name."""
     text = 'Level = INTEG(2 * Level, 1) ~ ~ |\nLevel Rate = 3 ~ ~ |\n'
-    source = _translate_text(tmp_path, text).run().source_
+    source = _translate_text(tmp_path, text).apply().source_
     assert "'level_rate_generated'" in source
 
 
@@ -455,14 +479,14 @@ def test_run_wraps_long_lines(tmp_path):
     """Test that the source keeps within the line length for a long expression."""
     long_sum = ' + '.join(f'Coefficient Number {index}' for index in range(20))
     constants = ''.join(f'Coefficient Number {index} = {index} ~ ~ |\n' for index in range(20))
-    source = _translate_text(tmp_path, f'Level = INTEG({long_sum} * Level, 1) ~ ~ |\n{constants}').run().source_
+    source = _translate_text(tmp_path, f'Level = INTEG({long_sum} * Level, 1) ~ ~ |\n{constants}').apply().source_
     assert max(len(line) for line in source.splitlines()) <= 120
 
 
 def test_run_leaves_out_delays_no_law_reads(tmp_path):
     """Test that the observables hold no delay that no law reads, which a run cannot record."""
     text = 'Level = INTEG(1, 0) ~ ~ |\nWatched = SMOOTH(Level, 2) ~ ~ |\nShown = Level * 2 ~ ~ |\n'
-    source = _translate_text(tmp_path, text).run().source_
+    source = _translate_text(tmp_path, text).apply().source_
     assert "Observable('watched'" not in source
     assert "Observable('shown'" in source
 
@@ -474,7 +498,7 @@ def test_run_keeps_the_values_of_initial_expressions(tmp_path):
         'D = INTEG(1, Time + 1) ~ ~ |\n'
         'E = INTEG(1, INITIAL(A + 1)) ~ ~ |\nF = INTEG(1, -Size) ~ ~ |\nSize = 10 ~ ~ |\nHalf = Size / 2 ~ ~ |\n'
     )
-    source = _translate_text(tmp_path, text).run().source_
+    source = _translate_text(tmp_path, text).apply().source_
     for declaration in (
         'a: float = 9.0',
         'b: float = 5.0',
@@ -484,6 +508,28 @@ def test_run_keeps_the_values_of_initial_expressions(tmp_path):
         'f: float = -10.0',
     ):
         assert declaration in source
+
+
+def test_run_accepts_a_negative_start(tmp_path):
+    """Test that a run may start at a negative time of the file."""
+    text = CONTROL.replace('INITIAL TIME = 0', 'INITIAL TIME = -5')
+    path = tmp_path / 'system.mdl'
+    path.write_text('Level = INTEG(Level, 1) ~ ~ |\n' + text)
+    settings = SystemDynamicsTranslator(path).prepare().apply().settings_
+    assert (settings.start, settings.until) == (-5.0, 9.0)
+
+
+@pytest.mark.parametrize(
+    ('control', 'name'),
+    [('FINAL TIME = 4', 'until'), ('TIME STEP = 0.25', 'dt'), ('SAVEPER = 1', 'save_every')],
+)
+def test_run_rejects_a_setting_that_is_not_positive(tmp_path, control, name):
+    """Test that a run length, a time step, or a saving interval that is not positive raises an error."""
+    zero = control.split('=')[0] + '= 0'
+    path = tmp_path / 'system.mdl'
+    path.write_text('Level = INTEG(Level, 1) ~ ~ |\n' + CONTROL.replace(control, zero))
+    with pytest.raises(ValidationError, match=f'run setting {name}'):
+        SystemDynamicsTranslator(path).prepare().apply()
 
 
 @pytest.mark.parametrize('path', ['system.txt', 'missing.mdl'])

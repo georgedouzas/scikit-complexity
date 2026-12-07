@@ -53,7 +53,7 @@ def _systems() -> dict[str, type[BaseSystem]]:
     """Return the class of every ready-made system by its inventory name.
 
     The inventory name is its class name without `System` in snake case. An acronym stays one word, so `GrayScottSystem`
-    is `gray_scott` and `BrusselatorODESystem` is `brusselator_ode`.
+    is `gray_scott` and `FisherKPPSystem` is `fisher_kpp`.
     """
     return {CLASS_WORDS.sub('_', name.removesuffix('System')).lower(): cls for name, cls in all_systems()}
 
@@ -96,7 +96,7 @@ def _shape_problems(entries: list[Entry], keys: dict[str, str]) -> list[str]:
 
 def _catalog_problems(entries: list[Entry], systems: dict[str, type[BaseSystem]]) -> list[str]:
     """Return the disagreements between the inventory entries and the system classes."""
-    registered = {name: cls.field for name, cls in systems.items()}
+    registered = {name: cls.get_field() for name, cls in systems.items()}
     problems = []
     recorded = {name for name, _, _ in entries}
     for name, path, entry in entries:
@@ -199,11 +199,16 @@ def _tag_problems(name: str, entry: dict[str, Any], system_class: type[BaseSyste
     if system_class is None:
         return problems
     try:
-        tags = system_class().get_tags()
+        system = system_class()
+        tags = system.get_tags().system_tags
+        if tags is not None and tags.laws is None:
+            tags = system.prepare().get_tags().system_tags
     except SkcomplexError as error:
         return [*problems, f'{name} has a system class whose tags cannot be derived: {error}']
-    if tags.laws is None:
-        error_msg = f'{name} has a system class whose components do not show their law kinds, so list their law_classes'
+    if tags is None or tags.laws is None:
+        error_msg = (
+            f'{name} has a system class whose components do not show their law kinds, so list their _law_classes'
+        )
         problems.append(error_msg)
     return problems
 

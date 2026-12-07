@@ -10,7 +10,12 @@ from skcomplex.systems.physics.active_matter import SquirmerElement, SquirmerSli
 
 def _pair(beta, offset, until=8.0):
     """Return the positions and orientations of two squirmers that start along `x` at an offset."""
-    squirmers = SquirmerElement('squirmers', x=[[0.0, 0.0, 0.0], offset], p=[[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], size=2)
+    squirmers = SquirmerElement(
+        'squirmers',
+        x=[[0.0, 0.0, 0.0], offset],
+        p=[[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]],
+        n_members=2,
+    )
     slip = SquirmerSlipInteraction('slip', target='squirmers', B1=1.5, B2=1.5 * beta)
     system = System(elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))
     trajectory = system.prepare().simulate(until=until, dt=0.5)
@@ -47,7 +52,7 @@ def test_pullers_and_pushers_turn_in_opposite_senses():
 
 def test_suspension_keeps_unit_orientations_and_separated_spheres():
     """Test that the catalog suspension keeps unit orientations and the repulsion keeps spheres from overlapping."""
-    trajectory = SquirmersSystem(n_squirmers=8).prepare().simulate(until=20.0, random_state=0)
+    trajectory = SquirmersSystem(n_squirmers=8, random_state=0).prepare().simulate(until=20.0)
     orientations = trajectory.get_values('squirmers.p')
     positions = trajectory.get_values('squirmers.x')[-1]
     assert np.linalg.norm(orientations, axis=-1) == pytest.approx(1.0, abs=1e-3)
@@ -60,7 +65,7 @@ def test_repulsion_range_follows_the_current_radius():
 
     def gap(slip):
         x, p = [[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]], [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]
-        squirmers = SquirmerElement('squirmers', x=x, p=p, size=2)
+        squirmers = SquirmerElement('squirmers', x=x, p=p, n_members=2)
         system = System(elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))
         positions = system.prepare().simulate(until=1.0, dt=0.5).get_values('squirmers.x')[-1]
         return float(np.linalg.norm(positions[1] - positions[0]))

@@ -17,16 +17,26 @@ from ..conftest import _run_default
 
 def _final(system):
     """Return the trajectory of a cascade run with a fixed seed to time 500."""
-    return system.prepare().simulate(until=500.0, dt=0.5, random_state=0)
+    return system.set_params(random_state=0).prepare().simulate(until=500.0, dt=0.5)
 
 
 def test_sutera_fraedrich_tipping_has_a_critical_rate():
     """Test that a slow ramp keeps the warm state and a fast one tips it, around the critical rate 0.175."""
     solver = SuteraFraedrichTippingSystem().prepare().system_.solver
-    slow = _run_default(SuteraFraedrichTippingSystem('rate', rho=0.16), until=300.0, dt=1.0, solver=solver).get_values(
+    slow = _run_default(
+        SuteraFraedrichTippingSystem(tipping='rate', rho=0.16),
+        until=300.0,
+        dt=1.0,
+        solver=solver,
+    ).get_values(
         'earth.T',
     )
-    fast = _run_default(SuteraFraedrichTippingSystem('rate', rho=0.2), until=300.0, dt=1.0, solver=solver).get_values(
+    fast = _run_default(
+        SuteraFraedrichTippingSystem(tipping='rate', rho=0.2),
+        until=300.0,
+        dt=1.0,
+        solver=solver,
+    ).get_values(
         'earth.T',
     )
     assert slow.min() > 290
@@ -60,7 +70,7 @@ def test_fold_follower_tips_only_when_the_tipped_leader_pushes_it_past_its_fold(
 
 def test_hopf_follower_oscillates_after_the_leader_tips():
     """Test that the tipped leader carries a Hopf follower onto a cycle of radius `sqrt(coupling x)`."""
-    trajectory = _final(LeadingFollowingCascadeSystem('hopf'))
+    trajectory = _final(LeadingFollowingCascadeSystem(follower='hopf'))
     leader, y, z = (np.ravel(trajectory.get_values(name)) for name in ('leader.x', 'follower.y', 'follower.z'))
     radius = np.hypot(y, z)
     times = np.asarray(trajectory.times)
@@ -70,5 +80,5 @@ def test_hopf_follower_oscillates_after_the_leader_tips():
 
 def test_unknown_follower_is_refused():
     """Test that a follower other than a fold or a Hopf normal form is refused."""
-    with pytest.raises(ValidationError, match='Unknown follower'):
-        LeadingFollowingCascadeSystem('saddle').prepare()
+    with pytest.raises(ValidationError, match='The follower of'):
+        LeadingFollowingCascadeSystem(follower='saddle').prepare()

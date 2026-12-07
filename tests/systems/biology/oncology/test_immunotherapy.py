@@ -8,7 +8,6 @@ from skcomplex.systems.biology.oncology import (
     DelayedDCVaccineSystem,
     DendriticCellVaccineSystem,
     KirschnerPanettaSystem,
-    KirschnerPanettaTumourElement,
     TumourImmuneSuppressionSystem,
 )
 
@@ -67,7 +66,9 @@ def test_delayed_dc_vaccine_helper_response_lags_by_two_divisions():
 
 
 def test_tumour_immune_suppression_escapes_only_when_weakly_antigenic():
-    """Test that a weakly antigenic tumour escapes to a large size and a strongly antigenic one is held below a cell."""
+    """Test that a weakly antigenic tumour escapes to a large size and a strongly antigenic one is held below a
+    cell.
+    """
     weak = _run(TumourImmuneSuppressionSystem(alpha_a=1e-5), until=200.0, dt=1.0)
     strong = _run(TumourImmuneSuppressionSystem(alpha_a=100.0), until=200.0, dt=1.0)
     assert weak.get_values('site.A')[-1] > 1e8
@@ -76,4 +77,4 @@ def test_tumour_immune_suppression_escapes_only_when_weakly_antigenic():
 
 def test_kirschner_panetta_is_not_registered_twice():
     """Test that the scaled tumour of the immunotherapy system is a new element, not the book's dimensional one."""
-    assert KirschnerPanettaTumourElement('site').alpha1 == 2e7
+    assert KirschnerPanettaSystem().alpha1 == 2e7

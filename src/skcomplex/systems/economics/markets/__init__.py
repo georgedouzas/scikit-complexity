@@ -3,7 +3,6 @@
 The barter is of Cobb-Douglas traders on trade networks.
 """
 
-from ..common.exchange import ExchangeInteraction, cobb_douglas, marginal_rate, trade_goods
 from ._adaptive_auction import AdaptiveAuctionInteraction, AdaptiveTraderElement, GoodingDoubleAuctionSystem
 from ._barter import BartererElement, BarterSystem, contract_curve
 from ._barter_networks import BarterTraderElement, BilateralBarterInteraction, WilhiteTradeNetworksSystem
@@ -32,11 +31,10 @@ from ._oligopoly import (
     OligopolyEquilibriaSystem,
     PricePointElement,
     PricingFirmElement,
-    PricingGameSpec,
 )
 from ._perishables import CustomerElement, PerishableGoodsDuopolySystem, ProductElement
 from ._prices import RiccatiPricesSystem
-from ._produce import ProduceMarketSystem, ShopperElement, ShoppingInteraction, StallElement
+from ._produce import ProduceMarketSystem, ShopperElement, ShoppingInteraction
 from ._queues import (
     CarElement,
     CarWashOperationInteraction,
@@ -46,15 +44,13 @@ from ._queues import (
     WashingInteraction,
 )
 from ._shops import PriceAdjustmentInteraction, ResidentElement, ShopsSystem, StoreElement
-from ._sugarscape import ForagerElement, SugarPatchElement, SugarscapeSystem
+from ._sugarscape import ForagerElement, ForagingInteraction, SugarPatchElement, SugarscapeSystem
 from ._supply_chains import (
     BeerGameSystem,
     BreweryInteraction,
     EchelonElement,
     EchelonInteraction,
-    FactoryElement,
     RetailDemandInteraction,
-    RetailerElement,
     SupplyLinkInteraction,
 )
 from ._toy_trader import ToyMarketInteraction, ToyTraderElement, ToyTraderSystem
@@ -91,12 +87,11 @@ __all__: list[str] = [
     'EchelonElement',
     'EchelonInteraction',
     'EmployerElement',
-    'ExchangeInteraction',
-    'FactoryElement',
     'FairFoodMarketInteraction',
     'FairFoodProgramSystem',
     'FairFoodSystem',
     'ForagerElement',
+    'ForagingInteraction',
     'GoodingDoubleAuctionSystem',
     'GoodsTraderElement',
     'GoodsTradersSystem',
@@ -114,19 +109,16 @@ __all__: list[str] = [
     'PriceAdjustmentInteraction',
     'PricePointElement',
     'PricingFirmElement',
-    'PricingGameSpec',
     'ProduceMarketSystem',
     'ProductElement',
     'ProgramMemberElement',
     'QuotingInteraction',
     'ResidentElement',
     'RetailDemandInteraction',
-    'RetailerElement',
     'RiccatiPricesSystem',
     'ShopperElement',
     'ShoppingInteraction',
     'ShopsSystem',
-    'StallElement',
     'StoreElement',
     'SugarPatchElement',
     'SugarscapeSystem',
@@ -140,10 +132,7 @@ __all__: list[str] = [
     'WilhiteTradeNetworksSystem',
     'ZeroIntelligenceBuyerElement',
     'ZeroIntelligenceSellerElement',
-    'cobb_douglas',
     'contract_curve',
     'hire',
-    'marginal_rate',
     'maximum_surplus',
-    'trade_goods',
 ]

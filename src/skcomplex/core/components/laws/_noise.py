@@ -4,16 +4,14 @@
 # License: MIT
 
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
 from ..types import Process, Target
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
 
 NOISE_CONVENTIONS = {'ito': 0.0, 'stratonovich': 0.5, 'anti-ito': 1.0}
 
@@ -39,7 +37,7 @@ class NoiseLaw(BaseLaw):
             value.
 
         value:
-            The size of the random change, a symbolic expression, a `CallSpec`, or a function `f(t, values)`. A vector
+            The size of the random change, a symbolic expression, a `Call`, or a function `f(t, values)`. A vector
             target draws one process per entry.
 
         convention:
@@ -49,8 +47,8 @@ class NoiseLaw(BaseLaw):
 
         process:
             `None` for random steps of its own, a label that laws of the element share, a tuple of labels with one per
-            entry of a vector target, or the random steps `s.process.dW` or `s.process.dW[k]` of a
-            `WienerProcessSpec` that interactions share.
+            entry of a vector target, or the random steps `s.process.dW` or `s.process.dW[k]` of the Wiener
+            processes `(label, dimension, covariance)` that interactions share.
 
         conserved:
             Whether the noise moves amounts between neighbouring sites of a lattice, with random steps of its own on
@@ -65,7 +63,6 @@ class NoiseLaw(BaseLaw):
 
     See Also:
         RateLaw: Adds the mean change to a derivative of a value.
-        WienerProcessSpec: Random steps that several interactions share.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
@@ -74,8 +71,6 @@ class NoiseLaw(BaseLaw):
         >>> NoiseLaw(p, sigma * p, process='market').value
         p*sigma
     """
-
-    law_tag: ClassVar[str] = 'noise'
 
     target: Target
     value: object
@@ -91,9 +86,9 @@ class NoiseLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
-        """Return what the law requires of a system: continuous time."""
-        return RequirementSpec(time=(_ContinuousTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('noise', 'noise', time=frozenset({'continuous'})))
 
     def _get_order(self) -> float | None:
         """Return the order of the derivative the noise drives, `None` for its state."""
@@ -111,7 +106,7 @@ class NoiseLaw(BaseLaw):
         if not valid:
             error_msg = (
                 f'The process of the noise law of {self.target} is {process!r}. Give a label, a tuple of labels, or '
-                'the random steps `s.process.dW` of a `WienerProcessSpec`.'
+                'the random steps `s.process.dW` of Wiener processes that interactions share.'
             )
             raise ValidationError(error_msg)
         if self.conserved and process is not None:

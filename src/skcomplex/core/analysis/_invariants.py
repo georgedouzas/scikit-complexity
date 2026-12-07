@@ -10,46 +10,41 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ..components import Observable
-from ..engine.compile._observables import ObservableEvaluator
-from ..engine.problems import ProblemSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._dynamics_spec import _DynamicsSpec
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.problems import CompositeSystem
 from ..errors import AnalysisError
 from ..systems import System
-from ._analysis_tags import AnalysisTags
-from ._base import _get_system, _read_system
-from ._stability import StabilityResult
+from ..types import Observable, check_random_state
+from ._base import _get_system, _read_system, _validate_source
+from ._expressions import express
+from ._stability import _Dynamics
 from .types import DataSource
 
 TOLERANCE = 1e-9
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 @dataclass(frozen=True)
 class InvariantsResult:
     """A result of `invariants`, the rates of expressions and if they are conserved.
 
-    It holds the system, its equations, and for every expression its rate of change, whether it is conserved, and the
-    method that decided, such as the energy `x² + x'²` of a unit spring with a rate of 0. It reports the conserved
-    energy of a pendulum, the conserved total of an epidemic, and the conserved money of an exchange economy.
+    It holds the symbols of the system, its first-order equations, and for every expression its rate of change,
+    whether it is conserved, and the method that decided, such as the energy `x² + x'²` of a unit spring with a rate of
+    0. It reports the conserved energy of a pendulum, the conserved total of an epidemic, and the conserved money of an
+    exchange economy.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
-        system:
-            The `System` whose expressions were checked, the one a ready-made system builds.
-
-        dynamics:
-            The first-order equations of the system, with the values of its parameters.
-
         namespace:
             The namespace of the symbols of the states and parameters of the system, where `s.<element>.<state>` is
-            the symbol of a state.
+            the symbol of a state and `s.t` the time.
+
+        derivatives:
+            A mapping from the symbol of every state component to its first-order derivative, the right side of the
+            equations of the system.
+
+        parameters:
+            A mapping from the symbol of every parameter to its value.
 
         rates:
             A mapping from every label to the rate of change of its expression.
@@ -65,36 +60,36 @@ class InvariantsResult:
 
     Examples:
         >>> from skcomplex.core.analysis import invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
         >>> position = Observable('position', lambda s: s.mass.x)
         >>> invariants(HarmonicOscillatorSystem(), expressions=[position]).rates['position']
         x_d1_mass
     """
 
-    problem: ProblemSpec
-    system: System
-    dynamics: _DynamicsSpec
     namespace: SimpleNamespace
+    derivatives: dict[Expression, Expression]
+    parameters: dict[Expression, float]
     rates: dict[str, Expression]
     conserved: dict[str, bool]
     methods: dict[str, str]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def invariants(
     source: DataSource,
     *,
     expressions: Sequence[Observable] = (),
-    samples: int = 16,
+    n_samples: int = 16,
     random_state: int | np.random.Generator | None = None,
 ) -> InvariantsResult:
     """Return the rates of expressions of a system and whether they are conserved.
 
-    The rate `df/dt` of an expression `f` is its derivative along the equations of the system, `diff(f, t) + sum
-    df/dx x'`. An expression is conserved when its rate simplifies to zero, or, when simplification does not decide,
-    when the rate is zero within a tolerance at random states with the parameters at their values, such as the energy
-    `x² + x'²` of a unit spring. The expressions are `Observable`s whose expression is a function of the namespace of
-    the system, where `s.<element>.<state>` is the symbol of a state. It finds the conserved energy of a pendulum, the
+    The rate `df/dt` of an expression `f` is its derivative along the equations of the system, `diff(f, t) + sum df/dx
+    x'`. An expression is conserved when its rate simplifies to zero, or, when simplification does not decide, when the
+    rate is zero within a tolerance at random states with the parameters at their values, such as the energy `x² + x'²`
+    of a unit spring. The expressions are `Observable`s whose expression is a function of the namespace of the
+    system, where `s.<element>.<state>` is the symbol of a state. It finds the conserved energy of a pendulum, the
     conserved total of an epidemic, and the conserved money of an exchange economy.
 
     Read more in the user guide, under Analyse.
@@ -106,7 +101,7 @@ def invariants(
         expressions:
             The expressions to check.
 
-        samples:
+        n_samples:
             The number of random states of the numeric check.
 
         random_state:
@@ -124,71 +119,53 @@ def invariants(
     See Also:
         stability: Finds the fixed points of a system and whether they are stable.
         symbolic: Derives the equations of a system as symbolic expressions.
+        express: Returns an observable or a path of a system in the symbols of its states.
 
     Examples:
         >>> from skcomplex.core.analysis import invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
         >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
         >>> invariants(HarmonicOscillatorSystem(), expressions=[energy]).conserved
         {'energy': True}
     """
-    _check_inputs(expressions, samples)
+    _validate_source(invariants, source)
+    _check_inputs(expressions, n_samples)
     system = _get_system(source)
     declared = _read_system(system)
-    if not isinstance(system, System) or not isinstance(declared, _CompositeSystem):
+    if not isinstance(system, System) or not isinstance(declared, CompositeSystem):
         error_msg = (
             f'Invariants are derived from the interactions of a system, not from {type(declared).__name__}. Give the '
             'system.'
         )
         raise AnalysisError(error_msg)
-    dynamics = StabilityResult._get_dynamics_of(declared)
-    namespace = ObservableEvaluator._get_namespace_of(dynamics.problem)
-    rng = np.random.default_rng(random_state)
+    dynamics = _Dynamics._get_dynamics_of(declared)
+    namespace = dynamics.problem.get_namespace()
+    rng = check_random_state(random_state)
     rates, conserved, methods = {}, {}, {}
     for expression in expressions:
-        value = _evaluate(namespace, expression)
+        value = express(namespace, expression)
         terms = [value.diff(SR(dynamics.problem.time))]
         terms += [value.diff(item) * rate for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)]
-        rate, is_conserved, method = _decide(dynamics, terms, rng, samples)
+        rate, is_conserved, method = _decide(dynamics, terms, rng, n_samples)
         rates[expression.label] = rate
         conserved[expression.label], methods[expression.label] = is_conserved, method
-    return InvariantsResult(dynamics.problem, system, dynamics, namespace, rates, conserved, methods)
+    derivatives = dict(zip(dynamics.symbols, dynamics.rates, strict=True))
+    return InvariantsResult(namespace, derivatives, dict(dynamics.parameters), rates, conserved, methods)
 
 
-def _check_inputs(expressions: Sequence[Observable], samples: int) -> None:
+def _check_inputs(expressions: Sequence[Observable], n_samples: int) -> None:
     """Raise an error for a foreign expression or a number of samples below one."""
     for expression in expressions:
         if not isinstance(expression, Observable) or expression.group is not None:
             error_msg = f'{expression!r} is not an expression of the system. Give an Observable without group.'
             raise AnalysisError(error_msg)
-    if not isinstance(samples, int) or samples < 1:
-        error_msg = f'samples = {samples!r} must be a positive integer.'
+    if not isinstance(n_samples, int) or n_samples < 1:
+        error_msg = f'invariants has n_samples={n_samples!r}. Use a positive integer.'
         raise AnalysisError(error_msg)
 
 
-def _resolve(namespace: SimpleNamespace, path: str) -> object:
-    """Return the namespace of the element or state at a path of the system.
-
-    An error is raised when there is none.
-    """
-    value: object = namespace
-    for part in path.replace('/', '.').split('.'):
-        if not hasattr(value, part):
-            error_msg = f'The system has no element or state at {path!r}. Give the path of a state, such as `a.x`.'
-            raise AnalysisError(error_msg)
-        value = getattr(value, part)
-    return value
-
-
-def _evaluate(namespace: SimpleNamespace, expression: Observable) -> Expression:
-    """Return the expression of an observable in the symbols of the system."""
-    value = expression.expression
-    scope = namespace if expression.element is None else _resolve(namespace, expression.element)
-    return SR(value(scope) if callable(value) else value)
-
-
-def _vanishes(dynamics: _DynamicsSpec, terms: list[Expression], rng: np.random.Generator, samples: int) -> bool:
+def _vanishes(dynamics: _Dynamics, terms: list[Expression], rng: np.random.Generator, samples: int) -> bool:
     """Check whether a sum of terms vanishes.
 
     It vanishes relative to the size of its terms at random states.
@@ -208,7 +185,7 @@ def _vanishes(dynamics: _DynamicsSpec, terms: list[Expression], rng: np.random.G
 
 
 def _decide(
-    dynamics: _DynamicsSpec,
+    dynamics: _Dynamics,
     terms: list[Expression],
     rng: np.random.Generator,
     samples: int,

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,15 +14,14 @@ from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, total
+from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 BINARY = FiniteEnumeratedSet([0, 1])
 HOUSEHOLD_ADULTS = 2
@@ -48,22 +47,7 @@ class CovidAgentElement(Element):
         new:
             1 for an agent infected in the last step.
 
-        beta_household:
-            The transmission of households.
-
-        beta_school:
-            The transmission of schools.
-
-        beta_company:
-            The transmission of companies.
-
-        psi:
-            The susceptibility of the agent.
-
-        gamma:
-            The probability per day that an infected agent recovers.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -80,23 +64,13 @@ class CovidAgentElement(Element):
         i: Annotated[float | Array, BINARY] = 0,
         r: Annotated[float | Array, BINARY] = 0,
         new: Annotated[float | Array, BINARY] = 0,
-        beta_household: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.9,
-        beta_school: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.6,
-        beta_company: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.3,
-        psi: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        gamma: Annotated[float | Array, RealSet.closed(0, 1)] = 0.2,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.s = s
         self.i = i
         self.r = r
         self.new = new
-        self.beta_household = beta_household
-        self.beta_school = beta_school
-        self.beta_company = beta_company
-        self.psi = psi
-        self.gamma = gamma
 
 
 class CaseCountElement(Element):
@@ -155,6 +129,21 @@ class CovidTransmissionInteraction(Interaction):
         hard:
             Whether JAX runs draw exact agents with the gradients of the relaxation.
 
+        beta_household:
+            The transmission of households.
+
+        beta_school:
+            The transmission of schools.
+
+        beta_company:
+            The transmission of companies.
+
+        psi:
+            The susceptibility of every agent.
+
+        gamma:
+            The probability per day that an infected agent recovers.
+
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.biology.epidemiology import CovidTransmissionInteraction
@@ -162,9 +151,9 @@ class CovidTransmissionInteraction(Interaction):
         0.1
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
-    reparameterized = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
+    _reparameterized = True
 
     def __init__(
         self,
@@ -174,12 +163,22 @@ class CovidTransmissionInteraction(Interaction):
         contacts: tuple[scipy.sparse.csr_array | npt.NDArray[np.float64], ...],
         temperature: float = 0.1,
         hard: bool = False,
+        beta_household: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
+        beta_school: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
+        beta_company: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
+        psi: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+        gamma: Annotated[float, RealSet.closed(0, 1)] = 0.2,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.contacts = contacts
         self.temperature = temperature
         self.hard = hard
+        self.beta_household = beta_household
+        self.beta_school = beta_school
+        self.beta_company = beta_company
+        self.psi = psi
+        self.gamma = gamma
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the updates of the states of every agent.
@@ -191,12 +190,18 @@ class CovidTransmissionInteraction(Interaction):
         super()._prepare(context)
         namespace = context
         s = namespace.target
-        betas = (s.beta_household, s.beta_school, s.beta_company)
+        betas = (namespace.beta_household, namespace.beta_school, namespace.beta_company)
         pressure = sum(
-            beta * total(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
+            beta * reduction(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
         )
-        infected = bernoulli('infect', 1 - exp(-s.psi * pressure), temperature=self.temperature, hard=self.hard)
-        recovered = bernoulli('recover', s.gamma, temperature=self.temperature, hard=self.hard)
+        infected = draw(
+            'infect',
+            'bernoulli',
+            p=1 - exp(-namespace.psi * pressure),
+            temperature=self.temperature,
+            hard=self.hard,
+        )
+        recovered = draw('recover', 'bernoulli', p=namespace.gamma, temperature=self.temperature, hard=self.hard)
         self.laws_: list[BaseLaw] = [
             UpdateLaw(s.s, s.s - s.s * infected),
             UpdateLaw(s.i, s.i + s.s * infected - s.i * recovered),
@@ -228,7 +233,7 @@ class CaseCountInteraction(Interaction):
         'people'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -255,8 +260,8 @@ class CaseCountInteraction(Interaction):
         cases, people = namespace.target, namespace.source
         children = np.asarray(self.children, dtype=float)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(cases.children, total(people.new, over=people, weights=children)),
-            UpdateLaw(cases.adults, total(people.new, over=people, weights=1.0 - children)),
+            UpdateLaw(cases.children, reduction(people.new, over=people, weights=children)),
+            UpdateLaw(cases.adults, reduction(people.new, over=people, weights=1.0 - children)),
         ]
 
 
@@ -302,34 +307,55 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         hard:
             Whether JAX runs draw exact agents with the gradients of the relaxation.
 
-        random_state:
-            The seed or generator of the population and of the initial infections.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the population and of the initial infections.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Quera-Bofarull et al. 2023
+        - Aylett-Bullock et al. 2021
+        - Chopra et al. 2023
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DifferentiableCovidAbmSystem
-        >>> DifferentiableCovidAbmSystem(n_households=10).get_tags().differentiable
+        >>> DifferentiableCovidAbmSystem(n_households=10, random_state=0).get_tags().system_tags.differentiable
         True
     """
 
-    field = 'biology/epidemiology'
-    topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
-    references = ('Quera-Bofarull et al. 2023', 'Aylett-Bullock et al. 2021', 'Chopra et al. 2023')
-    until = 30
-    observables = (Observable('daily_infections', group='people', variable='new', reduce='sum'),)
+    _topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
 
     def __init__(
         self,
-        n_households: int = 100,
         *,
+        n_households: int = 100,
         n_schools: int = 4,
         n_companies: int = 10,
         beta_household: float = 0.9,
@@ -339,12 +365,31 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         initial_infected: int = 10,
         temperature: float = 0.1,
         hard: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('daily_infections', group='people', variable='new', kind='sum'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_households = n_households
         self.n_schools = n_schools
         self.n_companies = n_companies
@@ -355,7 +400,6 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         self.initial_infected = initial_infected
         self.temperature = temperature
         self.hard = hard
-        self.random_state = random_state
 
     @staticmethod
     def _get_contacts(places: npt.NDArray[np.intp]) -> scipy.sparse.csr_array:
@@ -366,15 +410,9 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         sizes = same.sum(axis=1, keepdims=True)
         return scipy.sparse.csr_array(np.where(same, 1.0 / np.maximum(sizes, 1), 0.0))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the agents of the synthetic population with their places and the case counts.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the agents of the synthetic population with their places and the case counts."""
+        rng = check_random_state(self.random_state)
         size = HOUSEHOLD_ADULTS + HOUSEHOLD_CHILDREN
         n_agents = self.n_households * size
         children = np.tile(np.arange(size) >= HOUSEHOLD_ADULTS, self.n_households)
@@ -387,11 +425,7 @@ class DifferentiableCovidAbmSystem(BaseSystem):
             'people',
             s=1.0 - infected,
             i=infected,
-            beta_household=self.beta_household,
-            beta_school=self.beta_school,
-            beta_company=self.beta_company,
-            gamma=self.gamma,
-            size=n_agents,
+            n_members=n_agents,
         )
         contacts = tuple(self._get_contacts(places) for places in (households, schools, companies))
         spread = CovidTransmissionInteraction(
@@ -400,6 +434,10 @@ class DifferentiableCovidAbmSystem(BaseSystem):
             contacts=contacts,
             temperature=self.temperature,
             hard=self.hard,
+            beta_household=self.beta_household,
+            beta_school=self.beta_school,
+            beta_company=self.beta_company,
+            gamma=self.gamma,
         )
         count = CaseCountInteraction('count', target='cases', source='people', children=children.astype(float))
-        self.system_ = System(self.label, elements=[people, CaseCountElement('cases')], interactions=[spread, count])
+        return System(self.label, elements=[people, CaseCountElement('cases')], interactions=[spread, count])

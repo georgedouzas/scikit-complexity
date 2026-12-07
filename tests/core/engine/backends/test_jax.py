@@ -10,11 +10,11 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, categorical
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.engine.backends import JaxBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import BackendError, SolverError, ValidationError, ValidationWarning
+from skcomplex.core.errors import BackendError, TagError, ValidationError, ValidationWarning
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
@@ -26,7 +26,7 @@ KEY = jax.random.PRNGKey(0)
 
 def _final(system, backend, until):
     """Return the last recorded state of a run of a system on a backend."""
-    trajectory = system.set_params(backend=backend).prepare().simulate(until, random_state=0)
+    trajectory = system.set_params(backend=backend).prepare().simulate(until)
     return np.array([trajectory.get_values(name)[-1] for name in trajectory.names])
 
 
@@ -50,7 +50,7 @@ def test_jax_weights_of_a_shaped_parameter(reduce):
 
 def test_jax_rejects_noise():
     """Test that stochastic differential equations, which the JAX backend does not write, raise an error."""
-    with pytest.raises(SolverError, match='noise-unsupported'):
+    with pytest.raises(TagError, match='backend-unsupported'):
         _correlated(None).set_params(backend=JaxBackend()).prepare()
 
 
@@ -72,13 +72,13 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', key=KEY):
         """Return the update of every member to a relaxed draw of its probability."""
         b, p = s.target.b, s.target.p
         if kind == 'bernoulli':
-            return [UpdateLaw(b, bernoulli('b', p, temperature=temperature, hard=hard))]
-        return [UpdateLaw(b, categorical('b', [1 - p, p], temperature=temperature, hard=hard))]
+            return [UpdateLaw(b, draw('b', 'bernoulli', p=p, temperature=temperature, hard=hard))]
+        return [UpdateLaw(b, draw('b', 'categorical', weights=[1 - p, p], temperature=temperature, hard=hard))]
 
-    drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, size=size)
+    drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, n_members=size)
     system = System(elements=[drawn], interactions=[Interaction('draw', roles={'target': 'g'}, laws=laws)])
     backend = JaxBackend()
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     run = JaxBackend.unroll(backend.traced_, FormKind.DISCRETE, np.array([1.0]), draws=problem.draws)
     x0 = jnp.asarray(problem.initial_state)
 
@@ -129,8 +129,11 @@ def test_jax_run_of_a_drawing_map_needs_a_key():
 
 def test_jax_reports_discrete_draws_without_a_temperature():
     """Test that a Bernoulli draw without a temperature gives a `not-differentiable` issue naming it on JAX."""
-
-    flip = Interaction('flip', roles={'target': 'a'}, laws=lambda s: [UpdateLaw(s.target.b, bernoulli('flip', 0.4))])
+    flip = Interaction(
+        'flip',
+        roles={'target': 'a'},
+        laws=lambda s: [UpdateLaw(s.target.b, draw('flip', 'bernoulli', p=0.4))],
+    )
     system = System(elements=[Element('a', values={'b': 0.0})], interactions=[flip])
     with pytest.warns(ValidationWarning) as caught:
         system.set_params(backend=JaxBackend()).prepare()

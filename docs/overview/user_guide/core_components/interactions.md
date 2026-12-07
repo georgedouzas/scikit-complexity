@@ -37,8 +37,8 @@ class ConversionInteraction(Interaction):
 
 people = [Element('susceptible', values={'x': 99.0}), Element('infected', values={'x': 1.0})]
 infection = ConversionInteraction('infection', target='susceptible', source='infected', a=0.01)
-epidemic = System(elements=people, interactions=[infection]).prepare()
-epidemic.simulate(until=10, dt=5.0).get_values('infected.x').round(1).tolist()
+epidemic = System(elements=people, interactions=[infection], until=10, dt=5.0).prepare()
+epidemic.simulate().get_values('infected.x').round(1).tolist()
 ```
 
 The infected grow from 1 to 60.0 after five days and to 99.6 after ten. This is the logistic curve of a simple
@@ -50,8 +50,8 @@ The same class describes autocatalysis in chemistry, where a molecule of `B` tur
 ```python continuation
 species = [Element('A', values={'x': 2.0}), Element('B', values={'x': 0.1})]
 autocatalysis = ConversionInteraction('autocatalysis', target='A', source='B', a=1.0)
-reactor = System(elements=species, interactions=[autocatalysis]).prepare()
-reactor.simulate(until=4, dt=2.0).get_values('B.x').round(3).tolist()
+reactor = System(elements=species, interactions=[autocatalysis], until=4, dt=2.0).prepare()
+reactor.simulate().get_values('B.x').round(3).tolist()
 ```
 
 The concentration of `B` rises from 0.1 to 1.615 and then to 2.091, close to the total of 2.1 that the reaction
@@ -119,31 +119,102 @@ PredationInteraction('hunting', prey='rabbits', predator='foxes').get_params()
 
 Its parameters are the two roles, the label, and the rates `a` and `b`.
 
-**A rule without a class.** A rule used once needs no class. `roles` binds each role to an element, and `laws` is a
-function of the namespace that returns the laws. Here a ball falls under gravity.
+**A rule without a class.** A rule used once needs no class. `roles` binds each role to an element, `params` holds
+its model parameters, and `laws` is a function of the namespace that returns the laws. Here a ball falls under the
+gravity `g`.
 
 ```python continuation
 gravity = Interaction(
     'gravity',
     roles={'target': 'ball'},
-    laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)],
+    params={'g': 9.81},
+    laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.g)],
 )
-fall = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity]).prepare()
-round(float(fall.simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]), 3)
+fall = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity], until=1.0, dt=1.0).prepare()
+round(float(fall.simulate().get_values('ball.x')[-1]), 3)
 ```
 
-The ball falls from 10 to 5.095 in one second, as `x = 10 - 9.81 t^2 / 2` says. The namespace `s` holds every state as
-a function of the time `s.t`, so `s.target.x.diff(s.t, 2)` is the acceleration of the ball.
+The ball falls from 10 to 5.095 in one second, as `x = 10 - g t^2 / 2` says. The namespace `s` holds every state as
+a function of the time `s.t`, so `s.target.x.diff(s.t, 2)` is the acceleration of the ball, and every entry of
+`params` as a parameter, so `s.g` is the gravity. The system names it `gravity__g`, as it names the arguments of a
+subclass, so `set_params(gravity__g=1.62)` drops the ball on the Moon.
 
-**Random groups and neighbourhoods.** `along=RandomPartition(k)` binds random groups of `k` members drawn at every step,
-which [RandomPartition](#randompartition) shows. `along='neighborhoods'` gives every member of a group on a lattice or a
+**Parameters per member.** A model may give every member of a group its own value of a parameter, such as one growth
+rate per species. The interaction holds it as one array, and `PerMember` of `skcomplex.core.types`, written in
+`Annotated` beside the allowed values, names the role whose group it follows. A law that runs over the members of that
+group reads `s.r` as the rate of its own member, and a number gives every member the same rate.
+
+```python continuation
+from typing import Annotated
+
+import numpy as np
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
+
+from skcomplex.core.types import PerMember
+
+
+Rate = Annotated[object, PerMember('target'), RealSet.closed_open(0, oo)]
+
+
+class SpeciesGrowthInteraction(Interaction):
+    def __init__(self, label, *, target: Role, r: Rate = 1.0):
+        super().__init__(label)
+        self.target = target
+        self.r = r
+
+    def _prepare(self, context):
+        super()._prepare(context)
+        self.laws_ = [RateLaw(context.target.x, context.r * context.target.x)]
+
+
+species = Element('species', values={'x': np.ones(3)}, n_members=3)
+growth = SpeciesGrowthInteraction('growth', target='species', r=[0.0, 0.5, 1.0])
+community = System(elements=[species], interactions=[growth], until=1.0, dt=1.0).prepare()
+community.simulate().get_values('species.x')[-1].round(2).tolist(), community.parameters_
+```
+
+After one unit of time the three species have grown to 1.0, 1.65 and 2.72, the exponentials of their rates. The
+system compiles the rates once, as `growth.r[i]`, so `set_params(growth__r=...)`, a sweep, or a calibration moves
+them together, and a rate below zero raises a `ValidationError`, as the allowed values say.
+
+A rule of agents reads the value of one agent with `system.get_parameter('r', agent)`, and an observable of the group
+reads it as `s.growth.r`. The value of an agent is the entry at its place among the members its group starts with, so
+an agent that a rule creates during the run has none, and reading one for it raises a `SimulationError`.
+
+A member may hold a vector, such as the weights of the inputs of a neuron or the centre of a trap. An array of one row
+per member gives every member its row, which a law reads as `s.v`, a vector like a vector state, and a rule of agents
+as an array. `prepare` checks that the array has one row per member of the group. A rule without a class marks an
+entry of `params` as a value per member with `per_member`, which maps the name of the entry to the role whose members
+it follows, and the entry then compiles as a `PerMember` argument does.
+
+```python continuation
+drift = Interaction(
+    'drift',
+    roles={'target': 'particles'},
+    params={'v': [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]},
+    per_member={'v': 'target'},
+    laws=lambda s: [RateLaw(s.target.x, s.v[0] + 2 * s.v[1])],
+)
+particles = Element('particles', values={'x': np.zeros(3)}, n_members=3)
+moving = System(elements=[particles], interactions=[drift], until=1.0, dt=1.0).prepare()
+moving.simulate().get_values('particles.x')[-1].round(2).tolist(), moving.parameters_
+```
+
+Each particle moves by `v_0 + 2 v_1` of its own row, to 1, 2 and 3, and the system compiles the rows once, as
+`drift.v[i, 0]` and `drift.v[i, 1]`. `get_params` still lists the entry in `drift__params`, and
+`set_params(drift__v=...)` moves every row. The general interactions that take `params`, such as `ChoiceInteraction`,
+take `per_member` too.
+
+**Random groups and neighbourhoods.** `along='partition'` with `along_params={'size': k}` binds random groups of `k`
+members drawn at every step, which [Random groups](#random-groups) shows. `along='neighborhoods'` gives every member of a group on a lattice or a
 network one group with the members around it, so a member belongs to its own group and to the groups of its neighbours,
 and its updates from all of them add up. In the public goods game of Szabó and Hauert every player pays 1 into each
 group it belongs to when it cooperates, and each pot, tripled, is shared among the members of its group.
 
 ```python continuation
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import count, total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.components.spaces import LatticeSpace
 
 play = Interaction(
@@ -153,7 +224,8 @@ play = Interaction(
     laws=lambda s: [
         UpdateLaw(
             s.member.payoff,
-            3.0 * total(s.members.strategy, over=s.members) / count(over=s.members) - s.member.strategy,
+            3.0 * reduction(s.members.strategy, over=s.members) / reduction(1, kind='count', over=s.members)
+            - s.member.strategy,
         ),
     ],
 )
@@ -162,8 +234,8 @@ players = Element(
     values={'strategy': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0], 'payoff': 0.0},
     space=LatticeSpace((3, 3), metric='manhattan', boundary='fixed'),
 )
-game = System(elements=[players], interactions=[play]).prepare()
-game.simulate(until=1).get_values('players.payoff')[-1].round(2).tolist()
+game = System(elements=[players], interactions=[play], until=1).prepare()
+game.simulate().get_values('players.payoff')[-1].round(2).tolist()
 ```
 
 The cooperator in the corner belongs to three groups and earns 1, 0.5, and 1.25 from them, 2.75 in all, while the
@@ -172,158 +244,37 @@ defector in the middle earns 7.35 from five groups without paying anything.
 See its [fact sheet](../../../components/interactions.md#interaction)
 and its [API entry][skcomplex.core.components.interactions.Interaction].
 
-## RandomPartition
+## Random groups
 
-A `RandomPartition` binds an interaction to random groups. `along=RandomPartition(k)` shuffles the members of the
-group `among` at every step and cuts them into groups of `k`, the members left over forming one smaller group. The laws
+`along='partition'` binds an interaction to random groups. With `along_params={'size': k}` it shuffles the members of
+the group `among` at every step and cuts them into groups of `k`, the members left over forming one smaller group. The laws
 run once for every member of every group and read `s.member`, the member they change, `s.others`, the other members of
 its group, and `s.members`, every member of the group, which reductions read with `over=s.members`. In Galam's model of
 opinion, citizens discuss in groups of three and every group adopts the opinion of its majority.
 
 ```python continuation
-from skcomplex.core.components.interactions import RandomPartition
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import mean, where
+from skcomplex.core.components.laws.utils import reduction, where
 
 talks = Interaction(
     'talks',
     among='citizens',
-    along=RandomPartition(3),
-    laws=lambda s: [UpdateLaw(s.member.opinion, where(mean(s.members.opinion, over=s.members) > 0.5, 1, 0))],
+    along='partition',
+    along_params={'size': 3},
+    laws=lambda s: [
+        UpdateLaw(s.member.opinion, where(reduction(s.members.opinion, kind='mean', over=s.members) > 0.5, 1, 0))
+    ],
 )
-citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, size=9)
-debate = System(elements=[citizens], interactions=[talks]).prepare()
-debate.simulate(until=4, random_state=0).get_values('citizens.opinion').sum(axis=1).tolist()
+citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, n_members=9)
+debate = System(elements=[citizens], interactions=[talks], random_state=0, until=4).prepare()
+debate.simulate().get_values('citizens.opinion').sum(axis=1).tolist()
 ```
 
 The four citizens of opinion 1 lose one of their own in the first round of discussions, and three remain after the next
 three rounds. The groups come from the random stream of the run, so one seed gives the same groups every time. Players
 of a public goods game and animals that meet in random encounters form groups in the same way.
 
-See its [API entry][skcomplex.core.components.interactions.RandomPartition].
-
-## TrainingInteraction
-
-A `TrainingInteraction` fits the parameters of a nested system to data by gradient steps, as a neural network is
-trained. The nested system runs through the data in its own time, and every step of the outer system is one epoch of
-training. Here a model of a drug in the blood, which keeps a fraction `a` of the drug each hour, learns `a` from a
-series of concentrations that fall to 0.8 of their value each hour.
-
-```python
-import numpy as np
-
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, TrainingInteraction
-from skcomplex.core.components.laws import DatasetSpec, UpdateLaw
-from skcomplex.core.systems import System
-
-
-def model(label, a):
-    """Return the system of a value that keeps the fraction `a` of itself at every step."""
-    unit = Element('unit', values={'x': 1.0, 'a': a, 'observed': 0.0})
-    keep = Interaction(
-        'keep',
-        roles={'target': 'unit'},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.a * s.target.x)],
-    )
-    return System(label, elements=[unit], interactions=[keep])
-
-
-squared_error = Observable('error', lambda s: (s.unit.x - s.unit.observed) ** 2)
-series = 0.8 ** np.arange(1, 11)
-fit = TrainingInteraction(
-    'fit',
-    system='blood',
-    trained=['unit.a'],
-    loss=squared_error,
-    data=DatasetSpec({'unit.observed': series[np.newaxis]}),
-    learning_rate=0.05,
-    batch_size=1,
-)
-fitting = System('fitting', systems=[model('blood', 0.5)], interactions=[fit]).prepare()
-trajectory = fitting.simulate(until=100, random_state=0)
-round(float(trajectory.get_values('blood/unit.a')[-1]), 3), bool(trajectory.get_values('fit/loss')[-1] < 1e-6)
-```
-
-After 100 epochs the factor is 0.8 and the loss is below `1e-6`. The training names the parameter `unit.a` it fits in
-`trained`. `DatasetSpec` maps the value `unit.observed` to one sequence of ten values, and the loss is the mean squared
-error over the steps.
-
-The same class fits the monthly interest factor of a savings account from twelve monthly balances that grow by 1
-percent a month.
-
-```python continuation
-balances = 1.01 ** np.arange(1, 13)
-fit = TrainingInteraction(
-    'fit',
-    system='account',
-    trained=['unit.a'],
-    loss=squared_error,
-    data=DatasetSpec({'unit.observed': balances[np.newaxis]}),
-    learning_rate=0.005,
-    batch_size=1,
-)
-fitting = System('fitting', systems=[model('account', 1.0)], interactions=[fit]).prepare()
-round(float(fitting.simulate(until=100, random_state=0).get_values('account/unit.a')[-1]), 4)
-```
-
-The factor reaches 1.01. A real study would hold out part of the data and record a metric on it with `metrics`.
-
-**How the engine runs it.** The interaction states no laws of its own. The compiler finds it in the system, and
-`GradientDescentSolver` reads its settings, unrolls the nested system over each batch of sequences with JAX,
-differentiates the loss with respect to the trained parameters, and takes one step of the optimizer. The trajectory
-records the trained parameters under their paths in the nested system, such as `account/unit.a`, and the mean loss of
-each epoch as `fit/loss`.
-
-**How it combines.** The role `system` binds a nested system, which runs, is analysed, and is drawn alone before or
-after training. The hyperparameters of the optimizer, such as `learning_rate`, are parameters of the interaction, so a
-schedule of the run changes them between epochs.
-[Learning by gradient steps](../build_a_custom_system/learning_by_gradient_steps.md) explains the data, the losses,
-and the truncation of the gradient in full.
-
-**Limits and errors.** The nested system must be differentiable, written with symbolic laws and without noise, jumps,
-or agent rules. The optimizer is one of `'sgd'`, `'momentum'`, `'rmsprop'`, and `'adam'`, and `prepare` raises a
-`ValidationError` for any other.
-
-```python continuation
-from skcomplex.core.errors import ValidationError
-
-try:
-    wrong = {'loss': squared_error, 'data': fit.data, 'optimizer': 'lbfgs'}
-    TrainingInteraction('fit', system='account', trained=['unit.a'], **wrong).prepare()
-except ValidationError as error:
-    message = str(error)
-message
-```
-
-The message says that the optimizer `'lbfgs'` is not supported and lists the four that are. The fix is one of them,
-such as `optimizer='adam'`, the default.
-
-**A field realization.** A field fixes the optimizer and the loss, such as the training of a network by stochastic
-gradient descent on its squared error.
-
-```python continuation
-class SquaredErrorTrainingInteraction(TrainingInteraction):
-    def __init__(self, label, *, system, trained, data, learning_rate=0.01):
-        super().__init__(
-            label,
-            system=system,
-            trained=trained,
-            loss=squared_error,
-            data=data,
-            optimizer='sgd',
-            learning_rate=learning_rate,
-        )
-
-
-SquaredErrorTrainingInteraction('fit', system='account', trained=['unit.a'], data=fit.data).optimizer
-```
-
-The training uses the optimizer `'sgd'`.
-
-See its [fact sheet](../../../components/interactions.md#traininginteraction)
-and its [API entry][skcomplex.core.components.interactions.TrainingInteraction].
+See the [API entry][skcomplex.core.components.interactions.Interaction] of `Interaction`.
 
 ## BaseInteraction
 
@@ -332,12 +283,12 @@ its own derives from it. Every other interaction of your own derives from `Inter
 above.
 
 ```python
-from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
+from skcomplex.core.components.interactions import BaseInteraction, Interaction
 
-issubclass(Interaction, BaseInteraction), issubclass(TrainingInteraction, BaseInteraction)
+issubclass(Interaction, BaseInteraction)
 ```
 
-Both are subclasses of `BaseInteraction`.
+`Interaction` is a subclass of `BaseInteraction`.
 
 See its [fact sheet](../../../components/interactions.md#baseinteraction)
 and its [API entry][skcomplex.core.components.interactions.BaseInteraction].

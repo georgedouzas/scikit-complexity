@@ -5,6 +5,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.systems import System
+from skcomplex.systems.physics.common.particles import InertiaInteraction
 from skcomplex.systems.physics.mechanics import ElasticLinkInteraction, TwoMassSpringDamperSystem
 
 from ..conftest import _run, _series
@@ -20,12 +21,23 @@ def test_two_mass_spring_damper_conserves_energy_without_damping():
 
 def test_elastic_link_conserves_energy_and_momentum():
     """Test that two masses joined by a spring keep their total energy and momentum."""
-    masses = [Element('a', values={'x': 0.0, 'm': 1.0}), Element('b', values={'x': 2.0, 'm': 2.0})]
-    link = ElasticLinkInteraction('spring', first='a', second='b', k=3.0, length=1.0)
+    masses = [Element('a', values={'x': 0.0}), Element('b', values={'x': 2.0})]
+    inertias = [InertiaInteraction('a_inertia', target='a'), InertiaInteraction('b_inertia', target='b', mass=2.0)]
+    labels = ('a_inertia', 'b_inertia')
+    link = ElasticLinkInteraction('spring', first='a', second='b', k=3.0, length=1.0, inertia=labels)
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
-    system = System(elements=masses, interactions=[link], solver=solver).prepare()
+    system = System(elements=masses, interactions=[*inertias, link], solver=solver).prepare()
     trajectory = system.simulate(until=5.0, dt=0.1, initial_state={"a.x'": 1.0})
     xa, xb, va, vb = (trajectory.get_values(name) for name in ('a.x', 'b.x', "a.x'", "b.x'"))
     energy = 0.5 * va**2 + 0.5 * 2.0 * vb**2 + 0.5 * 3.0 * (np.abs(xb - xa) - 1.0) ** 2
     np.testing.assert_allclose(energy, energy[0], rtol=1e-6)
     np.testing.assert_allclose(va + 2.0 * vb, 1.0, atol=1e-8)
+
+
+def test_two_mass_spring_damper_reads_each_mass_from_its_inertia():
+    """Test that a heavier second mass, set through its inertia, swings more slowly."""
+    system = TwoMassSpringDamperSystem(x1=1.0, x2=2.5).set_params(m2=4.0)
+    assert 'm2' in system.get_params()
+    heavy = _series(_run(system, 0.5, 0.1), 'second.x')[0]
+    light = _series(_run(TwoMassSpringDamperSystem(x1=1.0, x2=2.5), 0.5, 0.1), 'second.x')[0]
+    assert heavy[-1] > light[-1]

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -76,6 +76,15 @@ class EncounterInteraction(Interaction):
             A function of the namespace that returns a factor of the collision frequency, such as a function of the
             density moment, or `None` for none.
 
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
+            `s.<name>`.
+
     Raises:
         ValidationError:
             The outcome is unknown, the state is no name, a function is not callable, a conservative encounter has no
@@ -96,7 +105,7 @@ class EncounterInteraction(Interaction):
         True
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -110,8 +119,10 @@ class EncounterInteraction(Interaction):
         state: str = 'x',
         cross_section: Callable[..., object] | None = None,
         factor: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.candidate = candidate
         self.field = field
         self.rate = rate
@@ -137,7 +148,7 @@ class EncounterInteraction(Interaction):
             error_msg = f'The cross-section of {self.label!r} sets the rate. Give no rate, kernel, field, or outcome.'
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -146,7 +157,7 @@ class EncounterInteraction(Interaction):
                 no kernel, an encounter without a field is not conservative, an encounter has neither a rate nor a
                 cross-section, or a cross-section comes with a rate, a kernel, a field, or an outcome.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_encounter()
 
     def _prepare(self, context: SimpleNamespace) -> None:

@@ -21,8 +21,7 @@ def test_posterior_coverage_of_the_logistic_posterior_is_calibrated():
         n=40,
         levels=(0.5, 0.9),
         noise=10.0,
-        n_samples=200,
-        chains=2,
+        method_params={'n_samples': 200, 'n_chains': 2},
         random_state=0,
     )
     assert isinstance(result, CoverageResult)
@@ -42,8 +41,7 @@ def test_posterior_coverage_runs_on_processes():
         'n': 2,
         'levels': (0.9,),
         'noise': 5.0,
-        'n_samples': 50,
-        'budget': 200,
+        'method_params': {'n_samples': 50, 'n_steps': 200},
         'random_state': 0,
     }
     bounds = {'r': (0.5, 1.0)}

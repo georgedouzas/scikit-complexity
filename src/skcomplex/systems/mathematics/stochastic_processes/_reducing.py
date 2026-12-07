@@ -7,22 +7,22 @@ The module covers sample-space-reducing processes, their cascades, and fragmenta
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class BallView(AgentViewProtocol, Protocol):
@@ -41,25 +41,25 @@ class BallElement(Element):
         level:
             The initial state, one per ball or shared.
 
-        size:
+        n_members:
             The number of balls, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BallElement
-        >>> BallElement('balls', level=10.0, size=3).level
+        >>> BallElement('balls', level=10.0, n_members=3).level
         10.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'level'})
+    _visual = ('agents', {'color_by': 'level'})
 
     def __init__(
         self,
         label: str,
         *,
         level: Annotated[object, NN] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.level = level
 
 
@@ -85,8 +85,8 @@ class CascadeInteraction(Interaction):
         2.0
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'balls', mu: float = 1.5) -> None:
         super().__init__(label)
@@ -107,8 +107,8 @@ class CascadeInteraction(Interaction):
         """Replace a ball by its offspring at lower states, or remove it at state 1."""
         if agent.level > 1:
             whole = math.floor(self.mu)
-            for _ in range(whole + int(system.rng.random() < self.mu - whole)):
-                agent.create(level=float(system.rng.integers(1, round(agent.level))))
+            for _ in range(whole + int(system.random_state.random() < self.mu - whole)):
+                agent.create(level=float(system.random_state.integers(1, round(agent.level))))
         agent.remove()
 
 
@@ -128,7 +128,7 @@ class FragmentElement(Element):
         length:
             The initial size, one per fragment or shared.
 
-        size:
+        n_members:
             The number of fragments, or `None` for one.
 
     Examples:
@@ -137,16 +137,16 @@ class FragmentElement(Element):
         100.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'length'})
+    _visual = ('agents', {'color_by': 'length'})
 
     def __init__(
         self,
         label: str,
         *,
         length: Annotated[object, RealSet.open(0, oo)] = 1000.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.length = length
 
 
@@ -171,8 +171,8 @@ class BreakingInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'fragments', rate: float = 0.5) -> None:
         super().__init__(label)
@@ -192,8 +192,8 @@ class BreakingInteraction(Interaction):
     def _split(self, agent: FragmentView, system: SystemView) -> None:
         """Cut a fragment in two with the probability `rate`, unless it has size 1."""
         length = round(agent.length)
-        if length > 1 and system.rng.random() < self.rate:
-            kept = int(system.rng.integers(1, length))
+        if length > 1 and system.random_state.random() < self.rate:
+            kept = int(system.random_state.integers(1, length))
             agent.length = float(kept)
             agent.create(length=float(length - kept))
 
@@ -224,8 +224,8 @@ class ReducingJumpInteraction(Interaction):
         20
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'balls', n_states: int = 10, lam: float = 1.0) -> None:
         super().__init__(label)
@@ -248,10 +248,10 @@ class ReducingJumpInteraction(Interaction):
         top = round(self.n_states)
         if agent.level <= 1:
             agent.level = float(top)
-        elif system.rng.random() < self.lam:
-            agent.level = float(system.rng.integers(1, round(agent.level)))
+        elif system.random_state.random() < self.lam:
+            agent.level = float(system.random_state.integers(1, round(agent.level)))
         else:
-            agent.level = float(system.rng.integers(1, top + 1))
+            agent.level = float(system.random_state.integers(1, top + 1))
 
 
 class SampleSpaceReducingSystem(BaseSystem):
@@ -274,45 +274,86 @@ class SampleSpaceReducingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Corominas-Murtra, Hanel, and Thurner 2015
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import SampleSpaceReducingSystem
-        >>> SampleSpaceReducingSystem(4).prepare().system_.elements[0].size
+        >>> SampleSpaceReducingSystem(n_balls=4).prepare().system_.elements[0].n_members
         4
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('sample space reduction', 'agents', 'zipf', 'power law')
-    references = ('Corominas-Murtra, Hanel, and Thurner 2015', 'Thurner et al. 2018')
-    until = 100
+    _topics = ('sample space reduction', 'agents', 'zipf', 'power law')
 
     def __init__(
         self,
-        n_balls: int = 20,
         *,
+        n_balls: int = 20,
         n_states: int = 10,
         lam: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_balls = n_balls
         self.n_states = n_states
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the balls at the top state and their jumps."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the balls at the top state and their jumps."""
         jump = ReducingJumpInteraction('jump', target='balls', n_states=self.n_states, lam=self.lam)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[BallElement('balls', level=float(self.n_states), size=self.n_balls)],
+            elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_balls)],
             interactions=[jump],
         )
 
@@ -335,42 +376,82 @@ class FragmentationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import FragmentationSystem
-        >>> FragmentationSystem(50).prepare().system_.elements[0].size
+        >>> FragmentationSystem(size=50).prepare().system_.elements[0].n_members
         1
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('fragmentation', 'agents', 'sample space reduction')
-    references = ('Thurner et al. 2018',)
-    until = 30
+    _topics = ('fragmentation', 'agents', 'sample space reduction')
 
     def __init__(
         self,
-        size: int = 1000,
         *,
+        size: int = 1000,
         rate: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.size = size
         self.rate = rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the initial object and its breaking."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the initial object and its breaking."""
+        return System(
             self.label,
-            elements=[FragmentElement('fragments', length=float(self.size), size=1)],
+            elements=[FragmentElement('fragments', length=float(self.size), n_members=1)],
             interactions=[BreakingInteraction('breaking', target='fragments', rate=self.rate)],
         )
 
@@ -401,43 +482,84 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Corominas-Murtra, Hanel, and Thurner 2017
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import CascadingSampleSpaceReducingSystem
-        >>> CascadingSampleSpaceReducingSystem(4).prepare().system_.elements[0].size
+        >>> CascadingSampleSpaceReducingSystem(n_cascades=4).prepare().system_.elements[0].n_members
         4
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('sample space reduction', 'agents', 'cascade', 'power law')
-    references = ('Corominas-Murtra, Hanel, and Thurner 2017', 'Thurner et al. 2018')
-    until = 100
+    _topics = ('sample space reduction', 'agents', 'cascade', 'power law')
 
     def __init__(
         self,
-        n_cascades: int = 100,
         *,
+        n_cascades: int = 100,
         n_states: int = 100,
         mu: float = 1.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cascades = n_cascades
         self.n_states = n_states
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of one ball at the top state per cascade and their jumps."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of one ball at the top state per cascade and their jumps."""
+        return System(
             self.label,
-            elements=[BallElement('balls', level=float(self.n_states), size=self.n_cascades)],
+            elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_cascades)],
             interactions=[CascadeInteraction('cascade', target='balls', mu=self.mu)],
         )

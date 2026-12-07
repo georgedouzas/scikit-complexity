@@ -6,7 +6,7 @@ The module holds the Bak-Sneppen system of punctuated equilibrium.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,27 +15,23 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import minimum, neighbors, uniform, where
-from ....core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NetworkSpace,
-)
+from ....core.components.laws.utils import draw, minimum, neighbors, reduction, where
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
-SPECIES_NEIGHBORHOODS: dict[str, LatticeNeighborhood | AdjacencyNeighborhood] = {
-    'ring': LatticeNeighborhood(((-1,), (1,))),
-    'graph': AdjacencyNeighborhood(),
+SPECIES_NEIGHBORHOODS: dict[str, Neighborhood] = {
+    'ring': Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
+    'graph': Neighborhood('adjacency'),
 }
+EXTINCTION_NEIGHBORS = ('ring', 'graph', 'random')
+SPECIES_NEIGHBORS = ('fixed', 'random')
 
 
 class SpeciesElement(Element):
@@ -57,7 +53,7 @@ class SpeciesElement(Element):
         0.2
     """
 
-    visual = VisualSpec('image', {'states': ('fitness',), 'low': 0.0, 'high': 1.0, 'history': 256})
+    _visual = ('image', {'states': ('fitness',), 'low': 0.0, 'high': 1.0, 'history': 256})
 
     def __init__(
         self,
@@ -77,7 +73,9 @@ class ExtinctionInteraction(Interaction):
     uniformly from the unit interval, and every other species keeps its fitness. A species renews when the smallest
     fitness of the group lies in its neighbourhood or is its own, so the update needs no index of the least fit species.
     Ties of the smallest fitness, which uniform draws make vanishingly rare, renew every tied species with its
-    neighbours.
+    neighbours. With `neighbors='random'` the neighbours are drawn afresh at every extinction: the least fit species
+    and `k - 1` distinct other species drawn uniformly take new fitnesses, the random neighbour model whose fitnesses
+    gather above `1 / k`.
 
     Args:
         label:
@@ -87,7 +85,16 @@ class ExtinctionInteraction(Interaction):
             The path of the species, whose value is `fitness`.
 
         neighbors:
-            `'ring'` for the two neighbours on a ring or `'graph'` for the neighbours of a node.
+            `'ring'` for the two neighbours on a ring, `'graph'` for the neighbours of a node, or `'random'` for species
+            drawn afresh at every extinction.
+
+        k:
+            The number of species renewed at every extinction with random neighbours, the least fit one included,
+            unused otherwise.
+
+    Raises:
+        ValidationError:
+            The neighbours are unknown, or `k` is no whole number of at least 1.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import ExtinctionInteraction
@@ -95,13 +102,24 @@ class ExtinctionInteraction(Interaction):
         'ring'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
-    def __init__(self, label: str, *, target: Role, neighbors: str = 'ring') -> None:
+    def __init__(self, label: str, *, target: Role, neighbors: str = 'ring', k: int = 3) -> None:
         super().__init__(label)
         self.target = target
         self.neighbors = neighbors
+        self.k = k
+
+    def _renew_random(self, fitness: Array, *, random: np.random.Generator, **kwargs: object) -> Array:
+        """Return the fitnesses after the least fit species and `k - 1` others drawn uniformly are renewed."""
+        following = np.array(fitness, dtype=float)
+        flat = following.reshape(-1)
+        least = int(np.argmin(flat))
+        others = random.choice(flat.size - 1, size=min(self.k - 1, flat.size - 1), replace=False)
+        renewed = np.append(others + (others >= least), least)
+        flat[renewed] = random.random(renewed.size)
+        return following
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update that renews the least fit species and its neighbours.
@@ -109,12 +127,25 @@ class ExtinctionInteraction(Interaction):
         Args:
             context:
                 The namespace of the target, the time `t`, and the parameters.
+
+        Raises:
+            ValidationError:
+                The neighbours are unknown, or `k` is no whole number of at least 1.
         """
         super()._prepare(context)
+        if self.neighbors not in EXTINCTION_NEIGHBORS:
+            error_msg = f'Unknown neighbors {self.neighbors!r}. Use one of {", ".join(EXTINCTION_NEIGHBORS)}.'
+            raise ValidationError(error_msg)
+        if self.neighbors == 'random' and (int(self.k) != self.k or self.k < 1):
+            error_msg = f'The extinction renews k={self.k!r} species. Give a whole number of at least 1.'
+            raise ValidationError(error_msg)
         fitness = context.target.fitness
-        around = neighbors(context.target.other.fitness, over=SPECIES_NEIGHBORHOODS[self.neighbors], reduce='min')
-        renewed = minimum(fitness, around) == minimum(fitness)
-        self.laws_ = [UpdateLaw(fitness, where(renewed, uniform('fitness'), fitness), label='extinction')]
+        if self.neighbors == 'random':
+            self.laws_ = [UpdateLaw(fitness, self._renew_random, arrays=True, stochastic=True, label='extinction')]
+            return
+        around = neighbors(context.target.other.fitness, kind='min', neighborhood=SPECIES_NEIGHBORHOODS[self.neighbors])
+        renewed = minimum(fitness, around) == reduction(fitness, kind='min')
+        self.laws_ = [UpdateLaw(fitness, where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
 
 
 class BakSneppenSystem(BaseSystem):
@@ -123,70 +154,140 @@ class BakSneppenSystem(BaseSystem):
     Its fitnesses self-organise above a critical value in avalanches of extinction.
 
     On a ring the fitnesses gather above the critical value 0.667, and the minimum fitness rises towards it through
-    avalanches of every size. Every step is one extinction, so time counts the extinctions. The system has the
-    fitnesses `species.fitness`.
+    avalanches of every size. With `neighbors='random'` every extinction renews the least fit species and `k - 1`
+    species drawn afresh, the random neighbour model of the mean field, whose fitnesses gather above `1 / k`. Every step
+    is one extinction, so time counts the extinctions. The system has the fitnesses `species.fitness`.
 
     Args:
-        size:
+        n_species:
             The number of species on the ring, unused on a graph.
 
         graph:
             The graph whose nodes are the species, or `None` for a ring.
 
-        random_state:
-            The seed or generator of the initial fitnesses.
+        neighbors:
+            `'fixed'` for the neighbours on the ring or the graph, or `'random'` for species drawn afresh at every
+            extinction.
+
+        k:
+            The number of species renewed at every extinction with random neighbours, the least fit one included,
+            unused with fixed neighbours.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial fitnesses.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bak and Sneppen 1993
+        - Gros 2015
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import BakSneppenSystem
-        >>> BakSneppenSystem(50).prepare().system_.interactions[0].neighbors
+        >>> BakSneppenSystem(n_species=50, random_state=0).prepare().system_.interactions[0].neighbors
         'ring'
+        >>> system = BakSneppenSystem(n_species=50, neighbors='random', k=2, random_state=0, until=2000)
+        >>> fitness = system.prepare().simulate()
+        >>> bool(fitness.get_values('species.fitness')[-1].min() > 0.3)
+        True
     """
 
-    field = 'biology/evolution'
-    topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
-    references = ('Bak and Sneppen 1993', 'Gros 2015', 'Jensen 2023')
-    until = 400_000
-    dt = 2_000
+    _topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
 
     def __init__(
         self,
-        size: int = 200,
         *,
+        n_species: int = 200,
         graph: nx.Graph | None = None,
-        random_state: int | np.random.Generator | None = 0,
+        neighbors: str = 'fixed',
+        k: int = 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400000,
+        dt: float | None = 2000,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_species = n_species
         self.graph = graph
-        self.random_state = random_state
+        self.neighbors = neighbors
+        self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Bak-Sneppen system.
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
         """
-        super()._prepare(context)
-        space = (LatticeSpace(self.size) if self.graph is None else NetworkSpace(self.graph)).prepare()
+        super()._check()
+        if self.neighbors not in SPECIES_NEIGHBORS:
+            error_msg = (
+                f'BakSneppenSystem {self.label!r}: bakSneppenSystem has the neighbours {self.neighbors!r}. Use one '
+                f'of {", ".join(SPECIES_NEIGHBORS)}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the Bak-Sneppen system.
+
+        Raises:
+            ValidationError:
+                The neighbours are neither `'fixed'` nor `'random'`.
+        """
+        space = (LatticeSpace(self.n_species) if self.graph is None else NetworkSpace(self.graph)).prepare()
         count = int(space.size_ or 0)
-        fitness = np.random.default_rng(self.random_state).random(count)
+        fitness = check_random_state(self.random_state).random(count)
         species = SpeciesElement('species', fitness=fitness, space=space)
         extinction = ExtinctionInteraction(
             'extinction',
             target='species',
-            neighbors='ring' if self.graph is None else 'graph',
+            neighbors=self.neighbors if self.neighbors == 'random' else 'ring' if self.graph is None else 'graph',
+            k=self.k,
         )
-        self.system_ = System(self.label, elements=[species], interactions=[extinction], backend=NumbaBackend())
+        backend = NumbaBackend() if self.neighbors == 'fixed' else 'auto'
+        return System(self.label, elements=[species], interactions=[extinction], backend=backend)

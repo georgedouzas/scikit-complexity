@@ -22,7 +22,7 @@ class AssetElement(Element):
             The initial price.
 
     Examples:
-        >>> from skcomplex.systems.economics.finance import AssetElement
+        >>> from skcomplex.systems.economics.common.assets import AssetElement
         >>> AssetElement('stock', price=100.0).price
         100.0
     """

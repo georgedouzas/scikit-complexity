@@ -18,7 +18,7 @@ from skcomplex.systems.biology.physiology import WestBrownEnquistSystem
 SYSTEM = 'west_brown_enquist'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = WestBrownEnquistSystem().prepare().simulate(until=1.0, observers=[observer])
+trajectory = WestBrownEnquistSystem(until=1.0).prepare().simulate(observers=[observer])
 
 # %%
 # Kleiber's law
@@ -28,7 +28,7 @@ trajectory = WestBrownEnquistSystem().prepare().simulate(until=1.0, observers=[o
 depths = [2, 3, 4, 5, 6]
 volumes, capillaries = [], []
 for depth in depths:
-    run = WestBrownEnquistSystem(depth=depth).prepare().simulate(until=1.0)
+    run = WestBrownEnquistSystem(depth=depth, until=1.0).prepare().simulate()
     volumes.append(run.get_values('blood_volume')[-1])
     capillaries.append(run.get_values('capillaries')[-1])
 exponents = np.diff(np.log(capillaries)) / np.diff(np.log(volumes))

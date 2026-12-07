@@ -7,7 +7,7 @@ A linear Langevin equation is driven by Ornstein-Uhlenbeck noise of finite corre
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,14 +15,15 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
+
+COLORED_NOISE_LANGEVIN_SOLVER = SDESolver(dt=0.01)
 
 
 class ColoredNoiseParticleElement(Element):
@@ -38,7 +39,7 @@ class ColoredNoiseParticleElement(Element):
         xi:
             The initial noise, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
     Examples:
@@ -47,8 +48,8 @@ class ColoredNoiseParticleElement(Element):
         0.5
     """
 
-    def __init__(self, label: str, *, v: object = 0.0, xi: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, v: object = 0.0, xi: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.v = v
         self.xi = xi
 
@@ -81,7 +82,7 @@ class ColoredNoiseInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,
@@ -139,63 +140,92 @@ class ColoredNoiseLangevinSystem(BaseSystem):
         tau:
             The correlation time of the noise.
 
-        random_state:
-            The seed or generator of the initial noise values.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial noise values.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Hänggi and Jung 1995
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ColoredNoiseLangevinSystem
-        >>> ColoredNoiseLangevinSystem(10, tau=0.5).prepare().system_.interactions[0].tau
+        >>> ColoredNoiseLangevinSystem(n_particles=10, tau=0.5).prepare().system_.interactions[0].tau
         0.5
     """
 
-    field = 'physics/soft_matter'
-    topics = ('noise', 'sde', 'colored noise', 'langevin equation')
-    references = ('Bertin 2021', 'Hänggi and Jung 1995')
-    until = 50.0
-    dt = 0.1
+    _topics = ('noise', 'sde', 'colored noise', 'langevin equation')
 
     def __init__(
         self,
-        n_particles: int = 500,
         *,
+        n_particles: int = 500,
         gamma: float = 1.0,
         D: float = 1.0,
         tau: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = COLORED_NOISE_LANGEVIN_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.gamma = gamma
         self.D = D
         self.tau = tau
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of particles whose velocity is driven by Ornstein-Uhlenbeck noise.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        noise = np.random.default_rng(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of particles whose velocity is driven by Ornstein-Uhlenbeck noise."""
+        noise = check_random_state(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
+        return System(
             self.label,
-            elements=[ColoredNoiseParticleElement('particles', xi=noise, size=self.n_particles)],
+            elements=[ColoredNoiseParticleElement('particles', xi=noise, n_members=self.n_particles)],
             interactions=[
                 ColoredNoiseInteraction('langevin', target='particles', gamma=self.gamma, D=self.D, tau=self.tau),
             ],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )

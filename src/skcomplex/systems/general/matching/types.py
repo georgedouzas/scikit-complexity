@@ -1,24 +1,7 @@
-"""Define the type of the rule of a matching, one spec of a matching algorithm."""
+"""Define the type of one match of a requester with a provider."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from ....core.components.laws import PartnerSpec
-from ._batch_matching_spec import BatchMatchingSpec
-from ._continuous_matching_spec import ContinuousMatchingSpec
-from ._iterative_matching_spec import IterativeMatchingSpec
-from ._partner_switch_spec import PartnerSwitchSpec
-from ._queue_spec import QueueSpec
-from ._random_search_spec import RandomSearchSpec
-from ._stable_matching_spec import StableMatchingSpec
-
-type MatchingRule = (
-    RandomSearchSpec
-    | PartnerSpec
-    | PartnerSwitchSpec
-    | QueueSpec
-    | IterativeMatchingSpec
-    | ContinuousMatchingSpec
-    | BatchMatchingSpec
-    | StableMatchingSpec
-)
+type Match = tuple[object, object, float, float]
+"""A match of the agent views of a requester and a provider, the matched quantity, and the value per unit."""

@@ -17,23 +17,22 @@ import rerun as rr
 from scipy.optimize import minimize_scalar
 from scipy.special import rel_entr
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ....core.engine.runtime import Trajectory
+from ....core.engine.problems import BaseProblem, CompiledElement, Frame
+from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.engine.viz import PointsVisual
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, Visual
 from ..._extras import import_extra
-from ..common.sequences import RowScoreSpec, SequenceSamplingInteraction
+from ..common.sequences import SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from ._structures import read_structure
 
 CHAIN_DIMENSIONS = 3
@@ -96,12 +95,12 @@ class BackboneVisual(PointsVisual):
         True
     """
 
-    numeric_options = ('radius', 'trail')
+    _numeric_options = ('radius', 'trail')
 
     def __init__(
         self,
         position: str,
-        structure: StructureSpec | None = None,
+        structure: Structure | None = None,
         radius: float | None = None,
         states: Sequence[str] | None = (),
         *,
@@ -113,12 +112,12 @@ class BackboneVisual(PointsVisual):
         super().__init__(position, radius, states=states, trail=trail, strip=strip, path=path, recording=recording)
         self.structure = structure
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the chain that the angles rebuild, and prepare the visual."""
         self.geometry_ = None if self.structure is None else BackboneGeometry(self.structure).prepare()
         super()._prepare(context)
 
-    def _read_points(self, element: CompiledElementSpec, frame: FrameSpec) -> npt.NDArray[np.float64]:
+    def _read_points(self, element: CompiledElement, frame: Frame) -> npt.NDArray[np.float64]:
         """Return the effective atoms at a frame.
 
         They are rebuilt from the angles when the visual holds a structure.
@@ -126,9 +125,9 @@ class BackboneVisual(PointsVisual):
         values = np.asarray(frame.get_value(element.states[self.position]), dtype=float)
         if self.geometry_ is None:
             return values.reshape(-1, CHAIN_DIMENSIONS)
-        return self.geometry_.run(values.ravel()).read_effective_atoms()
+        return self.geometry_.apply(values.ravel()).read_effective_atoms()
 
-    def _get_dimension(self, element: CompiledElementSpec, problem: BaseProblemSpec) -> tuple[int, ...]:
+    def _get_dimension(self, element: CompiledElement, problem: BaseProblem) -> tuple[int, ...]:
         """Return the three coordinates of a point."""
         return (CHAIN_DIMENSIONS,)
 
@@ -152,7 +151,7 @@ class ChainCoordinateElement(Element):
         0.0
     """
 
-    visual = VisualSpec(BackboneVisual, {'position': 'x'})
+    _visual = (BackboneVisual, {'position': 'x'})
 
     def __init__(self, label: str, x: float | Array = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
@@ -182,24 +181,24 @@ class DihedralAngleElement(Element):
         0.0
     """
 
-    visual = VisualSpec('image', {'states': ('angle',), 'low': -180.0, 'high': 180.0})
+    _visual = ('image', {'states': ('angle',), 'low': -180.0, 'high': 180.0})
 
     def __init__(
         self,
         label: str,
         angle: float | Array = 0.0,
-        structure: StructureSpec | None = None,
+        structure: Structure | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.angle = angle
         self.structure = structure
 
-    def _get_visual(self) -> VisualSpec:
+    def _get_visual(self) -> Visual:
         """Return the backbone the angles rebuild with a structure, or else the image of the angles."""
         if self.structure is None:
-            return self.visual
-        return VisualSpec(BackboneVisual, {'position': 'angle', 'structure': self.structure})
+            return self._visual
+        return (BackboneVisual, {'position': 'angle', 'structure': self.structure})
 
 
 class EnsembleReplayInteraction(Interaction):
@@ -227,7 +226,7 @@ class EnsembleReplayInteraction(Interaction):
         'x'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -299,7 +298,7 @@ class FuzzyOilDropMeasuresResult:
 def fuzzy_oil_drop_measures(
     source: object = None,
     *,
-    structure: StructureSpec,
+    structure: Structure,
     kind: str = 'relative-distance',
     scale: Mapping[str, float] | None = None,
     cutoff: float = CUTOFF,
@@ -402,7 +401,7 @@ def fuzzy_oil_drop_measures(
     return FuzzyOilDropMeasuresResult(hydrophobicity, positions, theoretical, found, uniform, divergences, values)
 
 
-def _read_hydrophobicity(structure: StructureSpec, scale: Mapping[str, float] | None) -> Array:
+def _read_hydrophobicity(structure: Structure, scale: Mapping[str, float] | None) -> Array:
     """Return the hydrophobicity of every residue.
 
     It raises an error that names a residue the scale does not cover.
@@ -419,14 +418,14 @@ def _read_hydrophobicity(structure: StructureSpec, scale: Mapping[str, float] | 
     return np.array([chosen[residue] for _, _, residue in structure.residues], dtype=float)
 
 
-def _read_positions(source: object, structure: StructureSpec, state: str | None) -> Array:
+def _read_positions(source: object, structure: Structure, state: str | None) -> Array:
     """Return the effective atoms of the systems.
 
     They come from the systems, from a lattice state of a trajectory, or from an array.
     """
     if source is None:
         return structure.effective_atoms
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         name = state if state is not None else source.problem.states.names[0]
         return np.asarray(source.get_lattice(name), dtype=float)
     return np.asarray(source, dtype=float)
@@ -528,11 +527,34 @@ class FuzzyOilDropSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         MissingExtraError:
@@ -541,20 +563,21 @@ class FuzzyOilDropSystem(BaseSystem):
         ValidationError:
             The dynamics are unknown.
 
+    References:
+        - Konieczny et al. 2023
+        - Levitt 1976
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FuzzyOilDropSystem
         >>> FuzzyOilDropSystem().prepare().system_.elements[0].space.shape
         (20, 3)
     """
 
-    field = 'biology/systems_biology'
-    topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
-    references = ('Konieczny et al. 2023', 'Levitt 1976')
-    until = 37
+    _topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
 
     @staticmethod
     @lru_cache(maxsize=4)
-    def _read_chain(entry: str) -> tuple[StructureSpec, BackboneGeometry]:
+    def _read_chain(entry: str) -> tuple[Structure, BackboneGeometry]:
         """Return a bundled entry and its chain.
 
         The chain rebuilds from angles.
@@ -563,7 +586,7 @@ class FuzzyOilDropSystem(BaseSystem):
         return structure, BackboneGeometry(structure).prepare()
 
     @staticmethod
-    def _read_value(structure: StructureSpec, kind: str, positions: Array) -> float:
+    def _read_value(structure: Structure, kind: str, positions: Array) -> float:
         """Return a value of the fuzzy oil drop of the effective atoms of a chain."""
         values = fuzzy_oil_drop_measures(positions[None], structure=structure, kind=kind).values
         if values is None:
@@ -582,27 +605,60 @@ class FuzzyOilDropSystem(BaseSystem):
         numbers = np.asarray(values[state], dtype=float).ravel()
         positions = numbers.reshape(-1, COORDINATES) if state == COORDINATE_STATE else None
         if positions is None:
-            positions = geometry.run(numbers).read_effective_atoms()
+            positions = geometry.apply(numbers).read_effective_atoms()
         return FuzzyOilDropSystem._read_value(structure, kind, positions)
 
     def __init__(
         self,
-        entry: str = ENTRY,
         *,
+        entry: str = ENTRY,
         dynamics: str = 'replay',
         proposals: int = 1,
         width: float = 60.0,
         temperature: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 37,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.entry = entry
         self.dynamics = dynamics
         self.proposals = proposals
         self.width = width
         self.temperature = temperature
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.dynamics not in DYNAMICS:
+            error_msg = (
+                f'FuzzyOilDropSystem {self.label!r}: unknown dynamics {self.dynamics!r}. Use one of '
+                f'{", ".join(DYNAMICS)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _get_observables(self) -> tuple[Observable, ...]:
         """Return the relative distance and the environment factor of the chain."""
@@ -643,26 +699,16 @@ class FuzzyOilDropSystem(BaseSystem):
         It adds one for every clash.
         """
         structure, geometry = FuzzyOilDropSystem._read_chain(entry)
-        positions = geometry.run(row).read_effective_atoms()
+        positions = geometry.apply(row).read_effective_atoms()
         return FuzzyOilDropSystem._read_value(structure, 'relative-distance', positions) + self._read_clashes(positions)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the fuzzy oil drop of a protein.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the fuzzy oil drop of a protein."""
         import_extra('Bio.PDB', 'fuzzy_oil_drop', 'structures')
-        if self.dynamics not in DYNAMICS:
-            error_msg = f'Unknown dynamics {self.dynamics!r}. Use one of {", ".join(DYNAMICS)}.'
-            raise ValidationError(error_msg)
-        self.observables_ = self._get_observables()
         structure = read_structure(self.entry)
         if self.dynamics == 'replay':
             ensemble = structure.effective_atoms
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=[
                     ChainCoordinateElement(
@@ -672,11 +718,11 @@ class FuzzyOilDropSystem(BaseSystem):
                     ),
                 ],
                 interactions=[EnsembleReplayInteraction('replay', target='chain', state='x', ensemble=ensemble)],
+                observables=self._get_observables(),
             )
-            return
         angles = np.full(BackboneGeometry(structure).prepare().angles_.size, EXTENDED_PHI)
         angles[angles.size // 2 :] = EXTENDED_PSI
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 DihedralAngleElement(
@@ -691,9 +737,11 @@ class FuzzyOilDropSystem(BaseSystem):
                     'folding',
                     target='chain',
                     state='angle',
-                    objective=RowScoreSpec(partial(self._score_angles, self.entry), proposals=self.proposals),
+                    objective=partial(self._score_angles, self.entry),
+                    proposals=self.proposals,
                     move=partial(self._rotate_dihedral, self.width),
                     intensity=float('inf') if self.temperature == 0 else 1 / self.temperature,
                 ),
             ],
+            observables=self._get_observables(),
         )

@@ -9,9 +9,9 @@ import numpy as np
 import numpy.typing as npt
 
 from ...errors import SimulationError, ValidationError
-from ..problems import BaseProblemSpec, FrameSpec
+from ..problems import BaseProblem, Frame
 from ._base import BaseObserver
-from ._trajectories import Trajectory
+from ._trajectories import TrajectoryResult
 
 
 class RecorderObserver(BaseObserver):
@@ -35,18 +35,18 @@ class RecorderObserver(BaseObserver):
 
     See Also:
         BaseObserver: The base of every observer.
-        Trajectory: The record of a run that `simulate` returns.
+        TrajectoryResult: The record of a run that `simulate` returns.
 
     Examples:
         >>> from skcomplex.core.engine.runtime import RecorderObserver
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> recorder = RecorderObserver()
-        >>> _ = LogisticGrowthSystem().prepare().simulate(until=2, dt=1, observers=[recorder])
+        >>> _ = LogisticGrowthSystem(until=2, dt=1).prepare().simulate(observers=[recorder])
         >>> [frame.time for frame in recorder.frames_]
         [0.0, 1.0, 2.0]
     """
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the problem and forget earlier frames.
 
         Args:
@@ -61,14 +61,14 @@ class RecorderObserver(BaseObserver):
             error_msg = 'A recorder prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ValidationError(error_msg)
         self.problem_ = context
-        self.frames_: list[FrameSpec] = []
+        self.frames_: list[Frame] = []
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _apply(self, frame: Frame | None = None) -> None:
         """Keep a frame."""
         if frame is not None:
             self.frames_.append(frame)
 
-    def _get_relaid(self, frame: FrameSpec) -> FrameSpec:
+    def _get_relaid(self, frame: Frame) -> Frame:
         """Return a frame laid out like the last frame.
 
         A frame from before a group grew holds fewer rows, and the rows it lacks are free, as unused rows are.
@@ -84,7 +84,7 @@ class RecorderObserver(BaseObserver):
         )
         return replace(frame, state=state, parameters=parameters, problem=problem)
 
-    def _get_parameters(self, frames: list[FrameSpec], problem: BaseProblemSpec) -> npt.NDArray[np.float64]:
+    def _get_parameters(self, frames: list[Frame], problem: BaseProblem) -> npt.NDArray[np.float64]:
         """Return the parameters of the frames.
 
         They are a read-only view of one row when every frame shares the same array.
@@ -95,7 +95,7 @@ class RecorderObserver(BaseObserver):
         return np.asarray([frame.parameters for frame in frames], dtype=float).reshape(shape)
 
     @property
-    def trajectory_(self) -> Trajectory:
+    def trajectory_(self) -> TrajectoryResult:
         """Trajectory of the frames received so far."""
         if not hasattr(self, 'problem_'):
             error_msg = 'The recorder has not received a problem. Run a simulation that observes it first.'
@@ -103,7 +103,7 @@ class RecorderObserver(BaseObserver):
         frames = [self._get_relaid(frame) for frame in self.frames_]
         problem = frames[-1].problem if frames else self.problem_
         n_frames = len(frames)
-        return Trajectory(
+        return TrajectoryResult(
             problem,
             np.asarray([frame.time for frame in frames], dtype=float),
             np.asarray([frame.state for frame in frames], dtype=float).reshape(n_frames, problem.states.size),

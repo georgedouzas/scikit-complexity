@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -11,19 +11,18 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class FateLandscapeElement(Element):
-    """Cells with a state `(x, y)` on a landscape of three fates, and the signals that tilt it.
+    """Cells with a state `(x, y)` on a landscape of three fates.
 
     Args:
         label:
@@ -34,6 +33,43 @@ class FateLandscapeElement(Element):
 
         y:
             The initial second coordinate.
+
+        n_members:
+            The number of members, or `None` for one.
+
+    Examples:
+        >>> from skcomplex.systems.biology.systems_biology import FateLandscapeElement
+        >>> FateLandscapeElement('cell', x=0.1).x
+        0.1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: float | Array = 0.0,
+        y: float | Array = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
+        self.x = x
+        self.y = y
+
+
+class EllipticUmbilicInteraction(Interaction):
+    """Gradient descent of cells on the compactified elliptic umbilic, a landscape of three fates.
+
+    It is the minimal landscape of a decision among three fates.
+    The state `(x, y)` descends the potential `f = x^4 + y^4 + x^3 - 2 x y^2 + a (x^2 + y^2) + theta1 x + theta2 y` of
+    Rand et al. (2021, figure 5D), `dx/dt = -df/dx` and `dy/dt = -df/dy`. The signals `theta1` and `theta2` change
+    in time at the rates `v1` and `v2`, and the sign of `a` makes the central rest point an attractor or a repellor.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the cells, whose values are `x` and `y`.
 
         a:
             The curvature of the potential at the centre.
@@ -50,64 +86,32 @@ class FateLandscapeElement(Element):
         v2:
             The rate of change of the second signal.
 
-        size:
-            The number of members, or `None` for one.
-
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import FateLandscapeElement
-        >>> FateLandscapeElement('cell', a=-0.2).a
+        >>> from skcomplex.systems.biology.systems_biology import EllipticUmbilicInteraction
+        >>> EllipticUmbilicInteraction('descent', target='cells', a=-0.2).a
         -0.2
     """
+
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        x: float | Array = 0.0,
-        y: float | Array = 0.0,
-        a: float | Array = -0.2,
-        theta1: float | Array = 0.0,
-        theta2: float | Array = 0.0,
-        v1: float | Array = 0.0,
-        v2: float | Array = 0.0,
-        size: int | None = None,
+        target: Role,
+        a: float = -0.2,
+        theta1: float = 0.0,
+        theta2: float = 0.0,
+        v1: float = 0.0,
+        v2: float = 0.0,
     ) -> None:
-        super().__init__(label, size=size)
-        self.x = x
-        self.y = y
+        super().__init__(label)
+        self.target = target
         self.a = a
         self.theta1 = theta1
         self.theta2 = theta2
         self.v1 = v1
         self.v2 = v2
-
-
-class EllipticUmbilicInteraction(Interaction):
-    """Gradient descent of cells on the compactified elliptic umbilic, a landscape of three fates.
-
-    It is the minimal landscape of a decision among three fates.
-    The state `(x, y)` descends the potential `f = x^4 + y^4 + x^3 - 2 x y^2 + a (x^2 + y^2) + theta1 x + theta2 y` of
-    Rand et al. (2021, figure 5D), `dx/dt = -df/dx` and `dy/dt = -df/dy`. The signals `theta1` and `theta2` change
-    in time at the rates `v1` and `v2`, and the sign of `a` makes the central rest point an attractor or a repellor.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the cells, whose values are `x`, `y`, `a`, `theta1`, `theta2`, `v1`, and `v2`.
-
-    Examples:
-        >>> from skcomplex.systems.biology.systems_biology import EllipticUmbilicInteraction
-        >>> EllipticUmbilicInteraction('descent', target='cells').target
-        'cells'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the gradient descent of the potential under the drifting signals.
@@ -117,11 +121,11 @@ class EllipticUmbilicInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        theta1, theta2 = s.theta1 + s.v1 * context.t, s.theta2 + s.v2 * context.t
+        s, p = context.target, context
+        theta1, theta2 = p.theta1 + p.v1 * context.t, p.theta2 + p.v2 * context.t
         self.laws_ = [
-            RateLaw(s.x, -(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * s.a * s.x + theta1)),
-            RateLaw(s.y, -(4 * s.y**3 - 4 * s.x * s.y + 2 * s.a * s.y + theta2)),
+            RateLaw(s.x, -(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * p.a * s.x + theta1)),
+            RateLaw(s.y, -(4 * s.y**3 - 4 * s.x * s.y + 2 * p.a * s.y + theta2)),
         ]
 
 
@@ -131,7 +135,7 @@ class ProneuralCellElement(Element):
     It adopts the neural fate when the inhibition from its neighbours is weak.
 
     The state `a` runs from 0, the epidermal fate, to 1, the neural fate of a sensory bristle. The sigmoids of the
-    lateral inhibition share the width `width`.
+    lateral inhibition share the width `width` of the inhibition.
 
     Args:
         label:
@@ -140,10 +144,7 @@ class ProneuralCellElement(Element):
         a:
             The initial neural state.
 
-        width:
-            The width of the sigmoids.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -157,12 +158,10 @@ class ProneuralCellElement(Element):
         label: str,
         *,
         a: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
-        width: Annotated[float | Array, RealSet.open(0, oo)] = 0.127,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.a = a
-        self.width = width
 
 
 class LateralInhibitionInteraction(Interaction):
@@ -184,13 +183,16 @@ class LateralInhibitionInteraction(Interaction):
         kernel:
             The inhibition `K_ij` of every cell by every other, with a zero diagonal.
 
+        width:
+            The width of the sigmoids.
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import LateralInhibitionInteraction
         >>> LateralInhibitionInteraction('inhibition', cells='cells', kernel=((0.0, 1.0), (1.0, 0.0))).kernel
         ((0.0, 1.0), (1.0, 0.0))
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -198,10 +200,12 @@ class LateralInhibitionInteraction(Interaction):
         *,
         cells: Role,
         kernel: Sequence[Sequence[float]] = ((0.0,),),
+        width: Annotated[float, RealSet.open(0, oo)] = 0.127,
     ) -> None:
         super().__init__(label)
         self.cells = cells
         self.kernel = kernel
+        self.width = width
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the relaxation of every cell towards the fate its inhibition allows.
@@ -213,8 +217,11 @@ class LateralInhibitionInteraction(Interaction):
         super()._prepare(context)
         s = context
         cell = s.cells
-        inhibition = total(self._get_sigmoid(cell.a - 1 / 2, cell.width), weights=np.asarray(self.kernel, dtype=float))
-        self.laws_: list[BaseLaw] = [RateLaw(cell.a, self._get_sigmoid(cell.a - inhibition, cell.width) - cell.a)]
+        inhibition = reduction(
+            self._get_sigmoid(cell.a - 1 / 2, context.width),
+            weights=np.asarray(self.kernel, dtype=float),
+        )
+        self.laws_: list[BaseLaw] = [RateLaw(cell.a, self._get_sigmoid(cell.a - inhibition, context.width) - cell.a)]
 
     def _get_sigmoid(self, u: Expression, width: Expression) -> Expression:
         """Return the logistic sigmoid `1 / (1 + exp(-u / width))`."""
@@ -254,46 +261,82 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         spread:
             The half-width of the uniform initial states around the centre.
 
-        seed:
-            The seed of the initial states.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial states.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rand et al. 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ThreeWayFateDecisionSystem
-        >>> ThreeWayFateDecisionSystem(5).prepare().system_.elements[0].size
+        >>> ThreeWayFateDecisionSystem(cells=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'biology/systems_biology'
-    topics = ('cell fate', 'morse-smale', 'elliptic umbilic', 'landscape', 'ode')
-    references = ('Rand et al. 2021',)
-    until = 40.0
-    dt = 0.2
+    _topics = ('cell fate', 'morse-smale', 'elliptic umbilic', 'landscape', 'ode')
 
     def __init__(
         self,
-        cells: int = 30,
         *,
+        cells: int = 30,
         a: float = -0.2,
         theta1: float = 0.0,
         theta2: float = 0.0,
         v1: float = 0.0,
         v2: float = 0.0,
         spread: float = 0.6,
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.cells = cells
         self.a = a
         self.theta1 = theta1
@@ -301,34 +344,32 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         self.v1 = v1
         self.v2 = v2
         self.spread = spread
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set cells that choose among three fates on a compactified elliptic umbilic.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return cells that choose among three fates on a compactified elliptic umbilic."""
+        rng = check_random_state(self.random_state)
         start = rng.uniform(-self.spread, self.spread, (2, self.cells))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 FateLandscapeElement(
                     'cells',
                     x=start[0],
                     y=start[1],
+                    n_members=self.cells,
+                ),
+            ],
+            interactions=[
+                EllipticUmbilicInteraction(
+                    'descent',
+                    target='cells',
                     a=self.a,
                     theta1=self.theta1,
                     theta2=self.theta2,
                     v1=self.v1,
                     v2=self.v2,
-                    size=self.cells,
                 ),
             ],
-            interactions=[EllipticUmbilicInteraction('descent', target='cells')],
         )
 
 
@@ -359,69 +400,100 @@ class BristleLateralInhibitionSystem(BaseSystem):
         noise:
             The largest initial neural state, drawn uniformly from zero.
 
-        seed:
-            The seed of the initial states.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial states.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Corson et al. 2017
+        - Rand et al. 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import BristleLateralInhibitionSystem
-        >>> BristleLateralInhibitionSystem(10).prepare().system_.elements[0].size
+        >>> BristleLateralInhibitionSystem(cells=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'biology/systems_biology'
-    topics = ('lateral inhibition', 'pattern formation', 'bristles', 'notch-delta', 'ode')
-    references = ('Corson et al. 2017', 'Rand et al. 2021')
-    until = 60.0
-    dt = 0.5
+    _topics = ('lateral inhibition', 'pattern formation', 'bristles', 'notch-delta', 'ode')
 
     def __init__(
         self,
-        cells: int = 40,
         *,
+        cells: int = 40,
         strength: float = 1.0,
         length: float = 2.5,
         width: float = 0.127,
         noise: float = 0.05,
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.cells = cells
         self.strength = strength
         self.length = length
         self.width = width
         self.noise = noise
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring of cells that inhibit the neural fate of neighbours.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells that inhibit the neural fate of neighbours."""
         index = np.arange(self.cells)
         distance = np.abs(index[:, None] - index[None, :])
         distance = np.minimum(distance, self.cells - distance)
         kernel = self.strength * np.exp(-(distance**2) / (2 * self.length**2))
         np.fill_diagonal(kernel, 0.0)
-        states = np.random.default_rng(self.seed).uniform(0, self.noise, self.cells)
-        group = ProneuralCellElement('cells', a=states, width=self.width, size=self.cells)
+        states = check_random_state(self.random_state).uniform(0, self.noise, self.cells)
+        group = ProneuralCellElement('cells', a=states, n_members=self.cells)
         inhibition = LateralInhibitionInteraction(
             'inhibition',
             cells='cells',
             kernel=tuple(map(tuple, kernel.tolist())),
+            width=self.width,
         )
-        self.system_ = System(self.label, elements=[group], interactions=[inhibition])
+        return System(self.label, elements=[group], interactions=[inhibition])

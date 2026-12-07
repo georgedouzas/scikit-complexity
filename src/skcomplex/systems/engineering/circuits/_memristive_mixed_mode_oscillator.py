@@ -6,21 +6,23 @@ It is a slow-fast circuit with a cubic flux-controlled memristor.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+
+MEMRISTIVE_MIXED_MODE_OSCILLATOR_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 
 
 class MemristiveCircuitElement(Element):
@@ -46,6 +48,40 @@ class MemristiveCircuitElement(Element):
         w:
             The initial flux of the memristor.
 
+    Examples:
+        >>> from skcomplex.systems.engineering.circuits import MemristiveCircuitElement
+        >>> MemristiveCircuitElement('circuit', w=0.1).w
+        0.1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: float = 0.0,
+        y: float = 0.0,
+        z: float = 0.0,
+        w: float = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.x = x
+        self.y = y
+        self.z = z
+        self.w = w
+
+
+class MemristiveDynamicsInteraction(Interaction):
+    """Dynamics of a memristive circuit, with its constants.
+
+    It sets `epsilon x' = -y - (a + 3 b w^2) x`, `y' = alpha (x - R y - z + e)`, `z' = -beta y`, and `w' = x`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the circuit.
+
         epsilon:
             The first capacitance, which sets the fast time scale.
 
@@ -68,19 +104,18 @@ class MemristiveCircuitElement(Element):
             The cubic coefficient of the memristor characteristic.
 
     Examples:
-        >>> from skcomplex.systems.engineering.circuits import MemristiveCircuitElement
-        >>> MemristiveCircuitElement('circuit').a
+        >>> from skcomplex.systems.engineering.circuits import MemristiveDynamicsInteraction
+        >>> MemristiveDynamicsInteraction('dynamics', target='circuit').a
         -0.34
     """
+
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        x: float = 0.0,
-        y: float = 0.0,
-        z: float = 0.0,
-        w: float = 0.0,
+        target: Role,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 0.01,
         R: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         alpha: Annotated[float, RealSet.open(0, oo)] = 1.55,
@@ -90,10 +125,7 @@ class MemristiveCircuitElement(Element):
         b: float = 0.05,
     ) -> None:
         super().__init__(label)
-        self.x = x
-        self.y = y
-        self.z = z
-        self.w = w
+        self.target = target
         self.epsilon = epsilon
         self.R = R
         self.alpha = alpha
@@ -101,31 +133,6 @@ class MemristiveCircuitElement(Element):
         self.e = e
         self.a = a
         self.b = b
-
-
-class MemristiveDynamicsInteraction(Interaction):
-    """Dynamics of a memristive circuit, with the constants the circuit holds.
-
-    It sets `epsilon x' = -y - (a + 3 b w^2) x`, `y' = alpha (x - R y - z + e)`, `z' = -beta y`, and `w' = x`.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the circuit.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.circuits import MemristiveDynamicsInteraction
-        >>> MemristiveDynamicsInteraction('dynamics', target='circuit').target
-        'circuit'
-    """
-
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the voltages, the current, and the flux of the circuit.
@@ -137,9 +144,9 @@ class MemristiveDynamicsInteraction(Interaction):
         super()._prepare(context)
         c, t = context.target, context.t
         self.laws_: list[BaseLaw] = [
-            RateLaw(c.x.diff(t), -(c.y + (c.a + 3 * c.b * c.w**2) * c.x) / c.epsilon),
-            RateLaw(c.y.diff(t), c.alpha * (c.x - c.R * c.y - c.z + c.e)),
-            RateLaw(c.z.diff(t), -c.beta * c.y),
+            RateLaw(c.x.diff(t), -(c.y + (context.a + 3 * context.b * c.w**2) * c.x) / context.epsilon),
+            RateLaw(c.y.diff(t), context.alpha * (c.x - context.R * c.y - c.z + context.e)),
+            RateLaw(c.z.diff(t), -context.beta * c.y),
             RateLaw(c.w.diff(t), c.x),
         ]
 
@@ -195,31 +202,53 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MemristiveMixedModeOscillatorSystem
-        >>> MemristiveMixedModeOscillatorSystem(a=-0.5).prepare().system_.elements[0].a
+        >>> MemristiveMixedModeOscillatorSystem(a=-0.5).prepare().system_.get_params()['dynamics__a']
         -0.5
     """
 
-    field = 'engineering/circuits'
-    topics = ('circuit', 'memristor', 'mixed-mode oscillations', 'slow-fast', 'ode')
-    references = ('Trzaska 2023',)
-    until = 150.0
-    dt = 0.02
+    _topics = ('circuit', 'memristor', 'mixed-mode oscillations', 'slow-fast', 'ode')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 0.0,
         z: float = 0.0,
         w: float = 0.0,
-        *,
         epsilon: float = 0.01,
         R: float = 2.0,
         alpha: float = 1.55,
@@ -228,10 +257,28 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         a: float = -0.34,
         b: float = 0.05,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = MEMRISTIVE_MIXED_MODE_OSCILLATOR_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -244,15 +291,12 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        circuit = MemristiveCircuitElement(
-            'circuit',
-            x=self.x,
-            y=self.y,
-            z=self.z,
-            w=self.w,
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        circuit = MemristiveCircuitElement('circuit', x=self.x, y=self.y, z=self.z, w=self.w)
+        dynamics = MemristiveDynamicsInteraction(
+            'dynamics',
+            target='circuit',
             epsilon=self.epsilon,
             R=self.R,
             alpha=self.alpha,
@@ -261,9 +305,4 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
             a=self.a,
             b=self.b,
         )
-        self.system_ = System(
-            self.label,
-            elements=[circuit],
-            interactions=[MemristiveDynamicsInteraction('dynamics', target='circuit')],
-            solver=ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10),
-        )
+        return System(self.label, elements=[circuit], interactions=[dynamics])

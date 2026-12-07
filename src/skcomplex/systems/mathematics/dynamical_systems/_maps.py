@@ -4,12 +4,14 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
+import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import abs_symbolic, cos, exp, pi, sin
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -17,7 +19,7 @@ from ....core.components.laws.utils import mod, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -27,26 +29,37 @@ GOLDEN_MEAN = (math.sqrt(5) - 1) / 2
 class LogisticMapInteraction(Interaction):
     """The law of the logistic map `x' = r x (1 - x)`.
 
-    The growth rate `r` is a value of the element, so a group of maps can give every member a rate of its own.
+    The growth rate `r` holds one value per member, so a group of maps can give every member a rate of its own, and
+    `replicate` gives every replica of one map its own rate as `logistic.r`.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The element whose state `x` the map moves, with the growth rate `r` among its values.
+            The element or group whose state `x` the map moves.
+
+        r:
+            The growth rate, one value or one value per member of the target.
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapInteraction
-        >>> LogisticMapInteraction('logistic', target='map').target
-        'map'
+        >>> LogisticMapInteraction('logistic', target='map', r=3.2).r
+        3.2
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'map') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'map',
+        r: Annotated[npt.ArrayLike, PerMember('target')] = 3.7,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.r = r
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next value of the state as the law.
@@ -56,7 +69,7 @@ class LogisticMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, r = context.target.x, context.target.r
+        x, r = context.target.x, context.r
         self.laws_: list[BaseLaw] = [UpdateLaw(x, r * x * (1 - x))]
 
 
@@ -65,11 +78,12 @@ class LogisticMapSystem(BaseSystem):
 
     The map reaches chaos through period doubling as `r` grows.
 
-    The system has the state `map.x` and the parameter `map.r`.
+    The system has the state `map.x` and the parameter `logistic.r`. An array of initial values gives an ensemble of
+    maps iterated together, with one entry of `map.x` per map.
 
     Args:
         x:
-            The initial value, between 0 and 1.
+            The initial value, between 0 and 1, or a one-dimensional array of initial values, one per map.
 
         r:
             The growth rate, between 0 and 4.
@@ -77,44 +91,88 @@ class LogisticMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - May 1976
+        - Satz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> LogisticMapSystem(r=3.2).prepare().simulate(until=2).get_values('map.x').round(3).tolist()
+        >>> LogisticMapSystem(r=3.2, until=2).prepare().simulate().get_values('map.x').round(3).tolist()
         [0.2, 0.512, 0.8]
+        >>> ensemble = LogisticMapSystem(x=[0.2, 0.5], r=3.2, until=1).prepare().simulate()
+        >>> ensemble.get_values('map.x').round(3).tolist()
+        [[0.2, 0.5], [0.512, 0.8]]
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'period doubling')
-    references = ('May 1976', 'Satz 2022')
-    until = 200
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'period doubling')
 
     def __init__(
         self,
-        x: float = 0.2,
         *,
+        x: npt.ArrayLike = 0.2,
         r: float = 3.7,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its law."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its law."""
+        size = None if np.ndim(self.x) == 0 else len(np.asarray(self.x))
+        return System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'r': self.r})],
-            interactions=[LogisticMapInteraction('logistic', target='map')],
+            elements=[Element('map', values={'x': self.x}, n_members=size)],
+            interactions=[LogisticMapInteraction('logistic', target='map', r=self.r)],
         )
 
 
@@ -140,7 +198,7 @@ class HenonMapInteraction(Interaction):
         1.4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -194,11 +252,38 @@ class HenonMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hénon 1976
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import HenonMapSystem
@@ -206,33 +291,46 @@ class HenonMapSystem(BaseSystem):
         1.2
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'strange attractor')
-    references = ('Hénon 1976', 'Datseris and Parlitz 2022')
-    until = 1000
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'strange attractor')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 0.0,
-        *,
         a: float = 1.4,
         b: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[HenonMapInteraction('henon', target='map', a=self.a, b=self.b)],
@@ -260,7 +358,7 @@ class StandardMapInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'map', K: float = 1.2) -> None:
         super().__init__(label)
@@ -302,46 +400,88 @@ class StandardMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Chirikov 1979
+        - Datseris and Parlitz 2022
+        - Dilão 2023
+        - Lindgren 2024
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import StandardMapSystem
-        >>> system = StandardMapSystem(K=0.5).prepare()
+        >>> system = StandardMapSystem(K=0.5, until=2).prepare()
         >>> system.states_
         ('map.theta', 'map.p')
-        >>> system.simulate(until=2).get_values('map.p').round(3).tolist()
+        >>> system.simulate().get_values('map.p').round(3).tolist()
         [3.883, 3.883, 3.545]
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'hamiltonian', 'kam')
-    references = ('Chirikov 1979', 'Datseris and Parlitz 2022', 'Dilão 2023', 'Lindgren 2024')
-    until = 1000
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'hamiltonian', 'kam')
 
     def __init__(
         self,
+        *,
         theta: float = 0.0,
         p: float = 2 * math.pi * GOLDEN_MEAN,
-        *,
         K: float = 1.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.theta = theta
         self.p = p
         self.K = K
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its kick."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its kick."""
+        return System(
             self.label,
             elements=[Element('map', values={'theta': self.theta, 'p': self.p})],
             interactions=[StandardMapInteraction('kick', target='map', K=self.K)],
@@ -368,46 +508,82 @@ class CircleMapSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Arnold 1965
+        - Datseris and Parlitz 2022
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
-        >>> CircleMapSystem(K=1.0).prepare().system_.elements[0].values['K']
+        >>> CircleMapSystem(K=1.0).prepare().system_.get_params()['equations__K']
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('discrete map', 'mode locking', 'arnold tongues')
-    references = ('Arnold 1965', 'Datseris and Parlitz 2022', 'Dilão 2023')
-    until = 500
-    dt = 1
+    _topics = ('discrete map', 'mode locking', 'arnold tongues')
 
     def __init__(
         self,
-        theta: float = 0.0,
         *,
+        theta: float = 0.0,
         Omega: float = 0.25,
         K: float = 0.9,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='map',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.theta = theta
         self.Omega = Omega
         self.K = K
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'map'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state."""
@@ -426,7 +602,7 @@ class CircleMapSystem(DynamicalSystem):
         """Return the sine circle map `θ' = θ + Ω - K / (2π) sin 2πθ (mod 1)`."""
         return {
             'theta': lambda s: mod(
-                s.target.theta + s.target.Omega - s.target.K / (2 * pi) * sin(2 * pi * s.target.theta),
+                s.target.theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * s.target.theta),
                 1,
             ),
         }
@@ -449,44 +625,79 @@ class TentMapSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Datseris and Parlitz 2022
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import TentMapSystem
-        >>> TentMapSystem(mu=1.5).prepare().system_.elements[0].values['mu']
+        >>> TentMapSystem(mu=1.5).prepare().system_.get_params()['equations__mu']
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'piecewise linear')
-    references = ('Datseris and Parlitz 2022', 'Dilão 2023')
-    until = 200
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'piecewise linear')
 
     def __init__(
         self,
-        x: float = 0.3,
         *,
+        x: float = 0.3,
         mu: float = 1.99,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='map',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.mu = mu
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'map'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state."""
@@ -503,7 +714,7 @@ class TentMapSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the tent map `x' = μ min(x, 1 - x)`."""
         return {
-            'x': lambda s: s.target.mu * where(s.target.x < 1 / 2, s.target.x, 1 - s.target.x),
+            'x': lambda s: s.mu * where(s.target.x < 1 / 2, s.target.x, 1 - s.target.x),
         }
 
 
@@ -532,7 +743,7 @@ class BakerMapInteraction(Interaction):
         0.4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -608,11 +819,39 @@ class BakerMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Farmer, Ott, and Yorke 1983
+        - Datseris and Parlitz 2022
+        - Lindgren 2024
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import BakerMapSystem
@@ -620,35 +859,48 @@ class BakerMapSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'mixing', 'fractal')
-    references = ('Farmer, Ott, and Yorke 1983', 'Datseris and Parlitz 2022', 'Lindgren 2024')
-    until = 500
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'mixing', 'fractal')
 
     def __init__(
         self,
+        *,
         x: float = 0.2,
         y: float = 0.3,
-        *,
         alpha: float = 1 / 3,
         lambda_a: float = 1 / 3,
         lambda_b: float = 2 / 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.alpha = alpha
         self.lambda_a = lambda_a
         self.lambda_b = lambda_b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[
@@ -685,7 +937,7 @@ class TowelMapInteraction(Interaction):
         3.8
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -744,11 +996,38 @@ class TowelMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rössler 1979
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import TowelMapSystem
@@ -756,35 +1035,48 @@ class TowelMapSystem(BaseSystem):
         3.7
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'hyperchaos')
-    references = ('Rössler 1979', 'Datseris and Parlitz 2022')
-    until = 1000
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'hyperchaos')
 
     def __init__(
         self,
+        *,
         x: float = 0.085,
         y: float = -0.121,
         z: float = 0.075,
-        *,
         a: float = 3.8,
         b: float = 3.78,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[TowelMapInteraction('towel', target='map', a=self.a, b=self.b)],
@@ -810,7 +1102,7 @@ class IntermittencyMapInteraction(Interaction):
         2.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -855,11 +1147,39 @@ class IntermittencyMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Pomeau and Manneville 1980
+        - Dilão 2023
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import IntermittencyMapSystem
@@ -867,29 +1187,42 @@ class IntermittencyMapSystem(BaseSystem):
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'intermittency')
-    references = ('Pomeau and Manneville 1980', 'Dilão 2023', 'Jensen 2023')
-    until = 1000
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'intermittency')
 
     def __init__(
         self,
-        x: float = 0.01,
         *,
+        x: float = 0.01,
         z: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.z = z
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x})],
             interactions=[IntermittencyMapInteraction('intermittency', target='map', z=self.z)],
@@ -912,7 +1245,7 @@ class NewtonRaphsonMapInteraction(Interaction):
         'map'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -956,11 +1289,37 @@ class NewtonRaphsonMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import NewtonRaphsonMapSystem
@@ -968,29 +1327,42 @@ class NewtonRaphsonMapSystem(BaseSystem):
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('discrete map', 'basins', 'fractal')
-    references = ('Dilão 2023',)
-    until = 50
-    dt = 1
+    _topics = ('discrete map', 'basins', 'fractal')
 
     def __init__(
         self,
+        *,
         x: float = 0.5,
         y: float = 0.5,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[NewtonRaphsonMapInteraction('newton_raphson', target='map')],
@@ -1013,7 +1385,7 @@ class CatMapInteraction(Interaction):
         'map'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1056,11 +1428,38 @@ class CatMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Arnold and Avez 1968
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CatMapSystem
@@ -1068,29 +1467,42 @@ class CatMapSystem(BaseSystem):
         0.5
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'mixing', 'hamiltonian')
-    references = ('Arnold and Avez 1968', 'Dilão 2023')
-    until = 200
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'mixing', 'hamiltonian')
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 0.3,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[CatMapInteraction('cat', target='map')],
@@ -1119,7 +1531,7 @@ class LoziMapInteraction(Interaction):
         1.7
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1174,11 +1586,38 @@ class LoziMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lozi 1978
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LoziMapSystem
@@ -1186,33 +1625,46 @@ class LoziMapSystem(BaseSystem):
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
-    references = ('Lozi 1978', 'Dilão 2023')
-    until = 1000
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 0.0,
-        *,
         a: float = 1.7,
         b: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[LoziMapInteraction('lozi', target='map', a=self.a, b=self.b)],
@@ -1238,7 +1690,7 @@ class ConservativeHenonMapInteraction(Interaction):
         0.2114
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1291,11 +1743,38 @@ class ConservativeHenonMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hénon 1969
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import ConservativeHenonMapSystem
@@ -1303,31 +1782,44 @@ class ConservativeHenonMapSystem(BaseSystem):
         0.25
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
-    references = ('Hénon 1969', 'Dilão 2023')
-    until = 1000
-    dt = 1
+    _topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 0.0,
-        *,
         nu: float = 0.2114,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[ConservativeHenonMapInteraction('conservative_henon', target='map', nu=self.nu)],
@@ -1353,7 +1845,7 @@ class FermiUlamMapInteraction(Interaction):
         0.1
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1411,11 +1903,39 @@ class FermiUlamMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ulam 1961
+        - Lichtenberg and Lieberman 1992
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import FermiUlamMapSystem
@@ -1423,31 +1943,44 @@ class FermiUlamMapSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('discrete map', 'area preserving', 'billiard', 'fermi acceleration')
-    references = ('Ulam 1961', 'Lichtenberg and Lieberman 1992', 'Datseris and Parlitz 2022')
-    until = 1000
-    dt = 1
+    _topics = ('discrete map', 'area preserving', 'billiard', 'fermi acceleration')
 
     def __init__(
         self,
+        *,
         u: float = 0.5,
         theta: float = 1.0,
-        *,
         epsilon: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.u = u
         self.theta = theta
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'u': self.u, 'theta': self.theta})],
             interactions=[FermiUlamMapInteraction('fermi_ulam', target='map', epsilon=self.epsilon)],
@@ -1477,46 +2010,81 @@ class CDNMapSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Cascais, Dilão, and Noronha da Costa 1983
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CDNMapSystem
-        >>> CDNMapSystem(beta=-0.3).prepare().system_.elements[0].values['beta']
+        >>> CDNMapSystem(beta=-0.3).prepare().system_.get_params()['equations__beta']
         -0.3
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
-    references = ('Cascais, Dilão, and Noronha da Costa 1983', 'Dilão 2023')
-    until = 200
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
 
     def __init__(
         self,
-        x: float = 0.1,
         *,
+        x: float = 0.1,
         alpha: float = 2.8,
         beta: float = -0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='map',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.alpha = alpha
         self.beta = beta
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'map'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state."""
@@ -1534,5 +2102,5 @@ class CDNMapSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the Cascais-Dilão-Noronha Gaussian map `x' = exp(-alpha² x²) + β`."""
         return {
-            'x': lambda s: exp(-(s.target.alpha**2) * s.target.x**2) + s.target.beta,
+            'x': lambda s: exp(-(s.alpha**2) * s.target.x**2) + s.beta,
         }

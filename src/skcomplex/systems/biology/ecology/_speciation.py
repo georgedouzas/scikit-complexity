@@ -8,30 +8,19 @@ Its species arise by speciation and vanish by drift.
 
 
 from collections.abc import Mapping, Sequence
-from typing import Annotated, Protocol
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
-from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Role
+from ....core.types import AnyArray, Observable, Role, check_random_state
 from ...general.agents import EvolutionInteraction
-
-
-class OrganismView(AgentViewProtocol, Protocol):
-    """View of an organism, with its states as attributes.
-
-    The rules of `OrganismElement` read them with checked types.
-    """
-
-    species: float
 
 
 class OrganismElement(Element):
@@ -47,7 +36,7 @@ class OrganismElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of individuals, or `None` for one.
 
         space:
@@ -55,11 +44,11 @@ class OrganismElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import OrganismElement
-        >>> OrganismElement('community', species=0.0, size=10).size
+        >>> OrganismElement('community', species=0.0, n_members=10).n_members
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'species'})
+    _visual = ('agents', {'color_by': 'species'})
 
     def __init__(
         self,
@@ -67,10 +56,10 @@ class OrganismElement(Element):
         *,
         species: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.species = species
 
 
@@ -144,60 +133,93 @@ class NeutralBiodiversitySystem(BaseSystem):
         species:
             The initial number of species, to which the individuals belong at random.
 
-        random_state:
-            The seed or generator of the initial species.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial species.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Hubbell 2001
+        - Vallade and Houchmandzadeh 2003
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralBiodiversitySystem
-        >>> NeutralBiodiversitySystem(20).prepare().system_.elements[0].size
+        >>> NeutralBiodiversitySystem(individuals=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'biology/ecology'
-    topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
-    references = ('Bertin 2021', 'Hubbell 2001', 'Vallade and Houchmandzadeh 2003')
-    until = 500
-    observables = (Observable('richness', group='community', variable='species', reduce=_get_richness),)
+    _topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
 
     def __init__(
         self,
-        individuals: int = 200,
         *,
+        individuals: int = 200,
         nu: float = 0.01,
         species: int = 1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('richness', group='community', variable='species', kind=_get_richness),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.individuals = individuals
         self.nu = nu
         self.species = species
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a neutral community of constant size.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        labels = np.random.default_rng(self.random_state).integers(self.species, size=self.individuals).astype(float)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a neutral community of constant size."""
+        labels = check_random_state(self.random_state).integers(self.species, size=self.individuals).astype(float)
+        return System(
             self.label,
             elements=[
-                OrganismElement('community', species=labels, size=self.individuals),
+                OrganismElement('community', species=labels, n_members=self.individuals),
             ],
             interactions=[NeutralReplacementInteraction('replacement', target='community', mutation=self.nu)],
         )

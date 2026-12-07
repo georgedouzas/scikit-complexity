@@ -1,17 +1,19 @@
-"""Knock-outs of the E. coli core system.
+"""Knock-outs of the E.
 
-COBRApy and StrainDesign run their analyses.
+coli core system. COBRApy and StrainDesign run their analyses.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import MetabolicCellElement, load_network
 
 
@@ -31,48 +33,89 @@ class MetabolicPerturbationsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Segre et al. 2002
+        - Shlomi et al. 2005
+        - Burgard et al. 2003
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MetabolicPerturbationsSystem
-        >>> trajectory = MetabolicPerturbationsSystem(genes=('b4025',)).prepare().simulate(until=0.0)
+        >>> trajectory = MetabolicPerturbationsSystem(genes=('b4025',), until=0.0).prepare().simulate()
         >>> round(float(trajectory.get_values('cell.v_Biomass_Ecoli_core')[0]), 3)
         0.863
     """
 
-    field = 'biology/systems_biology'
-    topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
-    references = ('Raman 2021', 'Segre et al. 2002', 'Shlomi et al. 2005', 'Burgard et al. 2003')
-    until = 0.0
+    _topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
 
     def __init__(
         self,
-        genes: Sequence[str] = (),
         *,
+        genes: Sequence[str] = (),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.genes = genes
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the E. coli core system with some genes knocked out.
+    def _build_system(self) -> System:
+        """Return the system of the E.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        coli core system with some genes knocked out.
         """
-        super()._prepare(context)
         network = load_network('textbook', 'cell', needed_by='metabolic_perturbations')
         knocked = {network.get_gene_name(gene): 0.0 for gene in self.genes}
         cell = MetabolicCellElement('cell', values=network.get_values() | knocked)
-        self.system_ = System(self.label, elements=[cell], interactions=[network])
+        return System(self.label, elements=[cell], interactions=[network])

@@ -14,7 +14,7 @@ from ._components import components
 from ._conditions import both, either, mod, where
 from ._contractions import contraction
 from ._delays import distributed_delay
-from ._draws import bernoulli, categorical, draw, normal, uniform
+from ._draws import draw
 from ._fractional import fractional
 from ._history import residence
 from ._integrals import cumulative_integral, integral_transform, integration_variable
@@ -36,21 +36,8 @@ from ._operators import (
 from ._pairs import pairs
 from ._paths import shortest_paths
 from ._phase import coordinate, maximum_entropy, reduce_axes
-from ._pointwise import clip, hill, logistic, sign, stop_gradient
-from ._reductions import (
-    circular_mean,
-    count,
-    hyperedges,
-    log_sum_exp,
-    maximum,
-    mean,
-    minimum,
-    neighbors,
-    reduction,
-    shift_member,
-    total,
-    variance,
-)
+from ._pointwise import clip, hill, logistic, maximum, minimum, sign, stop_gradient
+from ._reductions import hyperedges, neighbors, reduction, shift_member
 from ._relaxations import relax
 from ._signals import periodic_guard, pulse, pulse_train, ramp, series, step
 from ._tensors import (
@@ -65,11 +52,8 @@ from ._tensors import (
 __all__: list[str] = [
     'advection',
     'antisymmetric_part',
-    'bernoulli',
     'bilinear',
     'both',
-    'categorical',
-    'circular_mean',
     'clip',
     'codifferential',
     'collision_integral',
@@ -77,7 +61,6 @@ __all__: list[str] = [
     'contraction',
     'convolve',
     'coordinate',
-    'count',
     'cumulative_integral',
     'dagger',
     'displacement',
@@ -99,16 +82,13 @@ __all__: list[str] = [
     'laplacian',
     'leray_projection',
     'local_operator',
-    'log_sum_exp',
     'logistic',
     'maximum',
     'maximum_entropy',
-    'mean',
     'minimum',
     'mod',
     'moment',
     'neighbors',
-    'normal',
     'operator_product',
     'pairs',
     'partial',
@@ -129,11 +109,8 @@ __all__: list[str] = [
     'stop_gradient',
     'symmetric_part',
     'tensor_divergence',
-    'total',
     'transfer',
-    'uniform',
     'upwind',
-    'variance',
     'vector_gradient',
     'where',
 ]

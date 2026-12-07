@@ -8,15 +8,15 @@ import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence, moment
-from skcomplex.core.components.spaces import AxisSpec, BaseSpace, FiniteVolumeSpec, LatticeSpace
-from skcomplex.core.engine.solvers import RK4Solver, SSPRKSolver
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.social.cooperation import (
     NonlinearPairwiseGroupConflictSystem,
     SimplexSpace,
@@ -43,7 +43,7 @@ class AmountElement(Element):
 
 def _simplex(size: int = SIZE, position: LatticeSpace | None = None) -> SimplexSpace:
     """Return the 2-simplex of three frequencies at one position, the lattice of one site by default."""
-    axes = [AxisSpec('x', size, 0.0, 1.0), AxisSpec('y', size, 0.0, 1.0)]
+    axes = [('x', size, 0.0, 1.0, False), ('y', size, 0.0, 1.0, False)]
     return SimplexSpace(LatticeSpace((1,)) if position is None else position, axes).prepare()
 
 
@@ -78,7 +78,7 @@ def test_simplex_space_closes_the_faces_beyond_the_simplex() -> None:
 
 def test_simplex_space_holds_the_volume_of_a_three_dimensional_simplex() -> None:
     """Sum the cell volumes of three class axes to the volume one sixth of the 3-simplex."""
-    axes = [AxisSpec(name, 6, 0.0, 1.0) for name in ('x', 'y', 'z')]
+    axes = [(name, 6, 0.0, 1.0, False) for name in ('x', 'y', 'z')]
     space = SimplexSpace(LatticeSpace((1,)), axes).prepare()
     assert space.volumes_.sum() / 6**3 == pytest.approx(1 / 6)
 
@@ -86,12 +86,12 @@ def test_simplex_space_holds_the_volume_of_a_three_dimensional_simplex() -> None
 @pytest.mark.parametrize(
     'axes',
     [
-        [AxisSpec('x', 10, 0.0, 1.0), AxisSpec('y', 12, 0.0, 1.0)],
-        [AxisSpec('x', 10, 0.0, 2.0), AxisSpec('y', 10, 0.0, 2.0)],
-        [AxisSpec('x', 10, 0.0, 1.0, periodic=True), AxisSpec('y', 10, 0.0, 1.0)],
+        [('x', 10, 0.0, 1.0, False), ('y', 12, 0.0, 1.0, False)],
+        [('x', 10, 0.0, 2.0, False), ('y', 10, 0.0, 2.0, False)],
+        [('x', 10, 0.0, 1.0, True), ('y', 10, 0.0, 1.0, False)],
     ],
 )
-def test_simplex_space_rejects_axes_that_are_not_unit_intervals_of_one_size(axes: list[AxisSpec]) -> None:
+def test_simplex_space_rejects_axes_that_are_not_unit_intervals_of_one_size(axes: list[tuple]) -> None:
     """Raise a named error for axes of different sizes, ranges other than `[0, 1]`, or periodic axes."""
     with pytest.raises(ValidationError, match=r'intervals on \[0, 1\]'):
         SimplexSpace(LatticeSpace((1,)), axes).prepare()
@@ -103,15 +103,21 @@ def test_moment_over_a_simplex_weights_every_cell_by_its_volume() -> None:
     start = 2.0 * (space.volumes_ > 0)
     groups = AmountElement('groups', x=start, space=space)
     observables = [Observable('total', total, group='groups')]
-    trajectory = System(elements=[groups]).prepare().simulate(until=0.1, dt=0.1, observables=observables)
+    trajectory = System(elements=[groups], observables=observables).prepare().simulate(until=0.1, dt=0.1)
     values = np.asarray(trajectory.get_values('total'), dtype=float)
     assert np.abs(values - 1.0).max() < 1e-12
 
 
-@pytest.mark.parametrize('solver', [RK4Solver(dt=0.01), SSPRKSolver()], ids=['rk4', 'ssprk'])
+@pytest.mark.parametrize(
+    'solver',
+    [RungeKuttaSolver(dt=0.01), RungeKuttaSolver(method='ssprk', dt=0.01)],
+    ids=['rk4', 'ssprk'],
+)
 def test_replicator_flow_on_a_simplex_conserves_the_density(solver: object) -> None:
     """Keep the total of a uniform density on the simplex within 1e-10 and the empty cells at zero."""
-    space = _simplex(position=LatticeSpace((1,), discretization='finite-volume', scheme=FiniteVolumeSpec(limiter=None)))
+    space = _simplex(
+        position=LatticeSpace((1,), discretization='finite-volume', scheme='rusanov', scheme_params={'limiter': None}),
+    )
     start = 2.0 * (space.volumes_ > 0)
     groups = AmountElement('groups', x=start, space=space)
     flow = Interaction(
@@ -129,7 +135,7 @@ def test_replicator_flow_on_a_simplex_conserves_the_density(solver: object) -> N
 
 def _final_density(system, until, dt=0.02):
     """Return the initial and final density of a system of group compositions."""
-    trajectory = system.set_params(solver=RK4Solver(dt=dt)).prepare().simulate(until=until, dt=until)
+    trajectory = system.set_params(solver=RungeKuttaSolver(dt=dt)).prepare().simulate(until=until, dt=until)
     values = trajectory.get_values('groups.x')
     return values[0], values[-1]
 
@@ -138,7 +144,7 @@ def _final_density(system, until, dt=0.02):
 def test_nonlinear_pairwise_group_conflict_keeps_the_total(victory):
     """Test that every victory probability keeps the integral of the density at one."""
     start, final = _final_density(
-        NonlinearPairwiseGroupConflictSystem(40, victory=victory, exponent=2.0).prepare().system_,
+        NonlinearPairwiseGroupConflictSystem(n_cells=40, victory=victory, exponent=2.0).prepare().system_,
         3.0,
     )
     assert abs(final.sum() / 40 - 1.0) < 1e-10
@@ -151,7 +157,7 @@ def test_nonlinear_pairwise_group_conflict_strong_conflict_sustains_punishers():
     means = {}
     for strength in (0.1, 2.0):
         _, final = _final_density(
-            NonlinearPairwiseGroupConflictSystem(50, group_strength=strength).prepare().system_,
+            NonlinearPairwiseGroupConflictSystem(n_cells=50, group_strength=strength).prepare().system_,
             10.0,
         )
         means[strength] = float((final * centres).sum() / 50)
@@ -162,7 +168,7 @@ def test_nonlinear_pairwise_group_conflict_strong_conflict_sustains_punishers():
 @pytest.mark.parametrize('victory', ['defectors', 'payoff'])
 def test_trimorphic_multilevel_selection_lowers_defection_and_keeps_the_total(victory):
     """Test that the mean fraction of defectors falls on the simplex while the integral stays one."""
-    system = TrimorphicMultilevelSelectionSystem(16, victory=victory).prepare().system_
+    system = TrimorphicMultilevelSelectionSystem(n_cells=16, victory=victory).prepare().system_
     space = system.elements[0].space.prepare()
     weights = space.volumes_.ravel() / 16**2
     defectors = np.broadcast_to(space.coordinates_['y'][None, None, :], space.shape_).ravel()
@@ -200,5 +206,11 @@ def test_two_level_replicator_loses_the_punishers_below_the_threshold():
 
 def test_two_level_replicator_rejects_a_non_additive_victory():
     """Test that only additively separable victory probabilities reduce to a two-level replicator equation."""
-    with pytest.raises(ValidationError, match='Unknown victory'):
+    with pytest.raises(ValidationError, match='no victory probability'):
         TwoLevelReplicatorSystem(victory='fermi').prepare()
+
+
+def test_multilevel_selection_holds_the_group_strength_on_the_conflict():
+    """Test that the strength of group selection is a parameter of the conflict between groups."""
+    built = TwoLevelReplicatorSystem(n_cells=20, group_strength=1.5).prepare().system_
+    assert built.get_params()['between__group_strength'] == 1.5

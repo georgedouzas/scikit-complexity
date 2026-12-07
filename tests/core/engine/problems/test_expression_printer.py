@@ -106,26 +106,26 @@ OPERATORS = {
 def test_numpy_code_of_operator(name):
     """Test the NumPy code of an operator."""
     expression, code, _, _ = OPERATORS[name]
-    assert ExpressionPrinter().prepare().run([expression]).code_ == ([], [code])
+    assert ExpressionPrinter().prepare().apply([expression]).code_ == ([], [code])
 
 
 @pytest.mark.parametrize('name', sorted(OPERATORS))
 def test_numba_code_of_operator(name):
     """Test the scalar code of an operator, as the Numba backend compiles it."""
     expression, _, code, _ = OPERATORS[name]
-    assert ExpressionPrinter('scalar').prepare().run([expression]).code_ == ([], [code])
+    assert ExpressionPrinter('scalar').prepare().apply([expression]).code_ == ([], [code])
 
 
 @pytest.mark.parametrize('name', sorted(OPERATORS))
 def test_lepton_code_of_operator(name):
     """Test the Lepton code of an operator, written with Lepton's functions."""
     expression, _, _, code = OPERATORS[name]
-    assert ExpressionPrinter('lepton', shared=False).prepare().run([expression]).code_ == ([], [code])
+    assert ExpressionPrinter('lepton', shared=False).prepare().apply([expression]).code_ == ([], [code])
 
 
 def test_repeated_subexpressions_are_computed_once():
     """Test that a subexpression shared by two expressions is bound once and reused."""
-    assignments, codes = ExpressionPrinter().prepare().run([(X + Y) ** 2, 3 * (X + Y) ** 2]).code_
+    assignments, codes = ExpressionPrinter().prepare().apply([(X + Y) ** 2, 3 * (X + Y) ** 2]).code_
     assert assignments == [('_cse0', '(x + y)**2')]
     assert codes == ['_cse0', '3*_cse0']
 
@@ -140,7 +140,7 @@ def _printed_law(order: str) -> str:
         blocked *= 1 - where(count > index, reads[index], 0)
     law = rate * blocked * (reads[0] + reads[5] + 2 * reads[11]) + blocked**2 / (rate + reads[3])
     dialects = ('numpy', 'scalar', 'jax')
-    return '\n'.join(str(ExpressionPrinter(dialect).prepare().run([law, 3 * law]).code_) for dialect in dialects)
+    return '\n'.join(str(ExpressionPrinter(dialect).prepare().apply([law, 3 * law]).code_) for dialect in dialects)
 
 
 def test_printed_code_is_the_same_in_every_process(monkeypatch):
@@ -161,5 +161,5 @@ def test_compiled_printer_evaluates_the_expressions_at_a_time_and_a_state():
     """A compiled printer keeps a function of the time and the symbols."""
     t = symbol('t')
     printer = ExpressionPrinter(time=t, compiled=True).prepare([X])
-    values = printer.run([t * X, X**2]).code_(2.0, np.array([1.0, 3.0]))
+    values = printer.apply([t * X, X**2]).code_(2.0, np.array([1.0, 3.0]))
     assert [value.tolist() for value in values] == [[2.0, 6.0], [1.0, 9.0]]

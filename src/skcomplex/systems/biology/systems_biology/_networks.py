@@ -4,15 +4,15 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from math import prod
 from types import MappingProxyType, SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -20,8 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
-from ...general.reactions import ReactionInteraction
+from ....core.types import Observable, Role
 from ..common.kinetics import MichaelisMentenInteraction, RepressionInteraction, SpeciesElement
 
 CONCENTRATIONS = MappingProxyType(
@@ -73,13 +72,13 @@ CONSTANTS = MappingProxyType(
     },
 )
 FEEDS = MappingProxyType({'ATP': 3.5, 'ADP': 1.1, 'NADH': 0.24, 'NAD': 4.0, 'GLC': 50.0})
-RAMAN = 'Raman 2021'
 PATHWAY_ALPHA = (2.0, 1.0, 1.0)
 PATHWAY_BETA = (1.0, 1.0, 1.0)
 PATHWAY_G = ((0.0, 0.0, -0.5), (0.5, 0.0, 0.0), (0.0, 0.5, 0.0))
 PATHWAY_H = ((0.5, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 0.0, 0.5))
 PATHWAY_STOICHIOMETRY = ((1.0, -1.0, 0.0, 0.0), (0.0, 1.0, -1.0, 0.0), (0.0, 0.0, 1.0, -1.0))
 PATHWAY_GAMMA = (2.0, 1.0, 1.0, 1.0)
+BST_FORMS = ('s-system', 'gma')
 PATHWAY_ORDERS = ((0.0, 0.0, -0.5), (0.5, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 0.0, 0.5))
 MIN_GOODWIN_STAGES = 2
 
@@ -91,9 +90,9 @@ class GlycolysisInteraction(Interaction):
     hexokinase, phosphofructokinase with its inhibition by the ratio of `ATP` to `AMP`, aldolase, glyceraldehyde
     phosphate dehydrogenase, phosphoglycerate kinase, pyruvate kinase, pyruvate decarboxylase, alcohol dehydrogenase,
     adenylate kinase, and a glycerol branch to `P`. The reactor is fed with `ATP`, `ADP`, `NADH`, `NAD`, and glucose
-    at fixed concentrations and washed out at the rate `flow`. The concentrations, in mM, and the rate constants, in mM
-    and per minute, are values of the target named as in the source, such as
-    `Element('extract', values={**CONCENTRATIONS, **CONSTANTS})`.
+    at fixed concentrations and washed out at the rate `flow`. The concentrations, in mM, are values of the target,
+    such as `Element('extract', values=CONCENTRATIONS)`, and the rate constants, in mM and per minute, are parameters
+    of the interaction, such as `params=CONSTANTS`, both named as in the source.
 
     Args:
         label:
@@ -102,21 +101,25 @@ class GlycolysisInteraction(Interaction):
         target:
             The path of the cell extract.
 
+        params:
+            The rate constants and the flow by name, or `None` for none.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.systems_biology import GlycolysisInteraction
         >>> from skcomplex.systems.biology.systems_biology._networks import CONCENTRATIONS, CONSTANTS
-        >>> extract = Element('extract', values={**CONCENTRATIONS, **CONSTANTS})
-        >>> system = System(elements=[extract], interactions=[GlycolysisInteraction('glycolysis', target='extract')])
+        >>> extract = Element('extract', values=CONCENTRATIONS)
+        >>> glycolysis = GlycolysisInteraction('glycolysis', target='extract', params=CONSTANTS)
+        >>> system = System(elements=[extract], interactions=[glycolysis])
         >>> len(system.prepare().states_)
         15
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
+    def __init__(self, label: str, *, target: Role, params: Mapping[str, object] | None = None) -> None:
+        super().__init__(label, params=params)
         self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -124,10 +127,11 @@ class GlycolysisInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the cell extract.
+                The namespace of the interaction, with its rate constants and the cell extract.
         """
         super()._prepare(context)
-        s = context.target
+        constants = {name: vars(context)[name] for name in self.params or {}}
+        s = SimpleNamespace(**vars(context.target), **constants)
         v1 = s.V1 * s.ATP * s.GLC / ((s.K1GLC + s.GLC) * (s.K1ATP + s.ATP))
         inhibition = s.K2 * (1 + s.k2 * (s.ATP / s.AMP) ** 2)
         v2 = s.V2 * s.ATP * s.F6P**2 / ((inhibition + s.F6P**2) * (s.K2ATP + s.ATP))
@@ -175,8 +179,8 @@ class PhosphorylationLoopElement(Element):
     - `dB/dt = kp2 A (B_T - B) / (K2 + B_T - B) - kd2 B / (K2 + B)`,
     - `dC/dt = kp3 B (C_T - C) / (K3 + C_T - C) - kd3 C / (K3 + C)`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `PhosphorylationOscillatorSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `PhosphorylationOscillatorSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -191,42 +195,6 @@ class PhosphorylationLoopElement(Element):
         C:
             The initial amount of unphosphorylated C.
 
-        kp1:
-            The maximal rate that restores A.
-
-        kd1:
-            The catalytic rate of the conversion of A by C.
-
-        kp2:
-            The catalytic rate of the conversion of B by A.
-
-        kd2:
-            The maximal rate that removes B.
-
-        kp3:
-            The catalytic rate of the conversion of C by B.
-
-        kd3:
-            The maximal rate that removes C.
-
-        K1:
-            The Michaelis constant of both reactions of A.
-
-        K2:
-            The Michaelis constant of both reactions of B.
-
-        K3:
-            The Michaelis constant of both reactions of C.
-
-        A_T:
-            The total amount of A.
-
-        B_T:
-            The total amount of B.
-
-        C_T:
-            The total amount of C.
-
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PhosphorylationLoopElement
         >>> PhosphorylationLoopElement('loop', A=0.5).A
@@ -240,35 +208,11 @@ class PhosphorylationLoopElement(Element):
         A: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         B: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         C: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        kp1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        kd1: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        kp2: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        kd2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        kp3: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        kd3: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        K1: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        K2: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        K3: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        A_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        B_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        C_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.A = A
         self.B = B
         self.C = C
-        self.kp1 = kp1
-        self.kd1 = kd1
-        self.kp2 = kp2
-        self.kd2 = kd2
-        self.kp3 = kp3
-        self.kd3 = kd3
-        self.K1 = K1
-        self.K2 = K2
-        self.K3 = K3
-        self.A_T = A_T
-        self.B_T = B_T
-        self.C_T = C_T
 
 
 class GeneralizedMassActionInteraction(Interaction):
@@ -308,7 +252,7 @@ class GeneralizedMassActionInteraction(Interaction):
         (1, 2)
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -332,12 +276,11 @@ class GeneralizedMassActionInteraction(Interaction):
         """
         return prod((value**order for value, order in zip(values, orders, strict=True) if order), start=SR(1))
 
-    def _check_shape(self, name: str, rows: int, columns: int) -> None:
-        """Raise an error unless a matrix argument has the given shape.
+    def _check_shape(self, name: str, matrix: Sequence[Sequence[float]], rows: int, columns: int) -> None:
+        """Raise an error unless the matrix argument `name` has the given shape.
 
         The shape is the given numbers of rows and columns.
         """
-        matrix = getattr(self, name)
         if len(matrix) == rows and all(len(row) == columns for row in matrix):
             return
         error_msg = (
@@ -351,8 +294,8 @@ class GeneralizedMassActionInteraction(Interaction):
 
         They must match the species and the fluxes.
         """
-        self._check_shape('stoichiometry', len(self.species), len(self.gamma))
-        self._check_shape('orders', len(self.gamma), len(self.species))
+        self._check_shape('stoichiometry', self.stoichiometry, len(self.species), len(self.gamma))
+        self._check_shape('orders', self.orders, len(self.gamma), len(self.species))
 
     def _get_fluxes(self, s: SimpleNamespace, values: Sequence[Expression]) -> list[Expression]:
         """Return the power-law fluxes `gamma_j prod_k x_k^f_jk`."""
@@ -365,14 +308,14 @@ class GeneralizedMassActionInteraction(Interaction):
         """
         return self.stoichiometry
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The matrices do not have one row per flux or species and one entry per species or flux.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_matrices()
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -448,8 +391,8 @@ class SSystemInteraction(GeneralizedMassActionInteraction):
 
     def _check_matrices(self) -> None:
         """Raise an error for kinetic orders without one row and one column per species."""
-        self._check_shape('g', len(self.species), len(self.species))
-        self._check_shape('h', len(self.species), len(self.species))
+        self._check_shape('g', self.g, len(self.species), len(self.species))
+        self._check_shape('h', self.h, len(self.species), len(self.species))
 
     def _get_fluxes(self, s: SimpleNamespace, values: Sequence[Expression]) -> list[Expression]:
         """Return the production and the degradation flux of every species, in turn."""
@@ -515,33 +458,65 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         K:
             The Michaelis constant of every reaction.
 
+        A_T:
+            The total amount of A.
+
+        B_T:
+            The total amount of B.
+
+        C_T:
+            The total amount of C.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Raman 2021
+        - Mogilner, Wollman, and Marshall 2006
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PhosphorylationOscillatorSystem
-        >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.elements[0].K2
+        >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.get_params()['a_restoration__km']
         0.1
     """
 
-    field = 'biology/systems_biology'
-    topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
-    references = (RAMAN, 'Mogilner, Wollman, and Marshall 2006')
-    until = 40.0
-    dt = 0.05
+    _topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
 
     def __init__(
         self,
+        *,
         A: float = 1.0,
         B: float = 0.0,
         C: float = 0.0,
-        *,
         kp1: float = 1.0,
         kd1: float = 2.0,
         kp2: float = 2.0,
@@ -549,11 +524,32 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         kp3: float = 2.0,
         kd3: float = 1.0,
         K: float = 0.01,
+        A_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        B_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        C_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.A = A
         self.B = B
         self.C = C
@@ -564,55 +560,45 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         self.kp3 = kp3
         self.kd3 = kd3
         self.K = K
+        self.A_T = A_T
+        self.B_T = B_T
+        self.C_T = C_T
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of three proteins.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of three proteins."""
         loop = PhosphorylationLoopElement(
             'loop',
             A=self.A,
             B=self.B,
             C=self.C,
-            kp1=self.kp1,
-            kd1=self.kd1,
-            kp2=self.kp2,
-            kd2=self.kd2,
-            kp3=self.kp3,
-            kd3=self.kd3,
-            K1=self.K,
-            K2=self.K,
-            K3=self.K,
         )
         reactions = [
             MichaelisMentenInteraction(
                 'a_restoration',
                 target='loop',
                 products={'A': 1},
-                substrate=lambda s: s.target.A_T - s.target.A,
-                vmax=lambda s: s.target.kp1,
-                km=lambda s: s.target.K1,
+                substrate=lambda s: s.A_T - s.target.A,
+                params={'A_T': self.A_T},
+                vmax=self.kp1,
+                km=self.K,
             ),
             MichaelisMentenInteraction(
                 'a_conversion',
                 target='loop',
                 reactants={'A': 1},
                 substrate='A',
-                vmax=lambda s: s.target.kd1,
-                km=lambda s: s.target.K1,
+                vmax=self.kd1,
+                km=lambda s: s.a_restoration.km,
                 modifiers={'C': 1},
             ),
             MichaelisMentenInteraction(
                 'b_conversion',
                 target='loop',
                 products={'B': 1},
-                substrate=lambda s: s.target.B_T - s.target.B,
-                vmax=lambda s: s.target.kp2,
-                km=lambda s: s.target.K2,
+                substrate=lambda s: s.B_T - s.target.B,
+                params={'B_T': self.B_T},
+                vmax=self.kp2,
+                km=lambda s: s.a_restoration.km,
                 modifiers={'A': 1},
             ),
             MichaelisMentenInteraction(
@@ -620,16 +606,17 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 target='loop',
                 reactants={'B': 1},
                 substrate='B',
-                vmax=lambda s: s.target.kd2,
-                km=lambda s: s.target.K2,
+                vmax=self.kd2,
+                km=lambda s: s.a_restoration.km,
             ),
             MichaelisMentenInteraction(
                 'c_conversion',
                 target='loop',
                 products={'C': 1},
-                substrate=lambda s: s.target.C_T - s.target.C,
-                vmax=lambda s: s.target.kp3,
-                km=lambda s: s.target.K3,
+                substrate=lambda s: s.C_T - s.target.C,
+                params={'C_T': self.C_T},
+                vmax=self.kp3,
+                km=lambda s: s.a_restoration.km,
                 modifiers={'B': 1},
             ),
             MichaelisMentenInteraction(
@@ -637,11 +624,11 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 target='loop',
                 reactants={'C': 1},
                 substrate='C',
-                vmax=lambda s: s.target.kd3,
-                km=lambda s: s.target.K3,
+                vmax=self.kd3,
+                km=lambda s: s.a_restoration.km,
             ),
         ]
-        self.system_ = System(self.label, elements=[loop], interactions=reactions)
+        return System(self.label, elements=[loop], interactions=reactions)
 
 
 class BiochemicalSystemsTheorySystem(BaseSystem):
@@ -688,15 +675,43 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The form is unknown.
+
+    References:
+        - Raman 2021
+        - Savageau 1976
+        - Voit 2000
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import BiochemicalSystemsTheorySystem
@@ -704,16 +719,12 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         (2.0, 1.0, 1.0, 1.0)
     """
 
-    field = 'biology/systems_biology'
-    topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
-    references = (RAMAN, 'Savageau 1976', 'Voit 2000')
-    until = 20.0
-    dt = 0.05
+    _topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
 
     def __init__(
         self,
-        x: Sequence[float] = (0.5, 1.0, 4.0),
         *,
+        x: Sequence[float] = (0.5, 1.0, 4.0),
         form: str = 's-system',
         alpha: Sequence[float] = PATHWAY_ALPHA,
         beta: Sequence[float] = PATHWAY_BETA,
@@ -723,10 +734,28 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         gamma: Sequence[float] = PATHWAY_GAMMA,
         orders: Sequence[Sequence[float]] = PATHWAY_ORDERS,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.form = form
         self.alpha = alpha
@@ -737,14 +766,23 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         self.gamma = gamma
         self.orders = orders
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a biochemical system of power-law rates.
+    def _check(self) -> None:
+        """Raise an error for an unknown form of the rates.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The form is unknown.
         """
-        super()._prepare(context)
+        super()._check()
+        if self.form not in BST_FORMS:
+            error_msg = (
+                f'BiochemicalSystemsTheorySystem {self.label!r}: unknown form {self.form!r}. Use one of '
+                f'{", ".join(BST_FORMS)}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of a biochemical system of power-law rates."""
         species = [SpeciesElement(f'X{index}', x=float(value)) for index, value in enumerate(self.x, start=1)]
         paths = [item.label for item in species]
         if self.form == 's-system':
@@ -756,7 +794,7 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
                 g=tuple(tuple(row) for row in self.g),
                 h=tuple(tuple(row) for row in self.h),
             )
-        elif self.form == 'gma':
+        else:
             rates = GeneralizedMassActionInteraction(
                 'rates',
                 species=tuple(paths),
@@ -764,10 +802,7 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
                 gamma=tuple(self.gamma),
                 orders=tuple(tuple(row) for row in self.orders),
             )
-        else:
-            error_msg = f'Unknown form {self.form!r}. Use s-system or gma.'
-            raise ValidationError(error_msg)
-        self.system_ = System(self.label, elements=species, interactions=[rates])
+        return System(self.label, elements=species, interactions=[rates])
 
 
 class GoodwinOscillatorSystem(BaseSystem):
@@ -781,10 +816,10 @@ class GoodwinOscillatorSystem(BaseSystem):
     the degradation of Griffith. With equal degradation rates the fixed point loses stability when the loop gain passes
     `sec(pi / N)^N`, 8 for three stages. When `a` is large the repressor saturates and the gain is close to `n`, so
     three stages oscillate for Hill coefficients above about 8 and settle for lower ones. The concentrations and the
-    time are dimensionless. The system has the concentrations `x1.x` to `x<variables>.x`.
+    time are dimensionless. The system has the concentrations `x1.x` to `x<n_stages>.x`.
 
     Args:
-        variables:
+        n_stages:
             The number of stages, at least 2.
 
         x:
@@ -808,44 +843,86 @@ class GoodwinOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             There are fewer than two stages, or the initial concentrations do not match them.
 
+    References:
+        - Raman 2021
+        - Goodwin 1965
+        - Griffith 1968
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GoodwinOscillatorSystem
-        >>> [stage.label for stage in GoodwinOscillatorSystem(4).prepare().system_.elements]
+        >>> [stage.label for stage in GoodwinOscillatorSystem(n_stages=4).prepare().system_.elements]
         ['x1', 'x2', 'x3', 'x4']
     """
 
-    field = 'biology/systems_biology'
-    topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
-    references = (RAMAN, 'Goodwin 1965', 'Griffith 1968')
-    until = 60.0
-    dt = 0.1
+    _topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
 
     def __init__(
         self,
-        variables: int = 3,
-        x: Sequence[float] | None = None,
         *,
+        n_stages: int = 3,
+        x: Sequence[float] | None = None,
         a: float = 100.0,
         b: float = 1.0,
         K: float = 1.0,
         n: float = 12.0,
         k: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.variables = variables
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_stages = n_stages
         self.x = x
         self.a = a
         self.b = b
@@ -853,22 +930,30 @@ class GoodwinOscillatorSystem(BaseSystem):
         self.n = n
         self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Goodwin oscillator.
+    def _check(self) -> None:
+        """Raise an error for fewer than two stages, or initial concentrations that do not match them.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                There are fewer than two stages, or the initial concentrations do not match them.
         """
-        super()._prepare(context)
-        initial = [0.1 * index for index in range(1, self.variables + 1)] if self.x is None else list(self.x)
-        if self.variables < MIN_GOODWIN_STAGES or len(initial) != self.variables:
+        super()._check()
+        n_initial = self.n_stages if self.x is None else len(self.x)
+        if self.n_stages < MIN_GOODWIN_STAGES or n_initial != self.n_stages:
             error_msg = (
-                f'The Goodwin loop needs at least 2 stages and one initial value per stage, not {self.variables} '
-                'stages.'
+                f'GoodwinOscillatorSystem {self.label!r}: the loop needs at least 2 stages and one initial value of x '
+                f'per stage, not {self.n_stages} stages and {n_initial} values.'
             )
             raise ValidationError(error_msg)
-        labels = [f'x{index}' for index in range(1, self.variables + 1)]
+
+    def _build_system(self) -> System:
+        """Return the system of the Goodwin oscillator.
+
+        One synthesis holds the rate `k` of every stage after the first, and one degradation the rate `b` of every
+        stage.
+        """
+        initial = [0.1 * index for index in range(1, self.n_stages + 1)] if self.x is None else list(self.x)
+        labels = [f'x{index}' for index in range(1, self.n_stages + 1)]
         stages = [SpeciesElement(label, x=float(value)) for label, value in zip(labels, initial, strict=True)]
         repression = RepressionInteraction(
             'repression',
@@ -878,19 +963,21 @@ class GoodwinOscillatorSystem(BaseSystem):
             K=self.K,
             n=self.n,
         )
-        syntheses = [
-            ReactionInteraction(
-                f'synthesis_{target}',
-                products={(target, 'x'): 1},
-                modifiers={(source, 'x'): 1},
-                k=self.k,
-            )
-            for source, target in itertools.pairwise(labels)
-        ]
-        degradations = [
-            ReactionInteraction(f'degradation_{label}', reactants={(label, 'x'): 1}, k=self.b) for label in labels
-        ]
-        self.system_ = System(self.label, elements=stages, interactions=[repression, *syntheses, *degradations])
+        synthesis = Interaction(
+            'synthesis',
+            roles={label: label for label in labels},
+            params={'k': self.k},
+            laws=lambda s: [
+                RateLaw(vars(s)[target].x, s.k * vars(s)[source].x) for source, target in itertools.pairwise(labels)
+            ],
+        )
+        degradation = Interaction(
+            'degradation',
+            roles={label: label for label in labels},
+            params={'b': self.b},
+            laws=lambda s: [RateLaw(vars(s)[label].x, -s.b * vars(s)[label].x) for label in labels],
+        )
+        return System(self.label, elements=stages, interactions=[repression, synthesis, degradation])
 
 
 class GlycolysisOscillationsSystem(BaseSystem):
@@ -914,23 +1001,46 @@ class GlycolysisOscillationsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Nielsen et al. 1998
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GlycolysisOscillationsSystem
-        >>> GlycolysisOscillationsSystem(flow=0.02).prepare().system_.elements[0].values['flow']
+        >>> GlycolysisOscillationsSystem(flow=0.02).prepare().system_.get_params()['glycolysis__flow']
         0.02
     """
 
-    field = 'biology/systems_biology'
-    topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
-    references = ('Nielsen et al. 1998', 'Raman 2021')
-    until = 300.0
-    dt = 0.5
+    _topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
 
     def __init__(
         self,
@@ -938,21 +1048,37 @@ class GlycolysisOscillationsSystem(BaseSystem):
         flow: float = 0.011,
         V4: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.flow = flow
         self.V4 = V4
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the glycolysis of a yeast extract in a flow reactor.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        extract = Element('extract', values={**CONCENTRATIONS, **CONSTANTS, 'flow': self.flow, 'V4': self.V4})
-        glycolysis = GlycolysisInteraction('glycolysis', target='extract')
-        self.system_ = System(self.label, elements=[extract], interactions=[glycolysis])
+    def _build_system(self) -> System:
+        """Return the system of the glycolysis of a yeast extract in a flow reactor."""
+        extract = Element('extract', values=CONCENTRATIONS)
+        glycolysis = GlycolysisInteraction(
+            'glycolysis',
+            target='extract',
+            params={**CONSTANTS, 'flow': self.flow, 'V4': self.V4},
+        )
+        return System(self.label, elements=[extract], interactions=[glycolysis])

@@ -8,8 +8,9 @@ The measures are spectra, ground states, purity, and entanglement.
 
 import inspect
 import math
-from collections.abc import Mapping, Sequence, Set
+from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
@@ -18,12 +19,11 @@ import scipy.sparse as sp
 
 from .....core import systems
 from .....core.analysis.types import DataSource
-from .....core.engine.problems import BaseProblemSpec, OperatorProblemSpec, RunStateSpec
-from .....core.engine.runtime import Trajectory
+from .....core.engine.problems import BaseProblem, OperatorProblem, RunState
+from .....core.engine.runtime import TrajectoryResult
 from .....core.errors import AnalysisError, ParameterError
 from .....core.types import Array
 from ._compiler import QuantumCompiler
-from ._sector_spec import SectorSpec
 
 KINDS = ('spectrum', 'ground-state', 'purity', 'entanglement')
 SETTINGS = {
@@ -69,8 +69,8 @@ class OperatorMeasuresResult:
             The entanglement entropy at every frame, set for `'entanglement'`.
     """
 
-    problem: OperatorProblemSpec
-    trajectory: Trajectory | None = None
+    problem: OperatorProblem
+    trajectory: TrajectoryResult | None = None
     energies: Array | None = None
     states: npt.NDArray[np.complex128] | None = None
     energy: float | None = None
@@ -85,7 +85,7 @@ def operator_measures(
     kind: str = 'spectrum',
     n_states: int = 6,
     parameters: Mapping[str, object] | None = None,
-    sector: SectorSpec | None = None,
+    sector: tuple[Callable[[SimpleNamespace], object], float] | None = None,
     subsystems: Sequence[str] | None = None,
 ) -> OperatorMeasuresResult:
     """Return a spectrum, ground state, purity, or entanglement of an operator system.
@@ -120,8 +120,8 @@ def operator_measures(
             Parameter values by dotted name that replace the initial ones.
 
         sector:
-            The sector of a conserved diagonal operator whose basis states the spectrum keeps, or `None` for every
-            basis state.
+            The pair `(operator, value)` of a conserved diagonal operator, a function of the system namespace that
+            returns it, and of its eigenvalue, whose basis states the spectrum keeps, or `None` for every basis state.
 
         subsystems:
             The keys of the subsystems to keep, such as `chain[0]`, or the path of a whole element or group.
@@ -132,8 +132,8 @@ def operator_measures(
 
     Raises:
         AnalysisError:
-            The system or the trajectory holds no operators, the sector operator is not diagonal or lacks the
-            eigenvalue, or a subsystem is not part of the trajectory.
+            The system or the trajectory holds no operators, the sector is no pair of a function and a number, the
+            sector operator is not diagonal or lacks the eigenvalue, or a subsystem is not part of the trajectory.
 
         ParameterError:
             A parameter name is not part of the system.
@@ -158,8 +158,8 @@ def operator_measures(
         >>> operator_measures(system, n_states=2).energies.round(6).tolist()
         [-1.0, 1.0]
         >>> singlet = np.array([0, 1, -1, 0]) / np.sqrt(2)
-        >>> pair = System(elements=[QubitElement('a'), QubitElement('b')]).prepare()
-        >>> trajectory = pair.simulate(until=1.0, dt=1.0, initial_state={'system.state': singlet})
+        >>> pair = System(elements=[QubitElement('a'), QubitElement('b')], until=1.0, dt=1.0).prepare()
+        >>> trajectory = pair.simulate(initial_state={'system.state': singlet})
         >>> result = operator_measures(trajectory, kind='entanglement', subsystems=['a'])
         >>> bool(np.allclose(result.entropy, np.log(2)))
         True
@@ -180,8 +180,14 @@ def operator_measures(
     if n_states < 1:
         error_msg = f'operator_measures has n_states={n_states!r}. Use 1 or more.'
         raise AnalysisError(error_msg)
+    if sector is not None and not _is_sector(sector):
+        error_msg = (
+            f'operator_measures has sector={sector!r}. Give a pair (operator, value) of a function of the namespace '
+            'and an eigenvalue.'
+        )
+        raise AnalysisError(error_msg)
     if kind in {'purity', 'entanglement'}:
-        if not isinstance(source, Trajectory):
+        if not isinstance(source, TrajectoryResult):
             error_msg = f'operator_measures of kind {kind!r} reads a trajectory, not {type(source).__name__}.'
             raise AnalysisError(error_msg)
         problem, states = _states_of(source)
@@ -201,6 +207,17 @@ def operator_measures(
     basis = None if sector is None else _sector_basis(problem, sector, p)
     energies, states = _lowest_states(problem, p, n_states, basis)
     return OperatorMeasuresResult(problem, energies=energies, states=states)
+
+
+def _is_sector(sector: object) -> bool:
+    """Return whether a sector is a pair of a function and a number."""
+    pair = ('operator', 'value')
+    return (
+        isinstance(sector, tuple)
+        and len(sector) == len(pair)
+        and callable(sector[0])
+        and isinstance(sector[1], int | float | np.number)
+    )
 
 
 def _check_choice(name: str, value: object, choices: tuple[object, ...]) -> None:
@@ -242,11 +259,11 @@ def _is_changed(value: object, default: object) -> bool:
         return value is not default
 
 
-def _read_system(source: object) -> systems.BaseSystem | BaseProblemSpec:
+def _read_system(source: object) -> systems.BaseSystem | BaseProblem:
     """Return the problem of a trajectory, or a system or a problem as it is."""
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return source.problem
-    if isinstance(source, systems.BaseSystem | BaseProblemSpec):
+    if isinstance(source, systems.BaseSystem | BaseProblem):
         return source
     error_msg = (
         f'The analysis reads a system, a problem, or a trajectory, not {type(source).__name__}. Pass one of them.'
@@ -254,16 +271,16 @@ def _read_system(source: object) -> systems.BaseSystem | BaseProblemSpec:
     raise AnalysisError(error_msg)
 
 
-def _operator_problem(system: systems.BaseSystem | BaseProblemSpec) -> OperatorProblemSpec:
+def _operator_problem(system: systems.BaseSystem | BaseProblem) -> OperatorProblem:
     """Return the operator problem of a system, compiling the composite of its components when needed."""
-    problem = system if isinstance(system, BaseProblemSpec) else QuantumCompiler().prepare(system).run().problem_
-    if not isinstance(problem, OperatorProblemSpec):
+    problem = system if isinstance(system, BaseProblem) else QuantumCompiler().prepare(system).apply().problem_
+    if not isinstance(problem, OperatorProblem):
         error_msg = f'The system compiles to the {problem.form} form, but the analysis needs operator elements.'
         raise AnalysisError(error_msg)
     return problem
 
 
-def _parameters_of(problem: OperatorProblemSpec, values: Mapping[str, object] | None) -> Array:
+def _parameters_of(problem: OperatorProblem, values: Mapping[str, object] | None) -> Array:
     """Return the initial parameter vector with some values replaced by dotted name."""
     p = problem.initial_parameters.copy()
     for name, value in (values or {}).items():
@@ -277,8 +294,8 @@ def _parameters_of(problem: OperatorProblemSpec, values: Mapping[str, object] | 
 
 
 def _sector_basis(
-    problem: OperatorProblemSpec,
-    sector: SectorSpec,
+    problem: OperatorProblem,
+    sector: tuple[Callable[[SimpleNamespace], object], float],
     p: Array,
 ) -> npt.NDArray[np.intp]:
     """Return the basis states with a value as eigenvalue of a conserved operator.
@@ -288,36 +305,37 @@ def _sector_basis(
     if problem.lowering is None:
         error_msg = 'The operator problem has no lowering of operators, so its sectors cannot be read.'
         raise AnalysisError(error_msg)
-    terms = problem.lowering.run((sector.operator(problem.namespaces['']), 'the sector')).kernels_
+    operator, value = sector
+    terms = problem.lowering.apply((operator(problem.namespaces['']), 'the sector')).kernels_
     if not terms:
         error_msg = 'The operator of a sector lowers to no term.'
         raise AnalysisError(error_msg)
-    state = RunStateSpec(0.0, np.zeros(0), p)
-    matrix = terms[0].matrix * terms[0].run(state).values_
+    state = RunState(0.0, np.zeros(0), p)
+    matrix = terms[0].matrix * terms[0].apply(state).values_
     for term in terms[1:]:
-        matrix = matrix + term.matrix * term.run(state).values_
+        matrix = matrix + term.matrix * term.apply(state).values_
     diagonal = matrix.diagonal()
     if abs(matrix).sum() - np.abs(diagonal).sum() > DIAGONAL_TOLERANCE:
         error_msg = 'The operator of a sector must be diagonal in the product basis, such as a sum of `z` operators.'
         raise AnalysisError(error_msg)
-    basis = np.flatnonzero(np.abs(diagonal - sector.value) < SECTOR_TOLERANCE)
+    basis = np.flatnonzero(np.abs(diagonal - value) < SECTOR_TOLERANCE)
     if not basis.size:
-        error_msg = f'No basis state has the eigenvalue {sector.value} of the sector operator.'
+        error_msg = f'No basis state has the eigenvalue {value} of the sector operator.'
         raise AnalysisError(error_msg)
     return basis
 
 
-def _states_of(trajectory: Trajectory) -> tuple[OperatorProblemSpec, npt.NDArray[np.complex128]]:
+def _states_of(trajectory: TrajectoryResult) -> tuple[OperatorProblem, npt.NDArray[np.complex128]]:
     """Return the operator problem of a trajectory and its states, one per frame."""
     problem = trajectory.problem
-    if not isinstance(problem, OperatorProblemSpec):
+    if not isinstance(problem, OperatorProblem):
         error_msg = 'The trajectory is not the trajectory of an operator system.'
         raise AnalysisError(error_msg)
     return problem, np.asarray(trajectory.get_values(problem.states.names[0]))
 
 
 def _lowest_states(
-    problem: OperatorProblemSpec,
+    problem: OperatorProblem,
     p: Array,
     k: int,
     basis: npt.NDArray[np.intp] | None,
@@ -327,7 +345,7 @@ def _lowest_states(
     They are found through QuTiP, within a basis.
     """
     dimension = math.prod(problem.dimensions)
-    matrix = problem._get_generator_at(0.0, p)
+    matrix = problem.get_generator_at(0.0, p)
     indices = np.arange(dimension) if basis is None else np.asarray(basis, dtype=np.intp)
     matrix = sp.csr_array(matrix[indices][:, indices])
     count = min(k, indices.size)
@@ -340,7 +358,7 @@ def _lowest_states(
 
 
 def _entanglement(
-    problem: OperatorProblemSpec,
+    problem: OperatorProblem,
     states: npt.NDArray[np.complex128],
     subsystems: Sequence[str],
 ) -> Array:

@@ -26,14 +26,14 @@ class SpeciesElement(NonnegativeElement):
         x:
             The initial concentration.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
             The space with one member per site, such as a lattice of classes, or `None` for none.
 
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import SpeciesElement
+        >>> from skcomplex.systems.biology.common.kinetics import SpeciesElement
         >>> SpeciesElement('camp', x=2.0).x
         2.0
     """
@@ -43,7 +43,7 @@ class SpeciesElement(NonnegativeElement):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, size=size, space=space)
+        super().__init__(label, x=x, n_members=n_members, space=space)

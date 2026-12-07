@@ -15,7 +15,7 @@ punishers only when between-group competition is strong enough.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.social.cooperation import TwoLevelReplicatorSystem
 
@@ -23,7 +23,9 @@ SYSTEM = 'two_level_replicator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    TwoLevelReplicatorSystem(solver=RK4Solver(dt=0.01)).prepare().simulate(until=20, dt=1.0, observers=[observer])
+    TwoLevelReplicatorSystem(solver=RungeKuttaSolver(dt=0.01))
+    .prepare()
+    .simulate(until=20, dt=1.0, observers=[observer])
 )
 
 # %%
@@ -38,7 +40,7 @@ means = []
 for strength in strengths:
     system = TwoLevelReplicatorSystem(group_strength=float(strength))
     final = (
-        system.set_params(solver=RK4Solver(dt=0.01))
+        system.set_params(solver=RungeKuttaSolver(dt=0.01))
         .prepare()
         .simulate(until=20, dt=20.0)
         .get_values('groups.x')[-1]

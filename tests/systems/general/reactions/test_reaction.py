@@ -30,10 +30,10 @@ class ConcentrationElement(Element):
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         y: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: LatticeSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
 
@@ -61,7 +61,7 @@ def _epidemic(mode):
 
 def _states(mode, random_state=None):
     """Return the amounts of `S`, `I`, and `R` over 40 time units, one row per time."""
-    trajectory = _epidemic(mode).prepare().simulate(until=40, dt=1.0, random_state=random_state)
+    trajectory = _epidemic(mode).set_params(random_state=random_state).prepare().simulate(until=40, dt=1.0)
     return np.column_stack([trajectory.get_values(f'{name}.x') for name in ('S', 'I', 'R')])
 
 
@@ -197,7 +197,9 @@ def test_reaction_rejects_invalid_arguments(arguments, message):
 
 
 class ConversionInteraction(ReactionInteraction):
-    """Conversion `A -> B` at the rate `c A` between the states `x` of the elements of its roles `source` and `sink`."""
+    """Conversion `A -> B` at the rate `c A` between the states `x` of the elements of its roles `source` and
+    `sink`.
+    """
 
     def __init__(
         self,
@@ -261,10 +263,10 @@ def test_reaction_runs_at_every_site_of_a_field():
 def test_reaction_jumps_in_every_member_of_a_group():
     """Test that jumps on a group target move whole units in every member on its own and keep each member's total."""
     values = {'x': np.array([50.0, 100.0])}
-    group = ConcentrationElement('cells', x=values['x'], size=2)
+    group = ConcentrationElement('cells', x=values['x'], n_members=2)
     conversion = ReactionInteraction('conversion', target='cells', reactants={'x': 1}, products={'y': 1}, mode='jump')
-    system = System(elements=[group], interactions=[conversion])
-    states = system.prepare().simulate(until=1, dt=0.5, random_state=0).states
+    system = System(elements=[group], interactions=[conversion], random_state=0)
+    states = system.prepare().simulate(until=1, dt=0.5).states
     totals = states[:, :2] + states[:, 2:]
     assert np.all(totals == values['x'])
     assert np.all(states == np.round(states))
@@ -319,9 +321,42 @@ def test_reaction_scales_changes_by_parametric_coefficients(epsilon, delta):
     np.testing.assert_allclose(trajectory.get_values('box.y'), epsilon / delta * (1 - x), rtol=1e-4, atol=1e-8)
 
 
+def test_reaction_reads_its_params_in_coefficients_and_propensity():
+    """Test that the coefficients and the propensity read the entries of `params`, which the system sets by name."""
+    conversion = ReactionInteraction(
+        'conversion',
+        target='box',
+        reactants={'x': lambda s: 1 / s.epsilon},
+        products={'y': 1},
+        propensity=lambda s: s.c * s.target.x,
+        params={'epsilon': 0.5, 'c': 1.0},
+    )
+    system = System(elements=[ConcentrationElement('box', x=1.0, y=0.0)], interactions=[conversion])
+    system.set_params(conversion__c=2.0)
+    trajectory = system.prepare().simulate(until=1, dt=0.01)
+    x = np.exp(-4 * np.asarray(trajectory.times))
+    np.testing.assert_allclose(trajectory.get_values('box.x'), x, rtol=1e-4)
+    np.testing.assert_allclose(trajectory.get_values('box.y'), 0.5 * (1 - x), rtol=1e-4, atol=1e-8)
+
+
+def test_reaction_schedule_reads_its_params_through_the_system():
+    """Test that a propensity of an agent reads an entry of `params` with `system.get_parameter`."""
+    cells = NonnegativeElement('cells', x=np.full(3, 3.0), n_members=3)
+    decay = ReactionInteraction(
+        'decay',
+        target='cells',
+        reactants={'x': 1},
+        propensity=lambda agent, system: system.get_parameter('c') * agent.x,
+        params={'c': 0.1},
+        schedule='synchronous',
+    )
+    trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(until=3)
+    np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
+
+
 def _agent_decay(mode, size=2000):
     """Return cells of three units each that decay on their own by a rule of a schedule."""
-    cells = NonnegativeElement('cells', x=np.full(size, 3.0), size=size)
+    cells = NonnegativeElement('cells', x=np.full(size, 3.0), n_members=size)
     decay = ReactionInteraction('decay', target='cells', reactants={'x': 1}, k=0.1, schedule='synchronous', mode=mode)
     return System(elements=[cells], interactions=[decay])
 
@@ -334,7 +369,7 @@ def test_reaction_schedule_steps_every_member_by_its_rate():
 
 def test_reaction_schedule_jumps_whole_units_at_the_step_probability():
     """Test that a rule of a schedule in the mode `jump` moves one unit with the probability `1 - exp(-propensity)`."""
-    trajectory = _agent_decay('jump').prepare().simulate(until=1, random_state=0)
+    trajectory = _agent_decay('jump').set_params(random_state=0).prepare().simulate(until=1)
     counts = trajectory.get_agents('cells', 1).values['x']
     assert set(counts.tolist()) <= {2.0, 3.0}
     assert np.mean(counts == 2.0) == pytest.approx(1 - np.exp(-0.3), abs=0.03)
@@ -349,7 +384,7 @@ def test_reaction_agent_schedules_react_in_every_member_once(schedule):
     np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
     jump = _agent_decay('jump')
     jump.interactions[0].set_params(schedule=schedule)
-    counts = jump.prepare().simulate(until=1, random_state=0).get_agents('cells', 1).values['x']
+    counts = jump.set_params(random_state=0).prepare().simulate(until=1).get_agents('cells', 1).values['x']
     assert np.mean(counts == 2.0) == pytest.approx(1 - np.exp(-0.3), abs=0.03)
 
 
@@ -364,7 +399,7 @@ def test_get_laws_reads_a_renamed_target(mode):
         ReactionInteraction('dimerization', target='cells', **arguments),
         SiteReactionInteraction('dimerization', sites='cells', **arguments),
     ):
-        system = System(elements=[cells], interactions=[dimerization])
-        states.append(system.prepare().simulate(until=2, dt=0.5, random_state=0).states)
+        system = System(elements=[cells], interactions=[dimerization], random_state=0)
+        states.append(system.prepare().simulate(until=2, dt=0.5).states)
     np.testing.assert_allclose(states[1], states[0])
     assert not np.allclose(states[0][-1], states[0][0])

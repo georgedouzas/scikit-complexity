@@ -5,7 +5,6 @@ import math
 import numpy as np
 
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.collective_behaviour import (
@@ -20,8 +19,8 @@ def _accuracy(informed):
     """Return the mean cosine between the shoal's late heading and the preferred direction, over four shoals."""
     cosines = []
     for seed in range(4):
-        system = CouzinLeadershipSystem(30, informed=informed, random_state=seed).prepare()
-        trajectory = system.simulate(until=150, dt=1, random_state=seed)
+        system = CouzinLeadershipSystem(n_fish=30, informed=informed, random_state=seed).prepare()
+        trajectory = system.simulate(until=150, dt=1)
         for frame in range(100, 151):
             snapshot = trajectory.get_agents('shoal', frame)
             heading = np.arctan2(np.mean(snapshot.values['vy']), np.mean(snapshot.values['vx']))
@@ -38,17 +37,20 @@ def test_couzin_leadership_informed_minority_leads():
 
 
 def test_swimming_interaction_turns_by_deviation_and_swims():
-    """Test that a fish turns its heading by its deviation and swims `speed` along the new heading."""
+    """Test that a fish turns its heading by its deviation and swims the `speed` of the swimming along it."""
     shoal = ShoalMemberElement(
         'shoal',
         deviation=0.5,
-        speed=2.0,
         values={'x': [99.0], 'y': [1.0]},
-        size=1,
+        n_members=1,
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
-    system = System(elements=[shoal], interactions=[SwimmingInteraction('swimming', target='shoal')]).prepare()
-    snapshot = system.simulate(random_state=0, until=1).get_agents('shoal', 1)
+    system = System(
+        elements=[shoal],
+        interactions=[SwimmingInteraction('swimming', target='shoal', speed=2.0)],
+        random_state=0,
+    ).prepare()
+    snapshot = system.simulate(until=1).get_agents('shoal', 1)
     heading = [math.cos(0.5), math.sin(0.5)]
     np.testing.assert_allclose([snapshot.values['vx'][0], snapshot.values['vy'][0]], heading)
     np.testing.assert_allclose(snapshot.locations[0], np.mod([99.0 + 2 * heading[0], 1.0 + 2 * heading[1]], 100.0))
@@ -59,17 +61,17 @@ def _headings(locations):
     points = np.asarray(locations)
     shoal = ShoalMemberElement(
         'shoal',
-        max_turn=0.4,
         values={'x': points[:, 0], 'y': points[:, 1]},
-        size=len(locations),
+        n_members=len(locations),
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
     system = System(
         elements=[shoal],
-        interactions=[SchoolingInteraction('schooling', target='shoal', phase='turn')],
-        solver=MesaSolver(phases=[PhaseSpec('turn', activation='simultaneous')]),
+        interactions=[SchoolingInteraction('schooling', target='shoal', max_turn=0.4, phase='turn')],
+        solver=MesaSolver(phases={'turn': {'activation': 'synchronous'}}),
+        random_state=0,
     ).prepare()
-    snapshot = system.simulate(random_state=0, until=1).get_agents('shoal', 1)
+    snapshot = system.simulate(until=1).get_agents('shoal', 1)
     return np.stack([snapshot.values['vx'], snapshot.values['vy']], axis=1)
 
 

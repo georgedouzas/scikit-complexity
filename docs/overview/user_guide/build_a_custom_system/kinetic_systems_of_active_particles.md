@@ -19,7 +19,7 @@ from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import LatticeSpace
@@ -83,8 +83,8 @@ class Exchange(Interaction):
         self.laws_ = [RateLaw(f, bilinear(s.eta, exchange_table(0.2, 0.3), f, f, conserved=True))]
 
 
-economy = System(elements=[wealth], interactions=[Exchange('exchange')]).prepare()
-densities = economy.simulate(until=100, dt=10.0).get_values('wealth.f')
+economy = System(elements=[wealth], interactions=[Exchange('exchange')], until=100, dt=10.0).prepare()
+densities = economy.simulate().get_values('wealth.f')
 densities.sum(axis=1)[[0, -1]].round(12).tolist(), densities[-1].round(3).tolist()
 ```
 
@@ -137,8 +137,8 @@ class Killing(Interaction):
 
 tumour = Element('tumour', values={'f': 1.0}, space=LatticeSpace(1))
 immune = Element('immune', values={'f': 0.4}, space=LatticeSpace(1))
-body = System(elements=[tumour, immune], interactions=[Killing('killing')])
-body.prepare().simulate(until=5, dt=5.0).get_values('tumour.f').round(3).tolist()
+body = System(elements=[tumour, immune], interactions=[Killing('killing')], until=5, dt=5.0)
+body.prepare().simulate().get_values('tumour.f').round(3).tolist()
 ```
 
 No law changes the immune cells, so they act as a fixed input, and the tumour falls from 1 to 0.368 after five units of
@@ -166,8 +166,8 @@ class Persuasion(Interaction):
 
 
 opinions = Element('opinions', values={'f': [0.6, 0.1, 0.3]}, space=LatticeSpace(3))
-debate = System(elements=[opinions], interactions=[Persuasion('persuasion')])
-shares = debate.prepare().simulate(until=10, dt=10.0).get_values('opinions.f')
+debate = System(elements=[opinions], interactions=[Persuasion('persuasion')], until=10, dt=10.0)
+shares = debate.prepare().simulate().get_values('opinions.f')
 shares.round(3).tolist(), shares.sum(axis=1).round(12).tolist()
 ```
 
@@ -199,8 +199,8 @@ class Coagulation(Interaction):
 
 
 clusters = Element('clusters', values={'f': [1.0, 0, 0, 0, 0, 0]}, space=LatticeSpace(6))
-smoke = System(elements=[clusters], interactions=[Coagulation('coagulation')])
-sizes = smoke.prepare().simulate(until=1, dt=1.0).get_values('clusters.f')
+smoke = System(elements=[clusters], interactions=[Coagulation('coagulation')], until=1, dt=1.0)
+sizes = smoke.prepare().simulate().get_values('clusters.f')
 sizes[-1].round(3).tolist(), round(float(sizes[-1] @ np.arange(1, 7)), 3)
 ```
 
@@ -255,8 +255,10 @@ class Policy(Interaction):
 
 
 government = Element('government', values={'f': 1.0}, space=LatticeSpace(1))
-welfare = System(elements=[wealth, government], interactions=[Exchange('exchange'), Policy('policy')])
-welfare.prepare().simulate(until=100, dt=10.0).get_values('wealth.f')[-1].round(3).tolist()
+welfare = System(
+    elements=[wealth, government], interactions=[Exchange('exchange'), Policy('policy')], until=100, dt=10.0
+)
+welfare.prepare().simulate().get_values('wealth.f')[-1].round(3).tolist()
 ```
 
 With the policy, the poorest and the richest classes fall from 0.173 to 0.049, and the wealth peaks at 0.19 in the
@@ -270,7 +272,7 @@ This section records the mean and the variance of the distribution as it changes
 every member, here its wealth class. Each moment enters an `Observable`, which records it at every output time.
 
 ```python continuation
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.laws.utils import moment
 
 
@@ -286,7 +288,7 @@ observables = [
     Observable('mean_wealth', mean_wealth, group='wealth'),
     Observable('wealth_variance', wealth_variance, group='wealth'),
 ]
-trajectory = economy.simulate(until=100, dt=10.0, observables=observables)
+trajectory = economy.set_params(observables=observables, until=100, dt=10.0).prepare().simulate()
 variance = trajectory.get_values('wealth_variance')
 round(float(trajectory.get_values('mean_wealth')[-1]), 3), variance[[0, -1]].round(3).tolist()
 ```
@@ -298,7 +300,7 @@ The mean wealth ends at 0.5, since the exchange is symmetric about the middle cl
 - `normalized=True` divides by the density, so the normalized moment of order 1 is the mean activity.
 - `central=True` takes the moment about the mean, so the central moment of order 2 is the variance.
 
-Moments are expressions of `total` with a shared row of weights, a vector with one weight per reduced member. So laws
+Moments are expressions of `reduction` with a shared row of weights, a vector with one weight per reduced member. So laws
 read them and observables record them. An observable of an element with many members receives the namespace of one
 member, and its function must be defined at module level so that it pickles.
 
@@ -311,8 +313,15 @@ mass, with `n` particles for the largest initial density. It is the `solver` set
 ```python continuation
 from skcomplex.core.engine.solvers import KineticSolver
 
-particles = System(elements=[wealth], interactions=[Exchange('exchange')], solver=KineticSolver(n=20_000))
-sampled = particles.prepare().simulate(until=100, dt=10.0, random_state=0)
+particles = System(
+    elements=[wealth],
+    interactions=[Exchange('exchange')],
+    solver=KineticSolver(n=20_000),
+    random_state=0,
+    until=100,
+    dt=10.0,
+)
+sampled = particles.prepare().simulate()
 round(float(np.abs(sampled.get_values('wealth.f')[-1] - densities[-1]).sum()), 2)
 ```
 
@@ -328,7 +337,7 @@ one over the square root of `n`. The welfare system, whose policy is an encounte
 
 ```python continuation
 policed = welfare.set_params(solver=KineticSolver(n=20_000)).prepare()
-policed.simulate(until=100, dt=10.0, random_state=0).get_values('wealth.f')[-1].round(2).tolist()
+policed.set_params(random_state=0, until=100, dt=10.0).prepare().simulate().get_values('wealth.f')[-1].round(2).tolist()
 ```
 
 The particles give 0.05, 0.07, 0.11, 0.19, 0.17, 0.19, 0.11, 0.07, and 0.05, the densities of the equations to two
@@ -347,7 +356,7 @@ from skcomplex.core.analysis import coarse_grain
 
 profile = densities[-1] / densities[-1].sum()
 wealths = classes[np.random.default_rng(0).choice(classes.size, size=1000, p=profile)]
-traders = Element('traders', values={'w': wealths}, size=1000)
+traders = Element('traders', values={'w': wealths}, n_members=1000)
 density = coarse_grain(traders.values['w'], over=classes).field
 binned = WealthDensity('wealth', f=density, space=LatticeSpace(classes.size, boundary='fixed'))
 round(float(density.sum()), 6), round(float(density @ classes), 3), round(float(traders.values['w'].mean()), 3)
@@ -382,9 +391,9 @@ over these five cells on the ball of radius 4.
 ```python
 from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
 
-majority = FreeGroupAutomatonSystem(radius=4).prepare()
+majority = FreeGroupAutomatonSystem(radius=4, random_state=0, until=3, dt=1).prepare()
 tree = majority.system_.elements[0].space.prepare()
-tree.ball_sizes_, majority.simulate(until=3, dt=1).get_values('cells.alive').shape
+tree.ball_sizes_, majority.simulate().get_values('cells.alive').shape
 ```
 
 The balls of radius 0 to 4 hold 1, 5, 17, 53, and 161 elements, so the number of words triples at every length. The
@@ -400,7 +409,7 @@ from sage.all__sagemath_gap import PermutationGroup
 
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
-shift = SelfIndexedShiftSystem(PermutationGroup([[(1, 2)], [(1, 2, 3)]]), radius=None)
+shift = SelfIndexedShiftSystem(group=PermutationGroup([[(1, 2)], [(1, 2, 3)]]), radius=None, random_state=0)
 shift.prepare().system_.elements[0].space.prepare().words_
 ```
 
@@ -447,8 +456,8 @@ from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSyste
 
 libgap.LoadPackage('automgrp')
 grigorchuk = libgap.AutomatonGroup('a = (1, 1)(1, 2), b = (a, c), c = (a, d), d = (1, b)')
-ball = GrigorchukAutomatonSystem(radius=6).prepare().system_.elements[0].space.prepare()
-level = SelfIndexedShiftSystem(libgap.PermGroupOnLevel(grigorchuk, 3), radius=None)
+ball = GrigorchukAutomatonSystem(radius=6, random_state=0).prepare().system_.elements[0].space.prepare()
+level = SelfIndexedShiftSystem(group=libgap.PermGroupOnLevel(grigorchuk, 3), radius=None, random_state=0)
 quotient = level.prepare().system_.elements[0].space.prepare()
 ball.ball_sizes_, quotient.size_
 ```
@@ -464,8 +473,8 @@ universes, where they are decidable: periodic configurations on a torus or a fin
 It does not decide them on infinite groups. A cellular automaton is a `System` whose interaction sets an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, and the analysis reads the system. The cells
 allow the values 0 and 1, written in `Annotated`. The first system is the Game of Life on a torus of 6 by 6 cells,
-whose rule a [`RadiusNeighborhood`](../core_components/spaces.md#radiusneighborhood) of the eight surrounding cells
-reads.
+whose rule a [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` with the eight
+surrounding cells reads.
 
 ```python
 from typing import Annotated
@@ -473,8 +482,8 @@ from typing import Annotated
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import OuterTotalisticSpec, TableSpec, UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -484,17 +493,18 @@ class Cells(Element):
         self.alive = alive
 
 
-def cellular_automaton(space, neighborhood, rule, alive=0):
+def cellular_automaton(space, neighborhood, value, rule, alive=0):
     step = Interaction(
         'rule',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, rule, neighborhood=neighborhood)],
+        laws=lambda s: [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, rule=rule)],
     )
     return System(elements=[Cells('cells', alive=alive, space=space)], interactions=[step])
 
 
-life_rule = OuterTotalisticSpec({(0, 3): 1, (1, 2): 1, (1, 3): 1})
-life = cellular_automaton(LatticeSpace((6, 6)), RadiusNeighborhood(1, metric='chebyshev'), life_rule)
+life_rule = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
+moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
+life = cellular_automaton(LatticeSpace((6, 6)), moore, life_rule, rule='outer-totalistic')
 automaton(life, kind='surjective').surjective
 ```
 
@@ -506,17 +516,18 @@ automaton(life, kind='garden-of-eden', random_state=0).pattern is not None
 ```
 
 The block returns `True`, a pattern without a preimage. A shift moves every cell one site along a ring of eight cells,
-through a [`LatticeNeighborhood`](../core_components/spaces.md#latticeneighborhood) with the one offset `(1,)`. It is
-reversible, so the kind `'inverse'` finds its inverse, and the kind `'compose'` composes the two.
+through a [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'lattice'` with the one offset
+`(1,)`. It is reversible, so the kind `'inverse'` finds its inverse, and the kind `'compose'` composes the two.
 
 ```python continuation
 ring = LatticeSpace(8)
-right = LatticeNeighborhood(((1,),))
-shift = cellular_automaton(ring, right, TableSpec({(1,): 1}))
+right = Neighborhood('lattice', {'offsets': ((1,),)})
+shift = cellular_automaton(ring, right, {(1,): 1}, rule='table')
 back = automaton(shift, kind='inverse').inverse
-composition = automaton(shift, kind='compose', second=back).composition
+composition = automaton(shift, kind='compose', kind_params={'second': back}).composition
 start = {'cells.alive': [1, 0, 1, 1, 0, 0, 0, 1]}
-composition.prepare().simulate(until=1, initial_state=start).get_values('cells.alive')[-1].astype(int).tolist()
+trajectory = composition.set_params(until=1).prepare().simulate(initial_state=start)
+trajectory.get_values('cells.alive')[-1].astype(int).tolist()
 ```
 
 The inverse and the composition are systems like the shift, so `prepare` and `simulate` run them. The composition
@@ -525,8 +536,8 @@ the system is one step of the map on configurations, so two steps of the shift m
 
 ```python continuation
 cells = [1, 0, 1, 1, 0, 0, 0, 0]
-started = cellular_automaton(ring, right, TableSpec({(1,): 1}), alive=cells)
-frames = started.prepare().simulate(until=2, dt=1).get_values('cells.alive')
+started = cellular_automaton(ring, right, {(1,): 1}, alive=cells, rule='table')
+frames = started.set_params(until=2, dt=1).prepare().simulate().get_values('cells.alive')
 frames[-1].astype(int).tolist() == cells[2:] + cells[:2]
 ```
 
@@ -542,9 +553,9 @@ The block returns `True`. The kinds of `automaton` decide these properties.
 ## Linear automata and subshifts
 
 This section decides a linear rule by algebra and restricts configurations to those without a forbidden pattern. A
-linear rule `LinearRuleSpec(coefficients, field)` is the element `sum_s a_s s` of the group ring over `'GF(p)'` or
-`'QQ'`, so the new value of a cell is a weighted sum of its neighbours modulo `p` or over the rationals. The discrete
-Laplacian `(1, -2, 1)` over `GF(2)` runs on a ring of five cells.
+linear rule, `rule='linear'` with the coefficients as the value and `rule_params={'field': field}`, is the element
+`sum_s a_s s` of the group ring over `'GF(p)'` or `'QQ'`, so the new value of a cell is a weighted sum of its neighbours
+modulo `p` or over the rationals. The discrete Laplacian `(1, -2, 1)` over `GF(2)` runs on a ring of five cells.
 
 ```python
 from typing import Annotated
@@ -552,9 +563,9 @@ from typing import Annotated
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import LinearRuleSpec, TableSpec, UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
-from skcomplex.core.components import SubshiftSpec
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.types import Subshift
 from skcomplex.core.systems import System
 
 
@@ -564,18 +575,18 @@ class Cells(Element):
         self.alive = alive
 
 
-def local_rule(label, rule, neighborhood):
+def local_rule(label, value, neighborhood, **settings):
     return Interaction(
         label,
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, rule, neighborhood=neighborhood)],
+        laws=lambda s: [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, **settings)],
     )
 
 
-three = LatticeNeighborhood(((-1,), (0,), (1,)))
+three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 laplacian = System(
     elements=[Cells('cells', space=LatticeSpace(5))],
-    interactions=[local_rule('laplacian', LinearRuleSpec((1, -2, 1), 'GF(2)'), three)],
+    interactions=[local_rule('laplacian', (1, -2, 1), three, rule='linear', rule_params={'field': 'GF(2)'})],
 )
 automaton(laplacian, kind='injective').injective
 ```
@@ -584,7 +595,7 @@ The rule is not injective on the ring, so the block returns `False`. On the infi
 `infinite=True` reads the Laurent polynomial of the rule in place of its matrix.
 
 ```python continuation
-automaton(laplacian, kind='surjective', infinite=True).surjective
+automaton(laplacian, kind='surjective', kind_params={'infinite': True}).surjective
 ```
 
 The block returns `True`, since the polynomial is not zero. The algebra decides each case.
@@ -595,13 +606,13 @@ The block returns `True`, since the polynomial is not zero. The algebra decides 
   monomial, and surjective when it is not zero.
 - The kinds `'matrix'` and `'polynomial'` of `automaton` return them.
 
-A subshift is the set of configurations that hold no forbidden pattern. `SubshiftSpec(neighborhood, forbidden)`, given
+A subshift is the set of configurations that hold no forbidden pattern. `Subshift(neighborhood, forbidden)`, given
 as the allowed values of a value in `Annotated`, allows only the configurations that hold none of the `forbidden`
 patterns, read through the `neighborhood`. The golden mean shift forbids two neighbouring cells that are both 1, and
 the kind `'count'` counts its configurations on windows of one to seven cells.
 
 ```python continuation
-GOLDEN_MEAN = SubshiftSpec(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+GOLDEN_MEAN = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
 
 
 class GoldenCells(Element):
@@ -623,7 +634,7 @@ windows `F`, the number of bits per cell that the subshift allows.
 ```python continuation
 windows = [LatticeSpace(24, boundary='fixed')]
 system = golden(windows[0])
-automaton(system, kind='entropy', windows=windows).entropy.round(3)
+automaton(system, kind='entropy', kind_params={'windows': windows}).entropy.round(3)
 ```
 
 The entropy on a window of 24 cells is 0.704 bits per cell, which approaches the base 2 logarithm of the golden ratio,
@@ -632,16 +643,17 @@ every cell holds a value of the alphabet, so it runs from a configuration with a
 
 ```python continuation
 forbidden = [1, 1, 0, 0, 0]
-keep = local_rule('keep', TableSpec({(1,): 1}), LatticeNeighborhood(((0,),)))
-held = System(elements=[GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))], interactions=[keep])
-automaton(held, kind='admissible', configuration=forbidden).admissible
+keep = local_rule('keep', {(1,): 1}, Neighborhood('lattice', {'offsets': ((0,),)}), rule='table')
+golden_cells = GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))
+held = System(elements=[golden_cells], interactions=[keep], until=2, dt=1)
+automaton(held, kind='admissible', kind_params={'configuration': forbidden}).admissible
 ```
 
 The configuration `[1, 1, 0, 0, 0]` is not admissible, so the block returns `False`. A run that keeps every cell still
 starts from it.
 
 ```python continuation
-held.prepare().simulate(until=2, dt=1).get_values('cells.alive')[-1].astype(int).tolist()
+held.prepare().simulate().get_values('cells.alive')[-1].astype(int).tolist()
 ```
 
 The run ends at `[1, 1, 0, 0, 0]`, the forbidden pattern included. The other kinds read configurations and runs.

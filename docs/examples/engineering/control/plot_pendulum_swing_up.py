@@ -14,7 +14,7 @@ pendulum.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.engineering.control import PendulumSwingUpSystem
 
@@ -22,7 +22,7 @@ SYSTEM = 'pendulum_swing_up'
 
 system = PendulumSwingUpSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.set_params(solver=RK4Solver(dt=0.01)).prepare().simulate(observers=[observer])
+trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(observers=[observer])
 
 # %%
 # Energy pumping

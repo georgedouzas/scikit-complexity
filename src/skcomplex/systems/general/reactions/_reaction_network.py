@@ -5,10 +5,12 @@
 
 from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..elements import NonnegativeElement
 from ._reaction import ReactionInteraction
 from .types import ReactionTable
@@ -46,29 +48,38 @@ class ReactionNetworkSystem(BaseSystem):
         >>> isomerization = ReactionNetworkSystem(
         ...     species={'A': 10.0, 'B': 0.0},
         ...     reactions={'forth': ({'A': 1}, {'B': 1}, 0.3), 'back': ({'B': 1}, {'A': 1}, 0.1)},
+        ...     until=50.0,
+        ...     dt=1.0,
         ... )
         >>> [element.label for element in isomerization.prepare().system_.elements]
         ['A', 'B']
-        >>> trajectory = isomerization.prepare().simulate(until=50.0, dt=1.0)
+        >>> trajectory = isomerization.prepare().simulate()
         >>> round(float(trajectory.get_values('A.x')[-1]), 3)
         2.5
 
         The same reactions as jumps, whose tags are those of a stochastic system:
 
-        >>> tags = isomerization.set_params(mode='jump').get_tags()
+        >>> tags = isomerization.set_params(mode='jump').get_tags().system_tags
         >>> sorted(tags.laws), tags.randomness
         (['jump'], 'stochastic')
     """
 
     def __init__(
         self,
+        *,
         species: Mapping[str, float] | None = None,
         reactions: ReactionTable | None = None,
-        *,
         mode: str = 'rate',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         """Store the species, the reactions, the mode, the label, and the settings.
 
@@ -86,13 +97,47 @@ class ReactionNetworkSystem(BaseSystem):
             label:
                 The label of the system, which names it when it is nested in another one.
 
+            random_state:
+                The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+            until:
+                The end time of a run, or `None` for none.
+
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
+
+            observables:
+                The observables recorded at every frame.
+
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
+
             solver:
-                The solver of the problem, or `'auto'` for the one the system chooses.
+                The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+                `'runge_kutta'`, or a solver.
+
+            solver_params:
+                The arguments of the solver a name gives, or `None` for its defaults.
 
             backend:
-                The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+                The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name
+                of a backend, such as `'numba'`, or a backend.
+
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
         """
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.species = species
         self.reactions = reactions
         self.mode = mode
@@ -147,15 +192,9 @@ class ReactionNetworkSystem(BaseSystem):
         """
         return 'auto'
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to an element for every species and the reactions between them.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return an element for every species and the reactions between them."""
+        return System(
             self.label,
             elements=[NonnegativeElement(name, x=amount) for name, amount in self._get_species().items()],
             interactions=list(self._get_interactions()),

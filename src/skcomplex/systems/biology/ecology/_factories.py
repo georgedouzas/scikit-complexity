@@ -3,21 +3,21 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.populations import (
@@ -65,7 +65,7 @@ class RickerGrowthInteraction(Interaction):
         12.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -168,11 +168,37 @@ class ExponentialGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Malthus 1798
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
@@ -180,36 +206,45 @@ class ExponentialGrowthSystem(BaseSystem):
         0.2
     """
 
-    field = 'biology/ecology'
-    topics = ('population', 'ode')
-    references = ('Malthus 1798',)
-    until = 20.0
-    dt = 0.1
+    _topics = ('population', 'ode')
 
     def __init__(
         self,
+        *,
         n: float = 10.0,
         r: float = 0.1,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n = n
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a population that grows at a constant per-capita rate.
+    def _build_system(self) -> System:
+        """Return the system of a population that grows at a constant per-capita rate.
 
         The population grows or declines.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[ExponentialGrowthInteraction('growth', target='population', r=self.r)],
@@ -234,11 +269,37 @@ class LogisticGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Verhulst 1838
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
@@ -246,38 +307,47 @@ class LogisticGrowthSystem(BaseSystem):
         500.0
     """
 
-    field = 'biology/ecology'
-    topics = ('population', 'ode')
-    references = ('Verhulst 1838',)
-    until = 20.0
-    dt = 0.1
+    _topics = ('population', 'ode')
 
     def __init__(
         self,
+        *,
         n: float = 10.0,
         r: float = 1.0,
         K: float = 100.0,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n = n
         self.r = r
         self.K = K
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a population that grows logistically.
+    def _build_system(self) -> System:
+        """Return the system of a population that grows logistically.
 
         It grows towards its carrying capacity.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K)],
@@ -311,11 +381,38 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Coleman 1979
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import VaryingCapacityLogisticSystem
@@ -323,40 +420,48 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         0.2
     """
 
-    field = 'biology/ecology'
-    topics = ('population', 'ode', 'forcing', 'periodic')
-    references = ('Coleman 1979', 'Trzaska 2023')
-    until = 20.0
-    dt = 0.05
+    _topics = ('population', 'ode', 'forcing', 'periodic')
 
     def __init__(
         self,
-        n: float = 10.0,
         *,
+        n: float = 10.0,
         r: float = 2.0,
         K: float = 100.0,
         amplitude: float = 0.5,
         period: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n = n
         self.r = r
         self.K = K
         self.amplitude = amplitude
         self.period = period
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of logistic growth under a seasonal carrying capacity.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of logistic growth under a seasonal carrying capacity."""
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[
@@ -395,11 +500,38 @@ class HutchinsonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hutchinson 1948
+        - Erneux 2009
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import HutchinsonSystem
@@ -407,38 +539,46 @@ class HutchinsonSystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/ecology'
-    topics = ('population', 'delay', 'oscillation')
-    references = ('Hutchinson 1948', 'Erneux 2009')
-    until = 100.0
-    dt = 0.1
+    _topics = ('population', 'delay', 'oscillation')
 
     def __init__(
         self,
-        n: float = 50.0,
         *,
+        n: float = 50.0,
         r: float = 1.0,
         K: float = 100.0,
         tau: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n = n
         self.r = r
         self.K = K
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Hutchinson's delayed logistic equation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of Hutchinson's delayed logistic equation."""
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K, tau=self.tau)],
@@ -475,11 +615,38 @@ class LotkaVolterraSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lotka 1925
+        - Volterra 1926
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -487,27 +654,41 @@ class LotkaVolterraSystem(BaseSystem):
         ['prey', 'predators']
     """
 
-    field = 'biology/ecology'
-    topics = ('predator-prey', 'ode', 'oscillation')
-    references = ('Lotka 1925', 'Volterra 1926')
-    until = 50.0
-    dt = 0.1
+    _topics = ('predator-prey', 'ode', 'oscillation')
 
     def __init__(
         self,
+        *,
         prey: float = 40.0,
         predators: float = 9.0,
-        *,
         r: float = 1.1,
         a: float = 0.4,
         b: float = 0.1,
         d: float = 0.4,
         K: float | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.prey = prey
         self.predators = predators
         self.r = r
@@ -516,22 +697,17 @@ class LotkaVolterraSystem(BaseSystem):
         self.d = d
         self.K = K
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of prey and predators whose populations oscillate.
+    def _build_system(self) -> System:
+        """Return the system of prey and predators whose populations oscillate.
 
         Their populations oscillate through predation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
         growth: BaseInteraction = (
             ExponentialGrowthInteraction('growth', target='prey', r=self.r)
             if self.K is None
             else LogisticGrowthInteraction('growth', target='prey', r=self.r, K=self.K)
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
             interactions=[
@@ -560,11 +736,37 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fibonacci 1202
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import FibonacciRabbitsSystem
@@ -572,38 +774,46 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         1.0
     """
 
-    field = 'biology/ecology'
-    topics = ('population', 'discrete map', 'second order', 'age structure')
-    references = ('Fibonacci 1202',)
-    until = 20
-    dt = 1
+    _topics = ('population', 'discrete map', 'second order', 'age structure')
 
     def __init__(
         self,
+        *,
         pairs: float = 1.0,
         previous: float = 0.0,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='rabbits',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.pairs = pairs
         self.previous = previous
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'rabbits'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
         return {
             'pairs': self.pairs,
-            'pairs[-1]': 0.0,
+            'pairs[-1]': self.previous,
         }
 
     def _get_parameters(self) -> dict[str, object]:
@@ -636,11 +846,38 @@ class RickerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ricker 1954
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import RickerSystem
@@ -648,34 +885,42 @@ class RickerSystem(BaseSystem):
         12.0
     """
 
-    field = 'biology/ecology'
-    topics = ('population', 'discrete map', 'period doubling', 'chaos')
-    references = ('Ricker 1954', 'Dilão 2023')
-    until = 100
-    dt = 1
+    _topics = ('population', 'discrete map', 'period doubling', 'chaos')
 
     def __init__(
         self,
-        n: float = 0.5,
         *,
+        n: float = 0.5,
         r: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n = n
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Ricker's map of a population in discrete generations.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of Ricker's map of a population in discrete generations."""
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[RickerGrowthInteraction('growth', target='population', r=self.r)],
@@ -720,48 +965,86 @@ class PenaeidShrimpSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Franco et al. 2006
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PenaeidShrimpSystem
-        >>> PenaeidShrimpSystem().prepare().system_.elements[0].values['K']
+        >>> PenaeidShrimpSystem().prepare().system_.get_params()['equations__K']
         0.013
     """
 
-    field = 'biology/ecology'
-    topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
-    references = ('Franco et al. 2006', 'Bala et al. 2017')
-    until = 60.0
-    dt = 0.5
+    _topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
 
     def __init__(
         self,
+        *,
         gut: float = 0.5,
         biomass: float = 1.0,
-        *,
         ration: float = 2.5,
         respiration: float = 0.05,
         L_inf: float = 29.9,
         K: float = 0.013,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='shrimp',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.gut = gut
         self.biomass = biomass
         self.ration = ration
         self.respiration = respiration
         self.L_inf = L_inf
         self.K = K
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'shrimp'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -791,8 +1074,8 @@ class PenaeidShrimpSystem(DynamicalSystem):
         return {
             'gut': lambda s: self._get_ingestion(s) - self._get_assimilated(s),
             'biomass': lambda s: self._get_assimilated(s) - self._get_respired(s) - self._get_spawning(s),
-            'gonads': lambda s: s.target.biomass * s.target.gsi,
-            'length': lambda s: s.target.K * (s.target.L_inf - s.target.length),
+            'gonads': lambda s: s.target.biomass * s.gsi,
+            'length': lambda s: s.K * (s.L_inf - s.target.length),
         }
 
     def _get_food(self, s: SimpleNamespace) -> Expression:
@@ -805,25 +1088,25 @@ class PenaeidShrimpSystem(DynamicalSystem):
 
     def _get_max_ration(self, s: SimpleNamespace) -> Expression:
         """Return `max_ration` from the namespace of an equation."""
-        return series(s.target.biomass, *ALLOMETRY) * series(self._get_temperature(s), *THERMAL) * s.target.ration
+        return series(s.target.biomass, *ALLOMETRY) * series(self._get_temperature(s), *THERMAL) * s.ration
 
     def _get_ingestion(self, s: SimpleNamespace) -> Expression:
         """Return `ingestion` from the namespace of an equation."""
-        return self._get_max_ration(s) * (1 - exp(-s.target.k * self._get_food(s)))
+        return self._get_max_ration(s) * (1 - exp(-s.k * self._get_food(s)))
 
     def _get_assimilated(self, s: SimpleNamespace) -> Expression:
         """Return `assimilated` from the namespace of an equation."""
-        return s.target.gut * s.target.assimilation
+        return s.target.gut * s.assimilation
 
     def _get_respired(self, s: SimpleNamespace) -> Expression:
         """Return `respired` from the namespace of an equation."""
         return (
-            s.target.respiration
+            s.respiration
             * exp(0.07 * self._get_temperature(s))
-            * (s.target.biomass * s.target.phi) ** 0.185
+            * (s.target.biomass * s.phi) ** 0.185
             * s.target.biomass
         )
 
     def _get_spawning(self, s: SimpleNamespace) -> Expression:
         """Return `spawning` from the namespace of an equation."""
-        return 9.3 * s.target.length**2.8 * s.target.egg_weight
+        return 9.3 * s.target.length**2.8 * s.egg_weight

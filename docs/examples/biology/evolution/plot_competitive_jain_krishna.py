@@ -19,7 +19,7 @@ from skcomplex.systems.biology.evolution import CompetitiveJainKrishnaSystem
 SYSTEM = 'competitive_jain_krishna'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = CompetitiveJainKrishnaSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = CompetitiveJainKrishnaSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Emergence of cooperation

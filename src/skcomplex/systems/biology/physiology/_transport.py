@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -13,15 +13,14 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, CallSpec, RateLaw
+from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Call, Observable, Role, check_random_state
 
 
 class VesselSegmentElement(Element):
@@ -98,7 +97,7 @@ class FlowAdaptationInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -130,7 +129,7 @@ class FlowAdaptationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        rate = CallSpec(self._get_adaptation, (s.vessels.C, s.alpha1, s.alpha2, s.gamma), vectorized=True)
+        rate = Call(self._get_adaptation, (s.vessels.C, s.alpha1, s.alpha2, s.gamma), vectorized=True)
         self.laws_: list[BaseLaw] = [RateLaw(s.vessels.C, rate)]
 
     def _get_adaptation(
@@ -190,59 +189,90 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
             The flow into the source at the first corner, which the other nodes drain equally, or `None` for the number
             of edges.
 
-        seed:
-            The seed of the initial conductances.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial conductances.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hu and Cai 2013
+        - Martens and Klemm 2017
+        - Berner et al. 2023
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveFlowNetworkSystem
-        >>> AdaptiveFlowNetworkSystem(3).prepare().system_.elements[0].C.size
+        >>> AdaptiveFlowNetworkSystem(side=3, random_state=0).prepare().system_.elements[0].C.size
         12
     """
 
-    field = 'biology/physiology'
-    topics = ('adaptive network', 'vasculature', 'kirchhoff', 'remodelling', 'ode')
-    references = ('Hu and Cai 2013', 'Martens and Klemm 2017', 'Berner et al. 2023')
-    until = 20.0
-    dt = 0.1
+    _topics = ('adaptive network', 'vasculature', 'kirchhoff', 'remodelling', 'ode')
 
     def __init__(
         self,
-        side: int = 6,
         *,
+        side: int = 6,
         alpha1: float = 1.0,
         alpha2: float = 1.0,
         gamma: float = 2.0,
         inflow: float | None = None,
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.side = side
         self.alpha1 = alpha1
         self.alpha2 = alpha2
         self.gamma = gamma
         self.inflow = inflow
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a square grid of vessels.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a square grid of vessels."""
         graph = nx.convert_node_labels_to_integers(nx.grid_2d_graph(self.side, self.side))
         space = NetworkSpace(graph).prepare()
         sources, targets = space.edges_[None]
@@ -250,7 +280,7 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
         supply = float(n_edges) if self.inflow is None else self.inflow
         h = np.full(n_nodes, -supply / (n_nodes - 1))
         h[0] = supply
-        rng = np.random.default_rng(self.seed)
+        rng = check_random_state(self.random_state)
         vessels = VesselSegmentElement('vessels', C=rng.uniform(0.5, 1.5, n_edges), space=space, on='edges')
         adaptation = FlowAdaptationInteraction(
             'adaptation',
@@ -261,4 +291,4 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
             alpha2=self.alpha2,
             gamma=self.gamma,
         )
-        self.system_ = System(self.label, elements=[vessels], interactions=[adaptation])
+        return System(self.label, elements=[vessels], interactions=[adaptation])

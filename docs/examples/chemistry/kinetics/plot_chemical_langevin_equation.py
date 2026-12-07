@@ -21,7 +21,7 @@ from skcomplex.systems.chemistry.kinetics import ChemicalLangevinEquationSystem
 SYSTEM = 'chemical_langevin_equation'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
-trajectory = ChemicalLangevinEquationSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = ChemicalLangevinEquationSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Two states and the switches between them
@@ -34,7 +34,7 @@ c1, c2, c3, c4, A, B = 1.5e-6, 2.5e-3, 2e-4, 3.5, 1e5, 2e5
 drift = np.polynomial.Polynomial([c3 * B, -c1 * A / 2 - c4 - c2 / 3, c1 * A / 2 + c2 / 2, -c2 / 6])
 roots = np.sort(drift.roots().real)
 x = trajectory.get_values('reactor.x')
-histogram = distribution(x[trajectory.times > 5], kind='histogram', bins=40)
+histogram = distribution(x[trajectory.times > 5], kind='histogram', kind_params={'bins': 40})
 edges, density = histogram.edges, histogram.density
 fig, (series, distribution) = plt.subplots(1, 2, figsize=(10, 4))
 series.plot(trajectory.times, x, linewidth=0.5)

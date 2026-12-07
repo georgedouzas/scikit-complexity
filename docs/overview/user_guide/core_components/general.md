@@ -14,16 +14,16 @@ The package has one subpackage per concept, and every recipe is imported from it
 | `elements` | amounts and bodies | `NonnegativeElement`, `PointElement` |
 | `reactions` | reactions at a product propensity | `ReactionInteraction`, `ReactionNetworkSystem` |
 | `kinetics` | encounters of distributions | `EncounterInteraction` |
-| `dynamics` | systems given as equations | `EquationInteraction`, `FlowInteraction`, `AnnotatedElement`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, `StockFlowSystem` |
+| `dynamics` | systems given as equations | `EquationInteraction`, `FlowInteraction`, `RelaxationInteraction`, `AnnotatedElement`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, `StockFlowSystem` |
 | `agents` | agent rules | `MovementInteraction`, `ChoiceInteraction`, `ImitationInteraction`, `EvolutionInteraction`, `BirthDeathInteraction` |
-| `matching` | markets that pair two groups | `MatchingInteraction`, its rule specs, and `MatchSpec` |
-| `rewriting` | words and tilings that grow by rules | `WordElement`, `PatchElement`, `RewritingInteraction`, `ProductionLaw`, `SubstitutionLaw`, their specs, `GeometryVisual`, and `RewritingSolver` |
+| `matching` | markets that pair two groups | `MatchingInteraction` and its named rules |
+| `rewriting` | words and tilings that grow by rules | `WordElement`, `PatchElement`, `RewritingInteraction`, `ProductionLaw`, `SubstitutionLaw`, their structures, `GeometryVisual`, and `RewritingSolver` |
 
 ## NonnegativeElement
 
 A `NonnegativeElement` holds one number `x` that stays at zero or above, such as a count of people or the moles of a
 chemical species. It is an [`Element`](elements.md#element) whose value `x` carries the allowed values `[0, +oo)`, and
-it takes `size` for many members and `space` for one member per site. Here 100 infected people recover at a rate of
+it takes `n_members` for many members and `space` for one member per site. Here 100 infected people recover at a rate of
 0.1 a day through a [`ReactionInteraction`](#reactioninteraction) with no products.
 
 ```python
@@ -32,8 +32,10 @@ from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.general.reactions import ReactionInteraction
 
 recovery = ReactionInteraction('recovery', reactants={('infected', 'x'): 1}, k=0.1)
-epidemic = System(elements=[NonnegativeElement('infected', x=100.0)], interactions=[recovery]).prepare()
-epidemic.simulate(until=10, dt=5.0).get_values('infected.x').round(1).tolist()
+epidemic = System(
+    elements=[NonnegativeElement('infected', x=100.0)], interactions=[recovery], until=10, dt=5.0
+).prepare()
+epidemic.simulate().get_values('infected.x').round(1).tolist()
 ```
 
 The infected fall from 100 to 60.7 after five days and to 36.8 after ten.
@@ -43,8 +45,8 @@ two thirds of its amount in two seconds.
 
 ```python continuation
 decay = ReactionInteraction('decay', reactants={('A', 'x'): 1}, k=0.5)
-reactor = System(elements=[NonnegativeElement('A', x=2.0)], interactions=[decay]).prepare()
-reactor.simulate(until=2, dt=1.0).get_values('A.x').round(3).tolist()
+reactor = System(elements=[NonnegativeElement('A', x=2.0)], interactions=[decay], until=2, dt=1.0).prepare()
+reactor.simulate().get_values('A.x').round(3).tolist()
 ```
 
 The amount falls from 2.0 to 1.213 and then to 0.736, which is `2 exp(-1)`.
@@ -80,12 +82,12 @@ value of zero or above.
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 
 class CompartmentElement(NonnegativeElement):
-    def __init__(self, label, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0, size=None, space=None):
-        super().__init__(label, x=x, size=size, space=space)
+    def __init__(self, label, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0, n_members=None, space=None):
+        super().__init__(label, x=x, n_members=n_members, space=space)
 
 
 CompartmentElement('susceptible', x=990.0).get_params()
@@ -113,8 +115,8 @@ from skcomplex.core.components.laws import RateLaw
 ball = PointElement('ball', x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])})
 fall = lambda s: [RateLaw(s.target.x.diff(s.t, 2), vector([0, -1]))]
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=fall)
-flight = System(elements=[ball], interactions=[gravity], space=ContinuousSpace(n_dim=2)).prepare()
-flight.simulate(until=2.0, dt=1.0).get_values('ball.x').round(3).tolist()
+flight = System(elements=[ball], interactions=[gravity], space=ContinuousSpace(n_dim=2), until=2.0, dt=1.0).prepare()
+flight.simulate().get_values('ball.x').round(3).tolist()
 ```
 
 The ball reaches `(1, 1.5)` after one second and `(2, 2)` after two, the parabola `(t, 2t - t^2 / 2)`.
@@ -124,10 +126,11 @@ equations of the pair `x` and `x'`. A backend for molecular dynamics, such as LA
 from `x'`, and the boundary of the space acts on `x`.
 
 **How it combines.** It lives in a [`ContinuousSpace`](spaces.md#continuousspace). An
-[`Interaction`](interactions.md#interaction) with `within=RadiusNeighborhood(r)` adds forces between points, such as
-those of a gas or of a flock.
+[`Interaction`](interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})` adds forces between
+points, such as those of a gas or of a flock.
 
-**A field realization.** Physics names the point with a mass a `MassPointElement`, whose forces divide by `m`.
+**A field realization.** Physics gives the mass of points to an `InertiaInteraction`, and its forces divide by the
+mass they read from it as `s.inertia.mass`, so the point holds only its position and velocity.
 
 See its [API entry][skcomplex.systems.general.elements].
 
@@ -148,8 +151,8 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 infection = ReactionInteraction('infection', reactants={('S', 'x'): 1, ('I', 'x'): 1}, products={('I', 'x'): 2}, k=5e-4)
 recovery = ReactionInteraction('recovery', reactants={('I', 'x'): 1}, products={('R', 'x'): 1}, k=0.1)
 people = [NonnegativeElement('S', x=990), NonnegativeElement('I', x=10), NonnegativeElement('R')]
-sir = System(elements=people, interactions=[infection, recovery]).prepare()
-trajectory = sir.simulate(until=50, dt=10.0)
+sir = System(elements=people, interactions=[infection, recovery], until=50, dt=10.0).prepare()
+trajectory = sir.simulate()
 infected = trajectory.get_values('I.x').round(1).tolist()
 infected, float(trajectory.states[-1].sum()), issubclass(ReactionInteraction, Interaction)
 ```
@@ -162,8 +165,8 @@ In chemistry the same class is the law of mass action. Two species bind into a c
 ```python continuation
 binding = ReactionInteraction('binding', reactants={('A', 'x'): 1, ('B', 'x'): 1}, products={('C', 'x'): 1}, k=0.01)
 species = [NonnegativeElement('A', x=100.0), NonnegativeElement('B', x=50.0), NonnegativeElement('C')]
-reactor = System(elements=species, interactions=[binding]).prepare()
-reactor.simulate(until=10, dt=5.0).get_values('C.x').round(2).tolist()
+reactor = System(elements=species, interactions=[binding], until=10, dt=5.0).prepare()
+reactor.simulate().get_values('C.x').round(2).tolist()
 ```
 
 The complex reaches 47.86 after five seconds and 49.83 after ten, close to the 50 units of `B`, the reactant that
@@ -177,7 +180,7 @@ propensity. The tags follow the mode.
 
 ```python continuation
 jumps = binding.set_params(mode='jump')
-sorted(jumps.get_tags().laws), jumps.get_tags().randomness
+sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomness
 ```
 
 The laws are `['jump']` and the randomness is `'stochastic'`.
@@ -225,8 +228,8 @@ class InfectionInteraction(ReactionInteraction):
 
 spread = InfectionInteraction('infection', susceptible='S', infected='I')
 compartments = [NonnegativeElement('S', x=990), NonnegativeElement('I', x=10)]
-outbreak = System(elements=compartments, interactions=[spread]).prepare()
-outbreak.simulate(until=10, dt=10.0).get_values('I.x').round(1).tolist()
+outbreak = System(elements=compartments, interactions=[spread], until=10, dt=10.0).prepare()
+outbreak.simulate().get_values('I.x').round(1).tolist()
 ```
 
 Without recovery the infected reach 599.9 after ten days.
@@ -245,8 +248,10 @@ from skcomplex.systems.general.reactions import ReactionNetworkSystem
 isomerization = ReactionNetworkSystem(
     species={'A': 10.0, 'B': 0.0},
     reactions={'forth': ({'A': 1}, {'B': 1}, 0.3), 'back': ({'B': 1}, {'A': 1}, 0.1)},
+    until=50.0,
+    dt=1.0,
 )
-round(float(isomerization.prepare().simulate(until=50.0, dt=1.0).get_values('A.x')[-1]), 3)
+round(float(isomerization.prepare().simulate().get_values('A.x')[-1]), 3)
 ```
 
 The amount of `A` relaxes to 2.5, which is `0.1 / (0.3 + 0.1)` of the total.
@@ -259,8 +264,10 @@ from skcomplex.systems.general.reactions import ReactionNetworkSystem
 sir = ReactionNetworkSystem(
     species={'S': 990.0, 'I': 10.0, 'R': 0.0},
     reactions={'infection': ({'S': 1, 'I': 1}, {'I': 2}, 5e-4), 'recovery': ({'I': 1}, {'R': 1}, 0.1)},
+    until=50,
+    dt=10.0,
 )
-sir.prepare().simulate(until=50, dt=10.0).get_values('I.x').round(1).tolist()
+sir.prepare().simulate().get_values('I.x').round(1).tolist()
 ```
 
 The infected follow the curve of the epidemic of the previous section, 10, 294.4, 400.3, 175.0, 68.6, and 26.4 every
@@ -272,7 +279,7 @@ The `mode` writes the reactions as rate equations, `'rate'`, as random events of
 chemical Langevin equations, `'langevin'`.
 
 ```python continuation
-sir.set_params(mode='jump').get_tags().randomness
+sir.set_params(mode='jump').get_tags().system_tags.randomness
 ```
 
 The jump mode makes the system `'stochastic'`.
@@ -308,8 +315,34 @@ general system and differ in their realizations.
 
 ```python continuation
 class OutbreakSystem(ReactionNetworkSystem):
-    def __init__(self, *, beta=5e-4, gamma=0.1, label='system'):
-        super().__init__(label=label)
+    def __init__(
+        self,
+        *,
+        beta=5e-4,
+        gamma=0.1,
+        label='system',
+        random_state=None,
+        until=None,
+        dt=None,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        solver_params=None,
+        backend='auto',
+        backend_params=None,
+    ):
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.beta = beta
         self.gamma = gamma
 
@@ -320,7 +353,7 @@ class OutbreakSystem(ReactionNetworkSystem):
         return {'infection': ({'S': 1, 'I': 1}, {'I': 2}, self.beta), 'recovery': ({'I': 1}, {'R': 1}, self.gamma)}
 
 
-OutbreakSystem(gamma=0.2).prepare().simulate(until=50, dt=25.0).get_values('I.x').round(1).tolist()
+OutbreakSystem(gamma=0.2, until=50, dt=25.0).prepare().simulate().get_values('I.x').round(1).tolist()
 ```
 
 With a faster recovery of 0.2 a day the infected number 132.1 at day 25 and 4.1 at day 50, so the outbreak stays
@@ -353,11 +386,13 @@ levels = LatticeSpace(3, boundary='fixed')
 system = System(
     elements=[
         NonnegativeElement('candidates', x=[0.2, 0.3, 0.5], space=levels),
-        NonnegativeElement('field', x=[1.0], size=1),
+        NonnegativeElement('field', x=[1.0], n_members=1),
     ],
     interactions=[gather],
+    until=4.0,
+    dt=0.5,
 ).prepare()
-np.round(system.simulate(until=4.0, dt=0.5).get_values('candidates.x')[-1], 2).tolist()
+np.round(system.simulate().get_values('candidates.x')[-1], 2).tolist()
 ```
 
 After four units of time 0.99 of the candidates hold the first level.
@@ -370,11 +405,13 @@ killing = EncounterInteraction('killing', candidate='tumour', field='immune', ra
 cells = System(
     elements=[
         NonnegativeElement('tumour', x=[1.0], space=LatticeSpace(1, boundary='fixed')),
-        NonnegativeElement('immune', x=[0.4], size=1),
+        NonnegativeElement('immune', x=[0.4], n_members=1),
     ],
     interactions=[killing],
+    until=10.0,
+    dt=5.0,
 ).prepare()
-cells.simulate(until=10.0, dt=5.0).get_values('tumour.x').round(3).tolist()
+cells.simulate().get_values('tumour.x').round(3).tolist()
 ```
 
 The tumour falls to 0.368 at time 5 and to 0.135 at time 10, which is `exp(-2)`.
@@ -418,8 +455,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.gradients import GradientInteraction
 
 well = GradientInteraction('well', target='particle', potential=lambda s: (s.target.x**2 - 1) ** 2 / 4)
-landscape = System(elements=[Element('particle', values={'x': 0.5})], interactions=[well]).prepare()
-landscape.simulate(until=10, dt=5.0).get_values('particle.x').round(3).tolist()
+landscape = System(elements=[Element('particle', values={'x': 0.5})], interactions=[well], until=10, dt=5.0).prepare()
+landscape.simulate().get_values('particle.x').round(3).tolist()
 ```
 
 The particle reaches 1.0 by the fifth unit of time and stays there.
@@ -430,7 +467,7 @@ The same class fits the two weights of a model by descending its loss, the squar
 loss = lambda s: (s.target.a - 1) ** 2 + (s.target.b + 2) ** 2
 descent = GradientInteraction('descent', target='model', states=('a', 'b'), potential=loss)
 model = Element('model', values={'a': 0.0, 'b': 0.0})
-trajectory = System(elements=[model], interactions=[descent]).prepare().simulate(until=5, dt=5.0)
+trajectory = System(elements=[model], interactions=[descent], until=5, dt=5.0).prepare().simulate()
 round(float(trajectory.get_values('model.a')[-1]), 3), round(float(trajectory.get_values('model.b')[-1]), 3)
 ```
 
@@ -441,7 +478,7 @@ moving state, the gradient flow `x' = -dU/dx`. With `inertia=True` the force `-d
 instead, divided by the mass `m` of an element that has one, for Newton's law. `ScipyODESolver` integrates the rates.
 
 ```python continuation
-[law.__name__ for law in descent.law_classes]
+sorted(descent.get_tags().system_tags.laws)
 ```
 
 The interaction emits rate laws.
@@ -478,8 +515,8 @@ class SpringInteraction(GradientInteraction):
 
 
 spring = SpringInteraction('spring', target='particle', k=2.0)
-relaxation = System(elements=[Element('particle', values={'x': 1.0})], interactions=[spring]).prepare()
-round(float(relaxation.simulate(until=1, dt=1.0).get_values('particle.x')[-1]), 3)
+relaxation = System(elements=[Element('particle', values={'x': 1.0})], interactions=[spring], until=1, dt=1.0).prepare()
+round(float(relaxation.simulate().get_values('particle.x')[-1]), 3)
 ```
 
 The particle relaxes from 1 to 0.135 in one unit of time, which is `exp(-2)`.
@@ -501,8 +538,8 @@ from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 
 lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
 swing = EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=lagrangian)
-pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing]).prepare()
-pendulum.simulate(until=3.2, dt=1.6).get_values('bob.q').round(3).tolist()
+pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing], until=3.2, dt=1.6).prepare()
+pendulum.simulate().get_values('bob.q').round(3).tolist()
 ```
 
 The angle passes through -0.003 at 1.6 seconds and reaches -0.1 at 3.2, half of the period `2 pi` of small swings.
@@ -514,8 +551,10 @@ coordinate, the coil of inductance 2 stores `L q'^2 / 2`, and the capacitor of c
 ```python continuation
 energy = lambda s: 2.0 * s.target.q.diff(s.t) ** 2 / 2 - s.target.q**2 / (2 * 0.5)
 oscillation = EulerLagrangeInteraction('oscillation', target='circuit', states='q', lagrangian=energy)
-circuit = System(elements=[Element('circuit', values={'q': 1.0})], interactions=[oscillation]).prepare()
-circuit.simulate(until=3.14159, dt=3.14159 / 2).get_values('circuit.q').round(3).tolist()
+circuit = System(
+    elements=[Element('circuit', values={'q': 1.0})], interactions=[oscillation], until=3.14159, dt=3.14159 / 2
+).prepare()
+circuit.simulate().get_values('circuit.q').round(3).tolist()
 ```
 
 The charge goes from 1 to 0 and to -1 in half a period, since the frequency `1 / sqrt(L C)` is 1.
@@ -526,7 +565,7 @@ equations together for the accelerations, so a Lagrangian with a mass matrix, su
 needs no inversion by hand.
 
 ```python continuation
-[law.__name__ for law in swing.law_classes]
+sorted(swing.get_tags().system_tags.laws)
 ```
 
 The interaction emits equation laws, which hold at every time.
@@ -574,74 +613,105 @@ See its [API entry][skcomplex.systems.general.mechanics].
 
 ## EquationInteraction
 
-An `EquationInteraction` gives one state of an element its equation, written as a function. In continuous time the
-equation is the rate of the state, and in discrete time it is the next value. A state named with a prime takes the
-rate of its derivative, so `"x''"` gives an acceleration. The function reads the values of the element from `s.target`
-and the time from `s.t`. Here a tank drains at half its level.
+An `EquationInteraction` gives the states of an element their equations, written as functions, and holds the model
+parameters they read in `params`, as one scikit-learn estimator holds the parameters of its model. In continuous time
+the equation of a state is its rate, and in discrete time it is the next value. A state named with a prime takes the
+rate of its derivative, so `"x''"` gives an acceleration. A function reads the values of the element from `s.target`,
+the time from `s.t`, and a parameter as `s.<name>`. Here a tank drains at half its level.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-tank = Element('tank', values={'x': 1.0, 'k': 0.5})
-decay = EquationInteraction('decay', target='tank', state='x', equation=lambda s: -s.target.k * s.target.x)
-system = System(elements=[tank], interactions=[decay]).prepare()
-system.simulate(until=2.0, dt=1.0).get_values('tank.x').round(3).tolist()
+tank = Element('tank', values={'x': 1.0})
+decay = EquationInteraction('decay', target='tank', equations={'x': lambda s: -s.k * s.target.x}, params={'k': 0.5})
+system = System(elements=[tank], interactions=[decay], until=2.0, dt=1.0).prepare()
+system.simulate().get_values('tank.x').round(3).tolist()
 ```
 
-The level falls from 1.0 to 0.607 and 0.368, the curve `exp(-t / 2)`. The same interaction with `time='discrete'` is
-the logistic map of a population, whose next value reads the value at the start of the step.
+The level falls from 1.0 to 0.607 and 0.368, the curve `exp(-t / 2)`, and the system lists the rate as `decay__k`.
+The same interaction with `time='discrete'` is the logistic map of a population, whose next value reads the value at
+the start of the step.
 
 ```python continuation
-population = Element('population', values={'n': 0.2, 'r': 3.2})
+population = Element('population', values={'n': 0.2})
 growth = EquationInteraction(
     'growth',
     target='population',
-    state='n',
-    equation=lambda s: s.target.r * s.target.n * (1 - s.target.n),
+    equations={'n': lambda s: s.r * s.target.n * (1 - s.target.n)},
     time='discrete',
+    params={'r': 3.2},
 )
-logistic = System(elements=[population], interactions=[growth]).prepare()
-logistic.simulate(until=3).get_values('population.n').round(3).tolist()
+logistic = System(elements=[population], interactions=[growth], until=3).prepare()
+logistic.simulate().get_values('population.n').round(3).tolist()
 ```
 
-The population runs through 0.2, 0.512, 0.8, and 0.513, on its way to a cycle of two values. A noise amplitude, such
-as `noise=0.1`, adds a noise in the Itô convention, or in the Stratonovich one with `convention='stratonovich'`.
-`DynamicalSystem` writes one such interaction for every state.
+The population runs through 0.2, 0.512, 0.8, and 0.513, on its way to a cycle of two values. A noise amplitude per
+state, such as `noises={'n': 0.1}`, adds a noise in the Itô convention, or in the Stratonovich one with
+`convention='stratonovich'`. `DynamicalSystem` writes one such interaction for all its states, so every model parameter
+is held once.
 
 See its [API entry][skcomplex.systems.general.dynamics].
 
 ## FlowInteraction
 
-A `FlowInteraction` moves an amount per unit of time from one stock of an element to another. It sets one rate law
-whose target maps the stock it leaves to `-1` and the stock it enters to `+1`, `RateLaw({leaves: -1, enters: +1}, f,
-label=label)`, so what leaves one stock enters the other and the trajectory records the flow `f` under its label. The amount reads the values of the
-element from `s.target` and the time from `s.t`. Here people die at a rate of 0.05 and are counted among the dead.
+A `FlowInteraction` moves amounts per unit of time between the stocks of an element, one named flow at a time, and
+holds the model parameters they read in `params`. Every flow sets one rate law whose target maps the stock it leaves to
+`-1` and the stock it enters to `+1`, `RateLaw({leaves: -1, enters: +1}, f, label=name)`, so what leaves one stock
+enters the other and the trajectory records the flow `f` under its name. An amount reads the values of the element
+from `s.target`, the time from `s.t`, and a parameter as `s.<name>`. Here people die at a rate of 0.05 and are counted
+among the dead.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import FlowInteraction
 
-population = Element('population', values={'alive': 100.0, 'dead': 0.0, 'd': 0.05})
-deaths = FlowInteraction(
-    'deaths',
+population = Element('population', values={'alive': 100.0, 'dead': 0.0})
+flows = FlowInteraction(
+    'flows',
     target='population',
-    leaves='alive',
-    enters='dead',
-    amount=lambda s: s.target.d * s.target.alive,
+    flows={'deaths': ('alive', 'dead', lambda s: s.d * s.target.alive)},
+    params={'d': 0.05},
 )
-trajectory = System(elements=[population], interactions=[deaths]).prepare().simulate(until=10.0, dt=10.0)
+trajectory = System(elements=[population], interactions=[flows], until=10.0, dt=10.0).prepare().simulate()
 trajectory.get_values('population.alive').round(2).tolist(), trajectory.get_values('population.deaths').round(
     2
 ).tolist()
 ```
 
 The living fall from 100 to 60.65, the curve `100 exp(-t / 20)`, the dead hold the other 39.35, and the flow
-`population.deaths` falls from 5.0 to 3.03 with them. A flow from outside the system gives only `enters`, such as
-births, and a flow out of it only `leaves`. The [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) reads the flow as
-a node between its stocks.
+`population.deaths` falls from 5.0 to 3.03 with them. A flow from outside the system leaves `None`, such as births, and
+a flow out of it enters `None`. The [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) reads
+every flow as a node between its stocks.
+
+See its [API entry][skcomplex.systems.general.dynamics].
+
+## RelaxationInteraction
+
+A `RelaxationInteraction` brings a state of a target towards a goal over a relaxation time, at the rate
+`(goal - x) / time`, with an optional noise. A goal, a time, or a noise is a number, which the laws read as a parameter
+of the interaction, or a function of the namespace that reads the target from `s.target`, the time from `s.t`, and the
+entries of `params` by name. A state named with a prime, such as `"x'"`, relaxes the derivative, such as the speed of a
+car. Several fields give it their own name: `LeakyIntegrationInteraction` in neuroscience,
+`SpeedAdaptationInteraction` in traffic, `PartialAdjustmentInteraction` in the economics of resources,
+`MassExchangeInteraction` in chemical kinetics, and `RelaxationTimeInteraction` in the kinetic equations of a gas. Here
+a tank at 0 relaxes towards 2 over a time of 0.5.
+
+```python
+from skcomplex.core.components.elements import Element
+from skcomplex.core.systems import System
+from skcomplex.systems.general.dynamics import RelaxationInteraction
+
+tank = Element('tank', values={'x': 0.0})
+relax = RelaxationInteraction('relax', target='tank', goal=2.0, time=0.5)
+trajectory = System(elements=[tank], interactions=[relax], until=1.0, dt=0.5).prepare().simulate()
+trajectory.get_values('tank.x').round(3).tolist()
+```
+
+The tank rises to 1.264 and then 1.729, the curve `2 (1 - exp(-t / 0.5))`. The goal is the parameter `relax.goal`, so a
+sweep over `relax.goal` or `relax__goal` changes the run.
 
 See its [API entry][skcomplex.systems.general.dynamics].
 
@@ -654,7 +724,7 @@ build it from their `allowed=` and `quantities=`. Here a herd that cannot have a
 
 ```python
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -677,8 +747,8 @@ See its [API entry][skcomplex.systems.general.dynamics].
 
 A `DynamicalSystem` is a set of states and the equations that evolve them, rates in continuous time or next values in
 discrete time. It takes its data by name and writes one [`AnnotatedElement`](#annotatedelement) with one
-[`EquationInteraction`](#equationinteraction) per state. The populations of Wilson and Cowan
-in neuroscience are rates.
+[`EquationInteraction`](#equationinteraction) for all its states, which holds the model parameters. The populations
+of Wilson and Cowan in neuroscience are rates.
 
 ```python
 from sage.all__sagemath_symbolics import exp
@@ -692,8 +762,10 @@ populations = DynamicalSystem(
         'i': lambda s: -s.target.i + 1 / (1 + exp(-(2 * s.target.e - s.target.i))),
     },
     element='populations',
+    until=20.0,
+    dt=1.0,
 )
-round(float(populations.prepare().simulate(until=20.0, dt=1.0).get_values('populations.e')[-1]), 3)
+round(float(populations.prepare().simulate().get_values('populations.e')[-1]), 3)
 ```
 
 The excitatory activity `e` is 0.272 at time 20.
@@ -706,23 +778,26 @@ economy = DynamicalSystem(
     states={'y': 1.0, 'previous': 1.0},
     equations={
         'y': lambda s: (
-            s.target.g + s.target.c * (1 + s.target.v) * s.target.y - s.target.c * s.target.v * s.target.previous
+            s.g + s.c * (1 + s.v) * s.target.y - s.c * s.v * s.target.previous
         ),
         'previous': lambda s: s.target.y,
     },
     parameters={'g': 1.0, 'c': 0.5, 'v': 0.5},
     time='discrete',
     element='economy',
+    until=3,
 )
-economy.prepare().simulate(until=3).get_values('economy.y').round(3).tolist()
+economy.prepare().simulate().get_values('economy.y').round(3).tolist()
 ```
 
 The income runs through 1.0, 1.5, 1.875, and 2.031, a damped oscillation around the level `g / (1 - c)`, which is 2.
 
 **How the engine runs it.** In continuous time the rates form an ordinary differential equation, or a stochastic one
 with `noises`, whose amplitudes are read in the Itô or Stratonovich convention. In discrete time the maps set the
-next values once per step. An equation is a function of a namespace whose `target` holds the states and parameters
-and whose `t` holds the time.
+next values once per step. An equation is a function of a namespace whose `target` holds the states, whose `t` holds
+the time, and which holds every parameter by name, as `s.r`. The one interaction of the equations, labelled
+`equations`, holds the parameters, so the built system lists each once, such as `equations__r`, and compiles it once,
+as `equations.r`.
 
 **How it combines.** It is a `BaseSystem`, so every workflow takes it. A subclass takes the parameters of its model
 under its own names and returns its data from the hooks `_get_states`, `_get_equations`, `_get_parameters`,
@@ -754,8 +829,34 @@ fix is `time='continuous'`, or no noise.
 
 ```python continuation
 class LogisticSystem(DynamicalSystem):
-    def __init__(self, *, r=1.0, K=100.0, label='system'):
-        super().__init__(label=label)
+    def __init__(
+        self,
+        *,
+        r=1.0,
+        K=100.0,
+        label='system',
+        random_state=None,
+        until=None,
+        dt=None,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        solver_params=None,
+        backend='auto',
+        backend_params=None,
+    ):
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.r = r
         self.K = K
 
@@ -763,13 +864,13 @@ class LogisticSystem(DynamicalSystem):
         return {'n': 10.0}
 
     def _get_equations(self):
-        return {'n': lambda s: s.target.r * s.target.n * (1 - s.target.n / s.target.K)}
+        return {'n': lambda s: s.r * s.target.n * (1 - s.target.n / s.K)}
 
     def _get_parameters(self):
         return {'r': self.r, 'K': self.K}
 
 
-round(float(LogisticSystem().prepare().simulate(until=10.0, dt=10.0).get_values('state.n')[-1]), 2)
+round(float(LogisticSystem(until=10.0, dt=10.0).prepare().simulate().get_values('state.n')[-1]), 2)
 ```
 
 The population approaches its capacity of 100 and reaches 99.96 at time 10.
@@ -787,14 +888,16 @@ import networkx as nx
 from skcomplex.systems.general.dynamics import NetworkDynamicalSystem
 
 cells = NetworkDynamicalSystem(
-    nx.cycle_graph(4),
+    graph=nx.cycle_graph(4),
     states={'v': [1.0, 0.0, 0.0, 0.0]},
-    equations={'v': lambda s: -s.target.v / s.target.tau},
-    coupling={'v': lambda s: s.member.g * (s.other.v - s.member.v)},
+    equations={'v': lambda s: -s.target.v / s.tau},
+    coupling={'v': lambda s: s.g * (s.other.v - s.member.v)},
     parameters={'tau': 10.0, 'g': 0.5},
     element='cells',
+    until=5.0,
+    dt=1.0,
 )
-cells.prepare().simulate(until=5.0, dt=1.0).get_values('cells.v')[-1].round(3).tolist()
+cells.prepare().simulate().get_values('cells.v')[-1].round(3).tolist()
 ```
 
 After five units of time the voltages are 0.154, 0.152, 0.15, and 0.152. The charge of the first cell has spread over
@@ -804,21 +907,23 @@ Heat that flows between three rooms in a row is diffusion on a path graph, with 
 
 ```python continuation
 rooms = NetworkDynamicalSystem(
-    nx.path_graph(3),
+    graph=nx.path_graph(3),
     states={'u': [3.0, 0.0, 0.0]},
     equations={'u': lambda s: 0 * s.target.u},
     coupling={'u': lambda s: s.other.u - s.member.u},
     element='rooms',
+    until=10.0,
+    dt=10.0,
 )
-rooms.prepare().simulate(until=10.0, dt=10.0).get_values('rooms.u')[-1].round(3).tolist()
+rooms.prepare().simulate().get_values('rooms.u')[-1].round(3).tolist()
 ```
 
 The rooms reach the same temperature, 1.0 each, and the total stays 3.
 
 **How the engine runs it.** The states are the values of an [`Element`](elements.md#element) with one member on
-every node of the [`NetworkSpace`](spaces.md#networkspace) of the graph. The equations are
-[`EquationInteraction`](#equationinteraction) components, and every coupling is one more whose rate is the reduction
-`neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The rate laws make the
+every node of the [`NetworkSpace`](spaces.md#networkspace) of the graph. The equations are one
+[`EquationInteraction`](#equationinteraction), which holds the model parameters, and every coupling adds to the rate of
+its state the reduction `neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The rate laws make the
 time continuous.
 
 **How it combines.** A subclass returns the graph from `_get_graph` and the couplings from `_get_coupling`, besides
@@ -856,13 +961,15 @@ initial = np.zeros(50)
 initial[:5] = 1.0
 front = ReactionDiffusionSystem(
     states={'u': initial},
-    equations={'u': lambda s: s.target.r * s.target.u * (1 - s.target.u)},
+    equations={'u': lambda s: s.r * s.target.u * (1 - s.target.u)},
     diffusivities={'u': 1.0},
     shape=50,
     boundary='reflecting',
     parameters={'r': 1.0},
+    until=10.0,
+    dt=5.0,
 )
-density = front.prepare().simulate(until=10.0, dt=5.0).get_values('medium.u')[-1]
+density = front.prepare().simulate().get_values('medium.u')[-1]
 int((density > 0.5).sum())
 ```
 
@@ -875,25 +982,28 @@ spill = np.zeros(20)
 spill[10] = 1.0
 channel = ReactionDiffusionSystem(
     states={'u': spill},
-    equations={'u': lambda s: -s.target.k * s.target.u},
+    equations={'u': lambda s: -s.k * s.target.u},
     diffusivities={'u': 0.5},
     shape=20,
     boundary='reflecting',
     parameters={'k': 0.1},
+    until=5.0,
+    dt=5.0,
 )
-round(float(channel.prepare().simulate(until=5.0, dt=5.0).get_values('medium.u')[-1].sum()), 3)
+round(float(channel.prepare().simulate().get_values('medium.u')[-1].sum()), 3)
 ```
 
 The total falls to 0.607, which is `exp(-0.5)`, since diffusion keeps the total and only the decay removes it.
 
 **How the engine runs it.** The states are the values of an `Element` with one member on every site of a
-`LatticeSpace`. The diffusion of every field is a separate `EquationInteraction`, so a split solver can treat it apart
-from the kinetics, and the compiler turns the Laplacian into a stencil of the lattice.
+`LatticeSpace`. The diffusion of every field adds to its rate in the one `EquationInteraction` of the equations, which
+holds the model parameters. A split solver finds it as the linear part of the rate and treats it apart from the
+kinetics, and the compiler turns the Laplacian into a stencil of the lattice.
 
 **How it combines.** A subclass returns the diffusivities from `_get_diffusivities`, the lattice from `_get_space`, and
 the boundary of every field from `_get_boundaries`, besides the hooks of `DynamicalSystem`. A chemistry system whose
-kinetics are reactions returns them from `_get_equation_interactions`, as the Gray-Scott system of pattern formation
-does.
+kinetics are reactions returns them from `_get_equation_interactions`, each with the rates it reads, as the Gray-Scott
+system of pattern formation does.
 
 **Limits and errors.** Every diffusivity must name a declared state, and `prepare` raises a `ValidationError`
 otherwise.
@@ -928,13 +1038,15 @@ from skcomplex.systems.general.dynamics import StockFlowSystem
 race = StockFlowSystem(
     stocks={'a': 1.0, 'b': 1.0},
     flows={
-        'arming_a': (None, 'a', lambda s: s.target.k * s.target.b),
-        'arming_b': (None, 'b', lambda s: s.target.k * s.target.a),
+        'arming_a': (None, 'a', lambda s: s.k * s.target.b),
+        'arming_b': (None, 'b', lambda s: s.k * s.target.a),
     },
     parameters={'k': 0.1},
     element='nations',
+    until=10.0,
+    dt=5.0,
 )
-trajectory = race.prepare().simulate(until=10.0, dt=5.0)
+trajectory = race.prepare().simulate()
 trajectory.get_values('nations.a').round(3).tolist(), trajectory.get_values('nations.arming_a').round(3).tolist()
 ```
 
@@ -949,18 +1061,22 @@ tub = StockFlowSystem(
     stocks={'water': 0.0},
     flows={'tap': (None, 'water', 1.0), 'drain': ('water', None, lambda s: 0.5 * s.target.water)},
     element='tub',
+    until=10.0,
+    dt=5.0,
 )
-tub.prepare().simulate(until=10.0, dt=5.0).get_values('tub.water').round(3).tolist()
+tub.prepare().simulate().get_values('tub.water').round(3).tolist()
 ```
 
 The water rises to 1.836 at time 5 and to 1.987 at time 10, towards the level 2 where the drain matches the tap.
 
-**How the engine runs it.** The stocks and parameters are the values of one [`AnnotatedElement`](#annotatedelement),
-which holds the allowed values and quantities given by `allowed=` and `quantities=`. Every flow is a
-[`FlowInteraction`](#flowinteraction), the rate terms `-f` on the stock it leaves and `f` on the stock it enters, so a
+**How the engine runs it.** The stocks are the values of one [`AnnotatedElement`](#annotatedelement),
+which holds the allowed values and quantities given by `allowed=` and `quantities=`. The flows are one
+[`FlowInteraction`](#flowinteraction), labelled `flows`, and every flow is the rate terms `-f` on the stock it leaves
+and `f` on the stock it enters, so a
 flow between two stocks keeps their total, and the trajectory reports it as `<element>.<flow>`. `None` stands for the
 outside of the system, which the flow matrix of the [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) books as
-`'environment'`. The amounts read the stocks and parameters from `s.target` and the time from `s.t`.
+`'environment'`. The amounts read the stocks from `s.target`, the time from `s.t`, and every parameter by name, such as
+`s.k`, since the interaction of the flows holds the parameters, once, as `flows__k`.
 
 **How it combines.** A subclass returns its data from the hooks `_get_stocks`, `_get_flows`, `_get_parameters`,
 `_get_allowed`, `_get_quantities`, and `_get_element_label`. The translator of system dynamics files reads models into this system.
@@ -983,7 +1099,7 @@ declared stocks `['water']`. A stock allowed only values of zero or more rejects
 
 ```python continuation
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 drained = StockFlowSystem(
     stocks={'water': -1.0},
@@ -1016,9 +1132,9 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import MovementInteraction
 
 pasture = LatticeSpace((5, 5), metric='manhattan')
-sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2]}, size=2, space=pasture)
+sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2]}, n_members=2, space=pasture)
 walk = MovementInteraction('walk', target='sheep', step='neighbor')
-trajectory = System(elements=[sheep], interactions=[walk], space=pasture).prepare().simulate(until=1, random_state=0)
+trajectory = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0, until=1).prepare().simulate()
 [int(abs(cell - 2).sum()) for cell in trajectory.get_agents('sheep', 1).locations]
 ```
 
@@ -1032,10 +1148,10 @@ from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import MovementInteraction
 
-divers = Element('divers', values={}, size=4)
+divers = Element('divers', values={}, n_members=4)
 swim = MovementInteraction('swim', target='divers', step='gaussian', scale=0.1)
 space = ContinuousSpace(extent=(10.0, 5.0, 2.0), boundary='periodic')
-trajectory = System(elements=[divers], interactions=[swim], space=space).prepare().simulate(until=5, random_state=0)
+trajectory = System(elements=[divers], interactions=[swim], space=space, random_state=0, until=5).prepare().simulate()
 trajectory.get_agents('divers', 5).locations.shape
 ```
 
@@ -1053,14 +1169,36 @@ the order of `schedule`. The `step` chooses where an agent goes:
 An agent takes a step with the probability `probability` and then with the probability `accept(agent, destination,
 system)`. An exclusive movement never enters a cell held by another agent, and every step charges its `cost`.
 
-**How it combines.** It moves the members of a group on a `LatticeSpace`, a `NetworkSpace`, or a
-`ContinuousSpace` of two or three sides, and it changes where agents stand, while an `UpdateLaw` of a
-`TopologyRequestSpec` changes the space itself. In three dimensions, placement,
-steps, radius queries, the minimum image of a periodic box, and the locations of a trajectory use every side, and
-`system.dimensions` returns every side. The solver rejects a continuous space with any other number of sides, or
-without an extent, before the first frame, and the compile report holds the issue `location-dimension` for an initial
-location whose length differs from the dimension of its space. `AgentsVisual` draws agents in three dimensions as
-`Points3D`.
+**Model parameters.** `params` holds the model parameters that the functions of the movement read with
+`system.get_parameter(name)`, as every general agent interaction does. Here every step costs the sheep the fare of
+the walk, and the system names the fare `walk__fare`, so `set_params` changes it.
+
+```python continuation
+from skcomplex.core.components.spaces import LatticeSpace
+
+
+def pay(agent, system):
+    agent.energy -= system.get_parameter('fare')
+
+
+pasture = LatticeSpace((5, 5), metric='manhattan')
+sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2], 'energy': 10.0}, n_members=2, space=pasture)
+walk = MovementInteraction('walk', target='sheep', cost=pay, params={'fare': 1.5})
+grazing = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0, until=2)
+spent = grazing.prepare().simulate().get_agents('sheep', 2).values['energy'].tolist()
+cheaper = grazing.set_params(walk__fare=0.5).prepare().simulate().get_agents('sheep', 2).values['energy'].tolist()
+spent, cheaper
+```
+
+After two steps each sheep holds 7.0 of its energy of 10, and 9.0 once the fare falls to 0.5.
+
+**How it combines.** It moves the members of a group on a `LatticeSpace`, a `NetworkSpace`, or a `ContinuousSpace` of
+two or three sides, and it changes where agents stand, while an `UpdateLaw` whose target is a kind of request, such as
+`'add-edge'`, changes the space itself. In three dimensions, placement, steps, radius queries, the minimum image of a
+periodic box, and the locations of a trajectory use every side, and `system.dimensions` returns every side. The solver
+rejects a continuous space with any other number of sides, or without an extent, before the first frame, and the compile
+report holds the issue `location-dimension` for an initial location whose length differs from the dimension of its
+space. `AgentsVisual` draws agents in three dimensions as `Points3D`.
 
 **Limits and errors.** It runs in discrete time with the agent solver. The step `'best'` maximizes a score, so
 `prepare` raises a `ValidationError` without one.
@@ -1078,7 +1216,7 @@ message
 The message reads "The step `best` of 'forage' maximizes a score. Pass `score(agent, cell, system)`." The fix is a
 score, such as the food in a cell.
 
-**A field realization.** `ZoneCouplingInteraction` of biology and the boids of `Boids3dSystem` move agents by forces
+**A field realization.** `ZoneCouplingInteraction` of biology and the boids of `BoidsSystem` move agents by forces
 of their own. A short realization fixes the step of a foraging animal.
 
 ```python continuation
@@ -1108,10 +1246,10 @@ from skcomplex.systems.general.agents import MovementInteraction
 
 homes = {'home_0': box(0.0, 0.0, 4.0, 4.0), 'home_1': box(5.0, 0.0, 9.0, 4.0)}
 places = [box(1.0, 6.0, 3.0, 8.0)]
-people = Element('people', values={'region': ['home_0', 'home_0', 'home_1']}, size=3)
+people = Element('people', values={'region': ['home_0', 'home_0', 'home_1']}, n_members=3)
 outing = MovementInteraction('outing', target='people', step=lambda agent, system: system.get_region('places', 0))
 space = ContinuousSpace(extent=(10.0, 10.0), regions={**homes, 'places': places})
-trajectory = System(elements=[people], interactions=[outing], space=space).prepare().simulate(until=1, random_state=0)
+trajectory = System(elements=[people], interactions=[outing], space=space, random_state=0, until=1).prepare().simulate()
 all(places[0].contains(Point(point)) for point in trajectory.get_agents('people', 1).locations)
 ```
 
@@ -1162,19 +1300,21 @@ tract_in_metres = translate(projected, -low_x, -low_y)
 The tract spans about 21000 metres from west to east and 22000 metres from south to north.
 
 `KauaiPopulationSystem` of `skcomplex.systems.social.organizations` places one agent per resident of the census
-regions of the synthetic island of its package, and `Boids3dSystem` of `skcomplex.systems.biology.collective_behaviour`
-flies in a periodic cube.
+regions of the synthetic island of its package, and `BoidsSystem(n_dim=3)` of
+`skcomplex.systems.biology.collective_behaviour` flies in a periodic cube.
 
 ```python
-from skcomplex.systems.biology.collective_behaviour import Boids3dSystem
+from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.social.organizations import KauaiPopulationSystem
 
-system = KauaiPopulationSystem(populations=(10, 5, 0)).prepare().system_
-system.elements[0].size, list(system.space.regions), Boids3dSystem(n_boids=10).prepare().system_.space.extent
+system = KauaiPopulationSystem(populations=(10, 5, 0), random_state=0).prepare().system_
+system.elements[0].n_members, list(system.space.regions), BoidsSystem(
+    n_dim=3, n_boids=10
+).prepare().system_.space.extent
 ```
 
 The island holds 15 agents, its space has the layers `boundary`, `places`, and `facilities` and one region per census
-tract, `census_0` to `census_2`, and the boids fly in a cube of side 20.
+tract, `census_0` to `census_2`, and the boids fly in a cube of side 30.
 
 ## ChoiceInteraction
 
@@ -1187,16 +1327,16 @@ a consensus.
 import numpy as np
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import mean
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import ChoiceInteraction
 
-utility = lambda s, option: 2.0 * option * mean(s.target.option)
+utility = lambda s, option: 2.0 * option * reduction(s.target.option, kind='mean')
 choice = ChoiceInteraction('choice', target='members', state='option', options=(-1, 1), utility=utility)
 initial = np.where(np.random.default_rng(0).random(500) < 0.6, 1.0, -1.0)
-members = Element('members', values={'option': initial}, size=500)
-system = System(elements=[members], interactions=[choice]).prepare()
-values = system.simulate(until=10, random_state=0).get_values('members.option')
+members = Element('members', values={'option': initial}, n_members=500)
+system = System(elements=[members], interactions=[choice], random_state=0, until=10).prepare()
+values = system.simulate().get_values('members.option')
 round(float(initial.mean()), 2), round(float(values[-1].mean()), 2)
 ```
 
@@ -1209,9 +1349,9 @@ higher. The logit rule gives the car the share `e / (1 + e)`, about 0.73.
 ```python continuation
 modes = (0, 1)
 commute = ChoiceInteraction('commute', target='commuters', state='mode', options=modes, utility=lambda s, k: k)
-commuters = Element('commuters', values={'mode': 0.0}, size=1000)
-city = System(elements=[commuters], interactions=[commute]).prepare()
-float(city.simulate(until=1, random_state=0).get_values('commuters.mode')[-1].mean())
+commuters = Element('commuters', values={'mode': 0.0}, n_members=1000)
+city = System(elements=[commuters], interactions=[commute], random_state=0, until=1).prepare()
+float(city.simulate().get_values('commuters.mode')[-1].mean())
 ```
 
 In one draw 0.75 of the commuters take the car, close to the share of the logit rule.
@@ -1225,7 +1365,8 @@ utility.
 
 **How it combines.** It writes a discrete state of the members of a group, in discrete time since its laws are
 updates, and the utility may read any state of the group, such as its mean, or of
-neighbours. Each member revises with the probability `activity`.
+neighbours. Each member revises with the probability `activity`. `params` holds the model parameters of the choice,
+which a symbolic utility reads as `s.<name>` and the utility of agents with `system.get_parameter(name)`.
 
 **Limits and errors.** A choice needs at least two options, and `prepare` raises a `ValidationError` otherwise.
 
@@ -1253,7 +1394,7 @@ class ConformityInteraction(ChoiceInteraction):
             target=target,
             state='option',
             options=(-1, 1),
-            utility=lambda s, option: strength * option * mean(s.target.option),
+            utility=lambda s, option: strength * option * reduction(s.target.option, kind='mean'),
         )
         self.strength = strength
 
@@ -1281,8 +1422,8 @@ from skcomplex.systems.general.agents import ImitationInteraction
 initial = np.array([1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0], dtype=float)
 majority = ImitationInteraction('majority', target='voters', rule='majority', probability=1.0)
 voters = Element('voters', values={'state': initial}, space=LatticeSpace(12))
-system = System(elements=[voters], interactions=[majority]).prepare()
-system.simulate(until=1, random_state=0).get_values('voters.state')[-1].tolist()
+system = System(elements=[voters], interactions=[majority], random_state=0, until=1).prepare()
+system.simulate().get_values('voters.state')[-1].tolist()
 ```
 
 After one step the lone 0 at the fourth site has joined its neighbours, and the votes read
@@ -1298,8 +1439,8 @@ from skcomplex.core.components.spaces import NetworkSpace
 
 farms = Element('farms', values={'state': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(4)))
 adoption = ImitationInteraction('adoption', target='farms', rule='random', probability=1.0)
-village = System(elements=[farms], interactions=[adoption]).prepare()
-village.simulate(until=1, random_state=0).get_values('farms.state')[-1].tolist()
+village = System(elements=[farms], interactions=[adoption], random_state=0, until=1).prepare()
+village.simulate().get_values('farms.state')[-1].tolist()
 ```
 
 The four farms take the crop of the hub, and the hub takes the old crop of a farm, so the states read
@@ -1312,7 +1453,7 @@ own draws.
 
 **How it combines.** Its neighbours come from the space of the group, a `LatticeSpace` or a `NetworkSpace`, or from
 the `layer` of a network with several layers. The rules `'best'` and `'fermi'` read the payoff state, which another
-interaction, such as a game, writes.
+interaction, such as a game, writes. `params` holds model parameters, as for the other agent interactions.
 
 **Limits and errors.** It copies one discrete value, while a rate law along the edges, such as
 `RateLaw(s.target.x.diff(s.t), s.source.x - s.target.x)`, averages numeric states. The rule `'better'` runs with a
@@ -1355,7 +1496,6 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import EvolutionInteraction
@@ -1366,14 +1506,14 @@ def score(agent, system):
 
 
 initial = np.random.default_rng(0).integers(0, 2, size=(40, 20)).astype(float)
-agents = Element('agents', values={'strategy': initial, 'fitness': 0.0}, size=40)
+agents = Element('agents', values={'strategy': initial, 'fitness': 0.0}, n_members=40)
 scoring = Interaction(
     'scoring', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, score, phase='scoring')]
 )
 evolution = EvolutionInteraction('evolution', target='agents', phase='evolution')
-solver = MesaSolver(phases=[PhaseSpec('scoring'), PhaseSpec('evolution')])
-system = System(elements=[agents], interactions=[scoring, evolution], solver=solver).prepare()
-trajectory = system.simulate(until=30, random_state=0)
+solver = MesaSolver(phases={'scoring': {}, 'evolution': {}})
+system = System(elements=[agents], interactions=[scoring, evolution], solver=solver, random_state=0, until=30).prepare()
+trajectory = system.simulate()
 final = np.array(trajectory.get_agents('agents', 30).values['strategy'].tolist())
 float(initial.sum(axis=1).mean()), float(final.sum(axis=1).mean())
 ```
@@ -1386,7 +1526,7 @@ price, highest at 3.
 
 ```python continuation
 prices = np.random.default_rng(0).uniform(0, 6, size=(30, 1))
-firms = Element('firms', values={'strategy': prices}, size=30)
+firms = Element('firms', values={'strategy': prices}, n_members=30)
 learning = EvolutionInteraction(
     'learning',
     target='firms',
@@ -1396,8 +1536,8 @@ learning = EvolutionInteraction(
     mutation=0.5,
     evaluate=lambda strategies, system: -((strategies[:, 0] - 3.0) ** 2),
 )
-market = System(elements=[firms], interactions=[learning]).prepare()
-learned = np.array(market.simulate(until=20, random_state=0).get_agents('firms', 20).values['strategy'].tolist())
+market = System(elements=[firms], interactions=[learning], random_state=0, until=20).prepare()
+learned = np.array(market.simulate().get_agents('firms', 20).values['strategy'].tolist())
 round(float(prices.std()), 2), round(float(learned.mean()), 2), round(float(learned.std()), 2)
 ```
 
@@ -1411,7 +1551,7 @@ member at a time by the process of Moran, or by death and birth, truncation, or 
 **How it combines.** The strategies and the fitness are values of the members of a group. An agent rule, a game, or
 the function `evaluate` writes the fitness, and the phases of
 [`MesaSolver`](../build_a_custom_system/agent_based_systems.md#activation-and-phases) order the scoring before the
-breeding.
+breeding. `params` holds the model parameters that `evaluate` reads with `system.get_parameter(name)`.
 
 **Limits and errors.** It replaces strategies across the whole group, while `ImitationInteraction` copies neighbours.
 The counts must be valid, and `prepare` raises a `ValidationError` for a negative elite.
@@ -1454,22 +1594,33 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import BirthDeathInteraction
 
-cells = Element('cells', values={'mass': 8.0}, size=1)
+cells = Element('cells', values={'mass': 8.0}, n_members=1)
 division = BirthDeathInteraction('division', target='cells', birth=1.0, split=('mass',))
-system = System(elements=[cells], interactions=[division], space=LatticeSpace((3, 3))).prepare()
-system.simulate(until=2, random_state=0).get_agents('cells', 2).values['mass'].tolist()
+system = System(
+    elements=[cells], interactions=[division], space=LatticeSpace((3, 3)), random_state=0, until=2
+).prepare()
+system.simulate().get_agents('cells', 2).values['mass'].tolist()
 ```
 
-After two steps four cells of mass 2.0 share the mass 8 of the first.
+After two steps four cells of mass 2.0 share the mass 8 of the first. The group grows, so `get_values` gives the masses
+as one array per frame, one value per cell alive at that frame.
+
+```python continuation
+[mass.tolist() for mass in system.simulate().get_values('cells.mass')]
+```
+
+The masses are `[8.0]`, then `[4.0, 4.0]`, then four times 2.0.
 
 Rabbits in a warren breed with the probability 0.3 and die with the probability 0.1 each step. The interaction reports
 the births and deaths of every step.
 
 ```python continuation
-rabbits = Element('rabbits', values={'mass': 0.0}, size=10)
+rabbits = Element('rabbits', values={'mass': 0.0}, n_members=10)
 breeding = BirthDeathInteraction('breeding', target='rabbits', birth=0.3, death=0.1)
-field = System(elements=[rabbits], interactions=[breeding], space=LatticeSpace((10, 10))).prepare()
-warren = field.simulate(until=5, random_state=0)
+field = System(
+    elements=[rabbits], interactions=[breeding], space=LatticeSpace((10, 10)), random_state=0, until=5
+).prepare()
+warren = field.simulate()
 warren.get_values('breeding.births')[1:].tolist(), warren.get_values('breeding.deaths')[1:].tolist()
 ```
 
@@ -1482,7 +1633,8 @@ of `values`, share the states of `split` with the parent, and may then mutate.
 **How it combines.** Its group grows and shrinks as members come and go, with no setting. Further options reset or
 replace the parent, renew a dying agent in place, cull a member of a kin group, and add arrivals without a parent. A
 [`JumpLaw`](laws.md#jumplaw) changes numeric states of a fixed set of members, while this interaction adds and removes
-the members themselves.
+the members themselves. `params` holds the model parameters that the functions of births and deaths read with
+`system.get_parameter(name)`, such as the upkeep below which an agent dies.
 
 **Limits and errors.** Births come by a probability or by a rate, not both, and `prepare` raises a
 `ValidationError` when both are given.
@@ -1518,29 +1670,35 @@ A `MatchingInteraction` pairs requesters with providers by a rule and settles ev
 highest value they accept in their `reserve` state and the quantity they want in `quantity`, and providers the lowest
 value they accept and the quantity they offer. Every match lowers the quantities of both sides and moves the states of
 `transfers`. Here four buyers meet four sellers in a market for one good, and the function `trade` runs one round
-under a given rule.
+under a given rule and its settings.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
-from skcomplex.systems.general.matching import BatchMatchingSpec, MatchingInteraction
+from skcomplex.systems.general.matching import MatchingInteraction
 
 
-def trade(rule, on_match=None):
+def trade(rule, rule_params=None, on_match=None):
     bids = {'reserve': [10.0, 8.0, 6.0, 4.0], 'quantity': 1.0, 'money': 20.0, 'goods': 0.0, 'partner': -1.0}
     asks = {'reserve': [3.0, 5.0, 7.0, 9.0], 'quantity': 1.0, 'money': 0.0, 'goods': 1.0, 'partner': -1.0}
-    buyers = Element('buyers', values=bids, size=4)
-    sellers = Element('sellers', values=asks, size=4)
+    buyers = Element('buyers', values=bids, n_members=4)
+    sellers = Element('sellers', values=asks, n_members=4)
     transfers = (('money', -1), ('goods', 1))
     market = MatchingInteraction(
-        'market', requesters='buyers', providers='sellers', rule=rule, transfers=transfers, on_match=on_match
+        'market',
+        requesters='buyers',
+        providers='sellers',
+        rule=rule,
+        rule_params=rule_params,
+        transfers=transfers,
+        on_match=on_match,
     )
-    trajectory = System(elements=[buyers, sellers], interactions=[market]).prepare().simulate(until=1, random_state=0)
+    trajectory = System(elements=[buyers, sellers], interactions=[market], random_state=0, until=1).prepare().simulate()
     value, volume = trajectory.get_values('market.value')[-1], trajectory.get_values('market.volume')[-1]
     return round(float(value), 2), float(volume)
 
 
-trade(BatchMatchingSpec())
+trade('batch')
 ```
 
 A batch auction pairs the buyer at 10 with the seller at 3 and the buyer at 8 with the seller at 5, and both units
@@ -1556,13 +1714,15 @@ pairs the two groups with `pairs`, the primitive of the core that pairs agents, 
 runs once per round of its phase, runs the algorithm of its rule on the offers, and reports `<label>.value`, the
 clearing value weighted by quantity, `<label>.volume`, and `<label>.unmatched`. With `('money', -1)` the value times the
 quantity moves from the requester to the provider, and with `('goods', 1)` the quantity moves back, so the totals stay
-the same. `on_match(match, system)` adds any other effect.
+the same. `on_match` adds any other effect.
 
-**How it combines.** The rule is one of the specs below, or a function `rule(requesters, providers, rng, capacity)`
-that returns pairs, which match at the midpoint of both limits. A name given as a pair, such as
-`reserve=('bid', 'ask')`, names the state of the requesters and of the providers. A labelled
-[`RateLaw`](laws.md#ratelaw) flow map moves amounts between given stocks, while this interaction forms the pairs
-first.
+**How it combines.** The rule is one of the names below, with its settings in the dict `rule_params`, as scikit-learn
+pairs `metric` with `metric_params`. It can also be a function `rule(requesters, providers, random_state, capacity)` that
+returns pairs, which match at the midpoint of both limits. A name given as a pair, such as `reserve=('bid', 'ask')`,
+names the state of the requesters and of the providers. A labelled [`RateLaw`](laws.md#ratelaw) flow map moves amounts
+between given stocks, while this interaction forms the pairs first. `params` holds the model parameters that
+`on_match` and the rules of the agents read with `system.get_parameter(name)`, while `rule_params` holds the settings
+of the rule.
 
 **Limits and errors.** A transfer moves value with the sign -1 or quantity with the sign 1, and `prepare` raises a
 `ValidationError` for another sign.
@@ -1581,162 +1741,135 @@ The message reads "The transfer of 'money' has the sign 2. Use one of (-1, 1)."
 
 See its [API entry][skcomplex.systems.general.matching].
 
-## RandomSearchSpec
+### Random search
 
-A `RandomSearchSpec` is the default rule of a matching, the decentralised exchange of Hamill and Gilbert (2016,
-chapter 5). Every requester, in random order, meets up to `tries` providers that still offer something and matches
-when the limits cross, at the midpoint of the two limits or at the limit of one side. Job seekers who meet a few firms
-and buyers in a bazaar search this way. It continues the market of [`MatchingInteraction`](#matchinginteraction).
+The rule `'random-search'` is the default, the decentralised exchange of Hamill and Gilbert (2016, chapter 5). Every
+requester, in random order, meets up to `tries` providers that still offer something and matches when the limits
+cross, at the midpoint of the two limits or at the limit of one side. Job seekers who meet a few firms and buyers in a
+bazaar search this way.
 
 ```python continuation
-from skcomplex.systems.general.matching import RandomSearchSpec
-
-trade(RandomSearchSpec()), trade(RandomSearchSpec(tries=4))
+trade('random-search'), trade('random-search', {'tries': 4})
 ```
 
 With one meeting per buyer two units trade at a mean value of 8.0. With four meetings three units trade at 6.83, since
-more buyers find a seller whose limit they accept. The value rule is `'midpoint'`, `'requester'`, or `'provider'`, and
-the matching raises a `ValidationError` for any other when it checks its rule. See its
-[API entry][skcomplex.systems.general.matching].
+more buyers find a seller whose limit they accept. The setting `value` is `'midpoint'`, `'requester'`, or
+`'provider'`, and the matching raises a `ValidationError` for any other when it checks its rule.
 
-## PartnerMatchingSpec
+### Partners
 
-A `PartnerMatchingSpec` lets requesters pick partners among candidates and then trade at a value. It is a
-`PartnerSpec` of the core with the value of a pair, which only a matching reads. Its settings `candidates`, `choice`,
-`fallback`, `capacity`, and `score` are those of `PartnerSpec`, such as the nearest shops of a buyer or the firms
-within reach of a worker.
+The rule `'partner'` lets requesters pick partners among candidates and then trade at a value. Its settings
+`candidates`, `choice`, `fallback`, `capacity`, and `score` are the keywords of `pairs`, such as the nearest shops of a
+buyer or the firms within reach of a worker, and `value` says the value at which each pair settles.
 
 ```python continuation
-from skcomplex.systems.general.matching import PartnerMatchingSpec
-
-trade(PartnerMatchingSpec())
+trade('partner')
 ```
 
-Each buyer picks a seller whose limit it accepts, and four units trade at a mean value of 6.5. See its
-[API entry][skcomplex.systems.general.matching].
+Each buyer picks a seller whose limit it accepts, and four units trade at a mean value of 6.5.
 
-## PartnerSwitchSpec
+### Partner switch
 
-A `PartnerSwitchSpec` keeps a partner across steps and switches with friction, as in Caiani et al. (2016, chapter 2).
-Every requester samples `sample` providers, and when the lowest limit among them is below that of its partner it
-switches with the probability `1 - exp(intensity (p_new - p_old) / p_new)`. Households that keep their shops and firms
-that keep their banks follow this rule. The state `partner` holds the id of the partner, which is why the traders
-above declare it.
+The rule `'partner-switch'` keeps a partner across steps and switches with friction, as in Caiani et al. (2016,
+chapter 2). Every requester samples `sample` providers, and when the lowest limit among them is below that of its
+partner it switches with the probability `1 - exp(intensity (p_new - p_old) / p_new)`. Households that keep their
+shops and firms that keep their banks follow this rule. The state `partner` holds the id of the partner, which is why
+the traders above declare it.
 
 ```python continuation
-from skcomplex.systems.general.matching import PartnerSwitchSpec
-
-trade(PartnerSwitchSpec())
+trade('partner-switch')
 ```
 
-Three units trade at a mean value of 5.0, the limits of the chosen sellers. See its
-[API entry][skcomplex.systems.general.matching].
+Three units trade at a mean value of 5.0, the limits of the chosen sellers.
 
-## QueueSpec
+### Queue
 
-A `QueueSpec` serves requesters one by one, first come first served. Requesters queue in random order, by decreasing
-reserve, or in order of creation, and each matches at the reserve of the cheapest provider whose reserve it accepts.
-Customers at a shop and households waiting for housing queue this way.
+The rule `'queue'` serves requesters one by one, first come first served. Requesters queue in random order, by
+decreasing reserve, or in order of creation, and each matches at the reserve of the cheapest provider whose reserve it
+accepts. Customers at a shop and households waiting for housing queue this way.
 
 ```python continuation
-from skcomplex.systems.general.matching import QueueSpec
-
-trade(QueueSpec(order='reserve'))
+trade('queue', {'order': 'reserve'})
 ```
 
 The buyers at 10 and 8 buy from the sellers at 3 and 5, so two units trade at a mean value of 4.0, and the buyers at
-6 and 4 get nothing. An unknown order raises a `ValidationError` when the matching checks its rule.
+6 and 4 get nothing. An unknown order, or a key the rule does not take, raises a `ValidationError` when the matching
+checks its rule.
 
 ```python continuation
 from skcomplex.core.errors import ValidationError
 
 try:
-    trade(QueueSpec(order='alphabetical'))
+    trade('queue', {'order': 'alphabetical'})
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message reads "Unknown order 'alphabetical'. Use one of ('random', 'reserve', 'sequential')." See its
-[API entry][skcomplex.systems.general.matching].
+The message lists the error of the matching, "Unknown order 'alphabetical' in the rule_params of 'market'. Use one of
+('random', 'reserve', 'sequential')."
 
-## IterativeMatchingSpec
+### Iterative matching
 
-An `IterativeMatchingSpec` moves a value until supply meets demand, the tâtonnement of Walras, as in Hamill and
-Gilbert (2016, chapter 5). From the last clearing value, or the median of the limits, the value moves by
-`p <- p (1 + adjustment (D - S) / (D + S))` until the relative excess of requests falls below `tolerance`. The members
-then match at that value, and the long side is rationed in random order. Prices in general equilibrium and wages in a
-labour market adjust this way.
+The rule `'iterative'` moves a value until supply meets demand, the tâtonnement of Walras, as in Hamill and Gilbert
+(2016, chapter 5). From the last clearing value, or the median of the limits, the value moves by
+`p <- p (1 + adjustment (D - S) / (D + S))` until the relative excess of requests falls below `tolerance`, for at most
+`iterations` steps. The members then match at that value, and the long side is rationed in random order. Prices in
+general equilibrium and wages in a labour market adjust this way.
 
 ```python continuation
-from skcomplex.systems.general.matching import IterativeMatchingSpec
-
-trade(IterativeMatchingSpec())
+trade('iterative')
 ```
 
-The value settles where two units are requested and offered, and both trade at 6.5. See its
-[API entry][skcomplex.systems.general.matching].
+The value settles where two units are requested and offered, and both trade at 6.5.
 
-## ContinuousMatchingSpec
+### Continuous matching
 
-A `ContinuousMatchingSpec` matches offers as they arrive, as a limit order book does, following Caiani et al. (2016,
+The rule `'continuous'` matches offers as they arrive, as a limit order book does, following Caiani et al. (2016,
 chapter 3). An arriving offer matches the best resting offers of the other side at their limits as long as the limits
 cross, and its remainder rests until the end of the matching.
 
 ```python continuation
-from skcomplex.systems.general.matching import ContinuousMatchingSpec
-
-trade(ContinuousMatchingSpec())
+trade('continuous')
 ```
 
-Three units trade at a mean value of 7.0, each at the limit of the offer that was resting. The order of arrival is
-`'random'` or `'sequential'`. See its [API entry][skcomplex.systems.general.matching].
+Three units trade at a mean value of 7.0, each at the limit of the offer that was resting. The setting `arrival` is
+`'random'` or `'sequential'`.
 
-## StableMatchingSpec
+### Stable matching
 
-A `StableMatchingSpec` pairs by mutual preferences, the stable matching of Gale and Shapley that matches medical
-residents with hospitals and students with schools. Requesters rank providers by `requester_preference`, by default
-the lower reserve, and providers rank requesters by `provider_preference`, by default the higher reserve. The solver
-of the `matching` library pairs every requester with at most one provider, so no requester and provider prefer each
-other to their partners.
+The rule `'stable'` pairs by mutual preferences, the stable matching of Gale and Shapley that matches medical residents
+with hospitals and students with schools. Requesters rank providers by `requester_preference`, by default the lower
+reserve, and providers rank requesters by `provider_preference`, by default the higher reserve. Every requester pairs
+with at most one provider, so no requester and provider prefer each other to their partners.
 
 ```python continuation
-from skcomplex.systems.general.matching import StableMatchingSpec
-
-trade(StableMatchingSpec())
+trade('stable')
 ```
 
-Two units trade at a mean value of 4.0, the limits of the providers, since `value='provider'` is the default. See its
-[API entry][skcomplex.systems.general.matching].
+Two units trade at a mean value of 4.0, the limits of the providers, since `value='provider'` is the default.
 
-## MatchSpec
+### Batch matching
 
-A `MatchSpec` records one match that a rule made: the requester, the provider, the quantity, and the value per unit.
-The function `on_match` of a `MatchingInteraction` receives one for every match, such as the loan a borrower takes at a
-rate.
-
-```python continuation
-matches = []
-trade(BatchMatchingSpec(), on_match=lambda match, system: matches.append((match.quantity, match.value)))
-matches
-```
-
-The batch auction makes two matches of one unit, each at 6.5. See its
-[API entry][skcomplex.systems.general.matching].
-
-## BatchMatchingSpec
-
-A `BatchMatchingSpec` collects every offer and clears them at one value, as the call auction that opens a stock
-exchange does. Requesters are sorted by decreasing and providers by increasing limit, and they pair while the limit of
-the requester covers that of the provider. The value is the midpoint of the last paired limits.
+The rule `'batch'` collects every offer and clears them at one value, as the call auction that opens a stock exchange
+does. Requesters are sorted by decreasing and providers by increasing limit, and they pair while the limit of the
+requester covers that of the provider. The value is the midpoint of the last paired limits.
 [`MatchingInteraction`](#matchinginteraction) runs it above, where two units clear at 6.5, and the
 [market in two phases](#a-market-in-two-phases) below runs it over several rounds. It takes no settings.
 
+### Every match
+
+The function `on_match` receives every match as the keyword arguments `requester`, `provider`, `quantity`, `value`,
+and `system`, such as the loan a borrower takes at a rate. A function that reads only some of them takes the others in
+`**kwargs`.
+
 ```python continuation
-BatchMatchingSpec()
+matches = []
+trade('batch', on_match=lambda quantity, value, **kwargs: matches.append((quantity, value)))
+matches
 ```
 
-See its [API entry][skcomplex.systems.general.matching].
+The batch auction makes two matches of one unit, each at 6.5.
 
 ### A market in two phases
 
@@ -1752,11 +1885,10 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.general.matching import BatchMatchingSpec, MatchingInteraction
+from skcomplex.systems.general.matching import MatchingInteraction
 
 
 class QuoteInteraction(Interaction):
@@ -1769,12 +1901,12 @@ class QuoteInteraction(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.quote, phase='quote')]
 
     def quote(self, agent, system):
-        agent.bid = system.rng.uniform(0, agent.value) if agent.demand else 0.0
-        agent.ask = system.rng.uniform(agent.value, 2.0) if agent.supply else 2.0
+        agent.bid = system.random_state.uniform(0, agent.value) if agent.demand else 0.0
+        agent.ask = system.random_state.uniform(agent.value, 2.0) if agent.supply else 2.0
 
 
 class ClerkInteraction(Interaction):
-    reports = ('traded',)
+    _reports = ('traded',)
 
     def __init__(self, label, *, buyers: Role = 'buyers', fee=0.0):
         super().__init__(label)
@@ -1783,9 +1915,9 @@ class ClerkInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s, self.act, phase='trade')]
+        self.laws_ = [UpdateLaw(s, self._act, phase='trade')]
 
-    def act(self, system):
+    def _act(self, system):
         traded = sum(agent.goods for agent in system.get_agents('buyers'))
         system.report('traded', traded)
         system.set_parameter('fee', 0.01 * traded)
@@ -1796,7 +1928,7 @@ quotes = {'bid': 0.0, 'ask': 0.0, 'demand': 0.0, 'supply': 0.0, 'money': 0.0, 'g
 buyers = {**quotes, 'value': rng.uniform(0.5, 2, 20), 'demand': 1.0, 'money': 2.0}
 sellers = {**quotes, 'value': rng.uniform(0, 1.5, 20), 'supply': 1.0}
 auction = System(
-    elements=[Element('buyers', values=buyers, size=20), Element('sellers', values=sellers, size=20)],
+    elements=[Element('buyers', values=buyers, n_members=20), Element('sellers', values=sellers, n_members=20)],
     interactions=[
         QuoteInteraction('buyer_quotes', target='buyers'),
         QuoteInteraction('seller_quotes', target='sellers'),
@@ -1804,7 +1936,7 @@ auction = System(
             'auction',
             requesters='buyers',
             providers='sellers',
-            rule=BatchMatchingSpec(),
+            rule='batch',
             reserve=('bid', 'ask'),
             quantity=('demand', 'supply'),
             cap='money',
@@ -1813,9 +1945,11 @@ auction = System(
         ),
         ClerkInteraction('clerk'),
     ],
-    solver=MesaSolver(phases=[PhaseSpec('quote'), PhaseSpec('trade')]),
+    solver=MesaSolver(phases={'quote': {}, 'trade': {}}),
+    random_state=0,
+    until=5,
 ).prepare()
-trajectory = auction.simulate(until=5, random_state=0)
+trajectory = auction.simulate()
 prices = [round(float(price), 3) for price in trajectory.get_values('auction.value')[1:]]
 prices, trajectory.get_values('auction.volume')[1:].tolist(), round(float(trajectory.get_values('clerk.fee')[-1]), 3)
 ```
@@ -1839,8 +1973,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth]).prepare()
-algae.simulate(until=5).get_values('algae.size').tolist()
+algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], until=5).prepare()
+algae.simulate().get_values('algae.size').tolist()
 ```
 
 The Thue and Morse sequence of symbolic dynamics comes from the same classes, with `0` becoming `01` and `1`
@@ -1848,16 +1982,20 @@ becoming `10`.
 
 ```python continuation
 doubling = RewritingInteraction('doubling', target='morse', laws=[ProductionLaw('0', '01'), ProductionLaw('1', '10')])
-morse = System(elements=[WordElement('morse', axiom='0')], interactions=[doubling]).prepare()
-morse.simulate(until=3).get_values('morse.size').tolist()
+morse = System(elements=[WordElement('morse', axiom='0')], interactions=[doubling], until=3).prepare()
+morse.simulate().get_values('morse.size').tolist()
 ```
 
 **How the engine runs it.** Each generation applies every production to every matching symbol at once. The
 rewriting solver advances one generation per unit of time and records the size of the word as the state `size`.
 
 **How it combines.** The interactions that bind it set its productions, and a system of words holds only words,
-patches, and these interactions. A `geometry` draws the word as line segments, as a turtle does, for plants and fractal
-curves.
+patches, and these interactions. An `angle` draws the word as line segments, as a turtle walks it, for plants and
+fractal curves: `F` draws a step, `+` and `-` turn by the angle, and `[` and `]` save and restore the position for
+branches. The keywords `step`, `contraction`, `symbols`, `dimension`, and `heading` set the rest of the drawing, and
+the step shrinks by `contraction` at every generation, so the Koch curve keeps its size. A module, the tuple
+`(name, parameters)` such as `('F', (0.5,))`, gives a symbol parameters, and a word mixes plain symbols and modules in
+a list, as the parametric plant of [Rewriting systems](../build_a_custom_system/rewriting_systems.md) does.
 
 **Limits and errors.** The word grows at every generation, so `max_size` bounds it. A symbol outside `alphabet`, or a
 word that would grow past `max_size`, raises a `RewritingError` during the run.
@@ -1866,7 +2004,7 @@ word that would grow past `max_size`, raises a `RewritingError` during the run.
 from skcomplex.core.errors import RewritingError
 
 try:
-    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth]).prepare().simulate(until=5)
+    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth], until=5).prepare().simulate()
 except RewritingError as error:
     message = str(error)
 message
@@ -1890,8 +2028,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 doubling = RewritingInteraction('doubling', target='word', laws=[ProductionLaw('A', 'AA')])
-word = System(elements=[WordElement('word', axiom='A')], interactions=[doubling]).prepare()
-word.simulate(until=3).get_values('word.size').tolist()
+word = System(elements=[WordElement('word', axiom='A')], interactions=[doubling], until=3).prepare()
+word.simulate().get_values('word.size').tolist()
 ```
 
 The word holds 1, 2, 4, and 8 symbols.
@@ -1918,8 +2056,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
-koch = System(elements=[WordElement('koch', axiom='F')], interactions=[bend]).prepare()
-koch.simulate(until=3).get_values('koch.size').tolist()
+koch = System(elements=[WordElement('koch', axiom='F')], interactions=[bend], until=3).prepare()
+koch.simulate().get_values('koch.size').tolist()
 ```
 
 The word holds 1, 8, 36, and 148 symbols, since every segment becomes four segments and four turns.
@@ -1930,8 +2068,8 @@ phrase becomes a determiner `D` and a word `W`, and a verb phrase takes a noun p
 ```python continuation
 grammar = [ProductionLaw('S', 'NV'), ProductionLaw('N', 'DW'), ProductionLaw('V', 'VN')]
 parsing = RewritingInteraction('grammar', target='sentence', laws=grammar)
-sentence = System(elements=[WordElement('sentence', axiom='S')], interactions=[parsing]).prepare()
-sentence.simulate(until=3).get_values('sentence.size').tolist()
+sentence = System(elements=[WordElement('sentence', axiom='S')], interactions=[parsing], until=3).prepare()
+sentence.simulate().get_values('sentence.size').tolist()
 ```
 
 The structure holds 1, 2, 4, and 6 symbols.
@@ -1967,34 +2105,30 @@ See its [API entry][skcomplex.systems.general.rewriting].
 ## PatchElement
 
 A `PatchElement` holds tiles, placed copies of basic shapes, and the substitutions of an interaction that binds it
-replace them by smaller pieces at every generation. Keeping the outer thirds of every interval builds the Cantor set.
+replace them by smaller pieces at every generation. Its `prototiles` is a dict from the name of every shape, which
+names the count state of its tiles, to its vertices, two for a segment and at least three for a polygon. Keeping the
+outer thirds of every interval builds the Cantor set.
 
 ```python
 from skcomplex.core.systems import System
-from skcomplex.systems.general.rewriting import (
-    AffineSpec,
-    PatchElement,
-    PrototileSpec,
-    RewritingInteraction,
-    SubstitutionLaw,
-)
+from skcomplex.systems.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
 
-thirds = [AffineSpec(scale=1 / 3), AffineSpec(scale=1 / 3, translation=(2 / 3, 0))]
+thirds = [{'scale': 1 / 3}, {'scale': 1 / 3, 'translation': (2 / 3, 0)}]
 removal = RewritingInteraction(
     'removal', target='cantor', laws=[SubstitutionLaw('interval', [('interval', third) for third in thirds])]
 )
-cantor = PatchElement('cantor', prototiles=[PrototileSpec('interval', [(0, 0), (1, 0)])])
-System(elements=[cantor], interactions=[removal]).prepare().simulate(until=3).get_values('cantor.size').tolist()
+cantor = PatchElement('cantor', prototiles={'interval': [(0, 0), (1, 0)]})
+System(elements=[cantor], interactions=[removal], until=3).prepare().simulate().get_values('cantor.size').tolist()
 ```
 
 Replacing every triangle by its three corner triangles builds the Sierpinski triangle of geometry.
 
 ```python continuation
 corners = [(0, 0), (1 / 2, 0), (1 / 4, 1 / 2)]
-pieces = [('triangle', AffineSpec(scale=1 / 2, translation=corner)) for corner in corners]
+pieces = [('triangle', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
 copies = RewritingInteraction('copies', target='sierpinski', laws=[SubstitutionLaw('triangle', pieces)])
-triangle = PatchElement('sierpinski', prototiles=[PrototileSpec('triangle', [(0, 0), (1, 0), (1 / 2, 1)])])
-System(elements=[triangle], interactions=[copies]).prepare().simulate(until=3).get_values('sierpinski.size').tolist()
+triangle = PatchElement('sierpinski', prototiles={'triangle': [(0, 0), (1, 0), (1 / 2, 1)]})
+System(elements=[triangle], interactions=[copies], until=3).prepare().simulate().get_values('sierpinski.size').tolist()
 ```
 
 **How the engine runs it.** Each generation applies every substitution to every tile of its prototile at once, and
@@ -2009,8 +2143,8 @@ otherwise.
 from skcomplex.core.errors import RewritingError
 
 try:
-    interval = PrototileSpec('interval', [(0, 0), (1, 0)])
-    PatchElement('patch', tiles=[('square', None)], prototiles=[interval]).prepare()
+    interval = {'interval': [(0, 0), (1, 0)]}
+    PatchElement('patch', tiles=[('square', None)], prototiles=interval).prepare()
 except RewritingError as error:
     message = str(error)
 message
@@ -2027,24 +2161,22 @@ See its [API entry][skcomplex.systems.general.rewriting].
 ## SubstitutionLaw
 
 A `SubstitutionLaw` replaces every tile of a prototile, a shape of tile, by smaller placed pieces at every generation.
-The Sierpinski carpet keeps eight of the nine thirds of every square.
+Each piece pairs a prototile name with an affine map from the frame of the parent tile, a dict of the keywords
+`scale`, `rotation` in degrees, `translation`, and `reflect` across the x axis, or of `matrix`, a homogeneous 3 by 3
+matrix. A missing keyword keeps the identity, and the scale, the rotation, and the translation can be expressions of
+the parameters of the patch, which every generation evaluates. The Sierpinski carpet keeps eight of the nine thirds of
+every square.
 
 ```python
 from skcomplex.core.systems import System
-from skcomplex.systems.general.rewriting import (
-    AffineSpec,
-    PatchElement,
-    PrototileSpec,
-    RewritingInteraction,
-    SubstitutionLaw,
-)
+from skcomplex.systems.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
 
 corners = [(i / 3, j / 3) for i in range(3) for j in range(3) if (i, j) != (1, 1)]
-pieces = [('square', AffineSpec(scale=1 / 3, translation=corner)) for corner in corners]
-square = PrototileSpec('square', [(0, 0), (1, 0), (1, 1), (0, 1)])
+pieces = [('square', {'scale': 1 / 3, 'translation': corner}) for corner in corners]
+square = {'square': [(0, 0), (1, 0), (1, 1), (0, 1)]}
 holes = RewritingInteraction('holes', target='carpet', laws=[SubstitutionLaw('square', pieces)])
-carpet = System(elements=[PatchElement('carpet', prototiles=[square])], interactions=[holes]).prepare()
-carpet.simulate(until=3).get_values('carpet.size').tolist()
+carpet = System(elements=[PatchElement('carpet', prototiles=square)], interactions=[holes], until=3).prepare()
+carpet.simulate().get_values('carpet.size').tolist()
 ```
 
 The carpet holds 1, 8, 64, and 512 squares.
@@ -2054,10 +2186,10 @@ squares of half the size.
 
 ```python continuation
 corners = [(0, 0), (1 / 2, 0), (0, 1 / 2), (1 / 2, 1 / 2)]
-pieces = [('square', AffineSpec(scale=1 / 2, translation=corner)) for corner in corners]
+pieces = [('square', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
 refinement = RewritingInteraction('refinement', target='grid', laws=[SubstitutionLaw('square', pieces)])
-grid = System(elements=[PatchElement('grid', prototiles=[square])], interactions=[refinement]).prepare()
-grid.simulate(until=3).get_values('grid.size').tolist()
+grid = System(elements=[PatchElement('grid', prototiles=square)], interactions=[refinement], until=3).prepare()
+grid.simulate().get_values('grid.size').tolist()
 ```
 
 The tiling holds 1, 4, 16, and 64 squares.
@@ -2068,97 +2200,38 @@ one generation per unit of time, and records the number of tiles as the state `s
 **How it combines.** An interaction that binds a `PatchElement` sets its substitutions, and several prototiles with one law each build a
 tiling of several shapes, as the Penrose tiling does.
 
-**Limits and errors.** Each piece pairs a prototile name with an `AffineSpec`, the map from the frame of the parent
-tile, and preparing a system with it raises a `RewritingError` for any other piece.
+**Limits and errors.** Each piece pairs a prototile name with the dict of its map, and preparing a system with it
+raises a `RewritingError` for any other piece or for an unknown key of the dict.
 
 ```python continuation
 from skcomplex.core.errors import RewritingError
 
 thirds = RewritingInteraction('thirds', target='tiles', laws=[SubstitutionLaw('square', [('square', 1 / 3)])])
 try:
-    System(elements=[PatchElement('tiles', prototiles=[square])], interactions=[thirds]).prepare()
+    System(elements=[PatchElement('tiles', prototiles=square)], interactions=[thirds]).prepare()
 except RewritingError as error:
     message = str(error)
 message
 ```
 
-The message says that a piece is a prototile name and an `AffineSpec`, not `('square', 0.3333333333333333)`. The fix
-is `('square', AffineSpec(scale=1 / 3))`.
+The message says that a piece is a prototile name and a dict of its map, not `('square', 0.3333333333333333)`. The
+fix is `('square', {'scale': 1 / 3})`.
 
 **A field realization.** The [PatchElement](#patchelement) section holds the Cantor set and the Sierpinski
 triangle, realizations of mathematics.
 
 See its [API entry][skcomplex.systems.general.rewriting].
 
-## ModuleSpec
-
-A `ModuleSpec` is a symbol of a word with parameters, such as a segment `F(0.5)` of length 0.5 or an apex `A(x)` whose
-parameter a production reads. A word mixes plain symbols and modules, and `parse_word` reads it into modules.
-
-```python
-from skcomplex.systems.general.rewriting import ModuleSpec
-
-[module.name for module in ModuleSpec.parse_word(['F', ModuleSpec('A', (1.0,)), '+-'])]
-```
-
-The word reads as the modules `F`, `A`, `+`, and `-`. The parametric plant of [Rewriting
-systems](../build_a_custom_system/rewriting_systems.md) shrinks its apex with them. See its
-[API entry][skcomplex.systems.general.rewriting].
-
-## AffineSpec
-
-An `AffineSpec` places a piece of a substitution in the frame of its parent tile, by a scale, a rotation, a
-translation, and an optional reflection. The right third of an interval is the interval scaled by a half and shifted
-by one.
-
-```python
-from skcomplex.systems.general.rewriting import AffineSpec
-
-AffineSpec(scale=0.5, translation=(1, 0)).get_matrix_at({}).tolist()
-```
-
-The homogeneous matrix is `[[0.5, 0, 1], [0, 0.5, 0], [0, 0, 1]]`. Its entries can be expressions of the parameters
-of the patch, which every generation evaluates. See its [API entry][skcomplex.systems.general.rewriting].
-
-## PrototileSpec
-
-A `PrototileSpec` is a shape of which the tiles of a patch are placed copies, a segment of two vertices or a polygon
-of at least three. Its name names the count state of its tiles.
-
-```python
-from skcomplex.systems.general.rewriting import PrototileSpec
-
-interval = PrototileSpec('interval', [(0, 0), (1, 0)])
-square = PrototileSpec('square', [(0, 0), (1, 0), (1, 1), (0, 1)])
-interval.is_segment, square.is_segment
-```
-
-The interval is a segment and the square a polygon. See its [API entry][skcomplex.systems.general.rewriting].
-
-## GeometrySpec
-
-A `GeometrySpec` draws a word as line segments, as a turtle walks it: `F` draws a step, `+` and `-` turn by the angle,
-and `[` and `]` save and restore the position for branches. The step shrinks by `contraction` at every generation, so
-the Koch curve keeps its size.
-
-```python
-from skcomplex.systems.general.rewriting import GeometrySpec
-
-GeometrySpec(angle=60.0, contraction=1 / 3).dimension
-```
-
-The drawing is in two dimensions unless `dimension=3`. See its [API entry][skcomplex.systems.general.rewriting].
-
 ## GeometryVisual
 
 A `GeometryVisual` logs the word or the patch of an element to the Rerun viewer, as line strips, or as an image for a
-filled patch, with the counts of its symbols or tiles as time series. Words and patches name it as their `visual`, so a
-`RerunObserver` draws them with it.
+filled patch, with the counts of its symbols or tiles as time series. Words and patches draw with it by default, so a
+`RerunObserver` shows them with it.
 
 ```python
 from skcomplex.systems.general.rewriting import GeometryVisual, WordElement
 
-WordElement.visual.kind is GeometryVisual, GeometryVisual(filled=True)
+WordElement('word').prepare().default_visual_[0] is GeometryVisual, GeometryVisual(filled=True)
 ```
 
 See its [API entry][skcomplex.systems.general.rewriting].
@@ -2197,7 +2270,7 @@ A field with its own term names its recipe, and `general` uses neutral names. On
 holds the components of a system. Components of every field build on them.
 
 **A component the engine handles by type.** A law that a kernel lowers goes to the core under a mathematical name. The
-binding `along=RandomPartition(k)` of [`Interaction`](interactions.md#interaction) stays in the core, since a compile
+binding `along='partition', along_params={'size': k}` of [`Interaction`](interactions.md#interaction) stays in the core, since a compile
 pass lowers it to kernels over random groups, and economics and social science both form groups. The operator `bilinear`
 is in the core because the compiler lowers it, while `EncounterInteraction`, which only builds rate laws of bilinear
 forms, is a recipe.
@@ -2213,15 +2286,15 @@ family `avalanches` of the physics `common` package, under the physics name `Top
 `SatisfiabilityInteraction` lives in the module of `PerceptronSatisfiabilitySystem`.
 
 ```python
-from skcomplex.core.components.interactions import Interaction, RandomPartition
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws.utils import bilinear
 from skcomplex.systems.general.agents import ChoiceInteraction
 
-components = [Interaction, RandomPartition, bilinear, ChoiceInteraction]
+components = [Interaction, bilinear, ChoiceInteraction]
 [component.__module__.rsplit('.', 1)[0] for component in components]
 ```
 
-The first three components live in `skcomplex.core.components` and the choice in `skcomplex.systems.general.agents`. The
+The first two components live in `skcomplex.core.components` and the choice in `skcomplex.systems.general.agents`. The
 toppling lives in the physics `common` package and the satisfiability in the module of its system, so the guide names
 them without importing them, since only system classes are imported from a field.
 
@@ -2256,7 +2329,7 @@ class BitRuleInteraction(Interaction):
 
 rule = BitRuleInteraction('sat', target='bits')
 try:
-    System(elements=[Element('bits', values={'bit': 0.0}, size=2)], interactions=[rule]).prepare()
+    System(elements=[Element('bits', values={'bit': 0.0}, n_members=2)], interactions=[rule]).prepare()
 except RoleElementError as error:
     message = str(error)
 message
@@ -2265,7 +2338,7 @@ message
 The message says that the role `target` of `sat` accepts the domain `boolean`, but the element `bits` has the state
 `bit` of the domain `real`. The fix is a Boolean value, such as `values={'bit': False}`.
 
-Finally, `sparse_identification` of the core returns a `System` of core components, never a class of
+Finally, the experiment `identify` of the core returns a `System` of core components, never a class of
 `skcomplex.systems`, so the core runs without the catalog.
 
 ### Recipes of one field
@@ -2281,7 +2354,7 @@ examples to read, and the gallery example of each system runs it.
   [Simplex domains](../build_a_custom_system/phase_space_fields.md#simplex-domains) runs it.
 - `PolicyRuleInteraction` sets parameters once per round of its phase from what happened in the round, as in
   `BrockHommesSystem` of `skcomplex.systems.economics.markets`. A plain `Interaction` that sets
-  `UpdateLaw(s, self.act, phase=...)` does the same, as the clerk of the market above shows.
+  `UpdateLaw(s, self._act, phase=...)` does the same, as the clerk of the market above shows.
 - `SpacetimeSpace` and `GeodesicInteraction` move a particle along the geodesics of a metric, as in
   `SchwarzschildPrecessionSystem` of `skcomplex.systems.physics.celestial_mechanics`. They need the extra
   `relativity`, which installs EinsteinPy.

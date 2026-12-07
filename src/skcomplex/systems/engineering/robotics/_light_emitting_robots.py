@@ -15,8 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -24,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 
 
 class LightEmittingRobotView(AgentViewProtocol, Protocol):
@@ -56,7 +55,7 @@ class LightEmittingRobotElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every robot.
 
-        size:
+        n_members:
             The number of robots, or `None` for one.
 
         space:
@@ -68,7 +67,7 @@ class LightEmittingRobotElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'light'})
+    _visual = ('agents', {'color_by': 'light'})
 
     def __init__(
         self,
@@ -78,10 +77,10 @@ class LightEmittingRobotElement(Element):
         light: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.phi = phi
         self.light = light
         self.speed = speed
@@ -134,9 +133,9 @@ class SensoryDelayInteraction(Interaction):
         -10.0
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -189,7 +188,7 @@ class SensoryDelayInteraction(Interaction):
         for robot, position, measured, speed in zip(robots, positions, light, speeds, strict=True):
             step = speed * self.step * np.array([math.cos(robot.phi), math.sin(robot.phi)])
             robot.move_to(tuple(np.mod(position + step, self.side)))
-            robot.phi = float(robot.phi + spread * system.rng.normal())
+            robot.phi = float(robot.phi + spread * system.random_state.normal())
             robot.light = float(measured)
             robot.speed = float(speed)
 
@@ -262,33 +261,54 @@ class LightEmittingRobotsSystem(BaseSystem):
         step:
             The time of one step.
 
-        random_state:
-            The seed or generator of the initial positions and directions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Mijalkov et al. 2016
+        - Argun et al. 2021
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import LightEmittingRobotsSystem
-        >>> LightEmittingRobotsSystem(5).prepare().system_.elements[0].size
+        >>> LightEmittingRobotsSystem(n_robots=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'engineering/robotics'
-    topics = ('robotics', 'active matter', 'delay', 'agents', 'swarms')
-    references = ('Mijalkov et al. 2016', 'Argun et al. 2021')
-    until = 400
+    _topics = ('robotics', 'active matter', 'delay', 'agents', 'swarms')
 
     def __init__(
         self,
-        n_robots: int = 50,
         *,
+        n_robots: int = 50,
         delay: float = 10.0,
         side: float = 10.0,
         I0: float = 5.0,
@@ -297,12 +317,29 @@ class LightEmittingRobotsSystem(BaseSystem):
         V_inf: float = 0.1,
         tau: float = 2.0,
         step: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_robots = n_robots
         self.delay = delay
         self.side = side
@@ -312,12 +349,10 @@ class LightEmittingRobotsSystem(BaseSystem):
         self.V_inf = V_inf
         self.tau = tau
         self.step = step
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        rng = check_random_state(self.random_state)
         positions = rng.uniform(0.0, self.side, (self.n_robots, 2))
         arena = ContinuousSpace(extent=(self.side, self.side), boundary='periodic')
         robots = LightEmittingRobotElement(
@@ -325,7 +360,7 @@ class LightEmittingRobotsSystem(BaseSystem):
             phi=rng.uniform(0.0, 2 * np.pi, self.n_robots),
             speed=self.V0,
             values={'x': positions[:, 0], 'y': positions[:, 1]},
-            size=self.n_robots,
+            n_members=self.n_robots,
             space=arena,
         )
         motion = SensoryDelayInteraction(
@@ -340,7 +375,7 @@ class LightEmittingRobotsSystem(BaseSystem):
             step=self.step,
             side=self.side,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[robots],
             interactions=[motion],

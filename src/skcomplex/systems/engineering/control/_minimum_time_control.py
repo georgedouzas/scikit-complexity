@@ -10,10 +10,10 @@ from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, abs_symbolic, sqrt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.signals import PulseInteraction
 
 PLANTS = {'free_particle': 0.0, 'harmonic_oscillator': -1.0, 'saddle': 1.0}
@@ -93,7 +93,7 @@ class BangBangPlantInteraction(Interaction):
         -1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -205,15 +205,42 @@ class MinimumTimeControlSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The plant is unknown, or the interval is not positive.
+
+    References:
+        - Pontryagin et al. 1962
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.control import MinimumTimeControlSystem
@@ -221,32 +248,45 @@ class MinimumTimeControlSystem(BaseSystem):
         -1.0
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'bang-bang', 'optimal control', 'pontryagin', 'events', 'ode')
-    references = ('Pontryagin et al. 1962', 'Dilão 2023')
-    until = 10.0
-    dt = 0.01
+    _topics = ('control', 'bang-bang', 'optimal control', 'pontryagin', 'events', 'ode')
 
     def __init__(
         self,
+        *,
         x: float = 3.0,
         v: float = 2.0,
-        *,
         plant: str = 'free_particle',
         interval: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.plant = plant
         self.interval = interval
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if self.plant not in PLANTS:
             error_msg = f'Unknown plant {self.plant!r}. Use one of {", ".join(PLANTS)}.'
             raise ParameterError(error_msg)
@@ -255,7 +295,7 @@ class MinimumTimeControlSystem(BaseSystem):
             raise ParameterError(error_msg)
         start = float(BangBangPlantInteraction._get_control(self.plant, self.x, self.v))
         sample = {'u': lambda s: BangBangPlantInteraction._get_control(self.plant, s.target.x, s.target.x.diff(s.t))}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BangBangPlantElement('plant', x=self.x, u=start, values={"x'": self.v})],
             interactions=[

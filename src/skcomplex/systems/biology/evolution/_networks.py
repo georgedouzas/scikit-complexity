@@ -6,8 +6,7 @@ They cover autocatalytic sets and the extinctions of Solé and Manrubia.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -17,17 +16,16 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TopologyRequestSpec, UpdateLaw
-from ....core.components.laws.utils import both, minimum, mod, neighbors, total, uniform, where
+from ....core.components.laws import BaseLaw, UpdateLaw
+from ....core.components.laws.utils import both, draw, mod, neighbors, reduction, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.networks import EdgeDrawInteraction, WeightedEdgeElement
 
 
@@ -49,25 +47,16 @@ class ChemicalElement(Element):
         fresh:
             Whether the species appeared at the previous graph update.
 
-        h:
-            The growth of a step from the catalysts.
-
-        p:
-            The probability of every catalytic link of a new species.
-
-        period:
-            The number of steps between two graph updates.
-
         space:
             The network whose nodes hold one species each, or `None` for one species.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import ChemicalElement
-        >>> ChemicalElement('species').period
-        10.0
+        >>> ChemicalElement('species').tie
+        0.5
     """
 
-    visual = VisualSpec('sites', {'states': ['x']})
+    _visual = ('sites', {'states': ['x']})
 
     def __init__(
         self,
@@ -76,18 +65,12 @@ class ChemicalElement(Element):
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         tie: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
         fresh: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 1.0,
-        h: Annotated[float | Array, RealSet.open(0, oo)] = 0.5,
-        p: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.02,
-        period: Annotated[float | Array, RealSet.open(0, oo)] = 10.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
         self.tie = tie
         self.fresh = fresh
-        self.h = h
-        self.p = p
-        self.period = period
 
 
 class AutocatalyticGrowthInteraction(Interaction):
@@ -96,8 +79,8 @@ class AutocatalyticGrowthInteraction(Interaction):
     The populations follow the catalytic network: every species gains `h` times the populations of the species that
     catalyse it, and the populations are normalised, so they approach the Perron eigenvector of the network. Every
     `period` steps the least populated species, with ties broken at random, is replaced by a new species with `k`
-    random catalysts, and every species catalyses the new one with probability `p`. The growth `h`, the probability
-    `p`, and the period are values of the species, a `ChemicalElement`.
+    random catalysts, and every species catalyses the new one with probability `p`. The species are a
+    `ChemicalElement`.
 
     Args:
         label:
@@ -109,20 +92,41 @@ class AutocatalyticGrowthInteraction(Interaction):
         k:
             The number of catalysts of a new species.
 
+        h:
+            The growth of a step from the catalysts.
+
+        p:
+            The probability of every catalytic link of a new species.
+
+        period:
+            The number of steps between two graph updates.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import AutocatalyticGrowthInteraction
         >>> AutocatalyticGrowthInteraction('growth', target='species', k=2).k
         2
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, k: int = 1) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        k: int = 1,
+        h: Annotated[float, RealSet.open(0, oo)] = 0.5,
+        p: Annotated[float, RealSet.closed(0, 1)] = 0.02,
+        period: Annotated[float, RealSet.open(0, oo)] = 10.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
+        self.h = h
+        self.p = p
+        self.period = period
 
     @staticmethod
     def _get_fresh(node: SimpleNamespace) -> object:
@@ -138,18 +142,18 @@ class AutocatalyticGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        grown = s.x + s.h * neighbors(s.other.x) + 1e-6
+        grown = s.x + context.h * neighbors(s.other.x) + 1e-6
         key = s.x + 1e-9 * s.tie
-        update = mod(context.t, s.period) > s.period - 3 / 2
-        least = where(both(key <= minimum(key), update), 1, 0)
-        newcomer = where(total(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
+        update = mod(context.t, context.period) > context.period - 3 / 2
+        least = where(both(key <= reduction(key, kind='min'), update), 1, 0)
+        newcomer = where(reduction(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(s.x, grown / total(grown)),
-            UpdateLaw(s.tie, uniform('tie')),
+            UpdateLaw(s.x, grown / reduction(grown)),
+            UpdateLaw(s.tie, draw('tie', 'uniform')),
             UpdateLaw(s.fresh, 0),
-            UpdateLaw(TopologyRequestSpec('add-node', edges=self.k), least),
-            UpdateLaw(TopologyRequestSpec('remove-node'), least),
-            UpdateLaw(TopologyRequestSpec('add-edge', toward=self._get_fresh), s.p * newcomer),
+            UpdateLaw(None, least, request='add-node', request_params={'edges': self.k}),
+            UpdateLaw(None, least, request='remove-node'),
+            UpdateLaw(None, context.p * newcomer, request='add-edge', request_params={'toward': self._get_fresh}),
         ]
 
 
@@ -179,7 +183,7 @@ class TaxonElement(Element):
         1.0
     """
 
-    visual = VisualSpec('sites', {'states': ['age']})
+    _visual = ('sites', {'states': ['age']})
 
     def __init__(
         self,
@@ -197,13 +201,13 @@ class TaxonElement(Element):
 class CouplingEdgeElement(WeightedEdgeElement):
     """Coupling of one species to another, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class CatalyticLinkElement(Element):
     """Catalytic link from one species to another, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class CompetingSpeciesView(AgentViewProtocol, Protocol):
@@ -234,7 +238,7 @@ class CompetingSpeciesElement(Element):
         links:
             The effects of every species on this one, one row of the interaction matrix per member.
 
-        size:
+        n_members:
             The number of species, or `None` for one.
 
     Examples:
@@ -249,9 +253,9 @@ class CompetingSpeciesElement(Element):
         *,
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         links: float | Array = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.links = links
 
@@ -290,9 +294,9 @@ class CompetitiveSelectionInteraction(Interaction):
         0.1
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -317,9 +321,9 @@ class CompetitiveSelectionInteraction(Interaction):
                 The namespace of the system.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.select)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._select)]
 
-    def select(self, system: SystemView) -> None:
+    def _select(self, system: SystemView) -> None:
         """Run the population dynamics, then replace the least populated species.
 
         Args:
@@ -331,10 +335,12 @@ class CompetitiveSelectionInteraction(Interaction):
         populations = self._relax(matrix, np.array([item.x for item in species]))
         size = len(species)
         weakest = np.flatnonzero(populations <= populations.min() + 1e-12)
-        k = int(system.rng.choice(weakest))
-        drawn = system.rng.uniform(-1, 1, (2, size)) * (system.rng.random((2, size)) < self.p)
+        k = int(system.random_state.choice(weakest))
+        drawn = system.random_state.uniform(-1, 1, (2, size)) * (
+            system.random_state.random((2, size)) < system.get_parameter('p')
+        )
         matrix[k, :], matrix[:, k] = drawn[0], drawn[1]
-        matrix[k, k] = -system.rng.random()
+        matrix[k, k] = -system.random_state.random()
         populations[k] = 1 / size
         populations /= populations.sum()
         for index, item in enumerate(species):
@@ -378,7 +384,7 @@ class DependencyFieldInteraction(Interaction):
         'couplings'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -399,7 +405,7 @@ class DependencyFieldInteraction(Interaction):
                 The namespace with `context.species` and `context.couplings`.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.species.h, neighbors(1, weight=context.couplings.w))]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.species.h, neighbors(1, weights=context.couplings.w))]
 
 
 class SoleManrubiaSystem(BaseSystem):
@@ -415,7 +421,7 @@ class SoleManrubiaSystem(BaseSystem):
     variable group `couplings` on the edges.
 
     Args:
-        n:
+        n_species:
             The number of species.
 
         k:
@@ -424,69 +430,100 @@ class SoleManrubiaSystem(BaseSystem):
         noise:
             The standard deviation of the drift of every coupling at a step.
 
-        seed:
-            The seed of the network and of the initial couplings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the network and of the initial couplings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Solé and Manrubia 1996
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import SoleManrubiaSystem
-        >>> [component.label for component in SoleManrubiaSystem(n=20).prepare().system_.elements]
+        >>> system = SoleManrubiaSystem(n_species=20, random_state=1)
+        >>> [component.label for component in system.prepare().system_.elements]
         ['species', 'couplings']
     """
 
-    field = 'biology/evolution'
-    topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
-    references = ('Solé and Manrubia 1996', 'Thurner et al. 2018')
-    until = 300
-    dt = 1.0
+    _topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
 
     def __init__(
         self,
-        n: int = 100,
-        k: int = 5,
         *,
+        n_species: int = 100,
+        k: int = 5,
         noise: float = 0.05,
-        seed: int | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_species = n_species
         self.k = k
         self.noise = noise
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the ecosystem of Solé and Manrubia.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the system of the ecosystem of Solé and Manrubia."""
+        rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
-        graph.add_nodes_from(range(self.n))
-        for node in range(self.n):
-            others = rng.choice(np.delete(np.arange(self.n), node), size=self.k, replace=False)
+        graph.add_nodes_from(range(self.n_species))
+        for node in range(self.n_species):
+            others = rng.choice(np.delete(np.arange(self.n_species), node), size=self.k, replace=False)
             graph.add_edges_from((node, int(other)) for other in others)
         space = NetworkSpace(graph).prepare()
         edges = graph.number_of_edges()
         couplings = rng.uniform(-1, 1, edges)
         sources, _ = space.edges_[None]
-        fields = np.bincount(sources, weights=couplings, minlength=self.n)
+        fields = np.bincount(sources, weights=couplings, minlength=self.n_species)
         species = TaxonElement('species', h=fields, space=space)
         edge_group = CouplingEdgeElement('couplings', w=couplings, fresh=np.zeros(edges), space=space, on='edges')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[species, edge_group],
             interactions=[
@@ -497,13 +534,13 @@ class SoleManrubiaSystem(BaseSystem):
                     roles={'target': 'species'},
                     laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
                 ),
-                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along=True),
+                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along='edges'),
             ],
         )
 
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the replacement of a species whose field turns negative by a new species."""
-        return [UpdateLaw(TopologyRequestSpec('replace-node', self.k), where(s.source.h < 0, 1, 0))]
+        return [UpdateLaw(None, where(s.source.h < 0, 1, 0), request='replace-node', request_params={'edges': self.k})]
 
 
 class JainKrishnaSystem(BaseSystem):
@@ -519,7 +556,7 @@ class JainKrishnaSystem(BaseSystem):
     on the edges, where an edge from `i` to `j` means that `j` catalyses `i`.
 
     Args:
-        n:
+        n_species:
             The number of species.
 
         p:
@@ -531,73 +568,108 @@ class JainKrishnaSystem(BaseSystem):
         period:
             The number of steps between two graph updates.
 
-        seed:
-            The seed of the initial network.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial network.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jain and Krishna 1998
+        - Jain and Krishna 2001
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import JainKrishnaSystem
-        >>> round(float(JainKrishnaSystem(n=10).prepare().system_.elements[0].x.sum()), 6)
+        >>> round(float(JainKrishnaSystem(n_species=10, random_state=1).prepare().system_.elements[0].x.sum()), 6)
         1.0
     """
 
-    field = 'biology/evolution'
-    topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
-    references = ('Jain and Krishna 1998', 'Jain and Krishna 2001', 'Thurner et al. 2018')
-    until = 1500
-    dt = 5.0
+    _topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
 
     def __init__(
         self,
-        n: int = 40,
         *,
+        n_species: int = 40,
         p: float = 0.02,
         h: float = 0.5,
         period: int = 10,
-        seed: int | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_species = n_species
         self.p = p
         self.h = h
         self.period = period
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Jain and Krishna.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
-        graph = nx.gnp_random_graph(self.n, self.p, seed=int(rng.integers(2**31)), directed=True)
+    def _build_system(self) -> System:
+        """Return the system of Jain and Krishna."""
+        rng = check_random_state(self.random_state)
+        graph = nx.gnp_random_graph(self.n_species, self.p, seed=int(rng.integers(2**31)), directed=True)
         space = NetworkSpace(graph)
         species = ChemicalElement(
             'species',
-            x=np.full(self.n, 1 / self.n),
-            tie=rng.random(self.n),
-            fresh=np.zeros(self.n),
-            h=self.h,
-            p=self.p,
-            period=float(self.period),
+            x=np.full(self.n_species, 1 / self.n_species),
+            tie=rng.random(self.n_species),
+            fresh=np.zeros(self.n_species),
             space=space,
         )
         links = CatalyticLinkElement('links', space=space, on='edges')
-        growth = AutocatalyticGrowthInteraction('growth', target='species', k=max(1, round(self.p * self.n)))
-        self.system_ = System(self.label, elements=[species, links], interactions=[growth])
+        growth = AutocatalyticGrowthInteraction(
+            'growth',
+            target='species',
+            k=max(1, round(self.p * self.n_species)),
+            h=self.h,
+            p=self.p,
+            period=float(self.period),
+        )
+        return System(self.label, elements=[species, links], interactions=[growth])
 
 
 class CompetitiveJainKrishnaSystem(BaseSystem):
@@ -613,7 +685,7 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
     `x` and the rows `links` of the interaction matrix of the group `species`.
 
     Args:
-        n:
+        n_species:
             The number of species.
 
         p:
@@ -622,57 +694,95 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         duration:
             The time of the population dynamics between replacements.
 
-        seed:
-            The seed of the initial matrix.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial matrix.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jain and Krishna 2002
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import CompetitiveJainKrishnaSystem
-        >>> CompetitiveJainKrishnaSystem(10).prepare().system_.elements[0].size
+        >>> CompetitiveJainKrishnaSystem(n_species=10, random_state=1).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'biology/evolution'
-    topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
-    references = ('Jain and Krishna 2002', 'Thurner et al. 2018')
-    until = 400
+    _topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
 
     def __init__(
         self,
-        n: int = 50,
         *,
+        n_species: int = 50,
         p: float = 0.05,
         duration: float = 20.0,
-        seed: int | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_species = n_species
         self.p = p
         self.duration = duration
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Jain-Krishna model with signed interactions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
-        matrix = rng.uniform(-1, 1, (self.n, self.n)) * (rng.random((self.n, self.n)) < self.p)
-        np.fill_diagonal(matrix, -rng.random(self.n))
-        species = CompetingSpeciesElement('species', x=np.full(self.n, 1 / self.n), links=matrix, size=self.n)
+    def _build_system(self) -> System:
+        """Return the system of the Jain-Krishna model with signed interactions."""
+        rng = check_random_state(self.random_state)
+        matrix = rng.uniform(-1, 1, (self.n_species, self.n_species)) * (
+            rng.random((self.n_species, self.n_species)) < self.p
+        )
+        np.fill_diagonal(matrix, -rng.random(self.n_species))
+        species = CompetingSpeciesElement(
+            'species',
+            x=np.full(self.n_species, 1 / self.n_species),
+            links=matrix,
+            n_members=self.n_species,
+        )
         selection = CompetitiveSelectionInteraction('selection', species='species', p=self.p, duration=self.duration)
-        self.system_ = System(self.label, elements=[species], interactions=[selection])
+        return System(self.label, elements=[species], interactions=[selection])

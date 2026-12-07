@@ -29,6 +29,21 @@ def test_hahnfeldt_regresses_under_continuous_infusion():
     assert trajectory.get_values('tumour.A')[-1] < 0.05 * trajectory.get_values('tumour.A')[0]
 
 
+def test_hahnfeldt_holds_its_rates_on_the_interactions():
+    """Test that the rates are parameters of the interactions, which the built system sets by nested name."""
+    built = HahnfeldtSystem(lambda1=0.2, xi_s=6.0, xi_i=0.01, a=0.5, du=1.0).prepare().system_
+    params = built.get_params()
+    assert (params['tumour_growth__lambda1'], params['stimulation__xi_s'], params['inhibition__xi_i']) == (
+        0.2,
+        6.0,
+        0.01,
+    )
+    assert (params['pruning__k'], params['clearance__k']) == (0.5, 1.0)
+    assert 'tumour__xi_s' not in params
+    faster = built.set_params(clearance__k=2.0).prepare().simulate(until=30.0, dt=0.5)
+    assert np.isclose(faster.get_values('tumour.U')[-1], 20.0 / 2.0, rtol=1e-3)
+
+
 def test_vascular_core_periphery_inhibitor_restrains_the_tumour():
     """Test that necrosis only accumulates and that the inhibitor keeps the radius, cells, and vessels far lower."""
     untreated = _run(VascularCorePeripherySystem(dose=0.0), until=60.0, dt=1.0)

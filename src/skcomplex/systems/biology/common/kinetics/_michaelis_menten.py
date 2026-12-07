@@ -6,7 +6,7 @@ Their propensity saturates in the amount of their substrate.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, Expression
@@ -25,7 +25,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
     of its own, such as the phosphorylated form `A_T - A` of a protein whose total is conserved. The modifiers are the
     enzymes that catalyse the reaction, which scale the propensity but do not change, so `vmax` is a catalytic rate when
     the reaction has modifiers and a maximal rate when it has none. The maximal rate and the Michaelis constant are
-    functions of the namespace, which reads the parameters of the target, or numbers.
+    functions of the namespace, which reads the values of the target and `params`, or numbers.
 
     Args:
         label:
@@ -53,6 +53,9 @@ class MichaelisMentenInteraction(ReactionInteraction):
         modifiers:
             The coefficients of the modifiers, the enzymes that scale the propensity, or `None`.
 
+        params:
+            The model parameters by name that the functions of the namespace read as `s.<name>`, or `None`.
+
         mode:
             The form of the laws, `'rate'`, `'jump'`, or `'langevin'`.
 
@@ -68,8 +71,8 @@ class MichaelisMentenInteraction(ReactionInteraction):
         >>> uptake = MichaelisMentenInteraction(
         ...     'uptake', target='cell', reactants={'x': 1}, substrate='x', vmax=1.0, km=100.0
         ... )
-        >>> system = System(elements=[CompartmentElement('cell', x=500.0)], interactions=[uptake])
-        >>> trajectory = system.prepare().simulate(until=10.0, dt=1.0)
+        >>> system = System(elements=[CompartmentElement('cell', x=500.0)], interactions=[uptake], until=10.0, dt=1.0)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('cell.x')[-1]), 3)
         491.679
     """
@@ -85,14 +88,23 @@ class MichaelisMentenInteraction(ReactionInteraction):
         vmax: Callable[[SimpleNamespace], object] | float = 1.0,
         km: Callable[[SimpleNamespace], object] | float = 1.0,
         modifiers: Stoichiometry | None = None,
+        params: Mapping[str, object] | None = None,
         mode: str = 'rate',
     ) -> None:
-        super().__init__(label, target=target, reactants=reactants, products=products, modifiers=modifiers, mode=mode)
+        super().__init__(
+            label,
+            target=target,
+            reactants=reactants,
+            products=products,
+            modifiers=modifiers,
+            params=params,
+            mode=mode,
+        )
         self.substrate = substrate
         self.vmax = vmax
         self.km = km
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a substrate or rates the reaction cannot take.
 
         Raises:
@@ -100,22 +112,26 @@ class MichaelisMentenInteraction(ReactionInteraction):
                 The substrate is neither a name nor a function, a rate is neither a function nor a number, or the
                 reaction cannot take its species or mode.
         """
-        super()._check_arguments()
+        super()._check()
         if not (callable(self.substrate) or (isinstance(self.substrate, str) and self.substrate.isidentifier())):
             error_msg = (
                 f'The substrate of {self.label!r} is {self.substrate!r}. Give the name of a state of the target or a '
                 'function of the namespace.'
             )
             raise ValidationError(error_msg)
-        for name in ('vmax', 'km'):
-            value = getattr(self, name)
+        for name, value in {'vmax': self.vmax, 'km': self.km}.items():
             if not (callable(value) or isinstance(value, int | float)):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
                 raise ValidationError(error_msg)
 
-    def _evaluate(self, value: Callable[[SimpleNamespace], object] | float, namespace: SimpleNamespace) -> object:
-        """Return the value of a function of the namespace, or a number as it is."""
-        return value(namespace) if callable(value) else value
+    def _evaluate(
+        self,
+        name: str,
+        value: Callable[[SimpleNamespace], object] | float,
+        namespace: SimpleNamespace,
+    ) -> object:
+        """Return the value of a function, or the parameter symbol `name` of a number."""
+        return value(namespace) if callable(value) else getattr(namespace, name)
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the saturating propensity of the substrate.
@@ -134,7 +150,8 @@ class MichaelisMentenInteraction(ReactionInteraction):
             substrate = SR(self.substrate(namespace))
         else:
             substrate = SR(getattr(namespace.target, self.substrate))
-        vmax, km = SR(self._evaluate(self.vmax, namespace)), SR(self._evaluate(self.km, namespace))
+        vmax = SR(self._evaluate('vmax', self.vmax, namespace))
+        km = SR(self._evaluate('km', self.km, namespace))
         propensity = vmax * substrate / (km + substrate)
         for state, coefficient in self._get_terms(self._get_modifiers(), namespace, 'modifiers'):
             propensity *= state**coefficient

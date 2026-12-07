@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import FrozenInstanceError
+from typing import Any
 
 import numpy as np
 import pytest
@@ -17,12 +18,12 @@ from skcomplex.systems.physics.statistical_mechanics import XYSystem
 from skcomplex.systems.physics.synchronization import KuramotoSystem, SwarmalatorsSystem
 
 
-def _alignment(kind: str, source: object, **settings: object) -> AlignmentResult:
+def _alignment(kind: str, source: object, variables: list[str] | None = None, **settings: object) -> AlignmentResult:
     """Return the alignment analysis of a source for one kind, run."""
-    return alignment(source, kind=kind, **settings)
+    return alignment(source, kind=kind, kind_params=settings, variables=variables)
 
 
-def _order(kind: str, source: object, **settings: object) -> np.ndarray:
+def _order(kind: str, source: object, **settings: Any) -> np.ndarray:
     """Return the order of every frame of a source for one kind."""
     return _alignment(kind, source, **settings).order
 
@@ -102,7 +103,7 @@ def test_mean_rotation_of_a_mill():
 
 def test_alignment_of_every_frame_of_a_trajectory():
     """Test that a flock gives one mean-vector, mean-rotation, and axial order per frame between 0 and 1."""
-    trajectory = BoidsSystem().prepare().simulate(until=3, random_state=0)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=3)
     for kind in ('mean-vector', 'mean-rotation', 'axial'):
         order = _order(kind, trajectory)
         assert order.shape == (len(trajectory.times),)
@@ -113,17 +114,17 @@ def test_alignment_checks_its_settings():
     """Test that an unknown kind and a setting the kind ignores raise errors, and that the result is frozen."""
     with pytest.raises(AnalysisError, match='mean-vector, mean-rotation, axial, mean-phase'):
         alignment(np.zeros(10), kind='swirl')
-    with pytest.raises(AnalysisError, match='does not read vectors'):
-        alignment(np.zeros(10), kind='mean-rotation', vectors=True)
+    with pytest.raises(AnalysisError, match="does not read 'vectors'"):
+        alignment(np.zeros(10), kind='mean-rotation', kind_params={'vectors': True})
     with pytest.raises(FrozenInstanceError):
         alignment([0.0, 0.0]).order = np.zeros(1)
 
 
 def test_alignment_on_three_domains():
     """Test the mean vector of a Vicsek flock and of an XY lattice, and the mean phase of Kuramoto oscillators."""
-    flock = VicsekSystem().prepare().simulate(until=3, random_state=0)
-    spins = XYSystem().prepare().simulate(until=3, random_state=0)
-    oscillators = KuramotoSystem().prepare().simulate(until=3, random_state=0)
+    flock = VicsekSystem(random_state=0).prepare().simulate(until=3)
+    spins = XYSystem(random_state=0).prepare().simulate(until=3)
+    oscillators = KuramotoSystem(random_state=0).prepare().simulate(until=3)
     runs = (
         (_alignment('mean-vector', flock), flock),
         (_alignment('mean-vector', spins), spins),
@@ -149,13 +150,11 @@ def test_alignment_of_a_field_of_vectors():
 
 def test_alignment_of_velocities_along_a_line():
     """Test that agents moving along a line align by the sign of their velocities, per frame and per member."""
-    trajectory = RandomWalkWithMemorySystem(n_walkers=200).prepare().simulate(until=5.0, random_state=0)
+    trajectory = RandomWalkWithMemorySystem(n_walkers=200, random_state=0).prepare().simulate(until=5.0)
     signs = np.sign(trajectory.get_values('walkers.v'))
     expected = np.abs(np.where(signs == 0, 0.0, signs).mean(axis=1))
     assert _alignment('mean-vector', trajectory).order == pytest.approx(expected, abs=1e-12)
-    assert (
-        _alignment('mean-phase', OptimalVelocitySystem().prepare().simulate(until=1.0, random_state=0)).order[-1] == 1.0
-    )
+    assert _alignment('mean-phase', OptimalVelocitySystem().prepare().simulate(until=1.0)).order[-1] == 1.0
 
 
 @pytest.mark.parametrize(
@@ -164,14 +163,14 @@ def test_alignment_of_velocities_along_a_line():
 )
 def test_alignment_reads_phases(system, state):
     """Test that particles and series of periodic values give the synchrony of their angles, not their observables."""
-    trajectory = system().prepare().simulate(until=1.0, random_state=0)
+    trajectory = system().set_params(random_state=0).prepare().simulate(until=1.0)
     expected = np.abs(np.exp(1j * trajectory.get_values(state)).mean(axis=1))
     assert _alignment('mean-vector', trajectory).order == pytest.approx(expected, abs=1e-12)
 
 
 def test_alignment_rejects_a_source_without_a_readable_kind():
     """Test that a trajectory with no agents, field, or series names the kinds read and the kinds held."""
-    trajectory = PoissonProcessSystem(n_processes=1).prepare().simulate(3.0, random_state=0)
+    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(3.0)
     with pytest.raises(AnalysisError, match='reads agents, field, series, but the trajectory holds path'):
         _alignment('mean-vector', trajectory)
 

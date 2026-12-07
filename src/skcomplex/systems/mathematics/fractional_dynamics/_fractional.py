@@ -6,10 +6,11 @@ The module covers relaxation, oscillators, and chaotic flows with Caputo derivat
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -17,7 +18,7 @@ from ....core.components.laws.utils import fractional
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class FractionalRelaxationInteraction(Interaction):
@@ -42,7 +43,7 @@ class FractionalRelaxationInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -91,11 +92,38 @@ class FractionalRelaxationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Podlubny 1999
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
@@ -103,31 +131,44 @@ class FractionalRelaxationSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/fractional_dynamics'
-    topics = ('fractional', 'memory', 'anomalous relaxation')
-    references = ('Podlubny 1999', 'Trzaska 2023')
-    until = 20.0
-    dt = 0.1
+    _topics = ('fractional', 'memory', 'anomalous relaxation')
 
     def __init__(
         self,
-        x: float = 1.0,
         *,
+        x: float = 1.0,
         order: float = 0.6,
         lam: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.order = order
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the relaxation."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the relaxation."""
+        return System(
             self.label,
             elements=[Element('relaxation', values={'x': self.x})],
             interactions=[
@@ -168,7 +209,7 @@ class FractionalOscillatorInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -228,11 +269,38 @@ class FractionalOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Podlubny 1999
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalOscillatorSystem
@@ -240,35 +308,48 @@ class FractionalOscillatorSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/fractional_dynamics'
-    topics = ('fractional', 'memory', 'oscillator')
-    references = ('Podlubny 1999', 'Trzaska 2023')
-    until = 30.0
-    dt = 0.1
+    _topics = ('fractional', 'memory', 'oscillator')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         v: float = 0.0,
-        *,
         order: float = 0.8,
         omega: float = 1.0,
         gamma: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.order = order
         self.omega = omega
         self.gamma = gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the oscillator."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the oscillator."""
+        return System(
             self.label,
             elements=[Element('oscillator', values={'x': self.x, 'v': self.v})],
             interactions=[
@@ -278,136 +359,6 @@ class FractionalOscillatorSystem(BaseSystem):
                     order=float(self.order),
                     omega=self.omega,
                     gamma=self.gamma,
-                ),
-            ],
-        )
-
-
-class FractionalVanDerPolInteraction(Interaction):
-    """The laws of the fractional Van der Pol oscillator.
-
-    The oscillator is `D^alpha x = y`, `D^alpha y = mu (1 - x^2) y - x`.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The element whose states `x` and `y` oscillate.
-
-        order:
-            The order `alpha` of the Caputo derivatives, in `(0, 1]`.
-
-        mu:
-            The strength of the nonlinear damping.
-
-    Examples:
-        >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalVanDerPolInteraction
-        >>> FractionalVanDerPolInteraction('oscillator_law', target='oscillator', mu=2.0).mu
-        2.0
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role = 'oscillator',
-        order: float = 0.9,
-        mu: float = 1.0,
-    ) -> None:
-        super().__init__(label)
-        self.target = target
-        self.order = order
-        self.mu = mu
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the fractional derivatives of the displacement and its rate as the laws.
-
-        Args:
-            context:
-                The namespace of the elements a binding of the roles names.
-        """
-        super()._prepare(context)
-        x, y = context.target.x, context.target.y
-        self.laws_: list[BaseLaw] = [
-            RateLaw(fractional(x, self.order), y),
-            RateLaw(fractional(y, self.order), context.mu * (1 - x**2) * y - x),
-        ]
-
-
-class FractionalVanDerPolSystem(BaseSystem):
-    """The fractional Van der Pol oscillator.
-
-    The oscillator is `D^alpha x = y`, `D^alpha y = mu (1 - x^2) y - x`.
-
-    For orders close to 1 the trajectory approaches a closed cycle, and the memory of lower orders shrinks it toward the
-    fixed point at the origin. The system has the states `oscillator.x` and `oscillator.y`.
-
-    Args:
-        x:
-            The initial displacement.
-
-        y:
-            The initial value of the displacement's derivative of order `alpha`.
-
-        order:
-            The order `alpha` of the Caputo derivatives, in `(0, 1]`.
-
-        mu:
-            The strength of the nonlinear damping.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    Examples:
-        >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalVanDerPolSystem
-        >>> FractionalVanDerPolSystem(mu=2.0).prepare().system_.interactions[0].mu
-        2.0
-    """
-
-    field = 'mathematics/fractional_dynamics'
-    topics = ('fractional', 'memory', 'limit cycle')
-    references = ('Podlubny 1999', 'Trzaska 2023')
-    until = 40.0
-    dt = 0.1
-
-    def __init__(
-        self,
-        x: float = 2.0,
-        y: float = 0.0,
-        *,
-        order: float = 0.9,
-        mu: float = 1.0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.x = x
-        self.y = y
-        self.order = order
-        self.mu = mu
-
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the oscillator."""
-        super()._prepare(context)
-        self.system_ = System(
-            self.label,
-            elements=[Element('oscillator', values={'x': self.x, 'y': self.y})],
-            interactions=[
-                FractionalVanDerPolInteraction(
-                    'oscillator_law',
-                    target='oscillator',
-                    order=float(self.order),
-                    mu=self.mu,
                 ),
             ],
         )
@@ -443,7 +394,7 @@ class FractionalLorenzInteraction(Interaction):
         20.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -513,11 +464,38 @@ class FractionalLorenzSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Grigorenko and Grigorenko 2003
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalLorenzSystem
@@ -525,27 +503,41 @@ class FractionalLorenzSystem(BaseSystem):
         20.0
     """
 
-    field = 'mathematics/fractional_dynamics'
-    topics = ('fractional', 'memory', 'chaos', 'strange attractor')
-    references = ('Grigorenko and Grigorenko 2003', 'Trzaska 2023')
-    until = 30.0
-    dt = 0.05
+    _topics = ('fractional', 'memory', 'chaos', 'strange attractor')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         y: float = 1.0,
         z: float = 1.0,
-        *,
         order: float = 0.995,
         sigma: float = 10.0,
         rho: float = 28.0,
         beta: float = 8 / 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -554,10 +546,9 @@ class FractionalLorenzSystem(BaseSystem):
         self.rho = rho
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow."""
+        return System(
             self.label,
             elements=[Element('lorenz', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[

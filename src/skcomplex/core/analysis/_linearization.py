@@ -11,17 +11,15 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from scipy.linalg import solve_continuous_are
 
-from ..engine.problems import LayoutSpec, ProblemSpec
-from ..enums import DataKind, FormKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.problems import Layout, Problem
+from ..enums import FormKind
 from ..errors import AnalysisError, ValidationError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _composite, _read_system
-from ._stability import StabilityResult
-from ._utils import compile_problem
+from ._base import _composite, _read_system, _validate_source
+from ._stability import _Dynamics
+from ._utils import get_general_problem
 from .types import DataSource
-
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 @dataclass(frozen=True)
@@ -35,9 +33,6 @@ class LinearizationResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
         A:
             The state matrix, the Jacobian of the rates by the states.
 
@@ -79,7 +74,6 @@ class LinearizationResult:
         [[0.0, 1.0], [-1.0, 0.0]]
     """
 
-    problem: ProblemSpec
     A: Array
     B: Array
     C: Array
@@ -92,6 +86,7 @@ class LinearizationResult:
     gain: Array | None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def linearization(
     source: DataSource,
     *,
@@ -149,7 +144,7 @@ def linearization(
 
     See Also:
         stability: Finds the fixed points of a system and whether they are stable.
-        sparse_identification: Finds the equations of a system from its data.
+        identify: Finds the equations of a system from its data.
 
     Examples:
         >>> from skcomplex.core.analysis import linearization
@@ -158,19 +153,20 @@ def linearization(
         >>> result.B.tolist(), result.controllability
         ([[0.0], [-1.0]], 2)
     """
+    _validate_source(linearization, source)
     source = _composite(source)
     if (state_weights is None) != (control_weights is None):
         error_msg = (
             'linearization computes the regulator from both state_weights and control_weights. Give both, or neither.'
         )
         raise AnalysisError(error_msg)
-    problem = compile_problem(_read_system(source), 'Linearization')
+    problem = get_general_problem(_read_system(source), 'Linearization')
     if problem.form != FormKind.ODE:
         error_msg = f'linearization takes systems under continuous time, but the system is a {problem.form}.'
         raise ValidationError(error_msg)
     adaptive = problem.adaptive_parameters
-    dynamics = StabilityResult._get_dynamics_of(problem)
-    display = LayoutSpec._get_display_name
+    dynamics = _Dynamics._get_dynamics_of(problem)
+    display = Layout.get_display_name
     internal = {display(name): name for name in [*dynamics.names, *adaptive, *problem.parameters.names]}
     chosen = [name for name, item in adaptive.items() if item.bounds is not None] if controls is None else controls
     known = [display(name) for name in [*adaptive, *problem.parameters.names]]
@@ -203,7 +199,6 @@ def linearization(
         else _lqr(state_matrix, input_matrix, state_weights, control_weights)
     )
     return LinearizationResult(
-        problem=problem,
         A=state_matrix,
         B=input_matrix,
         C=output_matrix,
@@ -217,7 +212,7 @@ def linearization(
     )
 
 
-def _initial_values(problem: ProblemSpec) -> dict[str, float]:
+def _initial_values(problem: Problem) -> dict[str, float]:
     """Return the initial value of every state component by name."""
     return {
         name: float(problem.initial_state[entry.start + column])

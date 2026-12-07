@@ -32,7 +32,9 @@ def test_matrix_visual_logs_the_recurrent_weights(tmp_path):
     """Test that the recurrent weights are a 4 by 4 image at every frame whose values change while training."""
     recorder = RecorderObserver()
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
-    trajectory = _elman(n_bits=30).simulate(until=3, observers=[observer, recorder], random_state=0)
+    trajectory = (
+        _elman(n_bits=30).set_params(random_state=0).prepare().simulate(until=3, observers=[observer, recorder])
+    )
     visual = next(item for item in observer.visuals_ if isinstance(item, MatrixVisual) and item.variable == 'A')
     assert (visual.name_, visual.shape_) == ('net/recurrence.A', (4, 4))
     values = trajectory.get_values('net/recurrence.A')
@@ -54,7 +56,7 @@ def test_first_view_of_a_system_that_trains():
     )
     first = _views(observer.blueprint_)[0]
     assert isinstance(first, rrb.TimeSeriesView)
-    assert str(first.origin) == '/reporters/training'
+    assert str(first.origin) == '/reporters/solver'
 
 
 def test_default_blueprint_of_a_system_that_trains():
@@ -63,4 +65,4 @@ def test_default_blueprint_of_a_system_that_trains():
         _elman(n_bits=30).simulate(until=0).problem,
     )
     origins = [str(view.origin) for view in _views(observer.blueprint_)]
-    assert origins == ['/reporters/training', 'net/input/D', 'net/recurrence/A', 'net/readout/W']
+    assert origins == ['/reporters/solver', 'net/input/D', 'net/recurrence/A', 'net/readout/W']

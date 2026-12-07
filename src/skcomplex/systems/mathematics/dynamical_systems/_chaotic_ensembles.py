@@ -6,14 +6,13 @@ The module covers ensembles of chaotic maps, their invariant densities, and chao
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression, floor
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import mod, where
@@ -21,7 +20,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 DOUBLING_DENOMINATOR = 1125899906840747.0
 
@@ -39,7 +38,7 @@ class CubicWalkElement(Element):
         x:
             The initial position, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -51,7 +50,7 @@ class CubicWalkElement(Element):
         0.4
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'states': ()})
+    _visual = ('points', {'position': 'x', 'states': ()})
 
     def __init__(
         self,
@@ -59,10 +58,10 @@ class CubicWalkElement(Element):
         *,
         u: object = 0.3,
         x: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.u = u
         self.x = x
 
@@ -86,7 +85,7 @@ class CubicWalkInteraction(Interaction):
         8.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'walkers', lam: float = 15.0) -> None:
         super().__init__(label)
@@ -127,7 +126,7 @@ class DoublingMapInteraction(Interaction):
         1024.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'points', q: float = DOUBLING_DENOMINATOR) -> None:
         super().__init__(label)
@@ -165,7 +164,7 @@ class SkewTentMapInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'points', a: float = 0.3) -> None:
         super().__init__(label)
@@ -211,47 +210,86 @@ class CubicChaoticMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CubicChaoticMapSystem
-        >>> CubicChaoticMapSystem(4, lam=10.0).prepare().system_.elements[0].size
+        >>> CubicChaoticMapSystem(n_walkers=4, lam=10.0).prepare().system_.elements[0].n_members
         4
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
-    references = ('Bertin 2021',)
-    until = 200
-    dt = 1
-    observables = (
+    _topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
+    _observables = (
         Observable('displacement', group='walkers', variable='x'),
         Observable('square_displacement', _get_square_displacement, group='walkers'),
     )
 
     def __init__(
         self,
-        n_walkers: int = 100,
         *,
+        n_walkers: int = 100,
         lam: float = 15.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the walkers on a line and the map that drives them."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the walkers on a line and the map that drives them."""
         start = (np.arange(self.n_walkers) + 1 / 4) / self.n_walkers
-        walkers = CubicWalkElement('walkers', u=start, size=self.n_walkers, space=ContinuousSpace(n_dim=1))
-        self.system_ = System(
+        walkers = CubicWalkElement('walkers', u=start, n_members=self.n_walkers, space=ContinuousSpace(n_dim=1))
+        return System(
             self.label,
             elements=[walkers],
             interactions=[CubicWalkInteraction('walk', target='walkers', lam=self.lam)],
@@ -282,29 +320,48 @@ class SkewTentMapSystem(BaseSystem):
         spread:
             The width of the interval of initial points.
 
-        random_state:
-            The seed or generator of the initial points.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SkewTentMapSystem
-        >>> SkewTentMapSystem(10, a=0.7).prepare().system_.interactions[0].a
+        >>> SkewTentMapSystem(n_points=10, a=0.7, random_state=0).prepare().system_.interactions[0].a
         0.7
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'piecewise linear', 'invariant density')
-    references = ('Bertin 2021',)
-    until = 50
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'piecewise linear', 'invariant density')
 
     @staticmethod
     def _draw_cloud(
@@ -314,34 +371,49 @@ class SkewTentMapSystem(BaseSystem):
         random_state: int | np.random.Generator | None,
     ) -> np.ndarray:
         """Return points drawn uniformly from the interval `[start, start + spread]`."""
-        return np.random.default_rng(random_state).uniform(start, start + spread, size)
+        return check_random_state(random_state).uniform(start, start + spread, size)
 
     def __init__(
         self,
-        n_points: int = 100,
         *,
+        n_points: int = 100,
         a: float = 0.3,
         x: float = 0.4,
         spread: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_points = n_points
         self.a = a
         self.x = x
         self.spread = spread
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the points and their map."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the points and their map."""
         start = SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[Element('points', values={'x': start}, size=self.n_points)],
+            elements=[Element('points', values={'x': start}, n_members=self.n_points)],
             interactions=[SkewTentMapInteraction('tent', target='points', a=self.a)],
         )
 
@@ -371,60 +443,96 @@ class DoublingMapSystem(BaseSystem):
         q:
             The odd denominator of the fractions the points stay on, an integer below `2^51`.
 
-        random_state:
-            The seed or generator of the initial points.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import DoublingMapSystem
-        >>> float(DoublingMapSystem(10, q=101.0).prepare().system_.elements[0].values['x'][0] * 101)
+        >>> float(DoublingMapSystem(
+        ...     n_points=10, q=101.0, random_state=0
+        ... ).prepare().system_.elements[0].values['x'][0] * 101)
         41.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
-    references = ('Bertin 2021',)
-    until = 50
-    dt = 1
+    _topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
 
     def __init__(
         self,
-        n_points: int = 100,
         *,
+        n_points: int = 100,
         x: float = 0.4,
         spread: float = 0.01,
         q: float = DOUBLING_DENOMINATOR,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_points = n_points
         self.x = x
         self.spread = spread
         self.q = q
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the points and their map."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the points and their map."""
         start = (
             np.floor(
                 self.q * SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state) + 1 / 2,
             )
             / self.q
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[Element('points', values={'x': start}, size=self.n_points)],
+            elements=[Element('points', values={'x': start}, n_members=self.n_points)],
             interactions=[DoublingMapInteraction('doubling', target='points', q=self.q)],
         )

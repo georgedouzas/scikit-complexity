@@ -6,7 +6,7 @@ Regulating nodes switch the links of a network on and off from the giant compone
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,16 +15,15 @@ import numpy as np
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, components, where
+from ....core.components.laws.utils import components, draw, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.networks import RegulatedNodeElement
 
 
@@ -90,7 +89,7 @@ class GiantComponentInteraction(Interaction):
         'links'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -113,7 +112,7 @@ class GiantComponentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        giant = components(context.links.active, reduce='giant')
+        giant = components(context.links.active, kind='giant')
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
 
 
@@ -136,6 +135,9 @@ class TriadicRegulationInteraction(Interaction):
         along:
             `'hyperedges'`, the hyperedges of the network the regulation runs along.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
         p:
             The probability that a link the regulation allows is active.
 
@@ -148,20 +150,21 @@ class TriadicRegulationInteraction(Interaction):
         'hyperedges'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         among: Role = 'nodes',
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         phase: str | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
         self.phase = phase
 
@@ -176,7 +179,7 @@ class TriadicRegulationInteraction(Interaction):
         s = context
         regulator = s.others[1].active
         allowed = where(s.edge.sign > 0, regulator, 1 - regulator)
-        retained = bernoulli('retained', s.p) * allowed
+        retained = draw('retained', 'bernoulli', p=s.p) * allowed
         self.laws_: list[BaseLaw] = [UpdateLaw(s.edge.active, retained, phase=self.phase)]
 
 
@@ -212,51 +215,86 @@ class TriadicPercolationSystem(BaseSystem):
         negative:
             The probability that the regulator of a link is negative.
 
-        random_state:
-            The seed or generator of the graph, the regulators, and their signs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sun et al. 2023
+        - Millán, Sun, Torres, and Bianconi 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import TriadicPercolationSystem
-        >>> trajectory = TriadicPercolationSystem(200, p=0.8).prepare().simulate(until=3, random_state=0)
+        >>> trajectory = TriadicPercolationSystem(n_nodes=200, p=0.8, random_state=0, until=3).prepare().simulate()
         >>> giant = trajectory.get_values('nodes.active').mean(axis=1)
         >>> bool(giant[1] < 0.5 < giant[2])
         True
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'period doubling')
-    references = ('Sun et al. 2023', 'Millán, Sun, Torres, and Bianconi 2023')
-    until = 30
-    dt = 1
-    observables = (Observable('giant', group='nodes', variable='active'),)
+    _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'period doubling')
 
     def __init__(
         self,
-        n_nodes: int = 1000,
         *,
+        n_nodes: int = 1000,
         mean_degree: float = 4.0,
         p: float = 0.5,
         negative: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('giant', group='nodes', variable='active'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.mean_degree = mean_degree
         self.p = p
         self.negative = negative
-        self.random_state = random_state
 
     @staticmethod
     def _get_regulated_links(
@@ -278,10 +316,9 @@ class TriadicPercolationSystem(BaseSystem):
         signs = np.where(rng.uniform(size=len(hyperedges)) < negative, -1, 1)
         return hyperedges, signs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to triadic percolation, whose regulating nodes switch links from the giant component."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return triadic percolation, whose regulating nodes switch links from the giant component."""
+        rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_nodes, self.mean_degree / (self.n_nodes - 1), seed=rng)
         hyperedges, signs = self._get_regulated_links(graph, self.negative, rng)
         space = NetworkSpace(graph, hyperedges=hyperedges)
@@ -291,4 +328,4 @@ class TriadicPercolationSystem(BaseSystem):
             TriadicRegulationInteraction('regulation', among='nodes', p=self.p, phase='regulation'),
             GiantComponentInteraction('percolation', nodes='nodes', links='links', phase='percolation'),
         ]
-        self.system_ = System(self.label, elements=[nodes, links], interactions=interactions)
+        return System(self.label, elements=[nodes, links], interactions=interactions)

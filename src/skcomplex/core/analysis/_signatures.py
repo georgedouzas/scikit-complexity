@@ -3,40 +3,109 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from dataclasses import dataclass
+from __future__ import annotations
+
+from dataclasses import dataclass, field
 
 import networkx as nx
 import numpy as np
 
-from ..engine.runtime import Trajectory
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..enums import DataKind, FormKind
 from ..errors import AnalysisError
 from ..types import Array
 from ._alignment import _mean_rotation, _mean_vector_length
-from ._analysis_tags import AnalysisTags
-from ._base import _composite, _get_data_kinds, _read_fields, _read_networks, _read_path, _read_series, _read_snapshots
+from ._base import (
+    _composite,
+    _get_data_kinds,
+    _JumpPath,
+    _read_fields,
+    _read_networks,
+    _read_path,
+    _read_series,
+    _read_snapshots,
+    _Series,
+    _Snapshots,
+    _validate_source,
+)
 from ._correlation import _autocorrelation_time, _correlation_length
 from ._distribution import _ccdf, _dispersion_index
-from ._jump_path_spec import _JumpPathSpec
 from ._neighbors import _nearest_neighbor_distances
 from ._networks import _degrees, _summary
-from ._series_spec import _SeriesSpec
-from ._signature_spec import SignatureSpec
-from ._snapshots_spec import _SnapshotsSpec
 from ._spectrum import _power_spectrum, _structure_factor
 from .types import DataSource
 
 SERIES_COLUMNS = 3
 PLANE = 2
-TAGS = AnalysisTags(DataKind.SYSTEM)
+
+
+@dataclass(frozen=True)
+class SignatureResult:
+    """A result of the default analysis of one kind of data, ready to plot.
+
+    It holds the title, the labels and scales of the axes, the curves, and the values worth stating of one figure,
+    such as the power spectrum of the prey and the predators of a Lotka-Volterra run on log axes. It gives the first
+    look at the series of an ecosystem, the jumps of a market, or the field of a chemical pattern.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        kind:
+            The kind of data analysed.
+
+        title:
+            The title of the figure.
+
+        xlabel:
+            The label of the horizontal axis.
+
+        ylabel:
+            The label of the vertical axis.
+
+        curves:
+            A mapping from label to the abscissas and ordinates of every curve.
+
+        values:
+            The measured values worth stating, by name.
+
+        xscale:
+            `'linear'` or `'log'`.
+
+        yscale:
+            `'linear'` or `'log'`.
+
+        scatter:
+            Whether the curves are drawn as markers rather than lines.
+
+    See Also:
+        signatures: Returns one result per kind of data of a trajectory.
+
+    Examples:
+        >>> from skcomplex.core.analysis import signatures
+        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+        >>> trajectory = LotkaVolterraSystem(until=20.0).prepare().simulate()
+        >>> signatures(trajectory).signatures[0].xlabel
+        'frequency'
+    """
+
+    kind: DataKind
+    title: str
+    xlabel: str
+    ylabel: str
+    curves: dict[str, tuple[Array, Array]]
+    values: dict[str, float] = field(default_factory=dict)
+    xscale: str = 'linear'
+    yscale: str = 'linear'
+    scatter: bool = False
 
 
 @dataclass(frozen=True)
 class SignaturesResult:
     """A result of `signatures`, one default analysis per kind of data.
 
-    It holds the kinds of data of the trajectory, the data read for each, and one figure per kind with its curves,
-    axis labels, title, and values, such as the power spectrum of the series of a Lotka-Volterra run. It gives the
+    It holds the kinds of data of the trajectory and one figure per kind with its curves, axis labels, title, and
+    values, such as the power spectrum of the series of a Lotka-Volterra run. It gives the
     first look at the series of an ecosystem, the jumps of a market, or the field of a chemical pattern.
 
     Read more in the user guide, under Analyse.
@@ -52,46 +121,23 @@ class SignaturesResult:
             One signature per data kind, in the order of `kinds`, each with its kind, title, axis labels and scales,
             curves, and stated values.
 
-        snapshots:
-            The agents of the first group at every frame, for the agents kind.
-
-        frames:
-            The frames of the first lattice state, for the field kind.
-
-        graphs:
-            The network of every frame, for the network kind.
-
-        path:
-            The jump path of the first discrete state, for the path kind.
-
-        jumps:
-            The size of the jumps of that state between frames, for the path kind.
-
-        series:
-            The scalar series, for the series kind.
-
     See Also:
         signatures: Returns this result.
 
     Examples:
         >>> from skcomplex.core.analysis import signatures
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0, random_state=0)
+        >>> trajectory = LotkaVolterraSystem(until=20.0).prepare().simulate()
         >>> [kind.value for kind in signatures(trajectory).kinds]
         ['series']
     """
 
     kinds: list[DataKind]
     discrete: bool
-    signatures: list[SignatureSpec]
-    snapshots: _SnapshotsSpec | None = None
-    frames: Array | None = None
-    graphs: list[nx.Graph] | None = None
-    path: _JumpPathSpec | None = None
-    jumps: Array | None = None
-    series: _SeriesSpec | None = None
+    signatures: list[SignatureResult]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def signatures(source: DataSource) -> SignaturesResult:
     """Return the default analysis of every kind of data of a trajectory.
 
@@ -110,7 +156,7 @@ def signatures(source: DataSource) -> SignaturesResult:
 
     Returns:
         result:
-            The data of every kind and one signature per kind.
+            The kinds of data and one signature per kind.
 
     Raises:
         AnalysisError:
@@ -123,12 +169,13 @@ def signatures(source: DataSource) -> SignaturesResult:
     Examples:
         >>> from skcomplex.core.analysis import signatures
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0, random_state=0)
+        >>> trajectory = LotkaVolterraSystem(until=20.0).prepare().simulate()
         >>> [signature.title for signature in signatures(trajectory).signatures]
         ['Power spectrum']
     """
+    _validate_source(signatures, source)
     source = _composite(source)
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         error_msg = f'signatures reads a trajectory, not {type(source).__name__}.'
         raise AnalysisError(error_msg)
     kinds = _get_data_kinds(source)
@@ -154,10 +201,10 @@ def signatures(source: DataSource) -> SignaturesResult:
             found.append(_get_path_signature(path, jumps))
         elif series is not None:
             found.append(_get_series_signature(series, discrete=discrete))
-    return SignaturesResult(kinds, discrete, found, snapshots, frames, graphs, path, jumps, series)
+    return SignaturesResult(kinds, discrete, found)
 
 
-def _get_series_signature(series: _SeriesSpec, *, discrete: bool) -> SignatureSpec:
+def _get_series_signature(series: _Series, *, discrete: bool) -> SignatureResult:
     """Return the power spectra of the series and the autocorrelation time.
 
     For a map, the return map is returned instead.
@@ -168,14 +215,14 @@ def _get_series_signature(series: _SeriesSpec, *, discrete: bool) -> SignatureSp
     dt = float(np.median(np.diff(times))) if times.size > 1 else 1.0
     if discrete:
         curves = {label: (column[:-1], column[1:]) for label, column in zip(labels, columns.T, strict=True)}
-        return SignatureSpec(DataKind.SERIES, 'Return map', 'x(t)', 'x(t + 1)', curves, points=True)
+        return SignatureResult(DataKind.SERIES, 'Return map', 'x(t)', 'x(t + 1)', curves, scatter=True)
     curves = {}
     for label, column in zip(labels, columns.T, strict=True):
         frequencies, density = _power_spectrum(column, dt)
         keep = (frequencies > 0) & (density > 0)
         curves[label] = (frequencies[keep], density[keep])
     values = {f'autocorrelation time of {labels[0]}': _autocorrelation_time(columns[:, 0], dt)}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.SERIES,
         'Power spectrum',
         'frequency',
@@ -187,7 +234,7 @@ def _get_series_signature(series: _SeriesSpec, *, discrete: bool) -> SignatureSp
     )
 
 
-def _get_path_signature(path: _JumpPathSpec, jumps: Array) -> SignatureSpec:
+def _get_path_signature(path: _JumpPath, jumps: Array) -> SignatureResult:
     """Return the survival function of waiting times and the dispersion of jump counts.
 
     The waiting times are those between jumps, and the dispersion is the dispersion index.
@@ -196,7 +243,7 @@ def _get_path_signature(path: _JumpPathSpec, jumps: Array) -> SignatureSpec:
     values = {'dispersion index of jumps per frame': _dispersion_index(jumps)} if jumps.mean() > 0 else {}
     values['jumps'] = float(path.times.size - 1)
     curves = {'P(waiting time >= t)': _ccdf(waiting)} if waiting.size else {}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.PATH,
         'Waiting times between jumps',
         'waiting time',
@@ -207,7 +254,7 @@ def _get_path_signature(path: _JumpPathSpec, jumps: Array) -> SignatureSpec:
     )
 
 
-def _get_field_signature(frames: Array) -> SignatureSpec:
+def _get_field_signature(frames: Array) -> SignatureResult:
     """Return the structure factor of the last frame.
 
     It comes with its peak wavelength or its correlation length.
@@ -220,7 +267,7 @@ def _get_field_signature(frames: Array) -> SignatureSpec:
         if 0 < peak < power.size - 1
         else {'correlation length': _correlation_length(last[None], 'moment', 1.0)}
     )
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.FIELD,
         'Structure factor of the last frame',
         'wavenumber',
@@ -232,7 +279,7 @@ def _get_field_signature(frames: Array) -> SignatureSpec:
     )
 
 
-def _get_order_signature(snapshots: _SnapshotsSpec) -> SignatureSpec:
+def _get_order_signature(snapshots: _Snapshots) -> SignatureResult:
     """Return the polar order over time and the milling order of agents.
 
     The milling order is for agents with velocities in a plane.
@@ -248,10 +295,10 @@ def _get_order_signature(snapshots: _SnapshotsSpec) -> SignatureSpec:
         milling = _mean_rotation(snapshots.positions, snapshots.velocities)
         curves['milling order'] = (snapshots.times, milling)
     values = {name: float(curve[1][-1]) for name, curve in curves.items()}
-    return SignatureSpec(DataKind.AGENTS, 'Order over time', 'time', 'order', curves, values)
+    return SignatureResult(DataKind.AGENTS, 'Order over time', 'time', 'order', curves, values)
 
 
-def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureSpec:
+def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureResult:
     """Return the survival function of nearest-neighbour distances.
 
     It comes with the Poisson law of a plane in a box.
@@ -263,7 +310,7 @@ def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureSpe
         density = positions.shape[0] / np.prod(box)
         curves['Poisson'] = (observed[0], np.exp(-density * np.pi * observed[0] ** 2))
     values = {'mean nearest-neighbour distance': float(distances.mean())}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.AGENTS,
         'Nearest-neighbour distances',
         'distance',
@@ -273,7 +320,7 @@ def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureSpe
     )
 
 
-def _get_agents_signature(snapshots: _SnapshotsSpec) -> SignatureSpec:
+def _get_agents_signature(snapshots: _Snapshots) -> SignatureResult:
     """Return the polar and milling orders, or the nearest-neighbour distances.
 
     The orders are over time, and the distances are compared with the Poisson law.
@@ -282,7 +329,7 @@ def _get_agents_signature(snapshots: _SnapshotsSpec) -> SignatureSpec:
         return _get_order_signature(snapshots)
     if snapshots.positions is None:
         counts = np.full(snapshots.times.size, float(snapshots.ids.size))
-        return SignatureSpec(
+        return SignatureResult(
             DataKind.AGENTS,
             'Agents present',
             'time',
@@ -295,7 +342,7 @@ def _get_agents_signature(snapshots: _SnapshotsSpec) -> SignatureSpec:
     return _get_neighbor_signature(last, None)
 
 
-def _get_network_signature(graphs: list[nx.Graph]) -> SignatureSpec:
+def _get_network_signature(graphs: list[nx.Graph]) -> SignatureResult:
     """Return the degree distribution of the last network.
 
     It comes with its moments, clustering, and path length.
@@ -311,7 +358,7 @@ def _get_network_signature(graphs: list[nx.Graph]) -> SignatureSpec:
     }
     positive = values[values > 0]
     curves = {'P(degree >= k)': _ccdf(positive)} if positive.size else {}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.NETWORK,
         'Degree distribution',
         'degree',

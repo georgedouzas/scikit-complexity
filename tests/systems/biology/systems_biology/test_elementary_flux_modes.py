@@ -17,7 +17,7 @@ from skcomplex.systems.biology.systems_biology import ElementaryFluxModesSystem
 
 def _analysed(system):
     """Return the elementary modes of a system, normalised to the uptake."""
-    return elementary_modes(system, normalize='cell.v_b1')
+    return elementary_modes(system, scale_to='cell.v_b1')
 
 
 def _column(analysis, name):
@@ -54,7 +54,10 @@ def test_knock_out_leaves_the_second_route():
 
 
 def test_genome_scale_network_stops_at_the_limit():
-    """Test that the modes of the E. coli core system raise the limit error within one second of a limit of 5 s."""
+    """Test that the modes of the E.
+
+    coli core system raise the limit error within one second of a limit of 5 s.
+    """
     network = load_network('textbook', 'cell')
     system = System(elements=[Element('cell', values=network.get_values())], interactions=[network])
     start = time.perf_counter()

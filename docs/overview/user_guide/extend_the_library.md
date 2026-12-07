@@ -36,24 +36,37 @@ class Inflow(Interaction):
         self.laws_ = [RateLaw(s.stock.level, s.q)]
 
 
-inflow = System(elements=[Element('tank', values={'level': 1.0})], interactions=[Inflow('fill', stock='tank')])
-round(float(inflow.prepare().simulate(until=1, dt=0.1).get_values('tank.level')[-1]), 3)
+inflow = System(
+    elements=[Element('tank', values={'level': 1.0})], interactions=[Inflow('fill', stock='tank')], until=1, dt=0.1
+)
+round(float(inflow.prepare().simulate().get_values('tank.level')[-1]), 3)
 ```
 
 The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `s.stock` and the parameter as `s.q`,
 so `get_params` and `set_params` name the parameter `fill__q` in the system. A subclass of an interaction of the
 catalog renames nothing: it keeps the arguments of its parent and adds its own.
 
+A one-off `Interaction` takes the same parameter in `params`, as scikit-learn's `FunctionTransformer` takes `kw_args`.
+Its laws read it as `s.q`, and the system names it `fill__q` too, so the class and the one-off rule are interchangeable.
+
+```python continuation
+fill = Interaction('fill', roles={'stock': 'tank'}, params={'q': 1.0}, laws=lambda s: [RateLaw(s.stock.level, s.q)])
+one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill], until=1, dt=0.1)
+levels = one_off.prepare().simulate().get_values('tank.level')
+one_off.get_params()['fill__q'], round(float(levels[-1]), 3)
+```
+
 ### Variants
 
-This section chooses the variant of a general binding or law. A variant is given as a named value, a spec, or a
-function, and each argument takes some of these.
+This section chooses the variant of a general binding or law. A variant is given as a named value, a frozen
+dataclass, or a function, and each argument takes some of these.
 
-- The binding `along` takes `True`, the name of a layer, `'hyperedges'`, `('hyperedges', k)`, `RandomPartition(k)`, or
-  `'neighborhoods'`.
+- The binding `along` takes `'edges'`, `'hyperedges'`, `'partition'`, or `'neighborhoods'`, with its settings, the layer
+  of the edges and the size of the hyperedges or groups, in `along_params`.
 - The `schedule` of a local rule takes `'synchronous'`, `'random-sequential'`, `'random-site'`, `'checkerboard'`, or
-  `'colored'`, and a `RadiusNeighborhood` takes the `metric` of its distance, such as `'chebyshev'` or `'manhattan'`.
-- The pairing of `pairs` takes a `PartnerSpec` or a function that returns the pairs.
+  `'colored'`, and a `Neighborhood` of the kind `'radius'` takes the `metric` of its distance, such as `'chebyshev'`
+  or `'manhattan'`.
+- The pairing of `pairs` takes `'random'`, `'partners'`, or a function that returns the pairs.
 
 Every other value raises an error that lists what the argument takes, so the checks of the parent keep working.
 
@@ -61,7 +74,7 @@ Every other value raises an error that lists what the argument takes, so the che
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -69,7 +82,14 @@ try:
     flip = Interaction(
         'flip',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.x, lambda x, **kwargs: 1 - x, neighborhood=RadiusNeighborhood(1), schedule='often')],
+        laws=lambda s: [
+            UpdateLaw(
+                s.target.x,
+                lambda x, **kwargs: 1 - x,
+                neighborhood=Neighborhood('radius', {'radius': 1}),
+                schedule='often',
+            )
+        ],
     )
     System(elements=[Element('cells', values={'x': 0}, space=LatticeSpace(5))], interactions=[flip]).prepare()
 except ValidationError as error:
@@ -90,7 +110,7 @@ from one of two providers, each agent a member of a group in a
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import pairs
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.systems import System
@@ -109,22 +129,24 @@ class Meal(Interaction):
         self.laws_ = [UpdateLaw(s, self.serve)]
 
     def serve(self, system):
-        reach = PartnerSpec(1.0, fallback='nearest')
-        for eater, provider in pairs(system.get_agents('eaters'), system.get_agents('providers'), system.rng, reach):
+        eaters, providers = system.get_agents('eaters'), system.get_agents('providers')
+        for eater, provider in pairs(
+            eaters, providers, system.random_state, 'partners', candidates=1.0, fallback='nearest'
+        ):
             eater.level += self.amount
             provider.sold += 1.0
 
 
 space = ContinuousSpace(extent=(10.0, 10.0))
-eaters = Element('eaters', values={'level': 0.0, 'sold': 0.0}, size=3, space=space)
-providers = Element('providers', values={'level': 0.0, 'sold': 0.0}, size=2, space=space)
-system = System(elements=[eaters, providers], interactions=[Meal('meal')])
-trajectory = system.prepare().simulate(until=1, random_state=0)
+eaters = Element('eaters', values={'level': 0.0, 'sold': 0.0}, n_members=3, space=space)
+providers = Element('providers', values={'level': 0.0, 'sold': 0.0}, n_members=2, space=space)
+system = System(elements=[eaters, providers], interactions=[Meal('meal')], random_state=0, until=1)
+trajectory = system.prepare().simulate()
 trajectory.get_agents('eaters', 1).values['level'].tolist()
 ```
 
-Each of the three eaters holds 2.0 after one step. `PartnerSpec(candidates, choice, fallback, capacity, score)` says
-whom an agent pairs with.
+Each of the three eaters holds 2.0 after one step. The pairing `'partners'` with the keywords `candidates`, `choice`,
+`fallback`, `capacity`, and `score` says whom an agent pairs with.
 
 - The candidates are `'all'`, `'neighbors'`, `'cell'`, `'local'` for both of these, a distance, or the name of a value
   that holds a distance per agent. So it works in continuous space too.
@@ -151,8 +173,8 @@ from skcomplex.core.systems import System
 
 
 class QueueElement(Element):
-    def __init__(self, label, *, orders: object = (), size=None):
-        super().__init__(label, size=size)
+    def __init__(self, label, *, orders: object = (), n_members=None):
+        super().__init__(label, n_members=n_members)
         self.orders = orders
 
 
@@ -162,9 +184,9 @@ def record(agent, system):
 
 starts = np.empty(2, dtype=object)
 starts[:] = [(), (7,)]
-queues = QueueElement('queues', orders=starts, size=2)
+queues = QueueElement('queues', orders=starts, n_members=2)
 ordering = Interaction('ordering', roles={'target': 'queues'}, laws=lambda s: [UpdateLaw(s.target, record)])
-trajectory = System(elements=[queues], interactions=[ordering]).prepare().simulate(until=1, random_state=0)
+trajectory = System(elements=[queues], interactions=[ordering], random_state=0, until=1).prepare().simulate()
 trajectory.get_agents('queues', 1).values['orders'].tolist()
 ```
 
@@ -193,10 +215,14 @@ Analyses read what a value means from where it lives and how it is typed, not fr
 ### Checking arguments
 
 This section checks the arguments of a new component. The constructor only stores its arguments, so a component with a
-bad argument is built without error. Preparing it, alone or within its system, raises the error. The check goes at the
-start of the hook `_prepare`, which begins with `super()._prepare(context)`. The base of the components checks the label
-and the allowed values first, and then the component checks its own arguments before it sets any attribute that ends
-in `_`.
+bad argument is built without error. Preparing it, alone or within its system, raises the error. The check goes in the
+private hook `_check`, which begins with `super()._check()` and which `prepare` calls before `_prepare`. The base of the
+components checks the label and the allowed values first, and then the component checks its own arguments, naming
+itself and the parameter, before `_prepare` sets any attribute that ends in `_`. Solvers, backends, and observers
+check their options in the same hook, and they also write `_apply`, the hook their public `apply(inputs, final=False)`
+calls to act on one input, as `prepare` calls `_prepare`. A solver with several schemes takes the scheme as `method`
+and its settings as `method_params`, such as `RungeKuttaSolver(method='ssprk', method_params={'order': 2})`, and lists
+every method with the defaults of its settings in the private class attribute `_methods`, which the base solver checks.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -209,11 +235,14 @@ class TankElement(Element):
         self.level = level
         self.capacity = capacity
 
+    def _check(self):
+        super()._check()
+        if self.capacity <= 0:
+            error_msg = f'The capacity of TankElement {self.label!r} is {self.capacity}. Give a positive capacity.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context=None):
         super()._prepare(context)
-        if self.capacity <= 0:
-            error_msg = f'The capacity of {self.label!r} is {self.capacity}. Give a positive capacity.'
-            raise ValidationError(error_msg)
         self.free_ = self.capacity - self.level
 
 
@@ -225,11 +254,13 @@ except ValidationError as error:
 message, hasattr(tank, 'free_'), TankElement('tank').prepare().free_
 ```
 
-The message reads "The capacity of 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
+The message reads "The capacity of TankElement 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
 tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a positive capacity.
 
-A spec, such as `VisualSpec`, is a frozen value, not an estimator, so it has neither `prepare` nor `run`. The component
-that holds a spec checks it through the private hook `_check` of the spec when it reads it.
+A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `apply`. The
+component that reads it checks it, through the private method `_check` of the value when it has one. The states,
+parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.core.types`,
+through `get_declarations`, and their values through `get_params`.
 
 ## Package layout
 
@@ -244,20 +275,22 @@ package has two subpackages.
 from skcomplex.core.base import BaseConfig
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-[issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(RK4Solver, BaseConfig)
+[issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(
+    RungeKuttaSolver, BaseConfig
+)
 ```
 
 All four checks return `True`. Every component, an element, an interaction, a law, and a system, derives from
 `BaseComponent`, which gives parameters, cloning, tags, and `prepare`. The engine that runs them, such as a solver,
-derives from `BaseConfig`, which adds `run`. A system is prepared and simulated by its own methods, and the
+derives from `BaseConfig`, which adds `apply`. A system is prepared and simulated by its own methods, and the
 analyses and the experiments, calibration among them, are functions of these estimators. Every ready-made system belongs to a field and a subfield of the catalog.
 
 ```python continuation
-issubclass(LotkaVolterraSystem, BaseSystem), LotkaVolterraSystem.field
+issubclass(LotkaVolterraSystem, BaseSystem), LotkaVolterraSystem.get_field()
 ```
 
 `LotkaVolterraSystem` is a `BaseSystem` of the field path `'biology/ecology'`. The packages of the core are layered,
@@ -266,8 +299,8 @@ so that each imports only the packages below it. From top to bottom:
 1. `skcomplex.core.experiments` runs many simulations.
 2. `skcomplex.core.analysis` measures systems, trajectories, and data.
 3. `skcomplex.core.engine` runs systems.
-4. `skcomplex.core.components` defines what a system is, with the specs its classes read.
-5. `skcomplex.core.base` holds `BaseConfig` and `BaseSpec`.
+4. `skcomplex.core.components` defines what a system is, with the frozen values its classes read.
+5. `skcomplex.core.base` holds `BaseConfig`.
 6. `skcomplex.core.types`, `skcomplex.core.enums`, and `skcomplex.core.errors` hold the types, the kinds, and the errors.
 
 No part of the core imports `skcomplex.systems`, and the systems import only the public modules of the core. Tests of
@@ -301,9 +334,9 @@ One example for each step follows.
 
 1. [`Interaction`](core_components/interactions.md#interaction) binds roles, pairs within a neighbourhood, or the
    edges of a network, and `System` holds the components of a system, so both are structural bases of the core.
-2. [`RandomPartition`](core_components/interactions.md#randompartition) stays in the core, since a compile pass
-   lowers the binding `along=RandomPartition(k)` by type to kernels over random groups redrawn every step. Its name is
-   the mathematics it does, and economics and social science both form groups.
+2. The binding `along='partition'` of [`Interaction`](core_components/interactions.md#random-groups) stays in the
+   core, since a compile pass lowers it to kernels over random groups redrawn every step. Its name is the mathematics
+   it does, and economics and social science both form groups.
 3. [`MovementInteraction`](core_components/general.md#movementinteraction) returns agent rules, which the core already
    runs, and systems of biology, economics, engineering, mathematics, and social science use it, so it lives in
    `skcomplex.systems.general.agents`. The toppling of a sandpile serves several systems of physics only, so it lives
@@ -313,7 +346,7 @@ One example for each step follows.
 4. The satisfiability once had a check of its own in the compiler, which is engine support inside a recipe. The check
    that a role accepts only Boolean states is a primitive of the core, `Annotated[Role, 'boolean']`, so the recipe
    declares its role with it and the compiler keeps no code for the class.
-5. `sparse_identification` of the core returns a `System` of core components, never a class of
+5. The experiment `identify` of the core returns a `System` of core components, never a class of
    `skcomplex.systems`, so the core runs without the catalog.
 
 ### The root modules
@@ -322,33 +355,36 @@ This section lists the modules that every package of the core shares.
 
 - `skcomplex.core.base` holds `BaseConfig`, the base of every engine class, such as a solver or a backend. It stores
   the settings of a class under their own names, as scikit-learn does, so `get_params`, `set_params`, and `clone`
-  work on it, and it gives the main public methods `prepare` and `run`.
+  work on it, and it gives the main public methods `prepare` and `apply`.
 - `skcomplex.core.errors` holds the errors and warnings, such as `ValidationError`, `RoleError`, `SolverError`, and
   `RewritingError`.
 - `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
 - `skcomplex.core.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
-- `skcomplex.core.base` holds `BaseSpec`, the base of the specs, frozen values that declare, record, or hold what the
-  classes read. Each spec lives beside the class that reads it, such as `VisualSpec` beside the elements and
-  `RoleSpec` beside the components.
+- `skcomplex.core.base` holds `BaseConfig`, the base of the engine classes. The frozen values that declare, record, or
+  hold what the classes read derive from no base, and each lives beside the class that reads it, such as `Entry` beside
+  the problems of the engine. The values users write, such as `Observable` and `MatrixGroup`, live in
+  `skcomplex.core.types`.
 
 ### The core
 
 This section lists the modules of `skcomplex.core.components`, which defines what a system is and nothing about how it
 runs. They are listed in their import order, so a module imports only the modules above it.
 
-- `types`: the types of the components, such as the targets of laws and the pairings of transfers.
+- `types`: the types of the components, such as the targets of laws and the pairings of transfers, and
+  `RequirementsResult`, what `get_requirements()` of an interaction returns.
 - `base`: `BaseComponent`, the base of every component of a system. It gives parameters, cloning, `get_tags`, the
-  capability tags of a component, and `prepare`, and no `run`.
+  capability tags of a component, and `prepare`, and no `apply`.
 - `spaces`: the continuous, lattice, network, cell complex, and phase spaces, and their neighbourhoods.
-- `laws`: the `BaseLaw` base and every law. `laws.utils` holds what laws are written with besides Sage, such as
-  `where`, reductions, draws, delays, and calls. The helpers that only the compiler reads, such as `reductions_in`,
-  stay in its private modules, and the engine imports them from there.
+- `laws`: the `BaseLaw` base and the seven laws, nothing else. `laws.utils` holds what laws are written with
+  besides Sage, such as `where`, reductions, draws, delays, and calls. Its finders, such as `reductions_in`, return
+  plain records, and the engine builds its own records from them.
+- The forms the engine runs a law as, such as the rule of agents, the local rule of a lattice, a term of a flow, or a
+  rate on a state of a higher order, live in the engine, which builds them from the public fields of the laws.
 - `elements` and `interactions`: `Element`, which covers one member, many members, and one member per site, and
   `Interaction`, which binds roles, pairs within a neighbourhood, or the edges of a network.
 
 `skcomplex.core.systems` holds `BaseSystem`, the base of the ready-made systems, and `System`, the composite of
 elements, interactions, and nested systems.
-- `specs`: the specs that name classes of the components, as a compilation reads them, such as `ScenarioSpec`.
 
 ### The engine
 
@@ -368,10 +404,11 @@ too.
 ### Analysis and experiments
 
 This section names the two packages that study runs. `skcomplex.core.analysis` holds the analysis functions of
-systems, trajectories, and data, their frozen results, and `bind_analysis`, with the types that only they read in
+systems, trajectories, and data, and their frozen results, with the types that only they read in
 `skcomplex.core.analysis.types`. `skcomplex.core.experiments` holds the experiment functions over designs of
-parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, and calibration. Its `types` and
-`specs` hold the rows of a design and the runs of an experiment.
+parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, calibration, and the
+identification of a system from data. Its `types` hold the rows of a design, the systems it runs, the scorers of its
+runs, the metrics of its fits, and the runs of data it identifies a system from.
 
 ### The systems
 

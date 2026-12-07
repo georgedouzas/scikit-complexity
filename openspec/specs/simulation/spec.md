@@ -337,3 +337,61 @@ states. The replayed trajectory SHALL hold the total log-probability of the forc
 #### Scenario: Replay that does not match
 - **WHEN** a trajectory is replayed on a system whose draws have other names
 - **THEN** `simulate` raises `ValidationError`, whose message names the draws the system makes and the trajectory lacks
+
+### Requirement: One prepared system simulates many times
+A prepared system SHALL simulate any number of times with different end times, initial states, random states, and
+observers, without compiling again.
+
+#### Scenario: Two runs from one preparation
+- **WHEN** a user prepares a system once and calls `simulate(until=1.4)` and
+  `simulate(until=2.0, initial_state={'ball.x': 20.0})`
+- **THEN** both return trajectories, and the problem is compiled once
+
+### Requirement: The solver follows from the problem unless the system names one
+`prepare` SHALL infer the problem from the kinds of law present and SHALL choose the default solver of that problem
+when the system's `solver` is `'auto'`. A solver or backend that does not support the problem SHALL be rejected when
+preparing, with an error that names the problem and the solvers that support it.
+
+#### Scenario: Same reactions, two solvers
+- **WHEN** a conversion of units at a rate is prepared once with `solver='auto'` and once with `ScipyODESolver()`
+- **THEN** the first runs as a jump process with the Gillespie solver, the second as its mean, and the model is the
+  same object
+
+#### Scenario: An unsuitable solver
+- **WHEN** a system of update laws is prepared with an ODE solver
+- **THEN** preparing raises `SolverError`, which names the discrete map and the solvers that support it, such as
+  `IterationSolver`
+
+### Requirement: Values of groups whose size changes
+`Trajectory.get_values` SHALL return the per-agent values of a group whose size changes as a list of one array per
+frame, in the order of the members at that frame.
+
+#### Scenario: Growing vocabulary
+- **WHEN** a Simon Yule run grows its words and the count of every word is read with `get_values`
+- **THEN** it returns one array per frame whose length is the number of words at that frame, equal to what
+  `get_agents` gives
+
+### Requirement: Stiff reaction diffusion runs fast
+Ready-made reaction diffusion systems SHALL run 40 by 40 sites to the end times of Turing pattern studies in seconds.
+
+#### Scenario: Schnakenberg
+- **WHEN** `SchnakenbergSystem(shape=(40, 40), Dv=40)` simulates until 40
+- **THEN** it finishes in under 30 seconds and forms the same pattern as before
+
+### Requirement: Agent simulations take initial states
+A simulation of agents SHALL take initial values of the states of an agent group by dotted name, one value per agent
+or one shared value, including the state that places an agent on a node or a cell. A name that is no state of the
+group SHALL raise a `ValidationError` that names it, and a value of the wrong length SHALL raise one that names the
+group size.
+
+#### Scenario: Opinions of voters
+- **WHEN** a `VoterSystem` on `nx.star_graph(10)` is simulated with `initial_state={'voters.opinion': x0}`
+- **THEN** the opinions of the first frame equal `x0`
+
+#### Scenario: Node of walkers
+- **WHEN** a `RandomWalkSystem(walk='network')` of 5 walkers is simulated with `initial_state={'walkers.node': [0, 0, 1, 1, 2]}`
+- **THEN** the walkers sit at those nodes in the first frame
+
+#### Scenario: Wrong length
+- **WHEN** `initial_state={'voters.opinion': [1, 0]}` is given to a group of 11 voters
+- **THEN** a `ValidationError` names `voters.opinion` and the size 11

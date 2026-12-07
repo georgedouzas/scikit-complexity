@@ -20,7 +20,7 @@ from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 SYSTEM = 'swift_hohenberg'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SwiftHohenbergSystem(random_state=0).prepare().simulate(observers=[observer], random_state=0)
+trajectory = SwiftHohenbergSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Selected wavelength
@@ -30,8 +30,8 @@ trajectory = SwiftHohenbergSystem(random_state=0).prepare().simulate(observers=[
 
 field = trajectory.get_lattice('cells.u')[-1]
 spacing = 16 * np.pi / field.shape[0]
-factor = spectrum(field, kind='structure-factor', spacing=spacing)
-wavelength = domains(field, kind='wavelength', spacing=spacing).wavelength[0]
+factor = spectrum(field, kind='structure-factor', kind_params={'spacing': spacing})
+wavelength = domains(field, kind='wavelength', kind_params={'spacing': spacing}).wavelength[0]
 fig, (image, spectrum_axes) = plt.subplots(1, 2, figsize=(10, 4))
 image.imshow(field, cmap='viridis', extent=(0, 16 * np.pi, 0, 16 * np.pi))
 image.set_xlabel('x')

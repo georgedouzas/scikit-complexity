@@ -51,7 +51,7 @@ Capability tags SHALL be general and SHALL live in the core. Topical tags of the
 - **THEN** the listing holds every such system and no other, whatever its topical tags
 
 ### Requirement: Systems derive their tags from their components
-A `CompositeSystem` SHALL derive its tags from its components and SHALL NOT declare them: time and space SHALL agree
+A `System` SHALL derive its tags from its components and SHALL NOT declare them: time and space SHALL agree
 across its components, law kinds and domains SHALL be the union of those of its components, and randomness SHALL be
 stochastic when any component is. Components whose time or space disagree SHALL make `get_tags()` raise an error that
 names the components and the tag.

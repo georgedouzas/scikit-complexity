@@ -6,16 +6,16 @@ The substances pass between cells in a closed contour and on networks of junctio
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
@@ -24,7 +24,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 
 class ContourCellElement(Element):
@@ -34,7 +34,8 @@ class ContourCellElement(Element):
 
     `ContourUptakeInteraction` iterates `x_i <- (1 - c_i) r x_i (1 - x_i) + c_i x_{i+1}^{p_i}`, where the logistic map
     is the intracellular dynamics, `c_i` the share of the exchange with the environment between the cells, and `p_i`
-    the affinity of the cell for the uptake. The last cell of the contour takes up from the first.
+    the affinity of the cell for the uptake, both held by the interaction with one value per cell. The last cell of the
+    contour takes up from the first.
 
     Args:
         label:
@@ -43,22 +44,13 @@ class ContourCellElement(Element):
         x:
             The initial concentration of signalling molecules in the cell, between 0 and 1.
 
-        r:
-            The logistic parameter, the disposition of the environment to communication.
-
-        c:
-            The coupling of the cell to the next one.
-
-        p:
-            The affinity of the cell for the uptake of signalling molecules.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ContourCellElement
-        >>> ContourCellElement('cells').r
-        2.5
+        >>> ContourCellElement('cells').x
+        0.5
     """
 
     def __init__(
@@ -66,16 +58,10 @@ class ContourCellElement(Element):
         label: str,
         *,
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
-        r: Annotated[float | Array, RealSet.closed_open(0, oo)] = 2.5,
-        c: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
-        p: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
-        self.r = r
-        self.c = c
-        self.p = p
 
 
 class ExchangingCellElement(Element):
@@ -88,25 +74,13 @@ class ExchangingCellElement(Element):
         x:
             The initial concentration of the substance.
 
-        alpha:
-            The maximal rate of metabolism.
-
-        beta:
-            The half-saturation concentration of metabolism.
-
-        g:
-            The exchange coefficient of the gap junctions.
-
-        xi:
-            The strength of the nanotubes.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ExchangingCellElement
-        >>> ExchangingCellElement('cells').g
-        0.1
+        >>> ExchangingCellElement('cells', x=0.2).x
+        0.2
     """
 
     def __init__(
@@ -114,25 +88,17 @@ class ExchangingCellElement(Element):
         label: str,
         *,
         x: float | Array = 1.0,
-        alpha: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        beta: Annotated[float | Array, RealSet.open(0, oo)] = 10.0,
-        g: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
-        xi: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
-        self.alpha = alpha
-        self.beta = beta
-        self.g = g
-        self.xi = xi
 
 
 class MetabolismInteraction(Interaction):
     """Michaelis-Menten metabolism of a substance, `dx/dt = -alpha x / (beta + x)`.
 
-    The concentration of a cell that exchanges the substance with its neighbours follows `dx_i/dt = -alpha_i x_i /
-    (beta_i + x_i) + Σ_j [g (x_j - x_i) + xi A_ij x_j]`, where the first term is the metabolism, `g` the exchange
+    The concentration of a cell that exchanges the substance with its neighbours follows `dx_i/dt = -alpha x_i /
+    (beta + x_i) + Σ_j [g (x_j - x_i) + xi A_ij x_j]`, where the first term is the metabolism, `g` the exchange
     coefficient of the gap junctions, and `xi` the strength of the tunnelling nanotubes along the same links. The sum
     over the neighbours is an interaction along the links of a network of cells.
 
@@ -141,19 +107,34 @@ class MetabolismInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the cells, whose values are `x`, `alpha`, and `beta`.
+            The path of the cells, whose value is `x`.
+
+        alpha:
+            The maximal rate of metabolism.
+
+        beta:
+            The half-saturation concentration of metabolism.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import MetabolismInteraction
-        >>> MetabolismInteraction('metabolism', target='cells').target
-        'cells'
+        >>> MetabolismInteraction('metabolism', target='cells', beta=5.0).beta
+        5.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        beta: Annotated[float, RealSet.open(0, oo)] = 10.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.alpha = alpha
+        self.beta = beta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the metabolism of the substance.
@@ -164,13 +145,13 @@ class MetabolismInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        self.laws_ = [RateLaw(s.x, -s.alpha * hill(s.x, s.beta))]
+        self.laws_ = [RateLaw(s.x, -context.alpha * hill(s.x, context.beta))]
 
 
 class ContourUptakeInteraction(Interaction):
     """Uptake of every cell of a contour from the next cell.
 
-    It is `x_i <- (1 - c_i) r x_i (1 - x_i) + c_i x_{i+1}^p_i`.
+    It is `x_i <- (1 - c_i) r x_i (1 - x_i) + c_i x_{i+1}^p_i`, with the growth rate `r` of the logistic map.
 
     It is the map form of coupling to the next member of the group, with the power `x_{i+1}^{p_i}` of the next cell
     combined with the logistic map of the cell. The last cell of the contour takes up from the first.
@@ -182,22 +163,42 @@ class ContourUptakeInteraction(Interaction):
         target:
             The path of the group of cells.
 
+        r:
+            The growth rate of the logistic map of a cell.
+
+        c:
+            The coupling of every cell to the next one.
+
+        p:
+            The affinity of every cell for the uptake of signalling molecules.
+
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.physiology import ContourCellElement, ContourUptakeInteraction
-        >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), c=0.5, size=2)
-        >>> uptake = ContourUptakeInteraction('uptake', target='cells')
-        >>> system = System(elements=[cells], interactions=[uptake]).prepare()
-        >>> system.simulate(until=1).get_values('cells.x')[-1].round(4).tolist()
+        >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), n_members=2)
+        >>> uptake = ContourUptakeInteraction('uptake', target='cells', c=0.5)
+        >>> system = System(elements=[cells], interactions=[uptake], until=1).prepare()
+        >>> system.simulate().get_values('cells.x')[-1].round(4).tolist()
         [0.7344, 0.25]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        r: Annotated[float, RealSet.closed_open(0, oo)] = 2.5,
+        c: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.1,
+        p: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.5,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.r = r
+        self.c = c
+        self.p = p
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the logistic map of every cell mixed with the power uptake from the next cell.
@@ -208,8 +209,8 @@ class ContourUptakeInteraction(Interaction):
         """
         super()._prepare(context)
         member = context.target
-        uptake = shift_member(member.x, 1) ** member.p * SR(1)
-        mixed = (1 - member.c) * member.r * member.x * (1 - member.x) + member.c * uptake
+        uptake = shift_member(member.x, 1) ** context.p * SR(1)
+        mixed = (1 - context.c) * context.r * member.x * (1 - member.x) + context.c * uptake
         self.laws_: list[BaseLaw] = [UpdateLaw(member.x, mixed)]
 
 
@@ -238,68 +239,100 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         p:
             The affinity of every cell for the uptake, one value or one per cell.
 
-        random_state:
-            The seed or generator of the initial concentrations, uniform between 0.2 and 0.8.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial concentrations, uniform between 0.2 and 0.8.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Mihailović et al. 2023
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ClosedContourCellExchangeSystem
-        >>> ClosedContourCellExchangeSystem(5).prepare().system_.elements[0].size
+        >>> ClosedContourCellExchangeSystem(n_cells=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'biology/physiology'
-    topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
-    references = ('Mihailović et al. 2023',)
-    until = 200
-    dt = 1
+    _topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
 
     def __init__(
         self,
-        n_cells: int = 8,
         *,
+        n_cells: int = 8,
         r: float = 2.5,
         c: float | Sequence[float] = 0.1,
         p: float | Sequence[float] = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cells = n_cells
         self.r = r
         self.c = c
         self.p = p
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the exchange of signalling molecules between logistic cells.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the exchange of signalling molecules between logistic cells."""
+        rng = check_random_state(self.random_state)
         cells = ContourCellElement(
             'cells',
             x=rng.uniform(0.2, 0.8, self.n_cells),
+            n_members=self.n_cells,
+        )
+        uptake = ContourUptakeInteraction(
+            'uptake',
+            target='cells',
             r=self.r,
             c=np.broadcast_to(np.asarray(self.c, dtype=float), self.n_cells).copy(),
             p=np.broadcast_to(np.asarray(self.p, dtype=float), self.n_cells).copy(),
-            size=self.n_cells,
         )
-        uptake = ContourUptakeInteraction('uptake', target='cells')
-        self.system_ = System(self.label, elements=[cells], interactions=[uptake])
+        return System(self.label, elements=[cells], interactions=[uptake])
 
 
 class NanotubeGapJunctionExchangeSystem(BaseSystem):
@@ -335,38 +368,59 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             The initial concentrations, one value or one per node in node order, or `None` for values drawn uniformly
             between 0 and 1.
 
-        random_state:
-            The seed or generator of the default network and of the initial concentrations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the default network and of the initial concentrations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Mihailović et al. 2023
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.physiology import NanotubeGapJunctionExchangeSystem
-        >>> NanotubeGapJunctionExchangeSystem(nx.cycle_graph(6), xi=0.01).prepare().system_.elements[0].x.size
+        >>> system = NanotubeGapJunctionExchangeSystem(graph=nx.cycle_graph(6), xi=0.01, random_state=0)
+        >>> system.prepare().system_.elements[0].x.size
         6
     """
 
-    field = 'biology/physiology'
-    topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
-    references = ('Mihailović et al. 2023',)
-    until = 100.0
-    dt = 0.5
+    _topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
 
     @staticmethod
-    def _get_exchange(member: SimpleNamespace, other: SimpleNamespace) -> Expression:
+    def _get_exchange(s: SimpleNamespace, member: SimpleNamespace, other: SimpleNamespace) -> Expression:
         """Return the exchange of a cell with a neighbour.
 
-        It runs through their gap junction and the nanotube between them.
+        It runs through their gap junction and the nanotube between them, with the coefficients `g` and `xi` of the
+        exchange.
         """
-        exchange: Expression = member.g * (other.x - member.x) + member.xi * other.x
+        exchange: Expression = s.g * (other.x - member.x) + s.xi * other.x
         return exchange
 
     @staticmethod
@@ -374,43 +428,53 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         """Return the exchange of the two cells at the ends of a link, each with the other."""
         get_exchange = NanotubeGapJunctionExchangeSystem._get_exchange
         return [
-            RateLaw(s.target.x, get_exchange(s.target, s.source)),
-            RateLaw(s.source.x, get_exchange(s.source, s.target)),
+            RateLaw(s.target.x, get_exchange(s, s.target, s.source)),
+            RateLaw(s.source.x, get_exchange(s, s.source, s.target)),
         ]
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         alpha: float = 1.0,
         beta: float = 10.0,
         g: float = 0.1,
         xi: float = 0.0,
         x: float | Sequence[float] | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
         self.alpha = alpha
         self.beta = beta
         self.g = g
         self.xi = xi
         self.x = x
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the intercellular exchange of a substance on a network.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the intercellular exchange of a substance on a network."""
         graph = self.graph
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if graph is None:
             graph = nx.random_partition_graph([10] * 10, 0.297, 0.0033, seed=int(rng.integers(2**31)))
         size = graph.number_of_nodes()
@@ -422,20 +486,17 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         cells = ExchangingCellElement(
             'cells',
             x=initial,
-            alpha=self.alpha,
-            beta=self.beta,
-            g=self.g,
-            xi=self.xi,
             space=NetworkSpace(graph),
         )
         exchange = Interaction(
             'exchange',
             roles={'nodes': 'cells'},
             laws=NanotubeGapJunctionExchangeSystem._exchange,
-            along=True,
+            along='edges',
+            params={'g': self.g, 'xi': self.xi},
         )
-        metabolism = MetabolismInteraction('metabolism', target='cells')
-        self.system_ = System(
+        metabolism = MetabolismInteraction('metabolism', target='cells', alpha=self.alpha, beta=self.beta)
+        return System(
             self.label,
             elements=[cells],
             interactions=[metabolism, exchange],

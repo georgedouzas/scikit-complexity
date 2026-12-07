@@ -22,7 +22,7 @@ SYSTEM = 'insider_sabotage'
 
 system = InsiderSabotageSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(dt=1, observers=[observer])
 
 # %%
 # Risk builds up over the year
@@ -39,7 +39,7 @@ trend.set_ylabel('risk of sabotage')
 trend.set_title('Risk creeps up over the year')
 trend.legend()
 for frame, label in [(0, 'first day'), (len(risks) - 1, 'last day')]:
-    histogram = distribution(risks[frame], kind='histogram', bins=20)
+    histogram = distribution(risks[frame], kind='histogram', kind_params={'bins': 20})
     edges, density = histogram.edges, histogram.density
     spread.stairs(density, edges, fill=True, alpha=0.5, label=label)
 spread.set_xlabel('risk of sabotage')

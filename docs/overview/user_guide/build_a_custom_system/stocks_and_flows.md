@@ -9,47 +9,58 @@ each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}
 ## Stocks and their flows
 
 This section builds a population whose only changes are births and deaths. A
-[`FlowInteraction`](../core_components/general.md#flowinteraction) moves an amount from one stock to another. A flow
-from outside the system names only the stock it enters, and a flow out of it only the stock it leaves. The population
-is an [`AnnotatedElement`](../core_components/general.md#annotatedelement) with ten people of the quantity `people`, a
-birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero between 100 and 200 people
+[`FlowInteraction`](../core_components/general.md#flowinteraction) moves amounts between stocks, one named flow at a
+time, and holds the rates the flows read. A flow from outside the system leaves `None`, and a flow out of it enters
+`None`. The population is an [`AnnotatedElement`](../core_components/general.md#annotatedelement) with ten people of
+the quantity `people`, and the flows hold a birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero between 100 and 200 people
 through `series(x, points, values)`, a table function that is piecewise linear between its points and flat outside
 them.
 
 ```python
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.laws.utils import series
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import AnnotatedElement, FlowInteraction
 
 
-def birth_rate(s):
-    return s.b * s.n * series(s.n, (0, 100, 200), (1.0, 1.0, 0.0))
+def birth_rate(n, b):
+    return b * n * series(n, (0, 100, 200), (1.0, 1.0, 0.0))
 
 
-people = AnnotatedElement('crowd', values={'n': 10.0, 'b': 0.03, 'd': 0.01}, quantities={'n': 'people'})
-births = FlowInteraction('births', target='crowd', enters='n', amount=lambda s: birth_rate(s.target))
-deaths = FlowInteraction('deaths', target='crowd', leaves='n', amount=lambda s: s.target.d * s.target.n)
-crowd = System(elements=[people], interactions=[births, deaths]).prepare()
-observed = [Observable('birth_rate', birth_rate, element='crowd')]
-trajectory = crowd.simulate(until=10, dt=1.0, observables=observed)
+def observed_birth_rate(s):
+    return birth_rate(s.crowd.n, s.flows.b)
+
+
+people = AnnotatedElement('crowd', values={'n': 10.0}, quantities={'n': 'people'})
+flows = FlowInteraction(
+    'flows',
+    target='crowd',
+    flows={
+        'births': (None, 'n', lambda s: birth_rate(s.target.n, s.b)),
+        'deaths': ('n', None, lambda s: s.d * s.target.n),
+    },
+    params={'b': 0.03, 'd': 0.01},
+)
+crowd = System(elements=[people], interactions=[flows]).prepare()
+observed = [Observable('birth_rate', observed_birth_rate)]
+trajectory = crowd.set_params(observables=observed, until=10, dt=1.0).prepare().simulate()
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
 
 After ten years the births run at 0.366 people a year and the deaths at 0.122. A `FlowInteraction` sets one rate law
-whose target maps each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`,
+per flow whose target maps each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`,
 and an interaction of your own may set it directly. The trajectory records every flow `f` under its label, after the element of its stocks, such as
 `crowd.births`, or after the interaction when its stocks belong to several elements.
 
-An intermediate expression, such as the birth rate, is a function of the namespace that the laws call.
-`Observable(label, function, element=element)` records the same function as the observable `<element>.<label>`,
-which Rerun logs under the element.
+An intermediate expression, such as the birth rate, is a function that the laws call. `Observable(label, function)`
+records it from the namespace of the system, which holds the values of every element under its label, such as
+`s.crowd.n`, and the parameters of every interaction under its label, such as `s.flows.b`.
 
 ```python continuation
-round(float(trajectory.get_values('crowd.birth_rate')[-1]), 3)
+round(float(trajectory.get_values('birth_rate')[-1]), 3)
 ```
 
-The observable `crowd.birth_rate` reads 0.366 at ten years, the same value as the flow `crowd.births`.
+The observable `birth_rate` reads 0.366 at ten years, the same value as the flow `crowd.births`.
 
 ## Conservation
 
@@ -68,11 +79,11 @@ symbolic(crowd, kind='conservation').inflows
 The inflow of `people` is the birth rate times the population, `b_crowd*n_crowd` times the table of the birth rate,
 minus the deaths `d_crowd*n_crowd`. The compiler accumulates this inflow in the hidden state `__boundary.<quantity>`,
 and the observer `ConservationObserver` checks at every frame that each total changed only by it. The analysis
-`loops(trajectory, kind='flow-matrix', frame=frame)` gives the transaction-flow matrix of a frame of a trajectory, with
-one row per flow and one column per holder.
+`loops(trajectory, kind='flow-matrix', kind_params={'frame': frame})` gives the transaction-flow matrix of a frame of a
+trajectory, with one row per flow and one column per holder.
 
 ```python continuation
-monitored = crowd.simulate(until=10, dt=1.0, observers=[ConservationObserver()])
+monitored = crowd.simulate(observers=[ConservationObserver()])
 loops(monitored, kind='flow-matrix').matrix.sum(axis=1).tolist()
 ```
 
@@ -121,7 +132,7 @@ through both populations.
 ```python continuation
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-predation = loops(LotkaVolterraSystem(), at=[1.0, 1.0])
+predation = loops(LotkaVolterraSystem(), kind_params={'state': [1.0, 1.0]})
 dict(zip(predation.loops, predation.polarities, strict=True))
 ```
 
@@ -132,17 +143,18 @@ The loops read `('prey.x',)` reinforcing, `('predators.x',)` balancing, and `('p
 This section moves money and claims between agents so that the totals stay constant, and lets the run check it. Agents
 move conserved quantities between each other inside rules. `transfer(source, sink, amount, state)` moves an amount
 between two agents at once. A negative holding is an amount owed, and the total holdings stay constant. Here three
-traders, an [`Element`](../core_components/elements.md#element) with `size=3`, each hold 10 units of cash, and at every
+traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold 10 units of cash, and at every
 step each one lends a unit to the first trader in exchange for a claim, through a rule, an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) whose value is a function. A run checks that an expression keeps
-its first value with `simulate(invariants={name: tolerance})`, where the name is an observable of the run, here the
+its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of the run, here the
 total net worth.
 
 ```python
 from typing import Annotated
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.types import Observable
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Quantity
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import transfer
@@ -167,18 +179,18 @@ class Trader(Element):
         cash: Annotated[float, Quantity('money')] = 10.0,
         claims: Annotated[float, Quantity('claims')] = 0.0,
         equity=10.0,
-        size=None,
+        n_members=None,
     ):
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.cash = cash
         self.claims = claims
         self.equity = equity
 
 
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
-balance = Observable('net_worth', net_worth, group='traders', reduce='sum')
-market = System(elements=[Trader('traders', size=3)], interactions=[lending]).prepare()
-traders = market.simulate(until=3, observables=[balance], invariants={'net_worth': 1e-9})
+balance = Observable('net_worth', net_worth, group='traders', kind='sum')
+market = System(elements=[Trader('traders', n_members=3)], interactions=[lending]).prepare()
+traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}, until=3).prepare().simulate()
 float(traders.get_agents('traders', 3).values['cash'].sum())
 ```
 
@@ -202,7 +214,7 @@ import tempfile
 from pathlib import Path
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.translators import SystemDynamicsTranslator
 
 text = """
@@ -219,7 +231,7 @@ SAVEPER = 1 ~ Years ~ |
 """
 folder = Path(tempfile.mkdtemp())
 (folder / 'people.mdl').write_text(text)
-translator = SystemDynamicsTranslator(folder / 'people.mdl').prepare().run()
+translator = SystemDynamicsTranslator(folder / 'people.mdl').prepare().apply()
 (folder / 'translated_people.py').write_text(translator.source_)
 sys.path.insert(0, str(folder))
 module = importlib.import_module('translated_people')
@@ -241,7 +253,7 @@ The class runs like any system, with its constants as model parameters.
 ```python continuation
 system = module.PeopleSystem(birth_fraction=0.04)
 trajectory = system.prepare().simulate()
-trajectory.get_values('people.births')[0], trajectory.get_values('people.doubling_share')[0]
+trajectory.get_values('people.births')[0], trajectory.get_values('doubling_share')[0]
 ```
 
 With a birth fraction of 0.04, the births start at 4.0 people a year and the doubling share at 0.5, a population of
@@ -268,27 +280,33 @@ are the stocks and whose parameters are the constants, and a system class on
 
 Time in the module runs from zero, and `Time` in the file becomes `t + START`. The variables of the file become these.
 
-- A flow variable that leaves one stock and enters another is a flow between them, a
-  [`FlowInteraction`](../core_components/general.md#flowinteraction) labelled with the name of the flow. A
-  flow variable of one stock is a flow with the environment, with only the stock it enters or leaves. The trajectory
+- A flow variable that leaves one stock and enters another is a flow between them, named after the variable, in the
+  one [`FlowInteraction`](../core_components/general.md#flowinteraction) of the flows, labelled `flows`. A flow
+  variable of one stock is a flow with the environment, with only the stock it enters or leaves. The trajectory
   reports each flow as `<element>.<flow>`.
 - The rest of the net rate of a stock is a [`RateLaw`](../core_components/laws.md#ratelaw) of an interaction.
   When it has the form `(goal - stock) / time` or `(goal - stock) * rate`, its rate is `(goal - stock) / time` of a
   goal function and a time function.
 - An auxiliary is a private function `_name(s, t)` of the module that the laws call, and an `Observable` under its
-  snake-case name.
+  snake-case name. In a subclass of `StockFlowSystem` the interaction of the flows holds the constants, so the
+  observable reads the namespace of the system and the trajectory records it under its name alone, such as
+  `doubling_share`, and in a custom system it reads the element and is recorded under it.
 - A lookup is a `series` of its input through its points. The built-in functions are `where`, `step`, `ramp`, `pulse`,
   `pulse_train`, `distributed_delay` for the delays and smoothings, `delayed`, `minimum`, `maximum`, `clip`, and the
-  draws `uniform` and `normal`.
-- A system whose stocks are all subscripted over one range is an `Element` with `size=`, one member per subscript. `SUM`
-  over the range is `total`, and a read of one subscript is a `total` over that member.
+  uniform and normal draws of `draw`.
+- A system whose stocks are all subscripted over one range is an `Element` with `n_members=`, one member per subscript. `SUM`
+  over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with
-`solver=EulerSolver(dt=module.DT)` and `dt=module.DT` reproduces their run step by step. A run with the default solver
+`solver=RungeKuttaSolver(method='euler', dt=module.DT)` and `dt=module.DT` reproduces their run step by step. A run with the default solver
 differs from it by the Euler error of the time step of the file.
 
 ```python continuation
-stepped = system.set_params(solver=EulerSolver(dt=module.DT)).prepare().simulate(until=module.UNTIL, dt=module.DT)
+stepped = (
+    system.set_params(solver=RungeKuttaSolver(method='euler', dt=module.DT), until=module.UNTIL, dt=module.DT)
+    .prepare()
+    .simulate()
+)
 final = stepped.get_values('people.population')[-1]
 round(float(final), 3)
 ```

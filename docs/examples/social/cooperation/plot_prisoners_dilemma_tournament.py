@@ -21,7 +21,7 @@ SYSTEM = 'prisoners_dilemma_tournament'
 
 system = PrisonersDilemmaTournamentSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=12)
-trajectory = system.prepare().simulate(until=3000, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=3000, observers=[observer])
 
 # %%
 # Eras of strategies

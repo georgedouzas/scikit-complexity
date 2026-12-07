@@ -151,12 +151,12 @@ def pulse_train(
     height: float = 1.0,
     start: float = 0.0,
     *,
-    count: int | None = None,
+    n_pulses: int | None = None,
 ) -> Expression:
     """Return a train of rectangular pulses repeated at a period.
 
-    A pulse of `height` lasting `width` starts at `start` and again every `period`, without end or `count` times, such
-    as `pulse_train(t, 10, 1)` that is 1 at times 0.5 and 20.5 and 0 at time 5. It gives daily doses of a drug, the
+    A pulse of `height` lasting `width` starts at `start` and again every `period`, without end or `n_pulses` times,
+    such as `pulse_train(t, 10, 1)` that is 1 at times 0.5 and 20.5 and 0 at time 5. It gives daily doses of a drug, the
     beats of a pacemaker, and the monthly payments of a loan.
 
     Read more in the user guide, under Laws.
@@ -177,7 +177,7 @@ def pulse_train(
         start:
             The time of the first pulse.
 
-        count:
+        n_pulses:
             The number of pulses, or `None` for a train that never ends.
 
     Returns:
@@ -186,7 +186,7 @@ def pulse_train(
 
     Raises:
         ValidationError:
-            The count is not a positive whole number.
+            The number of pulses is not a positive whole number.
 
     See Also:
         pulse: Gives a single pulse.
@@ -199,21 +199,23 @@ def pulse_train(
         >>> [float(pulse_train(t, 10, 1).subs({t: time})) for time in (0.5, 5, 20.5)]
         [1.0, 0.0, 1.0]
     """
-    if count is None:
+    if n_pulses is None:
         return where(both(t >= start, mod(t - start, period) < width), height, 0)
-    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
-        error_msg = f'The count of a pulse train must be a positive whole number or None, but it is {count!r}.'
+    if isinstance(n_pulses, bool) or not isinstance(n_pulses, int) or n_pulses < 1:
+        error_msg = (
+            f'The number of pulses of a pulse train must be a positive whole number or None, but it is {n_pulses!r}.'
+        )
         raise ValidationError(error_msg)
-    return where(both(t >= start, t < start + count * period, mod(t - start, period) < width), height, 0)
+    return where(both(t >= start, t < start + n_pulses * period, mod(t - start, period) < width), height, 0)
 
 
-def periodic_guard(t: Expression, period: float, start: float = 0.0, count: int | None = None) -> Expression:
+def periodic_guard(t: Expression, period: float, start: float = 0.0, n_crossings: int | None = None) -> Expression:
     """Return an expression of time that crosses zero at periodic times.
 
-    It crosses zero once at every `start + j * period` for `j` from 0, `count` times or without end, and stays away from
-    zero between those times and after the last one, such as `periodic_guard(t, 2.0, count=2)` that is 0 at times 0 and
-    2 only. A `CrossingLaw` with this guard and the direction 0 acts at every such time. It pays a dividend every
-    quarter, harvests a crop every year, and gives a vaccine at fixed dates.
+    It crosses zero once at every `start + j * period` for `j` from 0, `n_crossings` times or without end, and stays
+    away from zero between those times and after the last one, such as `periodic_guard(t, 2.0, n_crossings=2)` that is
+    0 at times 0 and 2 only. A `CrossingLaw` with this guard and the direction 0 acts at every such time. It pays a
+    dividend every quarter, harvests a crop every year, and gives a vaccine at fixed dates.
 
     Read more in the user guide, under Laws.
 
@@ -227,7 +229,7 @@ def periodic_guard(t: Expression, period: float, start: float = 0.0, count: int 
         start:
             The time of the first crossing.
 
-        count:
+        n_crossings:
             The number of crossings, or `None` for crossings without end.
 
     Returns:
@@ -236,7 +238,7 @@ def periodic_guard(t: Expression, period: float, start: float = 0.0, count: int 
 
     Raises:
         ValidationError:
-            The period is not positive, or the count is not a positive whole number.
+            The period is not positive, or the number of crossings is not a positive whole number.
 
     See Also:
         CrossingLaw: Acts where the guard crosses zero.
@@ -246,7 +248,7 @@ def periodic_guard(t: Expression, period: float, start: float = 0.0, count: int 
         >>> from sage.all__sagemath_symbolics import var
         >>> from skcomplex.core.components.laws.utils import periodic_guard
         >>> t = var('t')
-        >>> guard = periodic_guard(t, 2.0, count=2)
+        >>> guard = periodic_guard(t, 2.0, n_crossings=2)
         >>> [round(float(guard.subs({t: time})), 6) for time in (0.0, 1.0, 2.0, 4.0)]
         [0.0, 1.0, 0.0, -1.0]
     """
@@ -254,12 +256,15 @@ def periodic_guard(t: Expression, period: float, start: float = 0.0, count: int 
         error_msg = f'The period of a periodic guard must be positive, but it is {period!r}.'
         raise ValidationError(error_msg)
     guard = where(t < start - period / 2, -1, sin(pi * (t - start) / period))
-    if count is None:
+    if n_crossings is None:
         return guard
-    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
-        error_msg = f'The count of a periodic guard must be a positive whole number or None, but it is {count!r}.'
+    if isinstance(n_crossings, bool) or not isinstance(n_crossings, int) or n_crossings < 1:
+        error_msg = (
+            'The number of crossings of a periodic guard must be a positive whole number or None, but it is '
+            f'{n_crossings!r}.'
+        )
         raise ValidationError(error_msg)
-    last = count - SR(1) / 2
+    last = n_crossings - SR(1) / 2
     return where(t > start + last * period, sin(pi * last), guard)
 
 

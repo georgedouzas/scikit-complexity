@@ -3,21 +3,22 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import exp
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
-from ....core.components.laws.utils import log_sum_exp
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 
 
 class LanguageElement(Element):
@@ -42,38 +43,35 @@ class LanguageElement(Element):
 
 
 class WordElement(Element):
-    """Word with a quenched cost and the probability of its use.
+    """Word with the probability of its use.
+
+    The least effort holds its quenched cost.
 
     Args:
         label:
             The label of the word or the group.
 
-        cost:
-            The cost of the word.
-
         probability:
             The initial guess of the probability, which the equation replaces.
 
-        size:
+        n_members:
             The number of words, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.language import WordElement
-        >>> WordElement('word', cost=1.0).cost
-        1.0
+        >>> WordElement('word', probability=0.5).probability
+        0.5
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'probability'})
+    _visual = ('histograms', {'color_by': 'probability'})
 
     def __init__(
         self,
         label: str,
-        cost: object = 1.0,
         probability: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
-        self.cost = cost
+        super().__init__(label, n_members=n_members)
         self.probability = probability
 
 
@@ -92,7 +90,10 @@ class LeastEffortInteraction(Interaction):
             The path of the element that holds `exponent`.
 
         words:
-            The path of the group of words, which hold `cost` and `probability`.
+            The path of the group of words, which hold `probability`.
+
+        cost:
+            The quenched cost of every word.
 
     Examples:
         >>> from skcomplex.systems.social.language import LeastEffortInteraction
@@ -100,7 +101,7 @@ class LeastEffortInteraction(Interaction):
         'words'
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -108,21 +109,23 @@ class LeastEffortInteraction(Interaction):
         *,
         target: Role,
         words: Role,
+        cost: Annotated[npt.ArrayLike, PerMember('words')] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.words = words
+        self.cost = cost
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the equations of the exponent and of the probabilities.
 
         Args:
             s:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the cost of every word.
         """
         super()._prepare(s)
         weight = -s.target.exponent * s.words.cost
-        log_partition = log_sum_exp(weight, over=s.words)
+        log_partition = reduction(weight, kind='logsumexp', over=s.words)
         self.laws_: list[BaseLaw] = [
             ConstraintLaw(log_partition == 0, target=s.target.exponent),
             ConstraintLaw(s.words.probability == exp(weight - log_partition), target=s.words.probability),
@@ -134,7 +137,8 @@ class MandelbrotLeastEffortSystem(BaseSystem):
 
     They are a power law of rank. A word of rank `i` costs `log(i + 1)`, the length of its code, so the probabilities
     are `(i + 1)^-lambda`, where `lambda` makes them sum to 1 (Giordano 2024 §6, after Mandelbrot 1953). The system has
-    the states `language.exponent`, `words.cost`, and `words.probability`.
+    the states `language.exponent` and `words.probability`, and the least effort `effort` holds the cost `effort.cost`
+    of every word.
 
     Args:
         n_words:
@@ -143,41 +147,83 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run, or `None` for none.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Giordano 2024, arXiv 2407.02181
+        - Mandelbrot 1953
 
     Examples:
         >>> from skcomplex.systems.social.language import MandelbrotLeastEffortSystem
-        >>> trajectory = MandelbrotLeastEffortSystem(50).prepare().simulate(until=1.0)
+        >>> trajectory = MandelbrotLeastEffortSystem(n_words=50, until=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('words.probability')[0].sum()), 6)
         1.0
     """
 
-    field = 'social/language'
-    topics = ('power law', 'least effort', 'entropy', 'static')
-    references = ('Giordano 2024, arXiv 2407.02181', 'Mandelbrot 1953')
+    _topics = ('power law', 'least effort', 'entropy', 'static')
 
     def __init__(
         self,
-        n_words: int = 200,
         *,
+        n_words: int = 200,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_words = n_words
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         costs = np.log(np.arange(1, self.n_words + 1) + 1.0)
-        words = WordElement('words', cost=costs, size=self.n_words)
-        effort = LeastEffortInteraction('effort', target='language', words='words')
-        self.system_ = System(
+        words = WordElement('words', n_members=self.n_words)
+        effort = LeastEffortInteraction('effort', target='language', words='words', cost=costs)
+        return System(
             self.label,
             elements=[words, LanguageElement('language')],
             interactions=[effort],

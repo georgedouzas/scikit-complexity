@@ -5,8 +5,8 @@ from skcomplex.systems.biology.common.populations import (
     LogisticGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import PredationInteraction
 
 
 def test_lotka_volterra_oscillates():

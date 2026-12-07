@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,18 +11,17 @@ import pytest
 from sage.all__sagemath_symbolics import SR, cos, exp, var
 from scipy.special import logsumexp
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, ConstraintLaw
-from skcomplex.core.components.laws.utils import log_sum_exp, total
-from skcomplex.core.engine.compile import IssueSpec
+from skcomplex.core.components.laws.utils import reduction
+from skcomplex.core.engine.compile import Issue
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 
 VALUES = {'x': 1.0, 'b': 1.0}
 COURNOT = {'q_i': 0.0, 'q_j': 0.0, 'alpha': 10.0, 'c_i': 1.0, 'c_j': 2.0, 'lambda_i': 0.0, 'lambda_j': 0.0}
@@ -48,13 +48,19 @@ def _no_solution(s):
 def _mean_field(s):
     """Return the equation of one member, which reads the total of its group."""
     x = s.target.x
-    return [ConstraintLaw(x == s.target.b + total(x) / 10, target=x)]
+    return [ConstraintLaw(x == s.target.b + reduction(x) / 10, target=x)]
 
 
 def _softmax_field(s):
     """Return the equation of one member, which reads the log-sum-exp of its group."""
     x = s.target.x
-    return [ConstraintLaw(x == s.target.b - log_sum_exp(x), target=x)]
+    return [ConstraintLaw(x == s.target.b - reduction(x, kind='logsumexp'), target=x)]
+
+
+def _scaled_fixed_point(s):
+    """Return the fixed point of a scaled cosine, one independent equation per member."""
+    x = s.target.x
+    return [ConstraintLaw(x == s.target.b * cos(x), target=x)]
 
 
 def _term(s):
@@ -90,7 +96,7 @@ def _cournot(s):
 def _static(laws, values=None, size=None, interactions=()):
     """Return the element `a`, or a group `g` of a size, whose interaction `laws` sets laws of the namespace."""
     label = 'a' if size is None else 'g'
-    element = Element(label, values=values or VALUES, size=size)
+    element = Element(label, values=values or VALUES, n_members=size)
     own = Interaction('laws', roles={'target': label}, laws=laws)
     return System(elements=[element], interactions=[own, *interactions])
 
@@ -115,12 +121,12 @@ class TermInteraction(Interaction):
         self.laws_: list[BaseLaw] = [ConstraintLaw(0, context.gain, target=context.target.x)]
 
 
-def _simulated(system: System, **settings: object) -> Trajectory:
+def _simulated(system: System) -> TrajectoryResult:
     """Return the trajectory of a static system."""
-    return system.prepare().simulate(until=1.0, **settings)
+    return system.prepare().simulate(until=1.0)
 
 
-def _issues(system: System, code: str) -> list[IssueSpec]:
+def _issues(system: System, code: str) -> list[Issue]:
     """Return the issues of a system with a code, read from the composite the compiler checks."""
     return [item for item in PassCompiler().prepare(system._get_composite()).report_.issues if item.code == code]
 
@@ -136,10 +142,9 @@ def test_run_survival_at_dose() -> None:
 
 def test_run_without_equations() -> None:
     """Test that a static system without laws runs its observables in one frame on its initial states."""
-    group = Element('g', values={'x': np.arange(1.0, 5.0), 'b': np.ones(4)}, size=4)
+    group = Element('g', values={'x': np.arange(1.0, 5.0), 'b': np.ones(4)}, n_members=4)
     trajectory = _simulated(
-        System(elements=[group]),
-        observables=[Observable('all', group='g', variable='x', reduce='sum')],
+        System(elements=[group], observables=[Observable('all', group='g', variable='x', kind='sum')]),
     )
     assert trajectory.get_values('g.x').tolist() == [[1.0, 2.0, 3.0, 4.0]]
     assert trajectory.get_values('all').tolist() == [10.0]
@@ -187,6 +192,16 @@ def test_run_group_coupled_through_log_sum_exp() -> None:
     values = {'b': np.arange(1.0, 6.0), 'x': np.full(5, 10.0)}
     x = _simulated(_static(_softmax_field, values, size=5)).get_values('g.x')[0]
     assert x == pytest.approx(np.arange(1.0, 6.0) - logsumexp(x), abs=1e-8)
+
+
+def test_run_large_group_on_the_sparse_jacobian() -> None:
+    """Test that thousands of equations with a sparse Jacobian solve quickly."""
+    scales = np.linspace(0.1, 1.0, 3000)
+    system = _static(_scaled_fixed_point, {'x': np.zeros(3000), 'b': scales}, size=3000)
+    start = time.perf_counter()
+    x = _simulated(system).get_values('g.x')[0]
+    assert time.perf_counter() - start < 10
+    assert x == pytest.approx(scales * np.cos(x), abs=1e-8)
 
 
 def test_run_no_solution() -> None:

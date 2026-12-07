@@ -12,7 +12,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -47,13 +47,13 @@ class SoftSphereInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = s.epsilon * (s.sigma / distance) ** 12
         slope = energy.diff(distance).subs({distance: r})
-        force = neighbors(-slope * separation / r, RadiusNeighborhood(self.cutoff))
+        force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
 
 
 def _gas(positions, space, **settings):
     """Return a gas at positions in a space whose members repel within the cutoff."""
-    gas = Element('gas', values={'x': positions, "x'": np.zeros_like(positions)}, size=len(positions))
+    gas = Element('gas', values={'x': positions, "x'": np.zeros_like(positions)}, n_members=len(positions))
     soft = SoftSphereInteraction('soft', target='gas', cutoff=CUTOFF, **settings)
     return System(elements=[gas], interactions=[soft], space=space)
 

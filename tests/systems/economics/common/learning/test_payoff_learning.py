@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import AgentView, SystemView
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -32,9 +32,9 @@ class LearnerElement(Element):
         first: float = 0.0,
         second: float = 0.0,
         value: float = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.choice = choice
         self.first = first
         self.second = second
@@ -54,17 +54,17 @@ class PoolElement(Element):
         label: str,
         *,
         scores: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.scores = scores
 
 
-def _run(interactions: list, values: dict, size: int, until: int) -> Trajectory:
+def _run(interactions: list, values: dict, size: int, until: int) -> TrajectoryResult:
     """Return the trajectory of a group of learners bound to interactions."""
-    group = LearnerElement('learners', size=size, **values)
-    system = System(elements=[group], interactions=interactions)
-    return system.prepare().simulate(until=until, random_state=0)
+    group = LearnerElement('learners', n_members=size, **values)
+    system = System(elements=[group], interactions=interactions, random_state=0)
+    return system.prepare().simulate(until=until)
 
 
 def _agent_payoff(agent: LearnerView, system: SystemView, index: int) -> float:
@@ -135,9 +135,9 @@ def test_reinforcement_interaction_reinforces_the_components_of_a_vector_state()
         rate=0.5,
         schedule='synchronous',
     )
-    group = PoolElement('pool', scores=np.zeros((1, 4)), size=1)
-    system = System(elements=[group], interactions=[reinforcement])
-    trajectory = system.prepare().simulate(until=2, random_state=0)
+    group = PoolElement('pool', scores=np.zeros((1, 4)), n_members=1)
+    system = System(elements=[group], interactions=[reinforcement], random_state=0)
+    trajectory = system.prepare().simulate(until=2)
     scores = np.array(trajectory.get_agents('pool', 2).values['scores'].tolist(), dtype=float)
     assert scores.ravel().tolist() == pytest.approx([0.0, 0.75, 1.5, 2.25])
 

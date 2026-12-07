@@ -14,17 +14,15 @@ import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 DRAW = 'draw'
 GROW = 'grow'
@@ -67,7 +65,7 @@ class BallElement(Element):
         values:
             Further values by name, such as the node `node` of each member on the network.
 
-        size:
+        n_members:
             The number of balls, or `None` for one.
 
         space:
@@ -87,10 +85,10 @@ class BallElement(Element):
         count: Annotated[object, NN] = 1,
         drawn: Annotated[object, NN] = 0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.color = color
         self.count = count
         self.drawn = drawn
@@ -99,21 +97,20 @@ class BallElement(Element):
 class UrnView(AgentViewProtocol, Protocol):
     """Urn as its rules see it.
 
-    It holds its `novelties`, the `color` of its last draw, whether that draw was `novel`, and its `rho` and `nu`.
+    It holds its `novelties`, the `color` of its last draw, and whether that draw was `novel`.
     """
 
     novelties: float
     color: float
     novel: float
-    rho: float
-    nu: float
 
 
 class UrnElement(Element):
     """Urn with triggering on a node of a network.
 
-    It draws from its own balls and those of its neighbours by `TriggeringInteraction`. The urn of the interacting
-    discovery processes of Iacopini et al. (2020). The urn of a node is the set of ball agents on its node.
+    It draws from its own balls and those of its neighbours by `TriggeringInteraction`, which holds the reinforcement
+    and the triggering. The urn of the interacting discovery processes of Iacopini et al. (2020). The urn of a node is
+    the set of ball agents on its node.
 
     Args:
         label:
@@ -128,16 +125,10 @@ class UrnElement(Element):
         novel:
             1 when the last draw was a novelty, and 0 when it was not.
 
-        rho:
-            The reinforcement, the balls of the drawn colour added after every draw.
-
-        nu:
-            The triggering, one less than the colours added after a novelty.
-
         values:
             Further values by name, such as the node `node` of each member on the network.
 
-        size:
+        n_members:
             The number of urns, or `None` for one.
 
         space:
@@ -145,7 +136,7 @@ class UrnElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import UrnElement
-        >>> UrnElement('urns', rho=4, nu=2).nu
+        >>> UrnElement('urns', novelties=2).novelties
         2
     """
 
@@ -156,18 +147,14 @@ class UrnElement(Element):
         novelties: Annotated[object, NN] = 0,
         color: object = -1,
         novel: Annotated[object, NN] = 0,
-        rho: Annotated[object, NN] = 4,
-        nu: Annotated[object, NN] = 1,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.novelties = novelties
         self.color = color
         self.novel = novel
-        self.rho = rho
-        self.nu = nu
 
 
 class TriggeringInteraction(Interaction):
@@ -188,20 +175,36 @@ class TriggeringInteraction(Interaction):
         balls:
             The balls of every urn.
 
+        rho:
+            The reinforcement, the balls of the drawn colour added after every draw.
+
+        nu:
+            The triggering, one less than the colours added after a novelty.
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import TriggeringInteraction
-        >>> TriggeringInteraction('triggering').balls
-        'balls'
+        >>> TriggeringInteraction('triggering', nu=2).nu
+        2
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'urns', balls: Role = BALLS) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'urns',
+        balls: Role = BALLS,
+        rho: Annotated[int, NN] = 4,
+        nu: Annotated[int, NN] = 1,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.balls = balls
+        self.rho = rho
+        self.nu = nu
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the draw and the growth of every urn, each in its phase.
@@ -212,12 +215,12 @@ class TriggeringInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context.target, self.draw, phase=DRAW),
-            UpdateLaw(context.target, self.grow, phase=GROW),
+            UpdateLaw(context.target, self._draw, phase=DRAW),
+            UpdateLaw(context.target, self._grow, phase=GROW),
         ]
 
     @staticmethod
-    def draw(agent: UrnView, system: SystemView) -> None:
+    def _draw(agent: UrnView, system: SystemView) -> None:
         """Draw a ball from the social urn of the node.
 
         It records its colour and whether it is a novelty.
@@ -235,12 +238,12 @@ class TriggeringInteraction(Interaction):
         weights = np.asarray([ball.count for ball in own] + [1.0] * len(social), dtype=float)
         if not colors:
             return
-        chosen = colors[int(system.rng.choice(len(colors), p=weights / weights.sum()))]
+        chosen = colors[int(system.random_state.choice(len(colors), p=weights / weights.sum()))]
         agent.color = chosen
         agent.novel = float(not any(ball.color == chosen and ball.drawn for ball in own))
 
     @staticmethod
-    def grow(agent: UrnView, system: SystemView) -> None:
+    def _grow(agent: UrnView, system: SystemView) -> None:
         """Reinforce the drawn colour in the own urn.
 
         After a novelty, it adds the colours of the adjacent possible.
@@ -254,7 +257,7 @@ class TriggeringInteraction(Interaction):
         """
         if agent.color < 0:
             return
-        rho, nu = agent.rho, agent.nu
+        rho, nu = int(system.get_parameter('rho')), int(system.get_parameter('nu'))
         own = [ball for ball in agent.get_agents_here(BALLS) if isinstance(ball, BallView)]
         ball = next((ball for ball in own if ball.color == agent.color), None)
         if ball is None:
@@ -271,9 +274,9 @@ class TriggeringInteraction(Interaction):
             if isinstance(stored, int)
             else int(max(item.color for item in cast(list[BallView], system.get_agents(BALLS)))) + 1
         )
-        for color in range(first, first + int(nu) + 1):
+        for color in range(first, first + nu + 1):
             agent.create(BALLS, color=color, count=1, drawn=0)
-        system.storage['colors'] = first + int(nu) + 1
+        system.storage['colors'] = first + nu + 1
 
 
 class InteractingUrnsNetworkSystem(BaseSystem):
@@ -307,45 +310,85 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Iacopini et al. 2020
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.economics.innovation import InteractingUrnsNetworkSystem
-        >>> system = InteractingUrnsNetworkSystem(nx.path_graph(3), rho=2, nu=1).prepare().system_
-        >>> [element.size for element in system.elements]
+        >>> system = InteractingUrnsNetworkSystem(graph=nx.path_graph(3), rho=2, nu=1).prepare().system_
+        >>> [element.n_members for element in system.elements]
         [3, 6]
     """
 
-    field = 'economics/innovation'
-    topics = ('innovation', 'adjacent possible', 'urn', 'network', 'agents', 'heaps law')
-    references = ('Iacopini et al. 2020',)
-    until = 100
+    _topics = ('innovation', 'adjacent possible', 'urn', 'network', 'agents', 'heaps law')
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         rho: int = 4,
         nu: int = 1,
         m0: int | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
         self.rho = rho
         self.nu = nu
         self.m0 = m0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         graph = self.graph
         graph = nx.karate_club_graph() if graph is None else graph
         nodes = list(graph.nodes)
@@ -353,20 +396,18 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         places = [node for node in nodes for _ in range(initial)]
         colors = list(range(len(places)))
         space = NetworkSpace(graph)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 UrnElement(
                     'urns',
-                    rho=self.rho,
-                    nu=self.nu,
                     values={'node': nodes},
-                    size=len(nodes),
+                    n_members=len(nodes),
                     space=space,
                 ),
-                BallElement(BALLS, color=colors, values={'node': places}, size=len(places), space=space),
+                BallElement(BALLS, color=colors, values={'node': places}, n_members=len(places), space=space),
             ],
-            interactions=[TriggeringInteraction('triggering')],
+            interactions=[TriggeringInteraction('triggering', rho=self.rho, nu=self.nu)],
             space=space,
-            solver=MesaSolver(phases=(PhaseSpec(DRAW, activation='simultaneous'), PhaseSpec(GROW))),
+            solver=MesaSolver(phases={DRAW: {'activation': 'synchronous'}, GROW: {}}),
         )

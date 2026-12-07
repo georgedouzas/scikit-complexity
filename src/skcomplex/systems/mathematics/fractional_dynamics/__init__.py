@@ -10,8 +10,6 @@ from ._fractional import (
     FractionalOscillatorSystem,
     FractionalRelaxationInteraction,
     FractionalRelaxationSystem,
-    FractionalVanDerPolInteraction,
-    FractionalVanDerPolSystem,
 )
 
 __all__: list[str] = [
@@ -21,6 +19,4 @@ __all__: list[str] = [
     'FractionalOscillatorSystem',
     'FractionalRelaxationInteraction',
     'FractionalRelaxationSystem',
-    'FractionalVanDerPolInteraction',
-    'FractionalVanDerPolSystem',
 ]

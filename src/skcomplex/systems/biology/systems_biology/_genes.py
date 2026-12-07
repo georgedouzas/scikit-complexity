@@ -3,18 +3,19 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import RepressionInteraction
 
@@ -59,7 +60,7 @@ class RepressilatorSystem(BaseSystem):
 
     Gene `i` is repressed by gene `i - 1`, so the ring has an odd number of repressions and oscillates when
     transcription is strong and repression steep. Counts are molecule numbers, so the same rates run as differential
-    equations or, with `stochastic=True`, as a jump process of single transcriptions, translations, and decays. The
+    equations or, with `mode='jump'`, as a jump process of single transcriptions, translations, and decays. The
     system has the counts `gene_<i>.m` and `gene_<i>.p`.
 
     Args:
@@ -87,17 +88,45 @@ class RepressilatorSystem(BaseSystem):
         delta:
             The decay rate of mRNA.
 
-        stochastic:
-            Whether the system is a jump process.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Elowitz and Leibler 2000
+        - arXiv:2111.04508
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RepressilatorSystem
@@ -105,11 +134,7 @@ class RepressilatorSystem(BaseSystem):
         [{('gene_2', 'p'): 1}, {('gene_0', 'p'): 1}, {('gene_1', 'p'): 1}]
     """
 
-    field = 'biology/systems_biology'
-    topics = ('gene regulation', 'oscillations', 'synthetic biology', 'jump process')
-    references = ('Elowitz and Leibler 2000', 'arXiv:2111.04508')
-    until = 200.0
-    dt = 0.5
+    _topics = ('gene regulation', 'oscillations', 'synthetic biology', 'jump process')
 
     @staticmethod
     def _get_express(gene: str, b: float, beta: float, delta: float, mode: str) -> list[BaseInteraction]:
@@ -186,8 +211,8 @@ class RepressilatorSystem(BaseSystem):
 
     def __init__(
         self,
-        proteins: Sequence[float] = (20.0, 0.0, 0.0),
         *,
+        proteins: Sequence[float] = (20.0, 0.0, 0.0),
         alpha: float = 40.0,
         alpha0: float = 0.04,
         K: float = 20.0,
@@ -195,12 +220,30 @@ class RepressilatorSystem(BaseSystem):
         b: float = 2.0,
         beta: float = 0.2,
         delta: float = 1.0,
-        stochastic: bool = False,
+        mode: str = 'rate',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.proteins = proteins
         self.alpha = alpha
         self.alpha0 = alpha0
@@ -209,20 +252,14 @@ class RepressilatorSystem(BaseSystem):
         self.b = b
         self.beta = beta
         self.delta = delta
-        self.stochastic = stochastic
+        self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the repressilator of Elowitz and Leibler.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        mode = 'jump' if self.stochastic else 'rate'
+    def _build_system(self) -> System:
+        """Return the system of the repressilator of Elowitz and Leibler."""
+        mode = self.mode
         expression = {'b': self.b, 'beta': self.beta, 'delta': self.delta}
         repression = {'alpha': self.alpha, 'alpha0': self.alpha0, 'K': self.K, 'n': self.n}
-        self.system_ = RepressilatorSystem._get_circuit(
+        return RepressilatorSystem._get_circuit(
             self.proteins,
             [(2, 0), (0, 1), (1, 2)],
             expression,
@@ -266,34 +303,58 @@ class ToggleSwitchSystem(BaseSystem):
         delta:
             The decay rate of mRNA.
 
-        stochastic:
-            Whether the system is a jump process.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gardner, Cantor, and Collins 2000
+        - arXiv:2111.04508
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ToggleSwitchSystem
-        >>> [element.p for element in ToggleSwitchSystem((0.0, 50.0)).prepare().system_.elements]
+        >>> [element.p for element in ToggleSwitchSystem(proteins=(0.0, 50.0)).prepare().system_.elements]
         [0.0, 50.0]
     """
 
-    field = 'biology/systems_biology'
-    topics = ('gene regulation', 'bistability', 'synthetic biology', 'jump process')
-    references = ('Gardner, Cantor, and Collins 2000', 'arXiv:2111.04508')
-    until = 100.0
-    dt = 0.5
+    _topics = ('gene regulation', 'bistability', 'synthetic biology', 'jump process')
 
     def __init__(
         self,
-        proteins: Sequence[float] = (60.0, 0.0),
         *,
+        proteins: Sequence[float] = (60.0, 0.0),
         alpha: float = 20.0,
         alpha0: float = 0.0,
         K: float = 20.0,
@@ -301,12 +362,30 @@ class ToggleSwitchSystem(BaseSystem):
         b: float = 2.0,
         beta: float = 0.2,
         delta: float = 1.0,
-        stochastic: bool = False,
+        mode: str = 'rate',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.proteins = proteins
         self.alpha = alpha
         self.alpha0 = alpha0
@@ -315,20 +394,14 @@ class ToggleSwitchSystem(BaseSystem):
         self.b = b
         self.beta = beta
         self.delta = delta
-        self.stochastic = stochastic
+        self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the genetic toggle switch of Gardner.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        mode = 'jump' if self.stochastic else 'rate'
+    def _build_system(self) -> System:
+        """Return the system of the genetic toggle switch of Gardner."""
+        mode = self.mode
         expression = {'b': self.b, 'beta': self.beta, 'delta': self.delta}
         repression = {'alpha': self.alpha, 'alpha0': self.alpha0, 'K': self.K, 'n': self.n}
-        self.system_ = RepressilatorSystem._get_circuit(
+        return RepressilatorSystem._get_circuit(
             self.proteins,
             [(1, 0), (0, 1)],
             expression,
@@ -367,17 +440,46 @@ class NegativeAutoregulationSystem(BaseSystem):
         delta:
             The decay rate of mRNA.
 
-        stochastic:
-            Whether the system is a jump process.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thattai and van Oudenaarden 2001
+        - Becskei and Serrano 2000
+        - arXiv:1608.06582
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import NegativeAutoregulationSystem
@@ -385,28 +487,42 @@ class NegativeAutoregulationSystem(BaseSystem):
         {('gene', 'p'): 1}
     """
 
-    field = 'biology/systems_biology'
-    topics = ('gene regulation', 'noise', 'bursts', 'jump process')
-    references = ('Thattai and van Oudenaarden 2001', 'Becskei and Serrano 2000', 'arXiv:1608.06582')
-    until = 200.0
-    dt = 1.0
+    _topics = ('gene regulation', 'noise', 'bursts', 'jump process')
 
     def __init__(
         self,
-        p: float = 0.0,
         *,
+        p: float = 0.0,
         alpha: float = 2.0,
         K: float = 50.0,
         n: float = 1.0,
         b: float = 10.0,
         beta: float = 0.1,
         delta: float = 1.0,
-        stochastic: bool = True,
+        mode: str = 'jump',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.p = p
         self.alpha = alpha
         self.K = K
@@ -414,19 +530,14 @@ class NegativeAutoregulationSystem(BaseSystem):
         self.b = b
         self.beta = beta
         self.delta = delta
-        self.stochastic = stochastic
+        self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a gene that represses its own transcription.
+    def _build_system(self) -> System:
+        """Return the system of a gene that represses its own transcription.
 
         The gene makes its protein in bursts.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
-        mode = 'jump' if self.stochastic else 'rate'
+        mode = self.mode
         feedback = RepressilatorSystem._get_repress(
             'autoregulation',
             'gene',
@@ -435,7 +546,7 @@ class NegativeAutoregulationSystem(BaseSystem):
             mode,
         )
         expression = RepressilatorSystem._get_express('gene', self.b, self.beta, self.delta, mode)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[GeneElement('gene', p=self.p)],
             interactions=[feedback, *expression],

@@ -6,15 +6,17 @@
 import copy
 import dataclasses
 import functools
+import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
+from ..._tags import BackendTags, SolverTags
 from ...base import BaseConfig
-from ...components import Observable
-from ...components.laws import BaseLaw
-from ...enums import FormKind
+from ...components.interactions import BaseInteraction
+from ...components.laws import BaseLaw, RateLaw, UpdateLaw
+from ...enums import SeverityKind
 from ...errors import (
     LabelError,
     ParameterError,
@@ -26,16 +28,18 @@ from ...errors import (
     TensorShapeError,
     TensorSymmetryError,
     ValidationError,
+    ValidationWarning,
 )
-from ..backends import BaseBackend, NumbaBackend, NumpyBackend, SupportSpec
+from ...types import Observable
+from ..backends import BaseBackend, NumbaBackend, NumpyBackend
 from ..backends._base import AUTO_MEMBERS
-from ..problems import BaseProblemSpec
-from ..problems._composite_system import _CompositeSystem
-from ..problems._kernel_spec import KernelSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems import BaseProblem
+from ..problems._composite_system import CompositeSystem
+from ..problems._kernel_scope import KernelScope
+from ..problems._reference import Reference
 from ._compilation import Compilation
-from ._issue_spec import IssueSpec
-from ._validation_report_spec import ValidationReportSpec
+from ._issue import Issue
+from ._laws import LocalRuleLaw, _FlowTermLaw, _OrderedRateLaw, _RuleLaw
 
 FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     LabelError: ('label', 'Give every child of a system a unique label of letters, digits, and underscores.'),
@@ -55,17 +59,43 @@ FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     TensorSymmetryError: ('tensor-symmetry', 'Give the state a rate of its declared symmetry.'),
 }
 
-type _Composite = _CompositeSystem
+
+@dataclasses.dataclass(frozen=True)
+class _ValidationReport:
+    """Report of every problem a compiler found in a system.
+
+    Args:
+        issues:
+            The issues, in the order they were found.
+    """
+
+    issues: tuple[Issue, ...] = ()
+
+    @property
+    def errors(self) -> list[Issue]:
+        """Return the issues that stop compilation."""
+        return [issue for issue in self.issues if issue.severity == SeverityKind.ERROR]
+
+    @property
+    def warnings(self) -> list[Issue]:
+        """Return the issues that do not stop compilation."""
+        return [issue for issue in self.issues if issue.severity == SeverityKind.WARNING]
+
+    @property
+    def ok(self) -> bool:
+        """Check whether the report holds no error."""
+        return not self.errors
 
 
-class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
+class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
     """An abstract compiler that turns a system into a problem that a solver runs.
 
-    `prepare(system)` checks the settings and the system and lists what is wrong in `report_`, and `run(initial_state)`
-    raises the errors of the report and sets `problem_`, the compiled problem, and `solver_`, the solver that runs it.
-    A subclass fills in the hooks `_issues` and `_compile`, and a compiler of a kind of problem that the engine does not
-    know names the solver of its problems in `_get_solver`. `PassCompiler` compiles every system of the catalog, and a
-    field package writes its own compiler on this base, as the quantum package does for operators.
+    `prepare(system)` checks the settings and the system and lists what is wrong in `report_`, and
+    `apply(initial_state)` raises the errors of the report and sets `problem_`, the compiled problem, and `solver_`, the
+    solver that runs it. A subclass fills in the hooks `_issues` and `_compile`, and a compiler of a kind of problem
+    that the engine does not know names the solver of its problems in `_get_solver`. `PassCompiler` compiles every
+    system of the catalog, and a field package writes its own compiler on this base, as the quantum package does for
+    operators.
 
     Read more in the user guide, under Extend the library.
 
@@ -106,9 +136,9 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         True
     """
 
-    system_: _Composite
-    report_: ValidationReportSpec
-    problem_: BaseProblemSpec
+    system_: CompositeSystem
+    report_: _ValidationReport
+    problem_: BaseProblem
     solver_: object
 
     def __init__(
@@ -121,11 +151,11 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         self.solver = solver
         self.observables = observables
 
-    def _prepare(self, context: _Composite | None) -> None:
+    def _prepare(self, context: CompositeSystem | None) -> None:
         """Attach the observables to a system and set the issues it finds.
 
         It first raises an error for a wrong backend or observable. The backend must be a backend and every observable
-        an observable spec. A `System` or a ready-made system of the catalog compiles the composite of its
+        an `Observable`. A `System` or a ready-made system of the catalog compiles the composite of its
         components.
 
         Args:
@@ -141,28 +171,28 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             raise ValidationError(error_msg)
         wrong = [item for item in self.observables if not isinstance(item, Observable)]
         if wrong:
-            error_msg = f'The observables hold a {type(wrong[0]).__name__}. Pass observable specs.'
+            error_msg = f'The observables hold a {type(wrong[0]).__name__}. Pass `Observable` instances.'
             raise ValidationError(error_msg)
         get_composite = getattr(context, '_get_composite', None)
-        if not isinstance(context, _CompositeSystem) and callable(get_composite):
+        if not isinstance(context, CompositeSystem) and callable(get_composite):
             context = get_composite()
-        if not isinstance(context, _CompositeSystem):
+        if not isinstance(context, CompositeSystem):
             error_msg = f'A compiler prepares on a system, not on a {type(context).__name__}.'
             raise ValidationError(error_msg)
         system = context.prepare().system_ if context._nests_classes() else context
         try:
             system = self._copy_with_observables(system, self.observables)
         except ValidationError as error:
-            self.system_ = self._get_declared_system(system)
-            self.report_ = ValidationReportSpec(
-                (IssueSpec('observable-path', system.label, str(error), 'Label observables by their path.'),),
+            self._set_declared_system(system)
+            self.report_ = _ValidationReport(
+                (Issue('observable-path', system.label, str(error), 'Label observables by their path.'),),
             )
             return
-        self.system_ = self._get_declared_system(system)
+        self._set_declared_system(system)
         roles = self._get_domain_issues(self.system_)
-        self.report_ = ValidationReportSpec(tuple(roles or self._get_issues(self.system_)))
+        self.report_ = _ValidationReport(tuple(roles or self._get_issues(self.system_)))
 
-    def _get_domain_issues(self, system: _CompositeSystem, scope: str = '') -> list[IssueSpec]:
+    def _get_domain_issues(self, system: CompositeSystem, scope: str = '') -> list[Issue]:
         """Return the issue of a role bound to a value of a domain it does not accept.
 
         The values of plain elements have their domains only once the laws show which are states, so a role such as
@@ -173,16 +203,16 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         except RoleElementError as error:
             return [self._get_issue_of(error, scope or system.label, 'role', 'Bind the role to values of its domains.')]
         for item in system.systems:
-            found = self._get_domain_issues(item, f'{scope}{item.label}/') if isinstance(item, _CompositeSystem) else []
+            found = self._get_domain_issues(item, f'{scope}{item.label}/') if isinstance(item, CompositeSystem) else []
             if found:
                 return found
         return []
 
-    def _get_declared_system(self, system: _CompositeSystem) -> _CompositeSystem:
-        """Return the system with declarations for its plain elements."""
-        return system
+    def _set_declared_system(self, system: CompositeSystem) -> None:
+        """Set `system_`, the system with declarations for its plain elements."""
+        self.system_ = system
 
-    def _get_issues(self, system: _Composite) -> list[IssueSpec]:
+    def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issues of a system that the compiler finds before compiling it.
 
         Args:
@@ -195,7 +225,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         """
         return []
 
-    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblemSpec:
+    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
         """Compile the prepared system into a problem.
 
         Args:
@@ -212,7 +242,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         """
         raise NotImplementedError
 
-    def _get_solver(self, problem: BaseProblemSpec) -> object:
+    def _get_solver(self, problem: BaseProblem) -> object:
         """Return the solver of a compiled problem.
 
         It is `None` for the default solver of its form. A compiler of a form the engine does not know, such as one
@@ -229,7 +259,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         del problem
         return None
 
-    def _run(self, inputs: Mapping[str, object] | None) -> None:
+    def _apply(self, inputs: Mapping[str, object] | None) -> None:
         """Raise the errors of the report and compile the prepared system.
 
         The compiled problem goes to `problem_` and its solver to `solver_`.
@@ -243,7 +273,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             ValidationError:
                 The report holds an error, or the initial values are not a mapping.
         """
-        self.report_._check()
+        self._check_report()
         if inputs is not None and not isinstance(inputs, Mapping):
             error_msg = f'The initial state is a {type(inputs).__name__}. Pass a mapping of dotted state names.'
             raise ValidationError(error_msg)
@@ -252,53 +282,72 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         self.problem_ = dataclasses.replace(problem, observables=observables)
         self.solver_ = self.solver if self.solver is not None else self._get_solver(self.problem_)
 
-    @staticmethod
-    def _support_of(runner: type) -> SupportSpec:
-        """Return the support of a solver or backend class.
-
-        The support names what the class runs.
-
-        Args:
-            runner:
-                The class of the solver or the backend.
-
-        Returns:
-            support:
-                The times, spaces, laws, noise, and orders the class runs.
+    def _check_report(self) -> None:
+        """Emit the warnings of the report and raise one error that lists its errors.
 
         Raises:
             ValidationError:
-                The class is not a solver or a backend of the engine.
+                The report holds an error, of the class of its errors when they share one.
         """
-        get_support = getattr(runner, '_get_support', None)
-        support = get_support() if callable(get_support) else None
-        if not isinstance(support, SupportSpec):
-            error_msg = f'{runner.__name__} is not a solver or a backend of the engine, which name what they run.'
-            raise ValidationError(error_msg)
-        return support
+        for issue in self.report_.warnings:
+            warnings.warn(issue.text, ValidationWarning, stacklevel=3)
+        if self.report_.errors:
+            lines = '\n'.join(f'- {issue.text}' for issue in self.report_.errors)
+            error_msg = f'The system is not valid, with {len(self.report_.errors)} error(s):\n{lines}'
+            classes = {issue.error for issue in self.report_.errors}
+            raise (classes.pop() if len(classes) == 1 else ValidationError)(error_msg)
 
     @staticmethod
-    def _get_form_of(solver: type) -> FormKind:
-        """Return the form a solver class solves.
+    def _get_solver_tags(solver: object) -> SolverTags:
+        """Return the solver tags of a solver.
 
         Args:
             solver:
-                The class of the solver.
+                The solver.
 
         Returns:
-            form:
-                The form the class solves.
+            tags:
+                What the solver runs and how it steps.
 
         Raises:
             ValidationError:
-                The class is not a solver of the engine.
+                The object is not a solver of the engine.
         """
-        get_form = getattr(solver, '_get_form', None)
-        form = get_form() if callable(get_form) else None
-        if not isinstance(form, FormKind):
-            error_msg = f'{solver.__name__} is not a solver of the engine, which names the form it solves.'
+        tags = solver.get_tags() if isinstance(solver, BaseConfig) else None
+        if tags is None or tags.solver_tags is None:
+            error_msg = f'{type(solver).__name__} is not a solver of the engine, which names what it runs in its tags.'
             raise ValidationError(error_msg)
-        return form
+        return tags.solver_tags
+
+    @staticmethod
+    def _get_backend_tags(backend: object) -> BackendTags:
+        """Return the backend tags of a backend.
+
+        Args:
+            backend:
+                The backend.
+
+        Returns:
+            tags:
+                What the backend runs and can do.
+
+        Raises:
+            ValidationError:
+                The object is not a backend of the engine.
+        """
+        tags = backend.get_tags() if isinstance(backend, BaseConfig) else None
+        if tags is None or tags.backend_tags is None:
+            error_msg = (
+                f'{type(backend).__name__} is not a backend of the engine, which names what it runs in its tags.'
+            )
+            raise ValidationError(error_msg)
+        return tags.backend_tags
+
+    @staticmethod
+    def _get_law_form(law: type[BaseLaw] | BaseLaw) -> str:
+        """Return the form of a law or of a law class, such as `'map'`."""
+        tags = law.get_tags().law_tags
+        return '' if tags is None else tags.form
 
     @staticmethod
     def _resolve_backend(backend: BaseBackend | None, members: int) -> BaseBackend:
@@ -347,7 +396,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         )
 
     @staticmethod
-    def _get_observables_of(system: _CompositeSystem, scope: str = '') -> Iterator[tuple[str, Observable]]:
+    def _get_observables_of(system: CompositeSystem, scope: str = '') -> Iterator[tuple[str, Observable]]:
         """Yield every observable of a system tree.
 
         Each comes with the path of the system that declares it.
@@ -363,13 +412,13 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             observable:
                 The path of the declaring system and the observable.
         """
-        for observable in getattr(system, 'observables', ()):
+        for observable in system.observables:
             yield scope, observable
         for child in system.systems:
             yield from BaseCompiler._get_observables_of(child, f'{scope}/{child.label}' if scope else child.label)
 
     @staticmethod
-    def _get_system_paths(system: _CompositeSystem, scope: str = '') -> Iterator[str]:
+    def _get_system_paths(system: CompositeSystem, scope: str = '') -> Iterator[str]:
         """Yield the path of every nested system."""
         for child in system.systems:
             path = f'{scope}/{child.label}' if scope else child.label
@@ -378,10 +427,10 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
 
     @staticmethod
     def _get_attached(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         by_scope: dict[str, list[Observable]],
         scope: str,
-    ) -> _CompositeSystem:
+    ) -> CompositeSystem:
         """Return a copy of a system that holds the observables of its scope.
 
         The copy has its nested systems attached.
@@ -391,11 +440,11 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             BaseCompiler._get_attached(child, by_scope, f'{scope}/{child.label}' if scope else child.label)
             for child in system.systems
         ]
-        copied.observables = [*getattr(system, 'observables', ()), *by_scope.get(scope, ())]
+        copied.observables = [*system.observables, *by_scope.get(scope, ())]
         return copied
 
     @staticmethod
-    def _copy_with_observables(system: _CompositeSystem, observables: Sequence[Observable]) -> _CompositeSystem:
+    def _copy_with_observables(system: CompositeSystem, observables: Sequence[Observable]) -> CompositeSystem:
         """Return a copy of a system tree with observables in the systems they name.
 
         Every observable is declared in the system its label names.
@@ -434,7 +483,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         return BaseCompiler._get_attached(system, by_scope, '')
 
     @staticmethod
-    def _get_issue_of(error: SkcomplexError, path: str, code: str, fix: str) -> IssueSpec:
+    def _get_issue_of(error: SkcomplexError, path: str, code: str, fix: str) -> Issue:
         """Return the issue of an error.
 
         The issue holds the code and fix of the error class, or the ones given.
@@ -457,7 +506,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
                 The issue.
         """
         code, fix = FIXES.get(type(error), (code, fix))
-        return IssueSpec(code, path, str(error), fix, error=type(error))
+        return Issue(code, path, str(error), fix, error=type(error))
 
 
 class BasePass(BaseConfig[Compilation, None]):
@@ -466,7 +515,7 @@ class BasePass(BaseConfig[Compilation, None]):
     A compilation turns a system into a problem in small steps, and each step is a pass, such as the pass that finds
     the states of every element or the pass that writes the equations. A pass names the fields of the compilation it
     reads and writes in the hooks `_get_reads` and `_get_writes`, which set the order in which the passes run.
-    `prepare(compilation)` takes the compilation, and `run()` calls the hook `_run`, which reads its fields from
+    `prepare(compilation)` takes the compilation, and `apply()` calls the hook `_apply`, which reads its fields from
     `compilation_` and writes the new ones. A field package adds a pass on this base to compile laws of its own.
 
     Read more in the user guide, under Extend the library.
@@ -517,7 +566,7 @@ class BasePass(BaseConfig[Compilation, None]):
             raise ValidationError(error_msg)
         self.compilation_ = context
 
-    def _run(self, inputs: None = None) -> None:
+    def _apply(self, inputs: None = None) -> None:
         """Read and write the fields of the compilation the pass uses.
 
         The pass reads some fields of its compilation and writes others.
@@ -548,6 +597,39 @@ class BasePass(BaseConfig[Compilation, None]):
                 The new law, which the compiler reads without checking it again.
         """
         return dataclasses.replace(law, **changes)
+
+    @staticmethod
+    def get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseLaw]:
+        """Return the laws the engine runs for an interaction on a namespace.
+
+        A rule on a namespace becomes the rule of the agents or of the system, a flow becomes one term per stock, a law
+        on a derivative becomes a law on its state of the order of the derivative, and an update law with a
+        neighbourhood becomes a local rule.
+
+        Args:
+            interaction:
+                The interaction.
+
+            inputs:
+                The namespace of the elements a binding of its roles names.
+
+        Returns:
+            laws:
+                The laws in the forms the engine runs.
+
+        Raises:
+            ValidationError:
+                A flow or a law on a derivative is invalid, named in the message.
+        """
+        laws: list[BaseLaw] = []
+        for law in interaction._get_laws_of(inputs):
+            rule = _RuleLaw._get_rule_of(law, inputs)
+            if rule is not None:
+                laws.append(rule)
+                continue
+            terms = _FlowTermLaw._get_terms(law, interaction.label) if isinstance(law, RateLaw | UpdateLaw) else [law]
+            laws.extend(LocalRuleLaw._get_lowered(_OrderedRateLaw._get_normalized(term)) for term in terms)
+        return laws
 
     @staticmethod
     def _get_checked_law[L: BaseLaw](law: L) -> L:
@@ -600,10 +682,10 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
     To lower a law is to rewrite it in simpler terms that the numeric functions can evaluate, such as a random draw read
     as a number stored after the parameters, or a Laplacian read as the values of the neighbouring sites. One pass
     creates the lowering, later passes may finish it, and the compilation keeps it. The constructor stores what the
-    lowering reads, `prepare(compilation)` gathers what it needs from the compilation, and `run(laws)` sets `lowered_`,
-    the rewritten laws. A subclass fills in the hooks `_prepare` and `_run`. A lowering that adds new symbols to the
-    laws notes where they read their values with `_add_reference`, and `_apply_references` gives every changed component
-    the new references, in every field of the compilation.
+    lowering reads, `prepare(compilation)` gathers what it needs from the compilation, and `apply(laws)` sets
+    `lowered_`, the rewritten laws. A subclass fills in the hooks `_prepare` and `_apply`. A lowering that adds new
+    symbols to the laws notes where they read their values with `_add_reference`, and `_apply_references` gives every
+    changed component the new references, in every field of the compilation.
 
     Read more in the user guide, under Extend the library.
 
@@ -612,7 +694,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
             The compilation the lowering serves.
 
         added_:
-            The spec and the references the lowering added to it, by the identity of the spec.
+            The scope and the references the lowering added to it, by the identity of the scope.
 
         lowered_:
             The laws the last run lowered, in the shape of its input.
@@ -629,7 +711,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
     """
 
     compilation_: Compilation
-    added_: dict[int, tuple[KernelSpec, dict[Expression, ReferenceSpec]]]
+    added_: dict[int, tuple[KernelScope, dict[Expression, Reference]]]
     lowered_: LoweredT
 
     def _prepare(self, context: Compilation | None) -> None:
@@ -649,49 +731,49 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self.compilation_ = context
         self.added_ = {}
 
-    def _add_reference(self, spec: KernelSpec, item: Expression, reference: ReferenceSpec) -> None:
-        """Note the reference of a symbol the lowering adds to a spec.
+    def _add_reference(self, scope: KernelScope, item: Expression, reference: Reference) -> None:
+        """Note the reference of a symbol the lowering adds to a scope.
 
-        `_apply_references` gives the spec the references noted.
+        `_apply_references` gives the scope the references noted.
         """
-        self.added_.setdefault(id(spec), (spec, {}))[1][item] = reference
+        self.added_.setdefault(id(scope), (scope, {}))[1][item] = reference
 
-    def _get_reference_of(self, item: object, spec: KernelSpec) -> ReferenceSpec | None:
-        """Return the reference of a symbol of a spec, or `None`.
+    def _get_reference_of(self, item: object, scope: KernelScope) -> Reference | None:
+        """Return the reference of a symbol of a scope, or `None`.
 
         The references the lowering added are included.
         """
-        _, added = self.added_.get(id(spec), (spec, {}))
-        return added[item] if item in added else spec.references.get(item)
+        _, added = self.added_.get(id(scope), (scope, {}))
+        return added[item] if item in added else scope.references.get(item)
 
     def _apply_references(self) -> None:
-        """Replace every spec the lowering added references to by a copy with them.
+        """Replace every scope the lowering added references to by a copy with them.
 
-        The copies replace the specs in the compilation.
+        The copies replace the scopes in the compilation.
         """
         replaced = {
-            key: dataclasses.replace(spec, references={**spec.references, **added})
-            for key, (spec, added) in self.added_.items()
+            key: dataclasses.replace(scope, references={**scope.references, **added})
+            for key, (scope, added) in self.added_.items()
         }
         self.added_ = {}
-        self._replace_specs(replaced)
-        self.compilation_._replace_specs(replaced)
+        self._replace_scopes(replaced)
+        self.compilation_._replace_scopes(replaced)
 
-    def _replace_specs(self, specs: Mapping[int, KernelSpec]) -> None:
-        """Replace the kernel specs the lowering holds, none here.
+    def _replace_scopes(self, scopes: Mapping[int, KernelScope]) -> None:
+        """Replace the kernel scopes the lowering holds, none here.
 
         Args:
-            specs:
-                The new spec of every replaced spec, by the identity of the replaced spec.
+            scopes:
+                The new scope of every replaced scope, by the identity of the replaced scope.
         """
-        del specs
+        del scopes
 
-    def _run(self, inputs: InputT | None) -> None:
+    def _apply(self, inputs: InputT | None) -> None:
         """Lower laws into `lowered_`, in the shape of the input.
 
         Args:
             inputs:
-                The laws, alone or by the kernel spec that holds them.
+                The laws, alone or by the kernel scope that holds them.
 
         Raises:
             NotImplementedError:

@@ -6,7 +6,7 @@ Loans redeposited at banks multiply the base money.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -14,35 +14,36 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Member
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Member, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 TOLERANCE = 1e-9
+OBSERVABLES = (
+    Observable('broad_money', group='banks', variable='deposits', kind='sum'),
+    Observable('reserves', group='banks', variable='reserves', kind='sum'),
+    Observable('loans', group='banks', variable='loans', kind='sum'),
+    Observable('reserve_ratio', group='banks', variable='reserve_ratio', kind='mean'),
+)
 
 
 class DepositorView(AgentViewProtocol, Protocol):
     """Customer as the rules see it.
 
-    It holds the id of its `bank`, its `deposit`, its `loan`, and its shares of payments, the `spending` share of the
-    deposit paid every step and the `repayment` share of the loan.
+    It holds the id of its `bank`, its `deposit`, and its `loan`.
     """
 
     bank: int
     deposit: float
     loan: float
-    spending: float
-    repayment: float
 
 
 type Pairs = list[tuple[DepositorView, DepositorView]]
@@ -68,18 +69,12 @@ class DepositorElement(Element):
         loan:
             The loan owed to the bank.
 
-        spending:
-            The share of the deposit paid to a random customer every step.
-
-        repayment:
-            The share of the loan repaid every step.
-
-        size:
+        n_members:
             The number of customers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import DepositorElement
-        >>> DepositorElement('customers', deposit=5.0, size=10).size
+        >>> DepositorElement('customers', deposit=5.0, n_members=10).n_members
         10
     """
 
@@ -90,16 +85,12 @@ class DepositorElement(Element):
         bank: Annotated[object, Member('banks')] = -1,
         deposit: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         loan: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        spending: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        repayment: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.bank = bank
         self.deposit = deposit
         self.loan = loan
-        self.spending = spending
-        self.repayment = repayment
 
 
 @runtime_checkable
@@ -134,12 +125,12 @@ class ReserveBankElement(Element):
         reserve_ratio:
             The required ratio of reserves to deposits.
 
-        size:
+        n_members:
             The number of banks, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ReserveBankElement
-        >>> ReserveBankElement('banks', reserves=10.0, size=3).size
+        >>> ReserveBankElement('banks', reserves=10.0, n_members=3).n_members
         3
     """
 
@@ -151,9 +142,9 @@ class ReserveBankElement(Element):
         deposits: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         loans: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         reserve_ratio: Annotated[object, RealSet.open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.reserves = reserves
         self.deposits = deposits
         self.loans = loans
@@ -175,21 +166,37 @@ class PaymentsInteraction(Interaction):
         customers:
             The path of the group of customers.
 
+        spending:
+            The share of the deposit paid to a random customer every step.
+
+        repayment:
+            The share of the loan repaid every step.
+
         phase:
             The phase the customers pay in.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import PaymentsInteraction
-        >>> PaymentsInteraction('payments', customers='customers').phase
-        'pay'
+        >>> PaymentsInteraction('payments', customers='customers', spending=0.2).spending
+        0.2
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
-    def __init__(self, label: str, *, customers: Role, phase: str | None = 'pay') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        customers: Role,
+        spending: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        repayment: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        phase: str | None = 'pay',
+    ) -> None:
         super().__init__(label)
         self.customers = customers
+        self.spending = spending
+        self.repayment = repayment
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -201,8 +208,8 @@ class PaymentsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context, self.pay, phase=self.phase),
-            UpdateLaw(context, self.repay, phase=self.phase),
+            UpdateLaw(context, self._pay, phase=self.phase),
+            UpdateLaw(context, self._repay, phase=self.phase),
         ]
 
     @staticmethod
@@ -214,7 +221,7 @@ class PaymentsInteraction(Interaction):
             raise SimulationError(error_msg)
         return bank
 
-    def pay(self, system: SystemView) -> None:
+    def _pay(self, system: SystemView) -> None:
         """Let every customer pay a share of its deposit to a random customer, in random order.
 
         Args:
@@ -222,12 +229,13 @@ class PaymentsInteraction(Interaction):
                 The system view of the payments.
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
-        found = cast(Pairs, list(pairs(customers, customers, system.rng, PartnerSpec('all', 'uniform'))))
-        for index in system.rng.permutation(len(found)):
+        found = cast(Pairs, list(pairs(customers, customers, system.random_state, 'partners')))
+        spending = system.get_parameter('spending')
+        for index in system.random_state.permutation(len(found)):
             payer, payee = found[int(index)]
             if not (payer.alive and payee.alive):
                 continue
-            amount = payer.spending * payer.deposit
+            amount = spending * payer.deposit
             paying, paid = self._get_bank(payer), self._get_bank(payee)
             payer.deposit -= amount
             payee.deposit += amount
@@ -236,7 +244,7 @@ class PaymentsInteraction(Interaction):
             paying.reserves -= amount
             paid.reserves += amount
 
-    def repay(self, system: SystemView) -> None:
+    def _repay(self, system: SystemView) -> None:
         """Let every customer repay a share of its loan from its deposit, in random order.
 
         Args:
@@ -244,9 +252,10 @@ class PaymentsInteraction(Interaction):
                 The system view of the repayments.
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
-        for index in system.rng.permutation(len(customers)):
+        repayment = system.get_parameter('repayment')
+        for index in system.random_state.permutation(len(customers)):
             customer = customers[int(index)]
-            amount = min(customer.repayment * customer.loan, customer.deposit)
+            amount = min(repayment * customer.loan, customer.deposit)
             if not customer.alive or amount <= 0:
                 continue
             bank = self._get_bank(customer)
@@ -282,7 +291,7 @@ class LendingInteraction(Interaction):
         'lend'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -305,9 +314,9 @@ class LendingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.lend, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._lend, phase=self.phase)]
 
-    def lend(self, agent: ReserveBankView, system: SystemView) -> None:
+    def _lend(self, agent: ReserveBankView, system: SystemView) -> None:
         """Lend the excess reserves to a random customer.
 
         The payment is redeposited at a random customer's bank.
@@ -324,8 +333,8 @@ class LendingInteraction(Interaction):
         own = [customer for customer in customers if customer.get_referenced('bank') is agent]
         if excess <= TOLERANCE or not own:
             return
-        borrower = own[int(system.rng.integers(len(own)))]
-        payee = customers[int(system.rng.integers(len(customers)))]
+        borrower = own[int(system.random_state.integers(len(own)))]
+        payee = customers[int(system.random_state.integers(len(customers)))]
         bank = payee.get_referenced('bank')
         if not isinstance(bank, ReserveBankView):
             return
@@ -347,7 +356,7 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
             The label of the institution.
 
         rule:
-            Unused, the regulator overrides `act`.
+            Unused, the regulator overrides `_act`.
 
         phase:
             The phase the regulator acts in, or `None` for the default phase.
@@ -387,7 +396,7 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
         self.change_at = change_at
         self.banks = banks
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Set the reserve ratio of the banks from the schedule.
 
         Args:
@@ -414,10 +423,10 @@ class FractionalReserveBankingSystem(BaseSystem):
     `reserves`, `loans`, and `reserve_ratio`.
 
     Args:
-        customers:
+        n_customers:
             The number of customers.
 
-        banks:
+        n_banks:
             The number of banks.
 
         base_money:
@@ -438,17 +447,40 @@ class FractionalReserveBankingSystem(BaseSystem):
         repayment:
             The share of its loan a customer repays every step.
 
-        random_state:
-            The seed or generator of the customers' banks.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hamill and Gilbert 2016 ch. 9
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import FractionalReserveBankingSystem
@@ -456,65 +488,69 @@ class FractionalReserveBankingSystem(BaseSystem):
         0.2
     """
 
-    field = 'economics/macroeconomics'
-    topics = ('money', 'banks', 'agents', 'institution')
-    references = ('Hamill and Gilbert 2016 ch. 9',)
-    until = 300
-    observables = (
-        Observable('broad_money', group='banks', variable='deposits', reduce='sum'),
-        Observable('reserves', group='banks', variable='reserves', reduce='sum'),
-        Observable('loans', group='banks', variable='loans', reduce='sum'),
-        Observable('reserve_ratio', group='banks', variable='reserve_ratio', reduce='mean'),
-    )
+    _topics = ('money', 'banks', 'agents', 'institution')
 
     def __init__(
         self,
-        customers: int = 100,
-        banks: int = 5,
         *,
+        n_customers: int = 100,
+        n_banks: int = 5,
         base_money: float = 1000.0,
         ratio: float = 0.1,
         new_ratio: float | None = None,
         change_at: float = 150.0,
         spending: float = 0.1,
         repayment: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.customers = customers
-        self.banks = banks
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_customers = n_customers
+        self.n_banks = n_banks
         self.base_money = base_money
         self.ratio = ratio
         self.new_ratio = new_ratio
         self.change_at = change_at
         self.spending = spending
         self.repayment = repayment
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        owners = rng.integers(self.banks, size=self.customers)
-        deposit = self.base_money / self.customers
-        holdings = np.bincount(owners, minlength=self.banks) * deposit
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        owners = rng.integers(self.n_banks, size=self.n_customers)
+        deposit = self.base_money / self.n_customers
+        holdings = np.bincount(owners, minlength=self.n_banks) * deposit
         depositors = DepositorElement(
             'customers',
             bank=owners,
             deposit=deposit,
-            spending=self.spending,
-            repayment=self.repayment,
-            size=self.customers,
+            n_members=self.n_customers,
         )
         lenders = ReserveBankElement(
             'banks',
             reserves=holdings,
             deposits=holdings,
             reserve_ratio=self.ratio,
-            size=self.banks,
+            n_members=self.n_banks,
         )
         regulator = PolicySwitchInteraction(
             'regulator',
@@ -523,13 +559,18 @@ class FractionalReserveBankingSystem(BaseSystem):
             new_ratio=self.ratio if self.new_ratio is None else self.new_ratio,
             change_at=self.change_at,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[depositors, lenders],
             interactions=[
                 regulator,
-                PaymentsInteraction('payments', customers='customers'),
+                PaymentsInteraction(
+                    'payments',
+                    customers='customers',
+                    spending=self.spending,
+                    repayment=self.repayment,
+                ),
                 LendingInteraction('lending', phase='lend'),
             ],
-            solver=MesaSolver(phases=[PhaseSpec('regulate'), PhaseSpec('pay'), PhaseSpec('lend', repeat=10)]),
+            solver=MesaSolver(phases={'regulate': {}, 'pay': {}, 'lend': {'repeat': 10}}),
         )

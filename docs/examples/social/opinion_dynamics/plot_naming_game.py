@@ -18,9 +18,9 @@ from skcomplex.systems.social.opinion_dynamics import NamingGameSystem
 
 SYSTEM = 'naming_game'
 
-system = NamingGameSystem(n_agents=50)
+system = NamingGameSystem(n_agents=50, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=40, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=40, observers=[observer])
 
 # %%
 # Time to consensus
@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(until=40, observers=[observer], random_st
 
 def consensus_games(n_agents, seed):
     """Return the number of games, steps times agents, until every inventory holds the same single word."""
-    run = NamingGameSystem(n_agents=n_agents).prepare().simulate(until=200, random_state=seed)
+    run = NamingGameSystem(n_agents=n_agents, random_state=seed).prepare().simulate(until=200)
     trajectory = run
     for frame in range(1, len(trajectory.times)):
         words = trajectory.get_agents('namers', frame).values['words']

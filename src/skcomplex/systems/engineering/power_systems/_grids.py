@@ -6,27 +6,28 @@ They synchronise through transmission lines.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class SwingInteraction(Interaction):
     """Swing equation of the phase of a node of a power grid, `phi'' = P - gamma phi'`.
 
-    The node holds its phase `phi` and its power `P`, positive for a generator and negative for a consumer.
+    The node holds its phase `phi`, and the swing equation holds its power `P`, positive for a generator and negative
+    for a consumer.
 
     Args:
         label:
@@ -34,6 +35,9 @@ class SwingInteraction(Interaction):
 
         target:
             The path of the node.
+
+        P:
+            The power of the node, positive for a generator and negative for a consumer.
 
         gamma:
             The damping.
@@ -44,17 +48,19 @@ class SwingInteraction(Interaction):
         0.2
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         target: Role,
+        P: float = 0.0,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.P = P
         self.gamma = gamma
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -66,7 +72,7 @@ class SwingInteraction(Interaction):
         """
         super()._prepare(context)
         node, t = context.target, context.t
-        self.laws_: list[BaseLaw] = [RateLaw(node.phi.diff(t, 2), node.P - context.gamma * node.phi.diff(t))]
+        self.laws_: list[BaseLaw] = [RateLaw(node.phi.diff(t, 2), context.P - context.gamma * node.phi.diff(t))]
 
 
 class TransmissionLineInteraction(Interaction):
@@ -93,7 +99,7 @@ class TransmissionLineInteraction(Interaction):
         2.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -131,7 +137,7 @@ class PowerGridSystem(BaseSystem):
     `P = power` and the second half consumers with `P = -power`, joined by lines of capacity `K`. The default grid
     synchronises, but adding the line `(0, 2)` or doubling the capacity of the line `(0, 1)` makes the flows overload a
     line, and synchrony is lost, which is Braess's paradox. The system has the phases `node_<i>.phi` and frequency
-    deviations `node_<i>.phi'`.
+    deviations `node_<i>.phi'`, and the swing equation `swing_<i>` of every node holds its power `swing_<i>.P`.
 
     Args:
         n_nodes:
@@ -155,11 +161,38 @@ class PowerGridSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Witthaut and Timme 2012
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import PowerGridSystem
@@ -167,26 +200,40 @@ class PowerGridSystem(BaseSystem):
         17
     """
 
-    field = 'engineering/power_systems'
-    topics = ('power grid', 'synchronization', 'network', 'braess paradox', 'ode')
-    references = ('Witthaut and Timme 2012', 'Datseris and Parlitz 2022')
-    until = 300.0
-    dt = 1.0
+    _topics = ('power grid', 'synchronization', 'network', 'braess paradox', 'ode')
 
     def __init__(
         self,
-        n_nodes: int = 8,
         *,
+        n_nodes: int = 8,
         K: float = 2.75,
         power: float = 1.0,
         gamma: float = 0.1,
         added_line: tuple[int, int] | None = None,
         doubled_line: tuple[int, int] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.K = K
         self.power = power
@@ -194,14 +241,13 @@ class PowerGridSystem(BaseSystem):
         self.added_line = added_line
         self.doubled_line = doubled_line
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the nodes, their swing equations, and the lines of the ring."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the nodes, their swing equations, and the lines of the ring."""
         powers = [self.power if index < self.n_nodes // 2 else -self.power for index in range(self.n_nodes)]
-        elements = [Element(f'node_{index}', values={'phi': 0.0, 'P': power}) for index, power in enumerate(powers)]
+        elements = [Element(f'node_{index}', values={'phi': 0.0}) for index in range(self.n_nodes)]
         swings = [
-            SwingInteraction(f'swing_{index}', target=f'node_{index}', gamma=self.gamma)
-            for index in range(self.n_nodes)
+            SwingInteraction(f'swing_{index}', target=f'node_{index}', P=power, gamma=self.gamma)
+            for index, power in enumerate(powers)
         ]
         pairs = [(index, (index + 1) % self.n_nodes) for index in range(self.n_nodes)]
         if self.added_line is not None:
@@ -216,4 +262,4 @@ class PowerGridSystem(BaseSystem):
             )
             for index, (first, second) in enumerate(pairs)
         ]
-        self.system_ = System(self.label, elements=elements, interactions=swings + lines)
+        return System(self.label, elements=elements, interactions=swings + lines)

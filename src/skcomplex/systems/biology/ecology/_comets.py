@@ -6,20 +6,20 @@ The linear program runs at every site of the lattice.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
-from dataclasses import replace
+
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, IMEXEulerSolver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import (
     BiomassElement,
     ExchangeInteraction,
@@ -35,6 +35,7 @@ STEP = 0.1
 SECONDS_PER_HOUR = 3600.0
 MMOL_PER_MOL = 1000.0
 GLUCOSE_MOLAR_MASS = 180.16
+COMETS_SOLVER = SplitSolver(dt=STEP)
 
 
 class ColonyCellElement(Element):
@@ -46,7 +47,7 @@ class ColonyCellElement(Element):
         {'v_grow': 0.0}
     """
 
-    visual = VisualSpec('image', {'states': [FluxBalanceInteraction.get_flux_name(GROWTH)]})
+    _visual = ('image', {'states': [FluxBalanceInteraction.get_flux_name(GROWTH)]})
 
 
 class CometsSystem(BaseSystem):
@@ -54,7 +55,7 @@ class CometsSystem(BaseSystem):
 
     It needs the extra `metabolism`.
 
-    Run with `IMEXEulerSolver`, every step is a growth step and then a diffusion step, the two steps that COMETS
+    Run with `SplitSolver`, every step is a growth step and then a diffusion step, the two steps that COMETS
     alternates (Raman 2021, Section 11.1.3.4). The growth step solves the program of every site that holds biomass and
     applies the update rules of Harcombe et al. (2014). The diffusion step solves one implicit Euler system, where
     Harcombe et al. use an alternating direction implicit scheme. Biomass and glucose both diffuse, as in Harcombe et
@@ -113,15 +114,42 @@ class CometsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         MissingExtraError:
             The extra is not installed.
+
+    References:
+        - Raman 2021
+        - Harcombe et al. 2014
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import CometsSystem
@@ -129,30 +157,44 @@ class CometsSystem(BaseSystem):
         ['cells', 'biomass', 'glucose']
     """
 
-    field = 'biology/ecology'
-    topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
-    references = ('Raman 2021', 'Harcombe et al. 2014')
-    until = 14.0
-    dt = STEP
+    _topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
 
     def __init__(
         self,
-        shape: tuple[int, int] = (50, 50),
         *,
+        shape: tuple[int, int] = (50, 50),
         box: float = 0.02,
-        inoculum: float = 3e-7,
+        inoculum: float = 3e-07,
         glucose: float = 5.0,
         plate_glucose: float = 0.0088,
         biomass_diffusion: float = 3e-10,
-        glucose_diffusion: float = 5e-6,
+        glucose_diffusion: float = 5e-06,
         vmax: float = 10.0,
         km: float = 0.01,
         interval: float = STEP,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 14.0,
+        dt: float | None = STEP,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = COMETS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.box = box
         self.inoculum = inoculum
@@ -164,16 +206,12 @@ class CometsSystem(BaseSystem):
         self.km = km
         self.interval = interval
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of an expanding colony of the E. coli core system on a lattice.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of an expanding colony of the E. coli core system on a lattice."""
         source = load_network('textbook', 'cells', needed_by='comets')
-        plain = {name: replace(spec, rule='') for name, spec in source.reactions.items()}
+        plain = {
+            name: (coefficients, lower, upper, '') for name, (coefficients, lower, upper, _) in source.reactions.items()
+        }
         network = source.set_params(
             reactions=plain,
             name='ColonyCell',
@@ -186,7 +224,7 @@ class CometsSystem(BaseSystem):
         initial = np.zeros(self.shape)
         initial[self.shape[0] // 2, self.shape[1] // 2] = self.inoculum / volume
         space = LatticeSpace(self.shape, spacing=self.box)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 ColonyCellElement('cells', values=network.get_values(), space=space),
@@ -222,5 +260,4 @@ class CometsSystem(BaseSystem):
                 ),
             ],
             space=space,
-            solver=IMEXEulerSolver(dt=STEP),
         )

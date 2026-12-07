@@ -3,20 +3,24 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 
-from ....core.components import Observable
-from ....core.components.interactions import WienerProcessSpec
+from collections.abc import Mapping, Sequence
+
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.assets import AssetElement, GeometricBrownianMotionInteraction
+
+SOLVER = SDESolver(dt=1e-3)
 
 
 class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
     """Two assets whose prices follow geometric Brownian motions.
 
-    Correlated Wiener processes drive the motions. A `WienerProcessSpec` of dimension 2 with the covariance
+    Correlated Wiener processes drive the motions. The Wiener processes `market` of dimension 2 with the covariance
     `[[1, rho], [rho, 1]]` drives the two prices, so their log returns over a short time have the correlation `rho`. The
     system has the assets `first` and `second`, whose motions share the Wiener processes `market`.
 
@@ -36,47 +40,87 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Black and Scholes 1973
+        - Merton 1973
 
     Examples:
         >>> from skcomplex.systems.economics.finance import CorrelatedGeometricBrownianMotionSystem
-        >>> CorrelatedGeometricBrownianMotionSystem(rho=0.5).prepare().system_.interactions[1].process.covariance
+        >>> CorrelatedGeometricBrownianMotionSystem(rho=0.5).prepare().system_.interactions[1].process[2]
         [[1.0, 0.5], [0.5, 1.0]]
     """
 
-    field = 'economics/finance'
-    topics = ('asset', 'sde', 'correlated noise')
-    references = ('Black and Scholes 1973', 'Merton 1973')
-    until = 1.0
-    dt = 0.01
+    _topics = ('asset', 'sde', 'correlated noise')
 
     def __init__(
         self,
-        prices: tuple[float, float] = (100.0, 100.0),
         *,
+        prices: tuple[float, float] = (100.0, 100.0),
         mu: tuple[float, float] = (0.05, 0.08),
         sigma: tuple[float, float] = (0.2, 0.3),
         rho: float = 0.7,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.prices = prices
         self.mu = mu
         self.sigma = sigma
         self.rho = rho
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         labels = ('first', 'second')
-        market = WienerProcessSpec('market', dimension=2, covariance=[[1.0, self.rho], [self.rho, 1.0]])
-        self.system_ = System(
+        market = ('market', 2, [[1.0, self.rho], [self.rho, 1.0]])
+        return System(
             self.label,
             elements=[AssetElement(label, price=price) for label, price in zip(labels, self.prices, strict=True)],
             interactions=[
@@ -90,5 +134,4 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
                 )
                 for index, (label, drift, volatility) in enumerate(zip(labels, self.mu, self.sigma, strict=True))
             ],
-            solver=EulerMaruyamaSolver(dt=1e-3),
         )

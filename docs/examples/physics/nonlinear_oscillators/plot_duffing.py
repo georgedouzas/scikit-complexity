@@ -34,9 +34,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 points = section(
     DuffingSystem(),
     kind='stroboscopic',
-    period=2 * math.pi / 1.2,
-    n_points=3000,
-    transient=50,
+    kind_params={'period': 2 * math.pi / 1.2, 'n_points': 3000, 'n_transient': 50},
 )
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(points.values['duffing.x'], points.values["duffing.x'"], ',', color='black', alpha=0.6)

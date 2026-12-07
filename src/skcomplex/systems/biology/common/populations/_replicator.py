@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import Expression
 
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, RateLaw
-from .....core.components.laws.utils import total
+from .....core.components.laws.utils import reduction
 from .....core.errors import ValidationError
 from .....core.types import Role
 
@@ -35,7 +35,7 @@ class ReplicatorInteraction(Interaction):
 
         fitness:
             The function of the namespace that returns the fitness of a member, such as
-            `lambda s: total(s.target.x, weights=payoff)` for the payoff of a strategy against the others.
+            `lambda s: reduction(s.target.x, weights=payoff)` for the payoff of a strategy against the others.
 
         state:
             The name of the state of the members that holds the share.
@@ -45,21 +45,22 @@ class ReplicatorInteraction(Interaction):
             The fitness is not callable, raised by `prepare`.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils import total
+        >>> from skcomplex.core.components.laws.utils import reduction
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.evolution import ReplicatorInteraction, StrategyElement
-        >>> population = StrategyElement('population', x=[0.5, 0.5], size=2)
+        >>> from skcomplex.systems.biology.common.populations import ReplicatorInteraction
+        >>> from skcomplex.systems.biology.evolution import StrategyElement
+        >>> population = StrategyElement('population', x=[0.5, 0.5], n_members=2)
         >>> payoff = ((1.0, 1.0), (0.0, 0.0))
         >>> replication = ReplicatorInteraction(
-        ...     'replication', target='population', fitness=lambda s: total(s.target.x, weights=payoff)
+        ...     'replication', target='population', fitness=lambda s: reduction(s.target.x, weights=payoff)
         ... )
-        >>> system = System(elements=[population], interactions=[replication])
-        >>> trajectory = system.prepare().simulate(until=20.0, dt=0.1)
+        >>> system = System(elements=[population], interactions=[replication], until=20.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> [round(float(share), 3) for share in trajectory.get_values('population.x')[-1]]
         [1.0, 0.0]
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -83,14 +84,14 @@ class ReplicatorInteraction(Interaction):
             error_msg = f'The fitness of {self.label!r} is {self.fitness!r}. Give a function of the namespace.'
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state, functions, or a fitness the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, or the fitness is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_fitness()
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -128,5 +129,5 @@ class ReplicatorInteraction(Interaction):
         """
         share = getattr(namespace.target, self.state)
         fitness = self._get_fitness(namespace)
-        rate: Expression = share * (fitness - total(share * fitness))
+        rate: Expression = share * (fitness - reduction(share * fitness))
         return rate

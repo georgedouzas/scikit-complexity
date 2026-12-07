@@ -15,15 +15,14 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import JumpLaw, RateLaw, TopologyRequestSpec
+from ....core.components.laws import JumpLaw, RateLaw
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.networks import HostElement, SpreadingInteraction
 
 FRACTION = RealSet.closed(0, 1)
@@ -32,13 +31,13 @@ FRACTION = RealSet.closed(0, 1)
 class PersonElement(HostElement):
     """Person of a partnership network, drawn by whether it is infected."""
 
-    visual = VisualSpec('sites', {'states': ['i'], 'low': 0, 'high': 1})
+    _visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
 
 
 class PartnershipEdgeElement(Element):
     """Partnership between two people, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class PartnershipEpidemicElement(Element):
@@ -207,11 +206,38 @@ class WattsMayConcurrencySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Watts and May 1992
+        - Masuda, Miller, and Holme 2021
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import WattsMayConcurrencySystem
@@ -219,26 +245,40 @@ class WattsMayConcurrencySystem(BaseSystem):
         3.0
     """
 
-    field = 'biology/epidemiology'
-    topics = ('concurrency', 'partnerships', 'seir', 'delay', 'hiv')
-    references = ('Watts and May 1992', 'Masuda, Miller, and Holme 2021')
-    until = 40.0
-    dt = 0.25
+    _topics = ('concurrency', 'partnerships', 'seir', 'delay', 'hiv')
 
     def __init__(
         self,
-        infected: float = 0.01,
         *,
+        infected: float = 0.01,
         c: float = 2.0,
         beta: float = 0.2,
         tau: float = 1.0,
         T: float = 0.5,
         nu: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.infected = infected
         self.c = c
         self.beta = beta
@@ -246,14 +286,8 @@ class WattsMayConcurrencySystem(BaseSystem):
         self.T = T
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the SEIR epidemic of Watts and May.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SEIR epidemic of Watts and May."""
         population = PartnershipEpidemicElement(
             'population',
             S=1 - self.infected,
@@ -269,7 +303,7 @@ class WattsMayConcurrencySystem(BaseSystem):
             T=self.T,
             nu=self.nu,
         )
-        self.system_ = System(self.label, elements=[population], interactions=[infection])
+        return System(self.label, elements=[population], interactions=[infection])
 
 
 class PairFormationSISSystem(BaseSystem):
@@ -284,7 +318,7 @@ class PairFormationSISSystem(BaseSystem):
     `people.i` of the variable group `people` on the nodes and the variable group `partnerships` on the edges.
 
     Args:
-        n:
+        n_people:
             The number of people, even when `k` is odd.
 
         k:
@@ -308,48 +342,85 @@ class PairFormationSISSystem(BaseSystem):
         infected:
             The initial share of infectious people.
 
-        seed:
-            The seed of the network and of the initial infections.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the network and of the initial infections.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Morris and Kretzschmar 1997
+        - Masuda, Miller, and Holme 2021
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import PairFormationSISSystem
-        >>> PairFormationSISSystem(n=20, k=4).prepare().system_.interactions[0].beta
+        >>> PairFormationSISSystem(n_people=20, k=4, random_state=1).prepare().system_.interactions[0].beta
         0.375
     """
 
-    field = 'biology/epidemiology'
-    topics = ('concurrency', 'partnerships', 'temporal network', 'sis', 'jumps')
-    references = ('Morris and Kretzschmar 1997', 'Masuda, Miller, and Holme 2021')
-    until = 40.0
-    dt = 0.5
+    _topics = ('concurrency', 'partnerships', 'temporal network', 'sis', 'jumps')
 
     def __init__(
         self,
-        n: int = 400,
-        k: int = 2,
         *,
+        n_people: int = 400,
+        k: int = 2,
         beta: float | None = None,
         gamma: float = 0.5,
         sigma: float | None = None,
         pressure: float = 1.5,
         turnover: float = 2.0,
         infected: float = 0.05,
-        seed: int | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_people = n_people
         self.k = k
         self.beta = beta
         self.gamma = gamma
@@ -357,25 +428,18 @@ class PairFormationSISSystem(BaseSystem):
         self.pressure = pressure
         self.turnover = turnover
         self.infected = infected
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the SIS epidemic on partnerships that are replaced at once.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SIS epidemic on partnerships that are replaced at once."""
         beta = self.beta
         sigma = self.sigma
         beta = self.pressure / self.k if beta is None else beta
         sigma = self.turnover / self.k if sigma is None else sigma
-        space = NetworkSpace(nx.random_regular_graph(self.k, self.n, seed=self.seed))
-        initial = (np.random.default_rng(self.seed).random(self.n) < self.infected).astype(float)
+        space = NetworkSpace(nx.random_regular_graph(self.k, self.n_people, seed=self.random_state))
+        initial = (check_random_state(self.random_state).random(self.n_people) < self.infected).astype(float)
         people = PersonElement('people', i=initial, space=space)
         partnerships = PartnershipEdgeElement('partnerships', space=space, on='edges')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people, partnerships],
             interactions=[
@@ -383,8 +447,8 @@ class PairFormationSISSystem(BaseSystem):
                 Interaction(
                     'dissolution',
                     roles={'nodes': 'people'},
-                    laws=lambda s: [JumpLaw(sigma, {TopologyRequestSpec('rewire', keep='source'): 1})],
-                    along=True,
+                    laws=lambda s: [JumpLaw(sigma, request='rewire', request_params={'keep': 'source'})],
+                    along='edges',
                 ),
             ],
         )

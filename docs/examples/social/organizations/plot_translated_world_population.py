@@ -40,7 +40,7 @@ SAVEPER = 0.5 ~ Year ~ |
 
 folder = Path(tempfile.mkdtemp())
 (folder / 'world.mdl').write_text(FILE_TEXT)
-translator = SystemDynamicsTranslator(folder / 'world.mdl').prepare().run()
+translator = SystemDynamicsTranslator(folder / 'world.mdl').prepare().apply()
 (folder / 'translated_world.py').write_text(translator.source_)
 sys.path.insert(0, str(folder))
 module = importlib.import_module('translated_world')
@@ -63,7 +63,7 @@ trajectory = system.prepare().simulate(dt=module.DT, observers=[observer])
 # gains meet in 2035, when births balance deaths and the population stays near 7.8 billion.
 
 dominance = loops(trajectory, kind='dominance')
-years = module.START + dominance.times
+years = module.START + trajectory.times
 fig, (stocks, gains) = plt.subplots(1, 2, figsize=(10, 4))
 stocks.plot(years, trajectory.get_values('world.population'))
 stocks.set_xlabel('year')

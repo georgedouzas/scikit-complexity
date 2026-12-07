@@ -11,6 +11,7 @@ from skcomplex.systems.biology.epidemiology import (
     InfectionInteraction,
     RecoveryInteraction,
     SIRSSystem,
+    SIRSystem,
     SISSystem,
     ZombieOutbreakSystem,
 )
@@ -18,10 +19,10 @@ from skcomplex.systems.biology.epidemiology import (
 from ..conftest import _run_until
 
 
-@pytest.mark.parametrize('stochastic', [False, True])
-def test_sis_settles_at_endemic_equilibrium(stochastic):
+@pytest.mark.parametrize('mode', ['rate', 'jump'])
+def test_sis_settles_at_endemic_equilibrium(mode):
     """Test that the SIS system settles at `I = N - gamma / beta`, in mean for random events."""
-    trajectory = _run_until(SISSystem(stochastic=stochastic), 300, dt=1.0, random_state=0)
+    trajectory = _run_until(SISSystem(mode=mode), 300, dt=1.0, random_state=0)
     assert trajectory.get_values('I.x')[100:].mean() == pytest.approx(1000 - 0.1 / 0.0003, rel=0.05)
     assert trajectory.get_values('S.x')[-1] + trajectory.get_values('I.x')[-1] == pytest.approx(1000)
 
@@ -34,10 +35,10 @@ def test_sirs_settles_at_endemic_equilibrium():
     assert trajectory.get_values('I.x')[-1] == pytest.approx(0.02 * (1000 - susceptible) / 0.12, rel=1e-3)
 
 
-@pytest.mark.parametrize('stochastic', [False, True])
-def test_zombies_overrun_humans_and_conserve_the_total(stochastic):
+@pytest.mark.parametrize('mode', ['rate', 'jump'])
+def test_zombies_overrun_humans_and_conserve_the_total(mode):
     """Test Munz et al.: without births the total is conserved and the humans vanish, the doomsday state."""
-    trajectory = _run_until(ZombieOutbreakSystem(zombies=5.0, stochastic=stochastic), 10, dt=0.5, random_state=1)
+    trajectory = _run_until(ZombieOutbreakSystem(zombies=5.0, mode=mode), 10, dt=0.5, random_state=1)
     total = trajectory.get_values('S.x') + trajectory.get_values('Z.x') + trajectory.get_values('R.x')
     np.testing.assert_allclose(total, 505.0, rtol=1e-9)
     assert trajectory.get_values('S.x')[-1] < 1.0
@@ -49,12 +50,13 @@ def test_epidemic_stochastic_mode_is_jump_process():
     system = System(
         elements=[CompartmentElement('S', x=990), CompartmentElement('I', x=10), CompartmentElement('R')],
         interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, stochastic=True),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, stochastic=True),
+            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, mode='jump'),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
         ],
+        random_state=3,
     )
-    assert PassCompiler().prepare(system).run().problem_.form == FormKind.JUMP
-    states = system.prepare().simulate(dt=1.0, random_state=3, until=50).states
+    assert PassCompiler().prepare(system).apply().problem_.form == FormKind.JUMP
+    states = system.prepare().simulate(dt=1.0, until=50).states
     assert np.all(states >= 0)
     assert np.all(states == np.round(states))
     assert np.allclose(states.sum(axis=1), 1000)
@@ -71,3 +73,16 @@ def test_epidemic_deterministic_mode_conserves_population():
     )
     states = system.prepare().simulate(dt=1.0, until=50).states
     assert np.allclose(states.sum(axis=1), 1000)
+
+
+def test_network_sir_spreads_between_cities():
+    """Test that travellers carry the infection to several cities, where the infected recover."""
+    trajectory = _run_until(
+        SIRSystem(mode='agents', mode_params={'tau': 0.1, 'm': 0.1}, random_state=0),
+        150,
+        random_state=0,
+    )
+    final = trajectory.get_agents('travellers', 150)
+    recovered = final.values['health'] == 3
+    assert recovered.sum() > 50
+    assert len({final.locations[index] for index in np.flatnonzero(recovered)}) > 5

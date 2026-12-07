@@ -5,6 +5,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import nolds
 import numpy as np
@@ -12,33 +13,23 @@ import numpy.typing as npt
 from scipy.spatial import cKDTree
 from scipy.stats import bootstrap, linregress
 
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
-from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_fields, _read_real, _read_series
+from ..types import Array, check_random_state
+from ._base import _check_choice, _get_kind_params, _read_fields, _read_real, _read_series, _validate_source
 from .types import DataSource
 
 MIN_LINE_POINTS = 2
-KINDS = (
-    'detrended-fluctuation',
-    'rescaled-range',
-    'box-counting',
-    'correlation-dimension',
-    'variance-mean',
-    'power',
-    'allometric',
-)
 AGAINST = ('mean', 'size')
-SETTINGS = {
-    'detrended-fluctuation': {'scales', 'order'},
-    'rescaled-range': {'scales'},
-    'box-counting': {'scales'},
-    'correlation-dimension': {'scales', 'fit_sums', 'random_state'},
-    'variance-mean': {'scales', 'against'},
-    'power': {'parameters', 'critical', 'above'},
-    'allometric': {'confidence', 'resamples', 'random_state'},
+KINDS: dict[str, dict[str, object]] = {
+    'detrended-fluctuation': {'scales': None, 'order': 1},
+    'rescaled-range': {'scales': None},
+    'box-counting': {'scales': None, 'as_points': None},
+    'correlation-dimension': {'scales': None, 'fit_sums': (1e-4, 1e-2)},
+    'variance-mean': {'scales': None, 'against': 'mean'},
+    'power': {'control_values': None, 'critical': None, 'above': False},
+    'allometric': {'confidence_level': 0.95, 'n_resamples': 1000},
 }
 MIN_FLUCTUATION_VALUES = 100
 RADII = 30
@@ -46,32 +37,21 @@ PAIR_SAMPLE = 200_000
 MIN_POINTS = 2
 FRAME_DIMENSIONS = 3
 PAIR_COLUMNS = 2
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'box-counting': AnalysisTags(DataKind.FIELD),
-    'variance-mean': AnalysisTags(DataKind.FIELD),
-    'power': AnalysisTags(DataKind.ENSEMBLE),
-}
+POINT_DIMENSIONS = 2
+SMALLEST_DEFAULT_SIDE = 8
 
 
 @dataclass(frozen=True)
 class ScalingResult:
     """A result of `scaling`, a scaling exponent, a fractal dimension, or a law.
 
-    It holds what the source was read as, the exponent of every series or the dimension of a set of cells or points,
-    and the curves it is fitted on, such as the dimension 2 of a filled square. It reports the long memory of river
-    flows, the fractal dimension of a coastline, and the critical exponents of a magnet.
+    It holds the exponent of every series or the dimension of a set of cells or points, and the curves it is fitted
+    on, such as the dimension 2 of a filled square. It reports the long memory of river flows, the fractal dimension of
+    a coastline, and the critical exponents of a magnet.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, one per column, the field or its frames, or the points, an empty array for samples by size,
-            and the pairs of sizes and samples of `'allometric'`, one per row.
-
-        samples:
-            The samples by size, or `None` for a source of series, points, or a field.
-
         labels:
             The label of every series, of the field, or of every size.
 
@@ -113,8 +93,6 @@ class ScalingResult:
         2.0
     """
 
-    values: Array
-    samples: dict[float, Array] | None
     labels: list[str]
     exponent: float | Array
     scales: Array | None = None
@@ -127,21 +105,22 @@ class ScalingResult:
     interval: tuple[float, float] | None = None
 
 
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags(
+            'series',
+            kinds={'box-counting': 'field', 'variance-mean': 'field', 'power': 'ensemble'},
+        ),
+    ),
+)
 def scaling(
     source: DataSource | Mapping[float, npt.ArrayLike],
     *,
     kind: str = 'detrended-fluctuation',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    scales: Sequence[float] | None = None,
-    order: int = 1,
-    fit_sums: tuple[float, float] = (1e-4, 1e-2),
-    random_state: int | None = 0,
-    against: str = 'mean',
-    parameters: Sequence[float] | None = None,
-    critical: float | None = None,
-    above: bool = False,
-    confidence: float = 0.95,
-    resamples: int = 1000,
+    random_state: int | np.random.Generator | None = None,
 ) -> ScalingResult:
     """Return the scaling exponent of series, fractal dimension of points, or a law.
 
@@ -163,63 +142,50 @@ def scaling(
             gives the Hurst exponent by the rescaled range, 0.5 for uncorrelated noise, above 0.5 for persistent and
             below 0.5 for anti-persistent noise. `'box-counting'` gives the box counting dimension of the occupied
             cells of a field, the slope of the log box count against the log box size, read from the last frame of a
-            trajectory. `'correlation-dimension'` gives the correlation dimension of Grassberger and Procaccia of a
+            trajectory. For points, one row per point, it counts the distinct boxes `floor((x - min) / side)` at every
+            box side. `'correlation-dimension'` gives the correlation dimension of Grassberger and Procaccia of a
             point set, one row per point, such as the columns of an embedded series, from tree counts of close pairs.
             `'variance-mean'` gives the mean and the standard deviation of a quantity at every scale, and the slope of
-            `log deviation` against `log mean` with `against='mean'`, or of `log (deviation / mean)` against `log size`
-            with `against='size'`. It reads the counts of a density field in square boxes of growing side over every
-            frame, where the slope against the mean is 1/2 for independent particles and above for giant
-            fluctuations, or a mapping from size to samples, where the slope against the size is -1/2 for the sums
-            of independent parts. `'power'` gives the exponent `b` of the power law `y ~ |p - p_c|^b` of every series
-            against the distance of the control `parameters` to the `critical` value, fitted on the side above or
-            below it where `y` is positive, such as the exponent `beta` of an order parameter. `'allometric'` gives
+            `log deviation` against `log mean` with `against` set to `'mean'`, or of `log (deviation / mean)` against
+            `log size` with `against` set to `'size'`. It reads the counts of a density field in square boxes of
+            growing side over every frame, where the slope against the mean is 1/2 for independent particles and above
+            for giant fluctuations, or a mapping from size to samples, where the slope against the size is -1/2 for
+            the sums of independent parts. `'power'` gives the exponent `b` of the power law `y ~ |p - p_c|^b` of
+            every series against the distance of the `control_values` to the `critical` value, fitted on the side above
+            or below it where `y` is positive, such as the exponent `beta` of an order parameter. `'allometric'` gives
             the slope of the logarithm of every sample of a quantity against the logarithm of its size, the exponent
             `b` of `y ~ N^b` across a set of runs, with a bootstrap confidence interval over the pairs. It reads a
             mapping from size to samples, or two columns of sizes and samples.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `scales` holds
+            the window sizes, the box sides in cells or in the units of the points, or the radii, or `None` for windows
+            spaced logarithmically up to a tenth of the series, powers of 2 up to an eighth of the smallest side, or a
+            quarter of it for `'variance-mean'`, the widest extent of the points over powers of 2 from 2 until there
+            are about as many boxes as points, or 30 radii spaced logarithmically over the range of pair distances.
+            `order` is the order of the detrending polynomial. `as_points` is whether `'box-counting'` reads an array
+            of shape `(N, d)` as points rather than as a grid, or `None` to read it as points when `N > d > 1` and its
+            values are not all 0 and 1. `fit_sums` holds the smallest and largest correlation sums of the scaling
+            region the slope is fitted in. `against` is what the variance-mean law is fitted against, `'mean'` or
+            `'size'`. `control_values` holds the value of the control parameter of every row of the series of
+            `'power'`, `critical` the value the distance is measured to, and `above` whether the fit uses the values
+            above it, as for couplings, rather than below it, as for temperatures. `confidence_level` is the level of
+            the interval of `'allometric'`, and `n_resamples` the number of its bootstrap resamples.
+
         variables:
             The variables of a trajectory to read, or `None` for every scalar series, or the first field for a field.
 
-        scales:
-            The window sizes, the box sides in cells, or the radii, or `None` for windows spaced logarithmically up
-            to a tenth of the series, powers of 2 up to an eighth of the smallest side, or a quarter of it for
-            `'variance-mean'`, or 30 radii spaced logarithmically over the range of pair distances.
-
-        order:
-            The order of the detrending polynomial.
-
-        fit_sums:
-            The smallest and largest correlation sums of the scaling region the slope is fitted in.
-
         random_state:
-            The seed of the sample of pairs that sets the default radii, or of the bootstrap.
-
-        against:
-            What the variance-mean law is fitted against, `'mean'` or `'size'`.
-
-        parameters:
-            The control parameter value of every row of the series of `'power'`.
-
-        critical:
-            The value of the control parameter the distance is measured to.
-
-        above:
-            Whether the fit uses the values above the critical value, as for couplings, rather than below it, as for
-            temperatures.
-
-        confidence:
-            The confidence level of the interval of `'allometric'`.
-
-        resamples:
-            The number of bootstrap resamples of `'allometric'`.
+            The seed or the generator of the sample of pairs that sets the default radii, or of the bootstrap.
 
     Returns:
         result:
-            What the source was read as, the exponent, and the curves it is fitted on.
+            The exponent and the curves it is fitted on.
 
     Raises:
         AnalysisError:
-            The kind or a setting does not fit, or `'allometric'` reads a sample or a size that is not positive, or
+            The kind or a setting does not fit, a grid of `'box-counting'` has a side shorter than its largest box,
+            or `'allometric'` reads a sample or a size that is not positive, or
             fewer than two sizes.
 
     See Also:
@@ -233,26 +199,9 @@ def scaling(
         >>> scaling(walk).exponent.round(1).tolist()
         [1.5]
     """
-    _check_choice('scaling', 'kind', kind, KINDS)
-    _check_choice('scaling', 'against', against, AGAINST)
-    _check_settings(
-        scaling,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        scales=scales,
-        order=order,
-        fit_sums=fit_sums,
-        random_state=random_state,
-        against=against,
-        parameters=parameters,
-        critical=critical,
-        above=above,
-        confidence=confidence,
-        resamples=resamples,
-    )
-    _check(kind, order, parameters=parameters, critical=critical, confidence=confidence, resamples=resamples)
+    _validate_source(scaling, source)
+    params = _get_kind_params('scaling', kind, kind_params, KINDS)
+    _check(kind, params)
     values, samples, labels = _read(source, kind, variables)
     if kind == 'allometric':
         x, y = np.log(values).T
@@ -261,27 +210,25 @@ def scaling(
             _slope,
             paired=True,
             vectorized=True,
-            n_resamples=resamples,
-            confidence_level=confidence,
+            n_resamples=params['n_resamples'],
+            confidence_level=params['confidence_level'],
             rng=random_state,
         )
         return ScalingResult(
-            values,
-            samples,
             labels,
             float(linregress(x, y).slope),
             scales=np.unique(values[:, 0]),
             interval=(float(result.confidence_interval.low), float(result.confidence_interval.high)),
         )
+    scales = params.get('scales')
     if kind == 'box-counting':
-        sides, counts, dimension = _box_counting(values, scales)
-        return ScalingResult(values, samples, labels, dimension, scales=sides, counts=counts)
+        as_points = _is_points(source, values) if params['as_points'] is None else params['as_points']
+        sides, counts, dimension = _count_point_boxes(values, scales) if as_points else _box_counting(values, scales)
+        return ScalingResult(labels, dimension, scales=sides, counts=counts)
     if kind == 'variance-mean':
         moments = _size_moments(samples) if samples is not None else _box_moments(values, scales)
-        exponent = _variance_mean_exponent(*moments, against)
+        exponent = _variance_mean_exponent(*moments, params['against'])
         return ScalingResult(
-            values,
-            samples,
             labels,
             exponent,
             scales=moments[0],
@@ -290,22 +237,23 @@ def scaling(
         )
     if kind == 'power':
         exponents = np.asarray(
-            [_power_exponent(column, parameters, float(critical or 0.0), above=above) for column in values.T],
+            [
+                _power_exponent(column, params['control_values'], float(params['critical']), above=params['above'])
+                for column in values.T
+            ],
         )
-        return ScalingResult(values, samples, labels, exponents)
+        return ScalingResult(labels, exponents)
     if kind == 'correlation-dimension':
         radii, sums, dimension, fit_range = _correlation_dimension(
             values,
             scales,
-            fit_sums=fit_sums,
+            fit_sums=params['fit_sums'],
             random_state=random_state,
         )
-        return ScalingResult(values, samples, labels, dimension, scales=radii, sums=sums, fit_range=fit_range)
+        return ScalingResult(labels, dimension, scales=radii, sums=sums, fit_range=fit_range)
     method = 'rs' if kind == 'rescaled-range' else 'dfa'
-    curves = [_fluctuation(column, scales, order, method=method) for column in values.T]
+    curves = [_fluctuation(column, scales, params.get('order', 1), method=method) for column in values.T]
     return ScalingResult(
-        values,
-        samples,
         labels,
         np.asarray([exponent for _, _, exponent in curves]),
         scales=curves[0][0],
@@ -313,33 +261,26 @@ def scaling(
     )
 
 
-def _check(
-    kind: str,
-    order: int,
-    *,
-    parameters: Sequence[float] | None,
-    critical: float | None,
-    confidence: float,
-    resamples: int,
-) -> None:
-    """Validate the order, the kind's settings, the confidence level, and resamples.
+def _check(kind: str, params: dict[str, Any]) -> None:
+    """Raise an error for settings of the kind that are out of range.
 
-    The resamples are checked by their number.
+    The settings checked are the order, the control values, the confidence level, and the resamples.
     """
-    if order < 0:
-        error_msg = f'scaling has order={order!r}. Use 0 or more.'
+    _check_choice('scaling', 'against', params.get('against', 'mean'), AGAINST)
+    if params.get('order', 0) < 0:
+        error_msg = f'scaling has order={params["order"]!r}. Use 0 or more.'
         raise AnalysisError(error_msg)
-    if kind == 'power' and (parameters is None or critical is None):
+    if kind == 'power' and (params['control_values'] is None or params['critical'] is None):
         error_msg = (
-            'scaling of kind power needs the control parameter values and the critical value. Set `parameters` and '
-            '`critical`.'
+            'scaling of kind power needs the control values and the critical value. Set '
+            "kind_params={'control_values': ..., 'critical': ...}."
         )
         raise AnalysisError(error_msg)
-    if not 0 < confidence < 1:
-        error_msg = f'scaling has confidence={confidence!r}. Use a level between 0 and 1.'
+    if not 0 < params.get('confidence_level', 0.5) < 1:
+        error_msg = f'scaling has confidence_level={params["confidence_level"]!r}. Use a level between 0 and 1.'
         raise AnalysisError(error_msg)
-    if resamples < 1:
-        error_msg = f'scaling has resamples={resamples!r}. Use 1 or more.'
+    if params.get('n_resamples', 1) < 1:
+        error_msg = f'scaling has n_resamples={params["n_resamples"]!r}. Use 1 or more.'
         raise AnalysisError(error_msg)
 
 
@@ -363,7 +304,7 @@ def _read(
         return (frames if frames.ndim == FRAME_DIMENSIONS else frames[None]), None, [name or 'field']
     if kind == 'box-counting':
         field = _read_fields(source, name)
-        return (field[-1] if isinstance(source, Trajectory) else field), None, [name or 'field']
+        return (field[-1] if isinstance(source, TrajectoryResult) else field), None, [name or 'field']
     series = _read_series(source, variables)
     return series.values, None, series.labels
 
@@ -471,12 +412,12 @@ def _variance_mean_exponent(scales: Array, means: Array, deviations: Array, agai
     return float(np.polyfit(np.log(scales), np.log(deviations / means), 1)[0])
 
 
-def _power_exponent(values: Array, parameters: Sequence[float] | None, critical: float, *, above: bool) -> float:
+def _power_exponent(values: Array, control_values: Sequence[float] | None, critical: float, *, above: bool) -> float:
     """Return the slope of the log values against the log distance to the critical one.
 
     The distance is taken on the chosen side.
     """
-    grid = np.asarray(parameters, dtype=float)
+    grid = np.asarray(control_values, dtype=float)
     distance = grid - critical if above else critical - grid
     inside = (distance > 0) & (values > 0)
     if inside.sum() < MIN_POINTS:
@@ -488,10 +429,35 @@ def _power_exponent(values: Array, parameters: Sequence[float] | None, critical:
     return float(np.polyfit(np.log(distance[inside]), np.log(values[inside]), 1)[0])
 
 
+def _is_points(source: object, values: Array) -> bool:
+    """Return whether an array of shape `(N, d)` holds points rather than a grid."""
+    if isinstance(source, TrajectoryResult) or values.ndim != POINT_DIMENSIONS:
+        return False
+    rows, columns = values.shape
+    return rows > columns > 1 and not np.isin(values, (0, 1)).all()
+
+
+def _check_grid(grid: Array, largest: int) -> None:
+    """Raise an error for a grid with a side shorter than its largest box."""
+    for axis, size in enumerate(grid.shape):
+        if size < largest:
+            error_msg = (
+                f'Box counting has a grid of shape {grid.shape} whose side {size} along axis {axis} is shorter than '
+                f'the largest box of side {largest}. Pass smaller `scales`, or the set as a 1-D array.'
+            )
+            raise AnalysisError(error_msg)
+
+
 def _box_counting(occupied: npt.ArrayLike, sizes: npt.ArrayLike | None = None) -> tuple[Array, Array, float]:
     """Return the box sides, the counts, and the box-counting dimension of a cell set."""
     grid = np.asarray(occupied, dtype=bool)
-    sides = 2 ** np.arange(int(np.log2(min(grid.shape) // 8)) + 1) if sizes is None else np.asarray(sizes, dtype=int)
+    if sizes is None:
+        smallest = max(min(grid.shape) // SMALLEST_DEFAULT_SIDE, 1)
+        sides = 2 ** np.arange(int(np.log2(smallest)) + 1)
+        _check_grid(grid, SMALLEST_DEFAULT_SIDE)
+    else:
+        sides = np.asarray(sizes, dtype=int)
+        _check_grid(grid, int(np.max(sides)))
     counts = []
     for side in sides:
         trimmed = grid[tuple(slice(0, size - size % side) for size in grid.shape)]
@@ -500,6 +466,26 @@ def _box_counting(occupied: npt.ArrayLike, sizes: npt.ArrayLike | None = None) -
         counts.append(boxes.sum())
     dimension = float(-np.polyfit(np.log(sides), np.log(counts), 1)[0])
     return np.asarray(sides, dtype=float), np.asarray(counts, dtype=float), dimension
+
+
+def _count_point_boxes(points: Array, sizes: npt.ArrayLike | None = None) -> tuple[Array, Array, float]:
+    """Return the box sides, the counts, and the box-counting dimension of points."""
+    if points.ndim != POINT_DIMENSIONS:
+        error_msg = f'Box counting of points reads one row per point, not an array of shape {points.shape}.'
+        raise AnalysisError(error_msg)
+    lowest = points.min(axis=0)
+    extent = float(np.max(points.max(axis=0) - lowest))
+    if sizes is None:
+        halvings = max(int(np.log2(points.shape[0]) / points.shape[1]), 2)
+        sides = np.asarray(extent / 2.0 ** np.arange(1, halvings + 1), dtype=np.float64)
+    else:
+        sides = np.asarray(sizes, dtype=np.float64)
+    counts = np.asarray(
+        [np.unique(np.floor((points - lowest) / side).astype(np.int64), axis=0).shape[0] for side in sides],
+        dtype=float,
+    )
+    dimension = float(-np.polyfit(np.log(sides), np.log(counts), 1)[0])
+    return sides, counts, dimension
 
 
 def _pair_distances(points: Array, rng: np.random.Generator) -> Array:
@@ -515,7 +501,7 @@ def _correlation_dimension(
     radii: npt.ArrayLike | None = None,
     *,
     fit_sums: tuple[float, float] = (1e-4, 1e-2),
-    random_state: int | None = 0,
+    random_state: int | np.random.Generator | None = 0,
 ) -> tuple[Array, Array, float, tuple[float, float]]:
     """Return the radii, correlation sums, dimension, and fit range of points.
 
@@ -525,7 +511,7 @@ def _correlation_dimension(
     array = array.reshape(array.shape[0], -1)
     size = array.shape[0]
     if radii is None:
-        distances = _pair_distances(array, np.random.default_rng(random_state))
+        distances = _pair_distances(array, check_random_state(random_state))
         low, high = np.quantile(distances, [fit_sums[0] / 10, 0.5])
         radii = np.geomspace(max(low, 1e-12), high, RADII)
     grid = np.asarray(radii, dtype=float)

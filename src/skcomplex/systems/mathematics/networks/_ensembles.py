@@ -6,9 +6,10 @@ The robustness is that of networks.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, cast
 
 import networkx as nx
 import numpy as np
@@ -17,22 +18,21 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TopologyRequestSpec, UpdateLaw
-from ....core.components.laws.utils import components, maximum, mod, neighbors, where
-from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, LayerSpec, NetworkSpace
+from ....core.components.laws import BaseLaw, UpdateLaw
+from ....core.components.laws.utils import components, mod, neighbors, reduction, where
+from ....core.components.spaces import BaseSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.networks import NetworkNodeElement
 from ..common.networks._regulated_node import ACTIVITY_VISUAL
 from ..common.networks._vertex import DEGREE_VISUAL
 
-ENSEMBLES = ('erdos_renyi', 'watts_strogatz')
+ENSEMBLES = ('erdos_renyi', 'watts_strogatz', 'newman_watts')
 STRATEGIES = ('random', 'targeted')
 
 
@@ -57,7 +57,7 @@ class DependentNodeElement(Element):
         0.0
     """
 
-    visual = ACTIVITY_VISUAL
+    _visual = ACTIVITY_VISUAL
 
     def __init__(
         self,
@@ -92,7 +92,7 @@ class InterdependenceInteraction(Interaction):
         'dependent'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'nodes', layer: str = 'dependent') -> None:
         super().__init__(label)
@@ -109,17 +109,18 @@ class InterdependenceInteraction(Interaction):
         super()._prepare(context)
         node = context.target
         both = node.active * node.other.active
-        first = components(both, reduce='giant')
-        second = components(both, over=AdjacencyNeighborhood(layer=self.layer), reduce='giant')
+        first = components(both, kind='giant')
+        second = components(both, kind='giant', neighborhood=Neighborhood('adjacency', {'layer': self.layer}))
         self.laws_: list[BaseLaw] = [
             UpdateLaw(node.active, node.active * where(mod(context.t, 2) < 1, first, second)),
         ]
 
 
 class EnsembleNodeElement(Element):
-    """Node of a random graph, with its degree and its probability to add an edge.
+    """Node of a random graph, with its degree and its place on a ring.
 
-    The edge goes to a random node, once per step.
+    The linking of `RandomGraphEnsemblesSystem` holds the probability `rate` that a node adds an edge to a random node,
+    once per step.
 
     Args:
         label:
@@ -128,31 +129,74 @@ class EnsembleNodeElement(Element):
         degree:
             The number of edges of the node, read at the start of every step.
 
-        rate:
-            The probability that the node adds an edge to a random node in a step.
+        position:
+            The place of the node on the ring of a Watts-Strogatz or a Newman-Watts graph.
 
         space:
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import EnsembleNodeElement
-        >>> EnsembleNodeElement('nodes', rate=0.1).rate
-        0.1
+        >>> EnsembleNodeElement('nodes', degree=2.0).degree
+        2.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
         label: str,
         *,
         degree: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        position: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.degree = degree
-        self.rate = rate
+        self.position = position
+
+
+class LatticeLinkElement(Element):
+    """Link of a Watts-Strogatz or a Newman-Watts graph, with the places of the two nodes it joined on the ring.
+
+    A link whose ends still sit at these places has not been rewired, and a link of a Newman-Watts graph marks whether
+    it has added its shortcut.
+
+    Args:
+        label:
+            The label of the link group.
+
+        first:
+            The place on the ring of the end of the link first in node order.
+
+        second:
+            The place on the ring of the other end of the link.
+
+        added:
+            Whether the link has added its shortcut, 1 or 0.
+
+        space:
+            The network whose links hold one member each, or `None` for one link.
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.networks import LatticeLinkElement
+        >>> LatticeLinkElement('links', first=0.0, second=1.0).second
+        1.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        first: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        second: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        added: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space, on='edges' if space is not None else None)
+        self.first = first
+        self.second = second
+        self.added = added
 
 
 class FailingElement(Element):
@@ -174,7 +218,7 @@ class FailingElement(Element):
         3.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
@@ -213,8 +257,8 @@ class AttackInteraction(Interaction):
         False
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'nodes', rate: float = 0.01, targeted: bool = True) -> None:
         super().__init__(label)
@@ -231,10 +275,10 @@ class AttackInteraction(Interaction):
         """
         super()._prepare(context)
         degree = neighbors(1)
-        removal = where(degree - maximum(degree) >= 0, 1, 0) if self.targeted else context.rate
+        removal = where(degree - reduction(degree, kind='max') >= 0, 1, 0) if self.targeted else context.rate
         self.laws_: list[BaseLaw] = [
             UpdateLaw(context.target.degree, degree),
-            UpdateLaw(TopologyRequestSpec('remove-node'), removal),
+            UpdateLaw(None, removal, request='remove-node'),
         ]
 
 
@@ -261,145 +305,247 @@ class NetworkAttackSystem(BaseSystem):
         rate:
             The probability that a node fails in a step under random failures.
 
-        random_state:
-            The seed or generator of the network.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The strategy is unknown.
 
+    References:
+        - Albert, Jeong, and Barabási 2000
+        - Cohen et al. 2000
+        - Ramasco 2020
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
-        >>> trajectory = NetworkAttackSystem(50).prepare().simulate(until=3, random_state=0)
+        >>> trajectory = NetworkAttackSystem(n_nodes=50, random_state=0, until=3).prepare().simulate()
         >>> int(trajectory.get_network(-1).nodes.size) < 50
         True
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
-    references = ('Albert, Jeong, and Barabási 2000', 'Cohen et al. 2000', 'Ramasco 2020')
-    until = 100
+    _topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
 
     def __init__(
         self,
-        n_nodes: int = 300,
         *,
+        n_nodes: int = 300,
         edges: int = 2,
         strategy: str = 'targeted',
         rate: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.edges = edges
         self.strategy = strategy
         self.rate = rate
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Barabási-Albert network and the removal of its nodes.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _build_system(self) -> System:
+        """Return the system of the Barabási-Albert network and the removal of its nodes.
 
         Raises:
             ValidationError:
                 The strategy is unknown.
         """
-        super()._prepare(context)
         if self.strategy not in STRATEGIES:
             error_msg = f'Unknown strategy {self.strategy!r}. Use one of {", ".join(STRATEGIES)}.'
             raise ValidationError(error_msg)
         space = NetworkSpace(nx.barabasi_albert_graph(self.n_nodes, self.edges, seed=self.random_state))
         removal = AttackInteraction('removal', target='nodes', rate=self.rate, targeted=self.strategy == 'targeted')
-        self.system_ = System(self.label, elements=[FailingElement('nodes', space=space)], interactions=[removal])
+        return System(self.label, elements=[FailingElement('nodes', space=space)], interactions=[removal])
 
 
 class RandomGraphEnsemblesSystem(BaseSystem):
-    """The construction of an Erdős-Rényi or a Watts-Strogatz random graph.
+    """The construction of an Erdős-Rényi, a Watts-Strogatz, or a Newman-Watts random graph.
 
     The graph is built one step of new edges at a time.
 
     The Erdős-Rényi graph starts empty and every node adds an edge to a random node with a probability that brings the
-    mean degree to `mean_degree` after `steps` steps, so a giant component emerges when the mean degree passes 1. The
-    Watts-Strogatz graph starts as a ring where every node joins its `mean_degree` nearest nodes, and every edge moves
-    its target to a random node at a rate that rewires a fraction `rewiring` of the edges after `steps` steps, which
-    shortens paths while the clustering stays high. The system has the groups `nodes` and `links`, the map `degree`, and
-    the interaction `linking` or `rewiring`.
+    mean degree to `mean_degree` after `steps` steps, so a giant component emerges when the mean degree passes 1. A node
+    adds at most one edge per step, so the construction takes at least `mean_degree / 2` steps. With `directed` the
+    Erdős-Rényi graph is directed and every node adds an out-edge to a random node, so `mean_degree` is the mean
+    out-degree, equal to the mean in-degree, and the construction takes at least `mean_degree` steps. The Watts-Strogatz
+    graph starts as a ring where every node `i` joins its `mean_degree` nearest nodes, and every edge from `i` to
+    `i + j` not yet rewired keeps `i` and moves its other end to a random node at a rate that rewires a fraction
+    `rewiring` of the edges after `steps` steps, as `nx.watts_strogatz_graph` does. Every edge is rewired at most once,
+    so every node keeps at least `mean_degree / 2` edges, and paths shorten while the clustering stays high. The
+    Newman-Watts graph starts from the same ring and keeps it. Every edge of the ring adds at most one shortcut from its
+    lattice end `i` to a random node not yet joined to `i`, with a chance per step that adds a shortcut for a fraction
+    `rewiring` of the ring edges after `steps` steps, as `nx.newman_watts_strogatz_graph` does, so the graph stays
+    connected. The system has the groups `nodes` and `links`, the map `degree`, and the interaction `linking`,
+    `rewiring`, or `shortcuts`.
 
     Args:
         n_nodes:
             The number of nodes.
 
         ensemble:
-            `'erdos_renyi'` or `'watts_strogatz'`.
+            `'erdos_renyi'`, `'watts_strogatz'`, or `'newman_watts'`.
 
         mean_degree:
-            The mean degree of the final graph, an even number for the Watts-Strogatz ring.
+            The mean degree of the Erdős-Rényi graph, or the even number of nearest neighbours every node joins on the
+            ring of the Watts-Strogatz and Newman-Watts graphs.
 
         rewiring:
-            The fraction of the edges of the Watts-Strogatz ring rewired after `steps` steps.
+            The fraction of the edges of the ring rewired after `steps` steps for Watts-Strogatz, or the probability
+            that an edge of the ring has added its shortcut after `steps` steps for Newman-Watts. The Erdős-Rényi
+            ensemble does not read it.
 
         steps:
             The number of steps of the construction.
 
+        directed:
+            Whether the Erdős-Rényi graph is directed. Only the Erdős-Rényi ensemble takes it.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
-            The ensemble is unknown.
+            The ensemble is unknown, an ensemble other than Erdős-Rényi is directed, or the Erdős-Rényi mean degree
+            needs more than `steps` steps.
+
+    References:
+        - Erdős and Rényi 1959
+        - Watts and Strogatz 1998
+        - Newman and Watts 1999
+        - Barabási 2016
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
-        >>> system = RandomGraphEnsemblesSystem(40, ensemble='watts_strogatz', steps=5).prepare()
-        >>> trajectory = system.simulate(until=5, random_state=0)
+        >>> system = RandomGraphEnsemblesSystem(
+        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0, until=5
+        ... ).prepare()
+        >>> trajectory = system.simulate()
         >>> int(trajectory.get_network(-1).sources.size)
         80
+        >>> system = RandomGraphEnsemblesSystem(
+        ...     n_nodes=40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0, until=1
+        ... )
+        >>> system = system.prepare()
+        >>> int(system.simulate().get_network(-1).sources.size)
+        160
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'random graph', 'small world', 'giant component')
-    references = ('Erdős and Rényi 1959', 'Watts and Strogatz 1998', 'Barabási 2016')
-    until = 100
+    _topics = ('network', 'random graph', 'small world', 'giant component')
 
     def __init__(
         self,
-        n_nodes: int = 200,
         *,
+        n_nodes: int = 200,
         ensemble: str = 'erdos_renyi',
         mean_degree: float = 4.0,
         rewiring: float = 0.2,
         steps: int = 100,
+        directed: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.ensemble = ensemble
         self.mean_degree = mean_degree
         self.rewiring = rewiring
         self.steps = steps
+        self.directed = directed
 
     @staticmethod
     def _get_degree() -> Interaction:
@@ -411,56 +557,116 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         )
 
     @staticmethod
-    def _get_variable_network(space: NetworkSpace, rate: float = 0.0) -> list[Element]:
+    def _get_variable_network(space: NetworkSpace) -> list[Element]:
         """Return the groups on the nodes and the edges of a network, which grow and shrink with it."""
-        return [EnsembleNodeElement('nodes', rate=rate, space=space), Element('links', space=space, on='edges')]
+        return [EnsembleNodeElement('nodes', space=space), Element('links', space=space, on='edges')]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check_ensemble(self) -> None:
+        """Raise an error for an unknown ensemble, a directed ensemble other than Erdős-Rényi, or too few steps.
 
         Raises:
             ValidationError:
-                The ensemble is unknown.
+                The ensemble is unknown, an ensemble other than Erdős-Rényi is directed, or the Erdős-Rényi mean degree
+                needs more than `steps` steps.
         """
-        super()._prepare(context)
         if self.ensemble not in ENSEMBLES:
             error_msg = f'Unknown ensemble {self.ensemble!r}. Use one of {", ".join(ENSEMBLES)}.'
             raise ValidationError(error_msg)
+        if self.directed and self.ensemble != 'erdos_renyi':
+            error_msg = (
+                f'The ensemble {self.ensemble!r} builds an undirected graph, so it takes no `directed`. Use '
+                "`ensemble='erdos_renyi'` for a directed graph."
+            )
+            raise ValidationError(error_msg)
+        if self.ensemble != 'erdos_renyi':
+            return
+        fewest = math.ceil(self.mean_degree if self.directed else self.mean_degree / 2)
+        if self.steps < fewest:
+            error_msg = (
+                f'A node adds at most one edge per step, so a mean degree of {self.mean_degree!r} needs at least '
+                f'{fewest} steps, not {self.steps!r}. Give `steps` of at least {fewest}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        self._check_ensemble()
         if self.ensemble == 'erdos_renyi':
-            space = NetworkSpace(nx.empty_graph(self.n_nodes))
-            rate = self.mean_degree / 2 / self.steps
-            groups = RandomGraphEnsemblesSystem._get_variable_network(space, rate)
+            space = NetworkSpace(nx.empty_graph(self.n_nodes, create_using=nx.DiGraph if self.directed else nx.Graph))
+            rate = self.mean_degree / self.steps if self.directed else self.mean_degree / 2 / self.steps
+            groups = RandomGraphEnsemblesSystem._get_variable_network(space)
             linking = Interaction(
                 'linking',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(TopologyRequestSpec('add-edge'), s.target.rate)],
+                params={'rate': rate},
+                laws=lambda s: [UpdateLaw(None, s.rate, request='add-edge', request_params={'direction': 'out'})],
             )
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=groups,
                 interactions=[RandomGraphEnsemblesSystem._get_degree(), linking],
                 space=space,
             )
-            return
-        space = NetworkSpace(nx.watts_strogatz_graph(self.n_nodes, int(self.mean_degree), 0.0))
+        ring = nx.watts_strogatz_graph(self.n_nodes, int(self.mean_degree), 0.0)
+        space = NetworkSpace(ring)
+        ends = np.sort(np.asarray(ring.edges(), dtype=float).reshape(-1, 2), axis=1)
+        nodes = EnsembleNodeElement('nodes', position=np.arange(self.n_nodes, dtype=float), space=space)
+        links = LatticeLinkElement('links', first=ends[:, 0], second=ends[:, 1], space=space)
         rate = 1 - (1 - self.rewiring) ** (1 / self.steps)
-        groups = RandomGraphEnsemblesSystem._get_variable_network(space)
-        rewiring = Interaction(
-            'rewiring',
-            among='nodes',
-            along=True,
-            laws=lambda s: [UpdateLaw(TopologyRequestSpec('rewire'), rate)],
-        )
-        self.system_ = System(
+        reach = int(self.mean_degree) // 2
+        name, get_laws = ('rewiring', self._get_rewiring)
+        if self.ensemble == 'newman_watts':
+            name, get_laws = ('shortcuts', self._get_shortcuts)
+        change = Interaction(name, among='nodes', along='edges', laws=lambda s: get_laws(s, rate, reach))
+        return System(
             self.label,
-            elements=groups,
-            interactions=[RandomGraphEnsemblesSystem._get_degree(), rewiring],
+            elements=[nodes, links],
+            interactions=[RandomGraphEnsemblesSystem._get_degree(), change],
             space=space,
         )
+
+    @staticmethod
+    def _get_rewiring(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseLaw]:
+        """Return the rewiring of a link of the ring that has not been rewired yet.
+
+        The link keeps its lattice end and moves the other one, as `nx.watts_strogatz_graph` does. The lattice end of
+        the link from the place `i` to the place `i + j` is `i`, which comes last in node order when the link wraps
+        around the ring. A rewired link has left the places it joined, so it is never rewired again.
+        """
+        moved = (edge.source.position - edge.edge.first) ** 2 + (edge.target.position - edge.edge.second) ** 2
+        chance = rate * where(moved < 1, 1, 0)
+        wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
+        return [
+            UpdateLaw(None, chance * (1 - wraps), request='rewire'),
+            UpdateLaw(None, chance * wraps, request='rewire', request_params={'keep': 'target'}),
+        ]
+
+    @staticmethod
+    def _get_shortcuts(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseLaw]:
+        """Return the shortcut of a link of the ring that has not added one yet.
+
+        The shortcut leaves the lattice end of the link for a random node, as `nx.newman_watts_strogatz_graph` does, and
+        the request marks the link `added` when it fires. The lattice end of the link from the place `i` to the place `i
+        + j` is `i`, which comes last in node order when the link wraps around the ring. A shortcut starts marked, so it
+        adds no shortcut of its own.
+        """
+        chance = rate * (1 - edge.edge.added)
+        wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
+        marked = (('added', 1.0),)
+        return [
+            UpdateLaw(
+                None,
+                chance * (1 - wraps),
+                request='add-edge',
+                request_params={'values': marked, 'mark': 'added'},
+            ),
+            UpdateLaw(
+                None,
+                chance * wraps,
+                request='add-edge',
+                request_params={'keep': 'target', 'values': marked, 'mark': 'added'},
+            ),
+        ]
 
 
 class KroneckerGraphSystem(BaseSystem):
@@ -480,30 +686,52 @@ class KroneckerGraphSystem(BaseSystem):
         second:
             The second graph, or `None` for a Barabási-Albert graph of 20 nodes with one edge per new node.
 
-        random_state:
-            The seed or generator of the default graphs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Leskovec et al. 2010
+        - Gros 2015
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import KroneckerGraphSystem
-        >>> KroneckerGraphSystem(nx.path_graph(3), nx.path_graph(2)).prepare().system_.elements[0].size
+        >>> KroneckerGraphSystem(
+        ...     first=nx.path_graph(3), second=nx.path_graph(2), random_state=0
+        ... ).prepare().system_.elements[0].n_members
         6
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
-    references = ('Leskovec et al. 2010', 'Gros 2015')
-    until = 1
-    dt = 1
+    _topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
 
     @staticmethod
     def _get_static_system(label: str, graph: nx.Graph) -> System:
@@ -513,33 +741,48 @@ class KroneckerGraphSystem(BaseSystem):
             'nodes',
             degree=np.asarray([graph.degree(node) for node in graph], dtype=float),
             clustering=np.asarray([clustering[node] for node in graph], dtype=float),
-            size=graph.number_of_nodes(),
+            n_members=graph.number_of_nodes(),
         )
         return System(label, elements=[nodes], space=NetworkSpace(graph))
 
     def __init__(
         self,
+        *,
         first: nx.Graph | None = None,
         second: nx.Graph | None = None,
-        *,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.first = first
         self.second = second
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the network and its nodes."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the network and its nodes."""
+        rng = check_random_state(self.random_state)
         first = nx.barabasi_albert_graph(30, 2, seed=int(rng.integers(2**31))) if self.first is None else self.first
         second = nx.barabasi_albert_graph(20, 1, seed=int(rng.integers(2**31))) if self.second is None else self.second
         graph = nx.convert_node_labels_to_integers(nx.tensor_product(first, second), label_attribute='pair')
-        self.system_ = KroneckerGraphSystem._get_static_system(self.label, graph)
+        return KroneckerGraphSystem._get_static_system(self.label, graph)
 
 
 class ConfigurationModelSystem(BaseSystem):
@@ -552,11 +795,16 @@ class ConfigurationModelSystem(BaseSystem):
     drawn from the power law `P(k) ~ k^-exponent` for `k >= min_degree`, cut at `sqrt(n_nodes)`, and one half-link is
     added to a random node when their sum is odd. The pairing leaves self-loops and multilinks, which the rewiring of
     Thurner et al. removes while it keeps every degree. A neighbour has the mean degree `<k²> / <k>`, above the mean
-    degree, the friendship paradox. The system has the group `nodes` and their states `degree` and `clustering`.
+    degree, the friendship paradox. With `directed` every node has an in-degree and an out-degree, the out-stubs are
+    paired uniformly with the in-stubs, and the rewiring swaps the targets of two links, which keeps both degrees of
+    every node. Drawn sequences come from the same power law, and one stub is added to random nodes of the smaller sum
+    until the sums agree. The system has the group `nodes` and their states `degree`, the total degree, and
+    `clustering`.
 
     Args:
         degrees:
-            The degree of every node, or `None` for degrees drawn from the power law.
+            The degree of every node, the pair of the in-degree and the out-degree sequences when `directed`, or `None`
+            for degrees drawn from the power law.
 
         n_nodes:
             The number of nodes of the drawn degrees.
@@ -570,55 +818,103 @@ class ConfigurationModelSystem(BaseSystem):
         simple:
             Whether self-loops and multilinks are rewired away, or dropped, which lowers some degrees.
 
-        random_state:
-            The seed or generator of the degrees, the pairing, and the rewiring.
+        directed:
+            Whether the graph is directed, with links from out-stubs to in-stubs.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
-            The degree sum of a given sequence is odd, or rewiring cannot make the graph simple.
+            The degree sum of a given sequence is odd, the in-degrees and out-degrees of a directed graph have
+            different sums, or rewiring cannot make the graph simple.
+
+    References:
+        - Molloy and Reed 1995
+        - Jensen 2023
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ConfigurationModelSystem
-        >>> system = ConfigurationModelSystem([3, 3, 2, 2, 2]).prepare().system_
+        >>> system = ConfigurationModelSystem(degrees=[3, 3, 2, 2, 2], random_state=0).prepare().system_
         >>> system.elements[0].degree.tolist()
         [3.0, 3.0, 2.0, 2.0, 2.0]
+        >>> directed = ConfigurationModelSystem(
+        ...     degrees=([1, 2, 1, 0], [2, 0, 1, 1]), directed=True, random_state=0
+        ... ).prepare().system_
+        >>> [degree for _, degree in directed.space.graph.in_degree]
+        [1, 2, 1, 0]
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
-    references = ('Molloy and Reed 1995', 'Jensen 2023', 'Thurner et al. 2018')
-    until = 1
-    dt = 1
+    _topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
 
     def __init__(
         self,
-        degrees: Sequence[int] | None = None,
         *,
+        degrees: Sequence[int] | tuple[Sequence[int], Sequence[int]] | None = None,
         n_nodes: int = 1000,
         exponent: float = 2.5,
         min_degree: int = 2,
         simple: bool = True,
-        random_state: int | np.random.Generator | None = 0,
+        directed: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.degrees = degrees
         self.n_nodes = n_nodes
         self.exponent = exponent
         self.min_degree = min_degree
         self.simple = simple
-        self.random_state = random_state
+        self.directed = directed
 
     @staticmethod
     def _get_matched_stubs(degrees: npt.NDArray[np.int64], rng: np.random.Generator) -> list[tuple[int, int]]:
@@ -657,14 +953,42 @@ class ConfigurationModelSystem(BaseSystem):
         error_msg = 'The degree sequence admits no simple graph reachable by rewiring. Give a sparser degree sequence.'
         raise ValidationError(error_msg)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the network and its nodes."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    @staticmethod
+    def _get_simple_directed_links(links: list[tuple[int, int]], rng: np.random.Generator) -> list[tuple[int, int]]:
+        """Return the directed links rewired until no self-loop or repeated link is left.
+
+        A self-loop or a repeated link `a -> b` and a link `c -> d` drawn at random swap their targets into `a -> d` and
+        `c -> b`, which keeps every in-degree and out-degree.
+        """
+        links = list(links)
+        for _ in range(100 * len(links)):
+            seen: set[tuple[int, int]] = set()
+            bad = []
+            for index, link in enumerate(links):
+                if link[0] == link[1] or link in seen:
+                    bad.append(index)
+                seen.add(link)
+            if not bad:
+                return links
+            first = bad[int(rng.integers(len(bad)))]
+            second = int(rng.integers(len(links)))
+            (a, b), (c, d) = links[first], links[second]
+            crossed = [(a, d), (c, b)]
+            if first != second and all(x != y and (x, y) not in seen for x, y in crossed):
+                links[first], links[second] = crossed[0], crossed[1]
+        error_msg = 'The degree sequences admit no simple graph reachable by rewiring. Give sparser degree sequences.'
+        raise ValidationError(error_msg)
+
+    def _get_drawn_degrees(self, rng: np.random.Generator) -> npt.NDArray[np.int64]:
+        """Return degrees drawn from the power law `P(k) ~ k^-exponent` from `min_degree` up to `sqrt(n_nodes)`."""
+        support = np.arange(self.min_degree, max(self.min_degree, int(np.sqrt(self.n_nodes))) + 1)
+        weights = support.astype(float) ** -self.exponent
+        return np.asarray(rng.choice(support, size=self.n_nodes, p=weights / weights.sum()), dtype=np.int64)
+
+    def _get_undirected_graph(self, rng: np.random.Generator) -> nx.Graph:
+        """Return the undirected graph of the given or drawn degrees."""
         if self.degrees is None:
-            support = np.arange(self.min_degree, max(self.min_degree, int(np.sqrt(self.n_nodes))) + 1)
-            weights = support.astype(float) ** -self.exponent
-            drawn = rng.choice(support, size=self.n_nodes, p=weights / weights.sum())
+            drawn = self._get_drawn_degrees(rng)
             drawn[int(rng.integers(self.n_nodes))] += int(drawn.sum() % 2)
         else:
             drawn = np.asarray(self.degrees, dtype=np.int64)
@@ -676,7 +1000,65 @@ class ConfigurationModelSystem(BaseSystem):
         graph = nx.Graph()
         graph.add_nodes_from(range(drawn.size))
         graph.add_edges_from(links)
-        self.system_ = KroneckerGraphSystem._get_static_system(self.label, graph)
+        return graph
+
+    def _get_directed_degrees(self, rng: np.random.Generator) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+        """Return the in-degrees and the out-degrees, given or drawn, of equal sums.
+
+        Drawn sequences gain one stub at random nodes of the smaller sum until the sums agree.
+
+        Args:
+            rng:
+                The generator of the drawn degrees.
+
+        Returns:
+            degrees:
+                The in-degrees and the out-degrees.
+
+        Raises:
+            ValidationError:
+                The given sequences have different sums.
+        """
+        if self.degrees is not None:
+            given = cast(tuple[Sequence[int], Sequence[int]], self.degrees)
+            incoming, outgoing = np.asarray(given[0], dtype=np.int64), np.asarray(given[1], dtype=np.int64)
+            if incoming.sum() != outgoing.sum():
+                error_msg = (
+                    f'The in-degrees sum to {int(incoming.sum())} and the out-degrees to {int(outgoing.sum())}. Give '
+                    'in-degree and out-degree sequences of equal sums.'
+                )
+                raise ValidationError(error_msg)
+            return incoming, outgoing
+        incoming, outgoing = self._get_drawn_degrees(rng), self._get_drawn_degrees(rng)
+        gap = int(incoming.sum() - outgoing.sum())
+        smaller = outgoing if gap > 0 else incoming
+        np.add.at(smaller, rng.integers(self.n_nodes, size=abs(gap)), 1)
+        return incoming, outgoing
+
+    def _get_directed_graph(self, rng: np.random.Generator) -> nx.DiGraph:
+        """Return the directed graph of the given or drawn in-degrees and out-degrees.
+
+        The in-stubs are permuted against the out-stubs.
+        """
+        incoming, outgoing = self._get_directed_degrees(rng)
+        sources = np.repeat(np.arange(outgoing.size), outgoing)
+        targets = rng.permutation(np.repeat(np.arange(incoming.size), incoming))
+        links = [(int(source), int(target)) for source, target in zip(sources, targets, strict=True)]
+        links = (
+            self._get_simple_directed_links(links, rng)
+            if self.simple
+            else [link for link in links if link[0] != link[1]]
+        )
+        graph = nx.DiGraph()
+        graph.add_nodes_from(range(incoming.size))
+        graph.add_edges_from(links)
+        return graph
+
+    def _build_system(self) -> System:
+        """Return the system of the network and its nodes."""
+        rng = check_random_state(self.random_state)
+        graph = self._get_directed_graph(rng) if self.directed else self._get_undirected_graph(rng)
+        return KroneckerGraphSystem._get_static_system(self.label, graph)
 
 
 class InterdependentNetworkCascadeSystem(BaseSystem):
@@ -703,55 +1085,95 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         p:
             The share of nodes the attack leaves functional.
 
-        random_state:
-            The seed or generator of the networks and the attack.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Buldyrev et al. 2010
+        - Artime et al. 2025
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import InterdependentNetworkCascadeSystem
-        >>> system = InterdependentNetworkCascadeSystem(200, p=0.3).prepare()
-        >>> int(system.simulate(until=20).get_values('nodes.active')[-1].sum())
+        >>> system = InterdependentNetworkCascadeSystem(n_nodes=200, p=0.3, random_state=0, until=20).prepare()
+        >>> int(system.simulate().get_values('nodes.active')[-1].sum())
         0
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
-    references = ('Buldyrev et al. 2010', 'Artime et al. 2025')
-    until = 40
+    _topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
 
     def __init__(
         self,
-        n_nodes: int = 2000,
         *,
+        n_nodes: int = 2000,
         mean_degree: float = 4.0,
         p: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.mean_degree = mean_degree
         self.p = p
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the network and its nodes."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the network and its nodes."""
+        rng = check_random_state(self.random_state)
         probability = self.mean_degree / (self.n_nodes - 1)
         first = nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31)))
-        second = LayerSpec('dependent', nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31))))
+        second = nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31)))
         functional = (rng.uniform(size=self.n_nodes) < self.p).astype(float)
-        nodes = DependentNodeElement('nodes', active=functional, space=NetworkSpace(first, layers=[second]))
+        nodes = DependentNodeElement(
+            'nodes',
+            active=functional,
+            space=NetworkSpace(first, layers={'dependent': second}),
+        )
         cascade = InterdependenceInteraction('cascade', target='nodes', layer='dependent')
-        self.system_ = System(self.label, elements=[nodes], interactions=[cascade])
+        return System(self.label, elements=[nodes], interactions=[cascade])

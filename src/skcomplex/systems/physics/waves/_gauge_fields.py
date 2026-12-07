@@ -7,34 +7,29 @@ The module covers angle links sampled by the Wilson action, and lattice Maxwell 
 # License: MIT
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
-from typing import Annotated, cast
+from typing import Annotated
 
 import numpy as np
-import numpy.typing as npt
 import scipy.sparse
 import scipy.sparse.linalg
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.runtime import BaseClock, BaseObserver, Trajectory
-from ....core.engine.solvers import BaseSolver, MetropolisSolver, VelocityVerletSolver
+from ....core.engine.solvers import BaseSolver, MetropolisSolver, SymplecticSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 from ..common.fields import WilsonSamplingInteraction
 
 DYNAMICS = ('monte-carlo', 'hamiltonian')
-MAXWELL_SOLVER = VelocityVerletSolver(dt=0.02)
-MAXWELL_UNTIL = 50.0
-MAXWELL_DT = 0.5
+MAXWELL_SOLVER = SymplecticSolver(dt=0.02)
 SOLVER_TOLERANCE = 1e-15
 NEUTRAL_TOTAL = 1e-12
 
@@ -63,7 +58,7 @@ class GaugeLinkElement(Element):
         0.5
     """
 
-    visual = VisualSpec('cell', {'state': 'theta'})
+    _visual = ('cell', {'state': 'theta'})
 
     def __init__(
         self,
@@ -104,7 +99,7 @@ class MaxwellLinkElement(Element):
         0.5
     """
 
-    visual = VisualSpec('cell', {'state': 'A'})
+    _visual = ('cell', {'state': 'A'})
 
     def __init__(
         self,
@@ -117,36 +112,6 @@ class MaxwellLinkElement(Element):
     ) -> None:
         super().__init__(label, values=values, space=space, on=on)
         self.A = A
-
-
-class StaticChargeElement(Element):
-    """Site of a lattice with a static electric charge `q`.
-
-    Args:
-        label:
-            The label of the site or the group on the sites.
-
-        q:
-            The electric charge, or one charge per site.
-
-        space:
-            The cell complex of the sites, or `None` for one site.
-
-    Examples:
-        >>> from skcomplex.systems.physics.waves import StaticChargeElement
-        >>> StaticChargeElement('site', q=-1.0).q
-        -1.0
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        q: object = 0.0,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, space=space)
-        self.q = q
 
 
 class MaxwellInteraction(Interaction):
@@ -162,17 +127,21 @@ class MaxwellInteraction(Interaction):
         target:
             The path of the links with the potential `A`.
 
+        charges:
+            The static charge of every site, whose codifferential the electric field keeps, or `()` for none.
+
     Examples:
         >>> from skcomplex.systems.physics.waves import MaxwellInteraction
-        >>> MaxwellInteraction('maxwell', target='links').target
-        'links'
+        >>> MaxwellInteraction('maxwell', target='links', charges=[1.0, -1.0]).charges
+        [1.0, -1.0]
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, charges: Sequence[float] = ()) -> None:
         super().__init__(label)
         self.target = target
+        self.charges = charges
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the potential.
@@ -197,7 +166,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
     the sites and a transverse wave. In two dimensions the U(1) mean plaquette at large size is `I_1(beta) / I_0(beta)`.
 
     Args:
-        size:
+        shape:
             The number of sites along every axis.
 
         dimension:
@@ -221,36 +190,56 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         amplitude:
             The amplitude of the initial transverse wave, with Hamiltonian dynamics.
 
-        seed:
-            The seed of the initial link angles.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial link angles.
+
+        until:
+            The end time of a run, tuned for Monte Carlo dynamics. Hamiltonian dynamics run well to 50.
+
+        dt:
+            The time between frames, tuned for Monte Carlo dynamics. Hamiltonian dynamics run well at 0.5.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The dynamics are unknown, or the charges do not hold one value per site of total 0.
 
+    References:
+        - Schwichtenberg 2020
+        - Wilson 1974
+
     Examples:
         >>> from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem
-        >>> [element.label for element in LatticeGaugeFieldsSystem(4).prepare().system_.elements]
+        >>> [element.label for element in LatticeGaugeFieldsSystem(shape=4).prepare().system_.elements]
         ['links']
-        >>> system = LatticeGaugeFieldsSystem(4, dynamics='hamiltonian').prepare().system_
+        >>> system = LatticeGaugeFieldsSystem(shape=4, dynamics='hamiltonian').prepare().system_
         >>> [element.label for element in system.elements]
-        ['links', 'charges']
+        ['links']
     """
 
-    field = 'physics/waves'
-    topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
-    references = ('Schwichtenberg 2020', 'Wilson 1974')
-    until = 5000
-    dt = 1
+    _topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
 
     @staticmethod
     def _get_mean_plaquette(faces: scipy.sparse.csr_array, t: float, values: Mapping[str, object]) -> float:
@@ -259,14 +248,19 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         return float(np.cos(faces @ np.ravel(np.asarray(values['links.theta'], dtype=float))).mean())
 
     @staticmethod
-    def _get_gauss_residual(edges: scipy.sparse.csr_array, t: float, values: Mapping[str, object]) -> float:
+    def _get_gauss_residual(
+        edges: scipy.sparse.csr_array,
+        charges: Array,
+        t: float,
+        values: Mapping[str, object],
+    ) -> float:
         """Return the Gauss residual of the electric field.
 
-        The residual is the largest absolute difference of the codifferential of the field and the site charge.
+        The residual is the largest absolute difference of the codifferential of the field and the static charge of
+        every site, which only the starting field holds.
         """
         del t
         electric = -np.ravel(np.asarray(values["links.A'"], dtype=float))
-        charges = np.ravel(np.asarray(values['charges.q'], dtype=float))
         return float(np.abs(-(edges.T @ electric) - charges).max())
 
     @staticmethod
@@ -298,8 +292,8 @@ class LatticeGaugeFieldsSystem(BaseSystem):
 
     def __init__(
         self,
-        size: int = 32,
         *,
+        shape: int = 32,
         dimension: int = 2,
         n: int | None = None,
         beta: float = 2.0,
@@ -307,13 +301,30 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         charges: Sequence[float] | None = None,
         angles: Sequence[float] | None = None,
         amplitude: float = 0.1,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.dimension = dimension
         self.n = n
         self.beta = beta
@@ -321,39 +332,29 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         self.charges = charges
         self.angles = angles
         self.amplitude = amplitude
-        self.seed = seed
 
     def _get_maxwell_system(self, space: CellComplexSpace) -> System:
         """Return a lattice Maxwell field on the links.
 
         The field comes from static charges and a transverse wave.
         """
-        density = np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
-        if density.size != space.size_ or abs(density.sum()) > NEUTRAL_TOTAL:
-            error_msg = (
-                f'The charges are {density.size} values of total {density.sum()}, but a periodic lattice takes one '
-                f'charge per site of its {space.size_} sites, of total 0.'
-            )
-            raise ValidationError(error_msg)
-        place = cast(LatticeSpace, space.space)
         sources = space.edges_[None][0]
-        along_last = space.link_axes_ == place.n_dim_ - 1
-        first = np.unravel_index(sources, place.shape_)[0]
-        wave = self.amplitude * np.cos(2 * np.pi * first / place.shape_[0]) * along_last
+        along_last = space.link_axes_ == self.dimension - 1
+        first = np.unravel_index(sources, (self.shape,) * self.dimension)[0]
+        wave = self.amplitude * np.cos(2 * np.pi * first / self.shape) * along_last
         links = MaxwellLinkElement(
             'links',
             A=wave,
             space=space,
             on='edges',
-            values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, density)},
+            values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, self._get_density(space))},
         )
-        sites = StaticChargeElement('charges', q=density, space=space)
-        maxwell = MaxwellInteraction('maxwell', target='links')
-        return System(self.label, elements=[links, sites], interactions=[maxwell], solver=MAXWELL_SOLVER)
+        maxwell = MaxwellInteraction('maxwell', target='links', charges=tuple(self._get_density(space)))
+        return System(self.label, elements=[links], interactions=[maxwell], solver=MAXWELL_SOLVER)
 
     def _get_monte_carlo_system(self, space: CellComplexSpace) -> System:
         """Return U(1) or Z_N link angles sampled by the Wilson action under discrete time."""
-        rng = np.random.default_rng(self.seed)
+        rng = check_random_state(self.random_state)
         size = space.incidences_[0].shape[0]
         values = () if self.n is None else tuple(2 * np.pi * np.arange(self.n) / self.n)
         drawn = rng.uniform(-np.pi, np.pi, size) if self.n is None else rng.choice(values, size)
@@ -375,10 +376,15 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             )
         return System(self.label, elements=[links], interactions=[sampling], solver=solver)
 
-    def _get_gauge_observables(self, space: CellComplexSpace) -> list[Observable]:
+    def _get_density(self, space: CellComplexSpace) -> Array:
+        """Return the static charge of every site, zero without charges."""
+        return np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
+
+    def _get_gauge_observables(self, space: CellComplexSpace, system: System) -> list[Observable]:
         """Return the observables of the dynamics.
 
-        They are the mean plaquette of a sampled system, or the Gauss residual and the field energy of a Maxwell one.
+        They are the mean plaquette of a sampled system, or the Gauss residual and the field energy of a Maxwell one,
+        whose charges the residual reads from the Maxwell interaction.
         """
         if self.dynamics != 'hamiltonian':
             return [
@@ -390,7 +396,11 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         return [
             Observable(
                 'gauss_residual',
-                function=partial(LatticeGaugeFieldsSystem._get_gauss_residual, space.incidences_[0]),
+                function=partial(
+                    LatticeGaugeFieldsSystem._get_gauss_residual,
+                    space.incidences_[0],
+                    np.asarray(system.get_params()['maxwell__charges'], dtype=float),
+                ),
             ),
             Observable(
                 'field_energy',
@@ -398,106 +408,35 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the link variables on the cell complex of a periodic lattice, sampled or evolved in real time.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for those of the dynamics.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The dynamics are unknown, or the charges do not hold one value per site of total 0.
         """
-        super()._prepare(context)
+        super()._check()
+        owner = self._get_owner()
         if self.dynamics not in DYNAMICS:
-            error_msg = f'Unknown dynamics {self.dynamics!r}. Use one of {", ".join(DYNAMICS)}.'
+            error_msg = f'The dynamics of {owner} is {self.dynamics!r}. Use one of {", ".join(DYNAMICS)}.'
             raise ValidationError(error_msg)
-        space = CellComplexSpace(LatticeSpace((self.size,) * self.dimension)).prepare()
-        if not context:
-            self.observables_ = tuple(self._get_gauge_observables(space))
+        if self.charges is None:
+            return
+        density = np.asarray(self.charges, dtype=float)
+        sites = self.shape**self.dimension
+        if density.size != sites or abs(density.sum()) > NEUTRAL_TOTAL:
+            error_msg = (
+                f'The charges of {owner} are {density.size} values of total {density.sum()}, but a periodic lattice '
+                f'takes one charge per site of its {sites} sites, of total 0.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the link variables on the cell complex of a periodic lattice, sampled or evolved in real time."""
+        space = CellComplexSpace(LatticeSpace((self.shape,) * self.dimension)).prepare()
         if self.dynamics == 'hamiltonian':
-            self.system_ = self._get_maxwell_system(space)
+            system = self._get_maxwell_system(space)
         else:
-            self.system_ = self._get_monte_carlo_system(space)
-
-    def simulate(
-        self,
-        until: float | None = None,
-        *,
-        dt: float | None = None,
-        initial_state: Mapping[str, object] | None = None,
-        random_state: int | np.random.Generator | None = None,
-        observables: Sequence[Observable] = (),
-        observers: Sequence[BaseObserver] = (),
-        invariants: Mapping[str, float] | None = None,
-        schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,
-        clock: BaseClock | None = None,
-        checked: bool = False,
-        record_draws: bool = False,
-        replay: Trajectory | None = None,
-    ) -> Trajectory:
-        """Simulate the prepared system, for 50 units of time every 0.5 with Hamiltonian dynamics by default.
-
-        The arguments are those of `BaseSystem.simulate`, whose end time and time between frames default to those of
-        the dynamics.
-
-        Args:
-            until:
-                The end time, or `None` for 50 with Hamiltonian dynamics and the tuned one otherwise.
-
-            dt:
-                The time between frames, or `None` for 0.5 with Hamiltonian dynamics and the tuned one otherwise.
-
-            initial_state:
-                Initial values by dotted state name, such as `{'ball.x': 20.0}`, or `None` for the tuned or the declared
-                ones.
-
-            random_state:
-                The seed or the generator of the random numbers of the run, or `None` for fresh entropy.
-
-            observables:
-                The observables to record, or none for the tuned ones.
-
-            observers:
-                The observers that watch the run, such as a Rerun recording.
-
-            invariants:
-                The tolerance of each observable that must stay constant, or `None` for the tuned ones.
-
-            schedule:
-                The functions of time that drive parameters, by dotted name, or `None` for the tuned ones.
-
-            clock:
-                The clock that paces the run, or `None` to run as fast as possible.
-
-            checked:
-                Whether every frame checks that states stay in their domains.
-
-            record_draws:
-                Whether the run records its random draws.
-
-            replay:
-                A trajectory whose recorded draws the run replays, or `None`.
-
-        Returns:
-            trajectory:
-                The states and observables of the run at every frame.
-        """
-        if self.dynamics == 'hamiltonian':
-            until = MAXWELL_UNTIL if until is None else until
-            dt = MAXWELL_DT if dt is None else dt
-        return super().simulate(
-            until,
-            dt=dt,
-            initial_state=initial_state,
-            random_state=random_state,
-            observables=observables,
-            observers=observers,
-            invariants=invariants,
-            schedule=schedule,
-            clock=clock,
-            checked=checked,
-            record_draws=record_draws,
-            replay=replay,
-        )
+            system = self._get_monte_carlo_system(space)
+        observables = () if self.observables else tuple(self._get_gauge_observables(space, system))
+        return system.set_params(observables=observables)

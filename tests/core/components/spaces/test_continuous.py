@@ -7,7 +7,7 @@ from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import RK4Solver, ScipyODESolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver
 from skcomplex.core.errors import SpaceError, ValidationError
 from skcomplex.core.systems import System
 
@@ -15,7 +15,7 @@ from skcomplex.core.systems import System
 def _ball(x: float, velocity: float, boundary: str, solver: object = 'auto') -> System:
     """Return one point `p` of a box of side 1 at a position, which moves at a starting velocity with no law."""
     box = ContinuousSpace(extent=(1.0,), boundary=boundary)
-    ball = Element('p', values={'x': [[x]], "x'": [[velocity]]}, size=1, space=box)
+    ball = Element('p', values={'x': [[x]], "x'": [[velocity]]}, n_members=1, space=box)
     return System(elements=[ball], solver=solver)
 
 
@@ -25,7 +25,7 @@ def _ball(x: float, velocity: float, boundary: str, solver: object = 'auto') -> 
         (ContinuousSpace(extent=(1.0, -1.0)), 'positive side'),
         (ContinuousSpace(extent=(1.0, 1.0), n_dim=3), 'positive side'),
         (ContinuousSpace(), 'number of dimensions'),
-        (ContinuousSpace(extent=(1.0,), boundary='sticky'), 'Unknown boundary'),
+        (ContinuousSpace(extent=(1.0,), boundary='sticky'), 'boundary of ContinuousSpace'),
         (ContinuousSpace(n_dim=2, boundary='periodic'), 'no walls'),
     ],
 )
@@ -91,10 +91,10 @@ def test_continuous_space_clones_with_its_regions():
 @pytest.mark.parametrize(
     ('region', 'message'),
     [
-        (Polygon([(0, 0), (1, 1), (1, 0), (0, 1)]), "region 1 of the layer 'places' is not a valid polygon"),
-        (Polygon(), "region 1 of the layer 'places' is not a valid polygon"),
-        (Point(0.0, 0.0), "region 1 of the layer 'places' is <POINT"),
-        (Polygon([(0, 0, 1), (1, 0, 1), (1, 1, 1)]), "region 1 of the layer 'places' is <POLYGON Z"),
+        (Polygon([(0, 0), (1, 1), (1, 0), (0, 1)]), "of ContinuousSpace 'space' is not a valid polygon"),
+        (Polygon(), "of ContinuousSpace 'space' is not a valid polygon"),
+        (Point(0.0, 0.0), "of ContinuousSpace 'space' is <POINT"),
+        (Polygon([(0, 0, 1), (1, 0, 1), (1, 1, 1)]), "of ContinuousSpace 'space' is <POLYGON Z"),
     ],
 )
 def test_continuous_space_rejects_invalid_regions(region, message):
@@ -125,7 +125,7 @@ def test_periodic_box_wraps_leaving_particle():
     assert trajectory.get_values("p.x'")[-1, 0, 0] == pytest.approx(1.0)
 
 
-@pytest.mark.parametrize('solver', [RK4Solver(), ScipyODESolver()], ids=['rk4', 'scipy'])
+@pytest.mark.parametrize('solver', [RungeKuttaSolver(), ScipyODESolver()], ids=['rk4', 'scipy'])
 def test_long_frame_keeps_particle_in_reflecting_box(solver):
     """Test that a frame of duration 5 reflects a particle four times and ends at 0.5 with velocity -1."""
     trajectory = _ball(0.5, 1.0, 'reflecting', solver).prepare().simulate(until=5, dt=5.0)

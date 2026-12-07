@@ -10,9 +10,15 @@ from skcomplex.core.analysis import MotifsResult, motifs
 from skcomplex.core.errors import AnalysisError
 
 
-def _motifs(kind: str, source: object, **settings: object) -> MotifsResult:
+def _motifs(
+    kind: str,
+    source: object,
+    size: int = 3,
+    random_state: int | None = None,
+    **settings: object,
+) -> MotifsResult:
     """Return the motif analysis of a source for one kind, run."""
-    return motifs(source, kind=kind, **settings)
+    return motifs(source, kind=kind, kind_params=settings, size=size, random_state=random_state)
 
 
 def _feed_forward_graph(rng: np.random.Generator) -> nx.DiGraph:
@@ -27,11 +33,11 @@ def _feed_forward_graph(rng: np.random.Generator) -> nx.DiGraph:
 def test_motif_zscores_feed_forward_loop():
     """Test that planted feed-forward loops score above 3 against edge switches and the same seed repeats."""
     graph = _feed_forward_graph(np.random.default_rng(3))
-    scores = _motifs('z-scores', graph, samples=100, random_state=0).z_scores[0]
+    scores = _motifs('z-scores', graph, n_samples=100, random_state=0).z_scores[0]
     assert scores['030T'] > 3
-    repeated = _motifs('z-scores', graph, samples=100, random_state=0).z_scores[0]
+    repeated = _motifs('z-scores', graph, n_samples=100, random_state=0).z_scores[0]
     np.testing.assert_array_equal(list(repeated.values()), list(scores.values()))
-    configuration = _motifs('z-scores', graph, null='configuration', samples=20, random_state=0)
+    configuration = _motifs('z-scores', graph, null='configuration', n_samples=20, random_state=0)
     assert configuration.z_scores[0]['030T'] > 3
 
 
@@ -64,6 +70,6 @@ def test_motif_counts_of_four_nodes():
     with pytest.raises(AnalysisError, match='size=5'):
         motifs(np.zeros(10), size=5)
     with pytest.raises(AnalysisError, match="null='shuffle'"):
-        motifs(np.zeros(10), kind='z-scores', null='shuffle')
-    with pytest.raises(AnalysisError, match='does not read samples'):
-        motifs(np.zeros(10), kind='counts', samples=10)
+        motifs(np.zeros(10), kind='z-scores', kind_params={'null': 'shuffle'})
+    with pytest.raises(AnalysisError, match="does not read 'n_samples'"):
+        motifs(np.zeros(10), kind='counts', kind_params={'n_samples': 10})

@@ -6,23 +6,23 @@ The module covers the Mandelbrot set, the filled Julia sets, and their inverse i
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import sqrt
+from sage.all__sagemath_symbolics import CC, sqrt
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, where
+from ....core.components.laws.utils import draw, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role, check_random_state
 from .types import Window
 
 MANDELBROT_WINDOW: Window = (-2.2, 0.8, -1.2, 1.2)
@@ -41,7 +41,7 @@ class InverseJuliaPointElement(Element):
         z:
             The initial point, one per member or shared.
 
-        size:
+        n_members:
             The number of points, or `None` for one.
 
     Examples:
@@ -50,8 +50,8 @@ class InverseJuliaPointElement(Element):
         0.5j
     """
 
-    def __init__(self, label: str, *, z: object = 0.5, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, z: object = 0.5, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.z = z
 
 
@@ -80,8 +80,8 @@ class InverseJuliaInteraction(Interaction):
         0.3
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -106,7 +106,7 @@ class InverseJuliaInteraction(Interaction):
         super()._prepare(context)
         z = context.target.z
         root = sqrt(z - context.omega)
-        self.laws_: list[BaseLaw] = [UpdateLaw(z, (2 * bernoulli('branch', context.p) - 1) * root)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(z, (2 * draw('branch', 'bernoulli', p=context.p) - 1) * root)]
 
 
 class QuadraticMapElement(Element):
@@ -124,19 +124,16 @@ class QuadraticMapElement(Element):
         n:
             The initial number of steps within the escape radius.
 
-        c:
-            The constant of the map.
-
         space:
             The space with one point per site, or `None` for one point.
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import QuadraticMapElement
-        >>> QuadraticMapElement('point', c=0.25).c
+        >>> QuadraticMapElement('point', z=0.25).z
         0.25
     """
 
-    visual = VisualSpec('image', {'states': ('n',), 'low': 0.0})
+    _visual = ('image', {'states': ('n',), 'low': 0.0})
 
     def __init__(
         self,
@@ -144,13 +141,11 @@ class QuadraticMapElement(Element):
         *,
         z: object = 0.0,
         n: int = 0,
-        c: object = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.z = z
         self.n = n
-        self.c = c
 
 
 class QuadraticMapInteraction(Interaction):
@@ -165,20 +160,31 @@ class QuadraticMapInteraction(Interaction):
         target:
             The points whose values `z` and `n` the map sets.
 
+        c:
+            The constant of the map at every point, or one constant for every point.
+
         radius:
             The escape radius.
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import QuadraticMapInteraction
-        >>> QuadraticMapInteraction('escape', radius=3.0).radius
-        3.0
+        >>> QuadraticMapInteraction('escape', c=0.25j, radius=3.0).c
+        0.25j
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'plane', radius: float = 2.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'plane',
+        c: Annotated[npt.ArrayLike, PerMember('target'), CC] = 0.0,
+        radius: float = 2.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.c = c
         self.radius = radius
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -189,7 +195,7 @@ class QuadraticMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        z, n, c = context.target.z, context.target.n, context.target.c
+        z, n, c = context.target.z, context.target.n, context.c
         inside = abs(z) <= context.radius
         self.laws_: list[BaseLaw] = [
             UpdateLaw(z, where(inside, z**2 + c, z)),
@@ -220,23 +226,46 @@ class MandelbrotSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import MandelbrotSystem
-        >>> MandelbrotSystem((3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].c[3:6].tolist()
+        >>> system = MandelbrotSystem(shape=(3, 3), window=(-1, 1, -1, 1)).prepare().system_
+        >>> system.get_params()['escape__c'][3:6].tolist()
         [(-1+0j), 0j, (1+0j)]
     """
 
-    field = 'mathematics/fractals'
-    topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
-    references = ('Dilão 2023',)
-    until = 100
-    dt = 1
+    _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
 
     @staticmethod
     def _get_plane(shape: Sequence[int], window: Window) -> npt.NDArray[np.complex128]:
@@ -267,30 +296,47 @@ class MandelbrotSystem(BaseSystem):
         z, c = (np.ravel(value) if isinstance(value, np.ndarray) else value for value in (z, c))
         return System(
             label,
-            elements=[QuadraticMapElement('plane', z=z, c=c, space=space)],
-            interactions=[QuadraticMapInteraction('escape', target='plane', radius=radius)],
+            elements=[QuadraticMapElement('plane', z=z, space=space)],
+            interactions=[QuadraticMapInteraction('escape', target='plane', c=c, radius=radius)],
         )
 
     def __init__(
         self,
-        shape: Sequence[int] = (240, 300),
         *,
+        shape: Sequence[int] = (240, 300),
         window: Window = MANDELBROT_WINDOW,
         radius: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.window = window
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the points of the window and their escape."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the points of the window and their escape."""
         points = MandelbrotSystem._get_plane(self.shape, self.window)
-        self.system_ = MandelbrotSystem._get_escape_system(
+        return MandelbrotSystem._get_escape_system(
             self.label,
             self.shape,
             np.zeros_like(points),
@@ -325,46 +371,85 @@ class JuliaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import JuliaSystem
-        >>> JuliaSystem(0.0, (3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].z[:3].tolist()
+        >>> JuliaSystem(c=0.0, shape=(3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].z[:3].tolist()
         [(-1+1j), 1j, (1+1j)]
     """
 
-    field = 'mathematics/fractals'
-    topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
-    references = ('Dilão 2023',)
-    until = 100
-    dt = 1
+    _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
 
     def __init__(
         self,
+        *,
         c: complex = -0.8 + 0.156j,
         shape: Sequence[int] = (240, 320),
-        *,
         window: Window = JULIA_WINDOW,
         radius: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.c = c
         self.shape = shape
         self.window = window
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the starting points of the window and their escape."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the starting points of the window and their escape."""
         points = MandelbrotSystem._get_plane(self.shape, self.window)
-        self.system_ = MandelbrotSystem._get_escape_system(self.label, self.shape, points, complex(self.c), self.radius)
+        return MandelbrotSystem._get_escape_system(self.label, self.shape, points, complex(self.c), self.radius)
 
 
 class InverseJuliaSystem(BaseSystem):
@@ -388,55 +473,90 @@ class InverseJuliaSystem(BaseSystem):
         n_points:
             The number of points, started uniformly in the square of side 2 about the origin.
 
-        random_state:
-            The seed or generator of the initial points.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Barnsley 1988
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import InverseJuliaSystem
-        >>> InverseJuliaSystem(0.0, n_points=10).prepare().system_.elements[0].size
+        >>> InverseJuliaSystem(omega=0.0, n_points=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'mathematics/fractals'
-    topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
-    references = ('Barnsley 1988', 'Dilão 2023')
-    until = 30
-    dt = 1
+    _topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
 
     def __init__(
         self,
-        omega: complex = -0.123 + 0.745j,
         *,
+        omega: complex = -0.123 + 0.745j,
         p: float = 0.5,
         n_points: int = 5000,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.omega = omega
         self.p = p
         self.n_points = n_points
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the points and their random inverse map."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the points and their random inverse map."""
+        rng = check_random_state(self.random_state)
         start = rng.uniform(-1.0, 1.0, self.n_points) + 1j * rng.uniform(-1.0, 1.0, self.n_points)
         inverse = InverseJuliaInteraction('inverse', target='points', omega=complex(self.omega), p=self.p)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[InverseJuliaPointElement('points', z=start, size=self.n_points)],
+            elements=[InverseJuliaPointElement('points', z=start, n_members=self.n_points)],
             interactions=[inverse],
         )

@@ -4,16 +4,16 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import categorical, divergence, reduction, total, where
-from skcomplex.core.components.spaces import FiniteVolumeSpec, LatticeSpace
+from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import divergence, draw, reduction, where
+from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import RK4Solver, SSPRKSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import BackendWarning, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Call, Observable
 
 STEPS = 2000
 MATRIX = [[0.9, 0.1], [0.4, 0.6]]
@@ -22,7 +22,7 @@ BATCH_SHAPES: list[tuple[int, ...]] = []
 
 def _counts(label, laws, *, n=1.0, r=0.5, size=None):
     """Return an element with one count `n` and one rate `r`, and the interaction whose `laws` change them."""
-    return Element(label, values={'n': n, 'r': r}, size=size), Interaction(
+    return Element(label, values={'n': n, 'r': r}, n_members=size), Interaction(
         f'{label}_laws',
         roles={'target': label},
         laws=laws,
@@ -37,7 +37,7 @@ def _system(label, laws, *, n=1.0, r=0.5, size=None, **settings):
 
 def _relative(s):
     """Return the growth, whose rate reads the values of its role by name, under any label."""
-    return [RateLaw(s.target.n, CallSpec(lambda t, values: values['target.r'] * values['target.n'], relative=True))]
+    return [RateLaw(s.target.n, Call(lambda t, values: values['target.r'] * values['target.n'], relative=True))]
 
 
 def _symbolic(s):
@@ -47,7 +47,9 @@ def _symbolic(s):
 
 def _policy(s):
     """Return the random walk, whose update draws from the stream of the simulation."""
-    return [UpdateLaw(s.target.n, CallSpec(lambda t, n, rng: n + rng.normal(), (s.target.n,), random=True))]
+    return [
+        UpdateLaw(s.target.n, Call(lambda t, n, random_state: n + random_state.normal(), (s.target.n,), random=True)),
+    ]
 
 
 def _batch(s):
@@ -57,13 +59,13 @@ def _batch(s):
         BATCH_SHAPES.append(np.shape(n))
         return r * n
 
-    return [RateLaw(s.target.n, CallSpec(rate, (s.target.n, s.target.r), vectorized=True))]
+    return [RateLaw(s.target.n, Call(rate, (s.target.n, s.target.r), vectorized=True))]
 
 
 def test_call_rejects_relative_names_next_to_arguments():
     """Test that a relative call takes no arguments."""
     with pytest.raises(ValidationError, match='remove the arguments'):
-        CallSpec(lambda t, n: n, (SR(1),), relative=True)._check()
+        Call(lambda t, n: n, (SR(1),), relative=True)._check()
 
 
 def test_relative_call_reads_its_own_values_under_every_label():
@@ -83,7 +85,7 @@ def test_random_call_repeats_with_one_seed():
     """Test that a function that draws from the stream it receives repeats its run with one seed."""
 
     def run(seed):
-        trajectory = _system('a', _policy).prepare().simulate(until=50, random_state=seed)
+        trajectory = _system('a', _policy).set_params(random_state=seed).prepare().simulate(until=50)
         return trajectory.get_values('a.n')
 
     first, second, other = run(1), run(1), run(2)
@@ -102,7 +104,7 @@ def test_vectorized_call_runs_once_over_the_group():
 def _mean_field(s):
     """Return the relaxation towards the mean, a rate that runs once over a whole group for every member."""
     n = s.target.n
-    return [RateLaw(n, CallSpec(lambda t, n: np.full(n.size, n.mean()) - n, (n,), vectorized=True))]
+    return [RateLaw(n, Call(lambda t, n: np.full(n.size, n.mean()) - n, (n,), vectorized=True))]
 
 
 def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
@@ -113,11 +115,10 @@ def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
 
 @pytest.mark.parametrize(
     'value',
-    [CallSpec(lambda t, values: values['target.r'] * values['target.n'], relative=True)],
+    [Call(lambda t, values: values['target.r'] * values['target.n'], relative=True)],
 )
 def test_call_options_on_numba_run_in_python(value):
     """Test that a call with an option runs on the Numba backend with the warning of the fallback."""
-
     with pytest.warns(BackendWarning, match='RateLaw laws in Python'):
         problem = _system('a', lambda s: [RateLaw(s.target.n, value)], backend=NumbaBackend()).prepare()._problem
     assert problem.backends['RateLaw'] == 'python'
@@ -131,14 +132,14 @@ def _jumps(change, backend):
 def test_jump_change_function_equals_the_number_on_numpy():
     """Test that a jump whose change is a function gives the run of the number that it returns."""
     system, reference = _jumps(lambda t, values: 2.0, NumpyBackend()), _jumps(2.0, NumpyBackend())
-    runs = [item.prepare().simulate(until=20.0, random_state=3) for item in (system, reference)]
+    runs = [item.set_params(random_state=3).prepare().simulate(until=20.0) for item in (system, reference)]
     assert np.array_equal(runs[0].get_values('a.n'), runs[1].get_values('a.n'))
 
 
 def test_jump_change_function_reads_the_state_at_each_firing():
     """Test that each firing applies the change the function returns at the state of that firing."""
-    change = CallSpec(lambda t, values: values['target.n'], relative=True)
-    trajectory = _jumps(change, NumpyBackend()).prepare().simulate(until=20.0, random_state=0)
+    change = Call(lambda t, values: values['target.n'], relative=True)
+    trajectory = _jumps(change, NumpyBackend()).set_params(random_state=0).prepare().simulate(until=20.0)
     counts = np.unique(trajectory.get_values('a.n'))
     assert set(np.log2(counts)) <= set(range(64))
     assert counts.size > 1
@@ -147,7 +148,9 @@ def test_jump_change_function_reads_the_state_at_each_firing():
 def test_jump_change_function_on_numba_runs_in_python():
     """Test that a jump whose change is a function falls back with the warning on the Numba backend."""
     with pytest.warns(BackendWarning, match='JumpLaw laws in Python'):
-        trajectory = _jumps(lambda t, values: 2.0, NumbaBackend()).prepare().simulate(until=20.0, random_state=3)
+        trajectory = (
+            _jumps(lambda t, values: 2.0, NumbaBackend()).set_params(random_state=3).prepare().simulate(until=20.0)
+        )
     assert np.all(np.asarray(trajectory.get_values('a.n')) % 2 == 1)
 
 
@@ -155,7 +158,7 @@ def _step(s):
     """Return the step of a two-state chain that draws its next state from the row of `MATRIX` of its state."""
     x = s.target.x
     weights = [where(x == 0, MATRIX[0][column], MATRIX[1][column]) for column in range(2)]
-    return [UpdateLaw(x, categorical('step', weights))]
+    return [UpdateLaw(x, draw('step', 'categorical', weights=weights))]
 
 
 def _stepper(seed):
@@ -173,8 +176,13 @@ def _chain(step, backend=None):
     """Return the states of a long run of a chain whose step is a law function or a function of the values."""
     laws = step if step is _step else lambda s: [UpdateLaw(s.target.x, step)]
     chain = Interaction('chain', roles={'target': 'a'}, laws=laws)
-    system = System(elements=[Element('a', values={'x': 0})], interactions=[chain], backend=backend or NumpyBackend())
-    return np.asarray(system.prepare().simulate(until=STEPS, random_state=7).get_values('a.x'), dtype=int)
+    system = System(
+        elements=[Element('a', values={'x': 0})],
+        interactions=[chain],
+        backend=backend or NumpyBackend(),
+        random_state=7,
+    )
+    return np.asarray(system.prepare().simulate(until=STEPS).get_values('a.x'), dtype=int)
 
 
 def test_transition_function_matches_the_frequencies_of_the_symbolic_matrix():
@@ -212,8 +220,8 @@ def _waiting_sampler(rng, size, t, n, r):
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_renewal_sampler_counts_like_its_constant_waiting_time(backend):
     """Test that a waiting time given as a function renews like the constant it returns."""
-    system = _system('a', _renewals(_waiting_sampler), n=0.0, solver=RK4Solver(dt=0.01), backend=backend())
-    with_backend = system.prepare().simulate(until=10.2, random_state=0)
+    system = _system('a', _renewals(_waiting_sampler), n=0.0, solver=RungeKuttaSolver(dt=0.01), backend=backend())
+    with_backend = system.set_params(random_state=0).prepare().simulate(until=10.2)
     assert with_backend.get_values('a.n')[-1] == pytest.approx(20.0)
 
 
@@ -225,12 +233,12 @@ def test_jump_rejects_a_function_in_the_reset_of_a_renewal():
 
 def _sum(s):
     """Return the rate of a member, the sum of its group."""
-    return [RateLaw(s.target.n, total(s.target.n))]
+    return [RateLaw(s.target.n, reduction(s.target.n))]
 
 
 def _function_sum(s):
     """Return the rate of a member, the sum of its group through a function."""
-    return [RateLaw(s.target.n, reduction(np.sum, s.target.n))]
+    return [RateLaw(s.target.n, reduction(s.target.n, kind=np.sum))]
 
 
 def _reduced(laws, backend):
@@ -262,7 +270,7 @@ def test_observable_function_records_its_value_at_every_frame():
     observables = [Observable('learned', function=_system_output)]
     for backend in (NumpyBackend(), NumbaBackend()):
         system = _system('a', _symbolic, backend=backend).prepare()
-        trajectory = system.simulate(until=1.0, dt=0.1, observables=observables)
+        trajectory = system.set_params(observables=observables).prepare().simulate(until=1.0, dt=0.1)
         expected = 2.0 * np.asarray(trajectory.get_values('a.n')) + np.asarray(trajectory.times)
         assert np.asarray(trajectory.get_values('learned')) == pytest.approx(expected)
 
@@ -272,21 +280,27 @@ def _burgers_speed(t, values):
     return values['u']
 
 
-def _burgers(scheme):
+def _burgers(scheme, scheme_params=None):
     """Return the final values of a Burgers field under a finite-volume scheme."""
     n = 40
     centers = (np.arange(n) + 0.5) * 2 * np.pi / n
-    space = LatticeSpace(n, spacing=2 * np.pi / n, discretization='finite-volume', scheme=scheme)
+    space = LatticeSpace(
+        n,
+        spacing=2 * np.pi / n,
+        discretization='finite-volume',
+        scheme=scheme,
+        scheme_params=scheme_params,
+    )
     field = Element('line', values={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
     flux = Interaction(
         'flux',
         roles={'target': 'line'},
         laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
     )
-    system = System(elements=[field], interactions=[flux], solver=SSPRKSolver())
+    system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     return np.asarray(system.prepare().simulate(until=0.5, dt=0.5).get_values('line.u'))[-1]
 
 
 def test_scheme_speed_function_equals_the_eigenvalues():
     """Test that a wave speed given as a function gives the run of the same speed from the Jacobian."""
-    assert _burgers(FiniteVolumeSpec(speed=_burgers_speed)) == pytest.approx(_burgers(None), abs=1e-9)
+    assert _burgers('rusanov', {'speed': _burgers_speed}) == pytest.approx(_burgers(None), abs=1e-9)

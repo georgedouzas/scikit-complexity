@@ -6,14 +6,15 @@ The module covers ice-albedo feedback, latitudinal heat transport, and Daisyworl
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -22,15 +23,15 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
 
 class LatitudeBandElement(Element):
-    """Latitude bands of the Budyko-Sellers energy balance, their temperatures and positions.
+    """Latitude bands of the Budyko-Sellers energy balance and their temperatures.
 
-    Every band sits at `x = sin(latitude)` and holds its temperature `T` in °C.
+    Every band holds its temperature `T` in °C, and the energy balance holds its place `x = sin(latitude)`.
 
     Args:
         label:
@@ -39,16 +40,13 @@ class LatitudeBandElement(Element):
         T:
             The initial temperature in °C, one value or one per band.
 
-        x:
-            The sine of the latitude, one value or one per band.
-
         space:
             The lattice of the bands, or `None` for one band.
 
     Examples:
         >>> from skcomplex.systems.physics.climate import LatitudeBandElement
-        >>> LatitudeBandElement('band', x=0.25).x
-        0.25
+        >>> LatitudeBandElement('band', T=12.0).T
+        12.0
     """
 
     def __init__(
@@ -56,12 +54,10 @@ class LatitudeBandElement(Element):
         label: str,
         *,
         T: object = 15.0,
-        x: object = 0.5,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.T = T
-        self.x = x
 
 
 class LatitudeEnergyBalanceInteraction(Interaction):
@@ -111,13 +107,16 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         width:
             The width of the transition to ice in kelvin.
 
+        x:
+            The sine of the latitude of every band, or one value for all.
+
     Examples:
         >>> from skcomplex.systems.physics.climate import LatitudeEnergyBalanceInteraction
         >>> LatitudeEnergyBalanceInteraction('balance', target='bands').albedo_ice
         0.62
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -135,6 +134,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         albedo_slope: float = 0.202,
         T_ice: float = -10.0,
         width: float = 1.0,
+        x: Annotated[npt.ArrayLike, PerMember('target')] = 0.5,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -149,6 +149,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         self.albedo_slope = albedo_slope
         self.T_ice = T_ice
         self.width = width
+        self.x = x
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the absorbed insolation, the outgoing radiation, and the meridional diffusion of heat.
@@ -158,7 +159,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
                 The namespace of the bands, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        T, x = context.target.T, context.target.x
+        T, x = context.target.T, context.x
         legendre = (3 * x**2 - 1) / 2
         insolation = context.Q * (1 + context.s2 * legendre)
         free = context.albedo_free + context.albedo_slope * legendre
@@ -209,7 +210,7 @@ class IceAlbedoBalanceInteraction(Interaction):
         0.6
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -286,29 +287,54 @@ class EnergyBalanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Budyko 1969
+        - Sellers 1969
+        - Datseris and Parlitz 2022
+        - Ghil and Lucarini 2020
 
     Examples:
         >>> from skcomplex.systems.physics.climate import EnergyBalanceSystem
-        >>> trajectory = EnergyBalanceSystem(T=230.0).prepare().simulate(until=5.0)
+        >>> trajectory = EnergyBalanceSystem(T=230.0, until=5.0).prepare().simulate()
         >>> float(trajectory.get_values('earth.T')[0])
         230.0
     """
 
-    field = 'physics/climate'
-    topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
-    references = ('Budyko 1969', 'Sellers 1969', 'Datseris and Parlitz 2022', 'Ghil and Lucarini 2020')
-    until = 500.0
-    dt = 5.0
+    _topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
 
     def __init__(
         self,
-        T: float = 290.0,
         *,
+        T: float = 290.0,
         s: float = 1.0,
         epsilon: float = 0.65,
         sigma: float = 1.6e-10,
@@ -317,10 +343,28 @@ class EnergyBalanceSystem(BaseSystem):
         T_ice: float = 263.0,
         width: float = 4.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.T = T
         self.s = s
         self.epsilon = epsilon
@@ -330,14 +374,8 @@ class EnergyBalanceSystem(BaseSystem):
         self.T_ice = T_ice
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the global temperature and its energy balance.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the global temperature and its energy balance."""
         balance = IceAlbedoBalanceInteraction(
             'balance',
             target='earth',
@@ -349,7 +387,7 @@ class EnergyBalanceSystem(BaseSystem):
             T_ice=self.T_ice,
             width=self.width,
         )
-        self.system_ = System(self.label, elements=[Element('earth', values={'T': self.T})], interactions=[balance])
+        return System(self.label, elements=[Element('earth', values={'T': self.T})], interactions=[balance])
 
 
 class BudykoSellersSystem(BaseSystem):
@@ -388,40 +426,83 @@ class BudykoSellersSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Budyko 1969
+        - Sellers 1969
+        - North 1975
+        - Ghil and Lucarini 2020
 
     Examples:
         >>> from skcomplex.systems.physics.climate import BudykoSellersSystem
-        >>> trajectory = BudykoSellersSystem(10).prepare().simulate(until=2.0)
+        >>> trajectory = BudykoSellersSystem(n_bands=10, until=2.0).prepare().simulate()
         >>> trajectory.get_values('bands.T').shape
         (2, 10)
     """
 
-    field = 'physics/climate'
-    topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
-    references = ('Budyko 1969', 'Sellers 1969', 'North 1975', 'Ghil and Lucarini 2020')
-    until = 100.0
-    dt = 2.0
+    _topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
 
     def __init__(
         self,
+        *,
         n_bands: int = 30,
         T: float = 15.0,
-        *,
         Q: float = 334.4,
         A: float = 203.3,
         B: float = 2.09,
         D: float = 0.649,
         C: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_bands = n_bands
         self.T = T
         self.Q = Q
@@ -430,18 +511,11 @@ class BudykoSellersSystem(BaseSystem):
         self.D = D
         self.C = C
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the latitude bands of one hemisphere and their energy balance.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the latitude bands of one hemisphere and their energy balance."""
         bands = LatitudeBandElement(
             'bands',
             T=np.full(self.n_bands, float(self.T)),
-            x=(np.arange(self.n_bands) + 0.5) / self.n_bands,
             space=LatticeSpace(self.n_bands, spacing=1 / self.n_bands, boundary='reflecting'),
         )
         balance = LatitudeEnergyBalanceInteraction(
@@ -452,18 +526,19 @@ class BudykoSellersSystem(BaseSystem):
             B=self.B,
             D=self.D,
             C=self.C,
+            x=(np.arange(self.n_bands) + 0.5) / self.n_bands,
         )
-        self.system_ = System(self.label, elements=[bands], interactions=[balance])
+        return System(self.label, elements=[bands], interactions=[balance])
 
 
 def _get_daisyworld_temperature(s: SimpleNamespace) -> Expression:
-    """Return the effective temperature of Daisyworld."""
-    return _daisyworld_emission(s.planet) ** (1 / 4)
+    """Return the effective temperature of Daisyworld, from the areas and the parameters of the equations."""
+    return _daisyworld_emission(s.planet, s.equations) ** (1 / 4)
 
 
-def _daisyworld_emission(planet: SimpleNamespace) -> Expression:
+def _daisyworld_emission(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the fourth power of the effective temperature of the planet."""
-    return planet.S * planet.L * (1 - DaisyworldSystem._get_daisyworld_albedo(planet)) / planet.sigma
+    return params.S * params.L * (1 - DaisyworldSystem._get_daisyworld_albedo(planet, params)) / params.sigma
 
 
 class DaisyworldSystem(DynamicalSystem):
@@ -492,45 +567,82 @@ class DaisyworldSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Watson and Lovelock 1983
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.physics.climate import DaisyworldSystem
-        >>> DaisyworldSystem(L=1.2).prepare().system_.elements[0].values['L']
+        >>> DaisyworldSystem(L=1.2).prepare().system_.get_params()['equations__L']
         1.2
     """
 
-    field = 'physics/climate'
-    topics = ('ode', 'regulation', 'Gaia', 'vegetation')
-    references = ('Watson and Lovelock 1983', 'Jensen 2023')
-    until = 100.0
-    dt = 0.5
-    observables = (Observable('temperature', _get_daisyworld_temperature),)
+    _topics = ('ode', 'regulation', 'Gaia', 'vegetation')
 
     def __init__(
         self,
+        *,
         white: float = 0.2,
         black: float = 0.2,
-        *,
         L: float = 1.0,
         gamma: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (Observable('temperature', _get_daisyworld_temperature),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='planet',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.white = white
         self.black = black
         self.L = L
         self.gamma = gamma
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'planet'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -566,37 +678,36 @@ class DaisyworldSystem(DynamicalSystem):
         """Return the growth and death of white and black daisies on the bare ground."""
         return {
             'white': lambda s: (
-                s.target.white
-                * (self._get_bare(s.target) * self._get_growth(s.target, s.target.albedo_white) - s.target.gamma)
+                s.target.white * (self._get_bare(s.target, s) * self._get_growth(s.target, s, s.albedo_white) - s.gamma)
             ),
             'black': lambda s: (
-                s.target.black
-                * (self._get_bare(s.target) * self._get_growth(s.target, s.target.albedo_black) - s.target.gamma)
+                s.target.black * (self._get_bare(s.target, s) * self._get_growth(s.target, s, s.albedo_black) - s.gamma)
             ),
         }
 
     @staticmethod
-    def _get_bare(planet: SimpleNamespace) -> Expression:
-        """Return the area fraction of bare fertile ground."""
-        return planet.p - planet.white - planet.black
+    def _get_bare(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
+        """Return the area fraction of bare fertile ground, from the areas of the planet and the parameters."""
+        return params.p - planet.white - planet.black
 
     @staticmethod
-    def _get_growth(planet: SimpleNamespace, albedo: Expression) -> Expression:
+    def _get_growth(planet: SimpleNamespace, params: SimpleNamespace, albedo: Expression) -> Expression:
         """Return the growth rate of daisies of an albedo.
 
         The rate is parabolic in their local temperature and zero outside it.
         """
         local = (
-            planet.q * (DaisyworldSystem._get_daisyworld_albedo(planet) - albedo) + _daisyworld_emission(planet)
+            params.q * (DaisyworldSystem._get_daisyworld_albedo(planet, params) - albedo)
+            + _daisyworld_emission(planet, params)
         ) ** (1 / 4)
-        growth = 1 - planet.k * (planet.optimum - local) ** 2
+        growth = 1 - params.k * (params.optimum - local) ** 2
         return where(growth > 0, growth, 0)
 
     @staticmethod
-    def _get_daisyworld_albedo(planet: SimpleNamespace) -> Expression:
+    def _get_daisyworld_albedo(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
         """Return the planetary albedo.
 
         The albedo is the area average of the albedos of bare ground and of both daisies.
         """
-        bare = planet.p - planet.white - planet.black
-        return bare * planet.albedo_ground + planet.white * planet.albedo_white + planet.black * planet.albedo_black
+        bare = params.p - planet.white - planet.black
+        return bare * params.albedo_ground + planet.white * params.albedo_white + planet.black * params.albedo_black

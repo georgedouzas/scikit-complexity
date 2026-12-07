@@ -12,7 +12,7 @@ its base class.
 
 A `LatticeSpace` is a box of a regular grid, such as a row of cells or a square of sites, with a boundary. Here a ring
 of five cells conducts heat. An `Element` with `space=` holds one member per site, here the temperature `u` of
-each cell. The first cell starts at 10 degrees, and along every edge of the lattice, `along=True`, heat flows from the
+each cell. The first cell starts at 10 degrees, and along every edge of the lattice, `along='edges'`, heat flows from the
 warmer end to the cooler one at the rate of their difference.
 
 ```python
@@ -31,9 +31,9 @@ def conduct(s):
     return [RateLaw(s.target.u.diff(s.t), flow), RateLaw(s.source.u.diff(s.t), -flow)]
 
 
-conduction = Interaction('conduction', among='rod', laws=conduct, along=True)
-system = System(elements=[rod], interactions=[conduction]).prepare()
-system.simulate(until=4, dt=2.0).get_values('rod.u').round(2).tolist()
+conduction = Interaction('conduction', among='rod', laws=conduct, along='edges')
+system = System(elements=[rod], interactions=[conduction], until=4, dt=2.0).prepare()
+system.simulate().get_values('rod.u').round(2).tolist()
 ```
 
 The heat spreads around the ring. After four time units every cell is within 0.02 of the mean, 2 degrees.
@@ -44,16 +44,18 @@ live when exactly one of its two neighbours is live, and a single live cell grow
 system step in discrete time.
 
 ```python continuation
-from skcomplex.core.components.laws import TotalisticSpec, UpdateLaw
-from skcomplex.core.components.spaces import RadiusNeighborhood
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.spaces import Neighborhood
 
 cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
-pair = RadiusNeighborhood(1, metric='manhattan')
+pair = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 rule = Interaction(
-    'rule', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, TotalisticSpec({1: 1}), neighborhood=pair)]
+    'rule',
+    roles={'target': 'cells'},
+    laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=pair, rule='totalistic')],
 )
-automaton = System(elements=[cells], interactions=[rule]).prepare()
-automaton.simulate(until=2).get_values('cells.c').astype(int).tolist()
+automaton = System(elements=[cells], interactions=[rule], until=2).prepare()
+automaton.simulate().get_values('cells.c').astype(int).tolist()
 ```
 
 The live cell at the centre splits into two cells that move one site apart at every step.
@@ -73,11 +75,11 @@ The grid has 6 sites in the shape `(2, 3)`, and the first row sits at `(0, 0)`, 
 **How it combines.** An `Element` with `space=` holds one member per site, and its laws may read the operators
 of space, such as the Laplacian. The lattice says how a field on it becomes
 numbers: `discretization` is `'finite-difference'`, `'spectral'`, or `'finite-volume'`, `scheme` is the
-`FiniteVolumeSpec` of a finite-volume field, `symmetry` keeps a state odd or even along an axis, and `boundary` may give
+`scheme` and `scheme_params` of a finite-volume field, `symmetry` keeps a state odd or even along an axis, and `boundary` may give
 the edge of each state, such as `LatticeSpace(64, discretization='spectral', boundary={'T': ('fixed', 0.0)})`. A
-local rule reads a `RadiusNeighborhood` or a `LatticeNeighborhood` around each site, an interaction with `along=True`
-reads the two ends of every edge, and the `neighbors` reduction reads the nearest neighbours. `CellComplexSpace` and
-`PhaseSpace` build on a lattice.
+local rule reads a `Neighborhood` of the kind `'radius'` or `'lattice'` around each site, an interaction with
+`along='edges'` reads the two ends of every edge, and the `neighbors` reduction reads the nearest neighbours.
+`CellComplexSpace` and `PhaseSpace` build on a lattice.
 
 **Limits and errors.** Every site has the same pattern of neighbours, so an irregular pattern of links needs a
 `NetworkSpace`, and an irregular domain needs a `CellComplexSpace` of the points and cells of a mesh. The boundary is
@@ -93,8 +95,8 @@ except ValidationError as error:
 message
 ```
 
-The message reads "Unknown lattice boundary 'open'. Use one of periodic, fixed, reflecting, or the edge of each
-state, such as {'T': ('fixed', 0.0)}." The fix is `boundary='fixed'` for edges that read the value `fill`.
+The message reads "The boundary of LatticeSpace 'space' is 'open'. Use one of periodic, fixed, reflecting, or the
+edge of each state, such as {'T': ('fixed', 0.0)}." The fix is `boundary='fixed'` for edges that read the value `fill`.
 
 **A field realization.** A field fixes the shape and the boundary of its lattice, such as the grid of a forest fire
 whose edges do not burn.
@@ -116,7 +118,7 @@ and its [API entry][skcomplex.core.components.spaces.LatticeSpace].
 A `NetworkSpace` places the members on the nodes of a graph, so each member has the neighbours its edges give. Here
 an epidemic spreads on a contact network shaped as a star. The person at the hub is infected, and each person is
 infected at a rate of 0.5 times their own susceptibility and the infection of each contact. The interaction runs
-`along=True`, once for every edge of the network, and its laws read the two ends of the edge as `s.source` and
+`along='edges'`, once for every edge of the network, and its laws read the two ends of the edge as `s.source` and
 `s.target`.
 
 ```python
@@ -138,9 +140,9 @@ def infect(s):
 
 contacts = NetworkSpace(nx.star_graph(3))
 people = Element('people', values={'x': [1.0, 0.0, 0.0, 0.0]}, space=contacts)
-infection = Interaction('infection', among='people', laws=infect, along=True)
-system = System(elements=[people], interactions=[infection]).prepare()
-system.simulate(until=4, dt=2.0).get_values('people.x').round(2).tolist()
+infection = Interaction('infection', among='people', laws=infect, along='edges')
+system = System(elements=[people], interactions=[infection], until=4, dt=2.0).prepare()
+system.simulate().get_values('people.x').round(2).tolist()
 ```
 
 The three leaves catch the infection from the hub, and their share of infection reaches 0.63 after two days and 0.86
@@ -160,9 +162,9 @@ def pull(s):
 
 grid = NetworkSpace(nx.cycle_graph(4))
 generators = Element('generators', values={'theta': [0.0, 0.4, 0.8, 1.2]}, space=grid)
-sync = Interaction('sync', among='generators', laws=pull, along=True)
-system = System(elements=[generators], interactions=[sync]).prepare()
-system.simulate(until=6, dt=3.0).get_values('generators.theta').round(2).tolist()
+sync = Interaction('sync', among='generators', laws=pull, along='edges')
+system = System(elements=[generators], interactions=[sync], until=6, dt=3.0).prepare()
+system.simulate().get_values('generators.theta').round(2).tolist()
 ```
 
 The generators lock to the common phase 0.6, the mean of their initial phases.
@@ -173,21 +175,20 @@ laws once per edge, and each law reads the states of both ends. A local rule rea
 largest degree, the largest number of edges at a node.
 
 **How it combines.** An element with `space=` sits on its nodes, with `on='edges'` on its edges, and with
-`on='hyperedges'` on its hyperedges, links of more than two nodes. A `LayerSpec` adds a named relation over the same
-nodes, such as the colleagues of each person at work, which an `AdjacencyNeighborhood` reads by its label and an
-interaction runs along with `along='work'`. An `UpdateLaw` of a `TopologyRequestSpec` adds and removes edges during a
-run.
+`on='hyperedges'` on its hyperedges, links of more than two nodes. The dict `layers` adds named relations over the same
+nodes, such as the colleagues of each person at work, which `Neighborhood('adjacency', {'layer': 'work'})` reads by
+its label and an interaction runs along with `along='edges', along_params={'layer': 'work'}`. An `UpdateLaw` whose
+target is a kind of request, such as `'add-edge'`, adds and removes edges during a run.
 
 **Limits and errors.** The nodes are fixed for a run, and a node has no position of its own beyond the layout of the
 graph. Every layer holds the nodes of the graph, and `prepare` raises a `ValidationError` for a layer with other
 nodes.
 
 ```python continuation
-from skcomplex.core.components.spaces import LayerSpec
 from skcomplex.core.errors import ValidationError
 
 try:
-    NetworkSpace(nx.path_graph(3), layers=[LayerSpec('work', nx.path_graph(4))]).prepare()
+    NetworkSpace(nx.path_graph(3), layers={'work': nx.path_graph(4)}).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -228,9 +229,9 @@ from skcomplex.core.systems import System
 moving = {'x': [[0.9, 0.5], [0.2, 0.5]], "x'": [[1.0, 0.0], [0.0, 1.0]]}
 coast = Interaction('coast', roles={'target': 'atoms'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
-atoms = Element('atoms', values=moving, size=2, space=box)
-gas = System(elements=[atoms], interactions=[coast]).prepare()
-gas.simulate(until=0.2, dt=0.2).get_values('atoms.x')[-1].round(2).tolist()
+atoms = Element('atoms', values=moving, n_members=2, space=box)
+gas = System(elements=[atoms], interactions=[coast], until=0.2, dt=0.2).prepare()
+gas.simulate().get_values('atoms.x')[-1].round(2).tolist()
 ```
 
 The law `x.diff(t, 2) = 0` makes the position a state of order 2, so it has a velocity `"x'"`, given with the
@@ -267,9 +268,11 @@ def settle(agent, system):
 
 
 town = ContinuousSpace(extent=(4.0, 2.0), regions={'west': districts[0], 'east': districts[1]})
-residents = Element('residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, size=30, space=town)
+residents = Element(
+    'residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, n_members=30, space=town
+)
 living = Interaction('living', roles={'target': 'residents'}, laws=lambda s: [UpdateLaw(s.target, settle)])
-start = System(elements=[residents], interactions=[living]).prepare().simulate(until=1, random_state=0)
+start = System(elements=[residents], interactions=[living], random_state=0, until=1).prepare().simulate()
 x = start.get_agents('residents', 0).locations[:, 0]
 bool((x[:10] <= 2.0).all() and (x[10:] >= 2.0).all())
 ```
@@ -282,16 +285,16 @@ Pair distances in a periodic box use the nearest periodic image.
 
 ```python continuation
 walls = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
-atoms = Element('atoms', values=moving, size=2, space=walls)
-trajectory = System(elements=[atoms], interactions=[coast]).prepare().simulate(until=0.2, dt=0.2)
+atoms = Element('atoms', values=moving, n_members=2, space=walls)
+trajectory = System(elements=[atoms], interactions=[coast], until=0.2, dt=0.2).prepare().simulate()
 trajectory.get_values('atoms.x')[-1].round(2).tolist(), trajectory.get_values("atoms.x'")[-1].round(2).tolist()
 ```
 
 In the reflecting box the first atom bounces back to 0.9, and its velocity turns from 1 to -1.
 
 **How it combines.** The members are agents or particles whose positions are states. An interaction with
-`within=RadiusNeighborhood(r)` reads every pair within a cutoff, and the `neighbors` reduction reads a
-`RadiusNeighborhood`, a `NearestNeighborhood`, or a `DelaunayNeighborhood`.
+`within=Neighborhood('radius', {'radius': r})` reads every pair within a cutoff, and the `neighbors` reduction reads a
+`Neighborhood` of the kind `'radius'`, `'nearest'`, or `'delaunay'`.
 
 **Limits and errors.** The space has no sites, so it holds no field of one member per site, and regions need two
 dimensions. A
@@ -307,7 +310,8 @@ except ValidationError as error:
 message
 ```
 
-The message reads "A continuous space needs the sides of its box or a number of dimensions." The fix is
+The message reads "ContinuousSpace 'space' needs the sides of its box in `extent` or a number of dimensions in
+`n_dim`." The fix is
 `ContinuousSpace(extent=(10.0, 10.0))` for a box, or `ContinuousSpace(n_dim=2)` for the whole plane.
 
 **A field realization.** A field fixes the box, such as the periodic box of a molecular simulation.
@@ -386,8 +390,8 @@ class Conduction(Interaction):
 shape = skfem.MeshTri.init_lshaped().refined(1)
 mesh = CellComplexSpace(points=shape.p, cells=shape.t, boundary={'u': ('fixed', 0.0)})
 bracket = Element('bracket', values={'u': 1.0}, space=mesh)
-system = System(elements=[bracket], interactions=[Conduction('conduction')]).prepare()
-system.simulate(until=1, dt=0.5).get_values('bracket.u').max(axis=1).round(3).tolist()
+system = System(elements=[bracket], interactions=[Conduction('conduction')], until=1, dt=0.5).prepare()
+system.simulate().get_values('bracket.u').max(axis=1).round(3).tolist()
 ```
 
 The hottest node falls from 1 to 0.013 after half a time unit, and after one unit it rounds to 0.
@@ -412,7 +416,7 @@ matrices come from scikit-fem, so `laplacian(u)` becomes a sparse product, and t
 `boundary` hold at the nodes of `boundary_nodes_`. A state without a fixed value has zero flux through the edge.
 
 **How it combines.** An `Element` with `on='edges'` holds a value per link, and one with `on='hyperedges'` a
-value per face. A `CofaceNeighborhood` reads the faces around each link, as the action of a gauge field on its links
+value per face. `Neighborhood('coface')` reads the faces around each link, as the action of a gauge field on its links
 does. An `Element` with `space=` a mesh holds a field on its nodes, with the same laws as on a lattice.
 
 **Limits and errors.** It takes exactly one source, a square lattice, a network, or the points and cells of a mesh,
@@ -430,8 +434,9 @@ except SpaceError as error:
 message
 ```
 
-The message reads "A cell complex of a lattice takes a square lattice and no faces, which the lattice gives." The fix
-is a square lattice, or a `NetworkSpace` of the triangular graph with its faces given as node cycles.
+The message reads "The space of CellComplexSpace 'space' is a lattice, so it must be square and take no faces,
+which the lattice gives." The fix is a square lattice, or a `NetworkSpace` of the triangular graph with its faces
+given as node cycles.
 
 **A field realization.** A field names the complex after its use, such as the links of a gauge theory on a square
 lattice of a given side.
@@ -468,9 +473,8 @@ position and the velocity of the molecules.
 
 ```python
 from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.components.spaces import AxisSpec
 
-gas = PhaseSpace(LatticeSpace((16,), spacing=0.5), [AxisSpec('v', 32, -4.0, 4.0)]).prepare()
+gas = PhaseSpace(LatticeSpace((16,), spacing=0.5), [('v', 32, -4.0, 4.0, False)]).prepare()
 gas.size_, gas.shape_, gas.coordinates_['v'][:2].round(3).tolist()
 ```
 
@@ -483,7 +487,7 @@ periodic.
 ```python continuation
 import math
 
-direction = AxisSpec('angle', 8, 0.0, 2 * math.pi, periodic=True)
+direction = ('angle', 8, 0.0, 2 * math.pi, True)
 bacteria = PhaseSpace(LatticeSpace((10,)), [direction]).prepare()
 bacteria.size_, bacteria.axes_periodic_
 ```
@@ -506,13 +510,13 @@ axes are frequencies that sum to at most one, as in `TrimorphicMultilevelSelecti
 from skcomplex.core.errors import PhaseSpaceTooLargeError
 
 try:
-    PhaseSpace(LatticeSpace((100, 100)), [AxisSpec('v', 64, -4.0, 4.0)], limit=100_000).prepare()
+    PhaseSpace(LatticeSpace((100, 100)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare()
 except PhaseSpaceTooLargeError as error:
     message = str(error)
 message
 ```
 
-The message reads "The phase space would take 640000 sites, above its limit of 100000." The fix is fewer cells per
+The message reads "PhaseSpace 'space' would take 640000 sites, above its limit of 100000." The fix is fewer cells per
 axis, or a higher `limit` when the memory allows.
 
 **A field realization.** A field names the class axis, such as the velocity of the molecules of a gas in one
@@ -521,7 +525,7 @@ dimension.
 ```python continuation
 class VelocitySpace(PhaseSpace):
     def __init__(self, positions=32, velocities=64, *, speed=6.0, label='gas'):
-        super().__init__(LatticeSpace((positions,)), [AxisSpec('v', velocities, -speed, speed)], label=label)
+        super().__init__(LatticeSpace((positions,)), [('v', velocities, -speed, speed, False)], label=label)
 
 
 VelocitySpace(8, 16).prepare().shape_
@@ -548,26 +552,60 @@ issubclass(LatticeSpace, BaseSpace), issubclass(ContinuousSpace, BaseSpace)
 See its [fact sheet](../../../components/spaces.md#basespace)
 and its [API entry][skcomplex.core.components.spaces.BaseSpace].
 
-## LatticeNeighborhood
+## Neighborhood
 
-A `LatticeNeighborhood` takes any list of lattice offsets, in the order a rule receives their values. Rule 90 of an
+A `Neighborhood` picks the members a law reads around a member. Its `kind` says who counts as a neighbour, and its
+`kind_params` hold the settings of that kind, as `metric_params` hold those of `metric` in scikit-learn. A setting left
+out takes its default, and `label` names the neighbourhood. The kinds are `'lattice'`, `'adjacency'`, `'coface'`,
+`'radius'`, `'nearest'`, and `'delaunay'`, and the subsections below take them in turn.
+
+```python
+from skcomplex.core.components.spaces import Neighborhood
+
+Neighborhood('radius', {'radius': 1.0})
+```
+
+The repr shows the kind and its settings, `Neighborhood(kind='radius', kind_params={'radius': 1.0})`. A field names
+its neighbourhood with a kind, settings, and a label, such as the seven nearest birds that a starling follows,
+`Neighborhood('nearest', {'k': 7}, label='starlings')`, rather than with a new class.
+
+**Limits and errors.** The kind is one of the names above, and every setting belongs to the kind. `prepare` raises a
+`ValidationError` otherwise.
+
+```python continuation
+from skcomplex.core.errors import ValidationError
+
+try:
+    Neighborhood('ring').prepare()
+except ValidationError as error:
+    message = str(error)
+message
+```
+
+The message reads "The kind of Neighborhood 'neighborhood' is 'ring'. Use one of radius, nearest, delaunay, adjacency,
+coface, lattice." A setting of another kind, such as `Neighborhood('nearest', {'radius': 1})`, raises an error that
+names the settings the kind takes, here `k` and `center`.
+
+### Lattice
+
+The kind `'lattice'` takes any list of lattice offsets, in the order a rule receives their values. Rule 90 of an
 elementary cellular automaton reads the left and the right neighbour of each cell and returns their sum modulo 2.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
 cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
-sides = LatticeNeighborhood([(-1,), (1,)])
+sides = Neighborhood('lattice', {'offsets': [(-1,), (1,)]})
 parity = lambda left, right, **kwargs: (left + right) % 2
 rule = Interaction(
     'rule', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, parity, neighborhood=sides)]
 )
-system = System(elements=[cells], interactions=[rule]).prepare()
-system.simulate(until=2).get_values('cells.c').astype(int).tolist()
+system = System(elements=[cells], interactions=[rule], until=2).prepare()
+system.simulate().get_values('cells.c').astype(int).tolist()
 ```
 
 The rows are those of rule 90 in the `LatticeSpace` section, written here with the two offsets in a chosen order.
@@ -577,14 +615,14 @@ cell, the cell at offset -1.
 
 ```python continuation
 river = Element('river', values={'c': [0, 1, 1, 0, 0, 0]}, space=LatticeSpace(6))
-upwind = LatticeNeighborhood([(-1,)])
+upwind = Neighborhood('lattice', {'offsets': [(-1,)]})
 flow = Interaction(
     'flow',
     roles={'target': 'river'},
     laws=lambda s: [UpdateLaw(s.target.c, lambda upstream, **kwargs: upstream, neighborhood=upwind)],
 )
-system = System(elements=[river], interactions=[flow]).prepare()
-system.simulate(until=2).get_values('river.c').astype(int).tolist()
+system = System(elements=[river], interactions=[flow], until=2).prepare()
+system.simulate().get_values('river.c').astype(int).tolist()
 ```
 
 The pulse of two cells moves one cell to the right at each step.
@@ -593,7 +631,7 @@ The pulse of two cells moves one cell to the right at each step.
 table of the neighbour of every site at every offset, following its boundary, and the rule receives one array per
 offset.
 
-**How it combines.** It fills the same places as `RadiusNeighborhood` on a lattice: a local rule
+**How it combines.** It fills the same places as the kind `'radius'` on a lattice: a local rule
 `UpdateLaw(..., neighborhood=...)` and the `neighbors` reduction on a `LatticeSpace`.
 
 **Limits and errors.** Every offset has the number of dimensions of the lattice, and `prepare` raises a
@@ -603,33 +641,19 @@ offset.
 from skcomplex.core.errors import ValidationError
 
 try:
-    LatticeNeighborhood([(-1,), (1, 0)]).prepare()
+    Neighborhood('lattice', {'offsets': [(-1,), (1, 0)]}).prepare()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message reads "Every offset of a neighbourhood has the same number of dimensions." The fix is `[(-1,), (1,)]` on a
-line, or `[(-1, 0), (1, 0)]` on a grid.
+The message reads "The offsets of Neighborhood 'neighborhood' have different numbers of dimensions. Give every offset
+the same number." The fix is `[(-1,), (1,)]` on a line, or `[(-1, 0), (1, 0)]` on a grid.
 
-**A field realization.** A field names its offsets, such as the upwind cell of a model of transport.
+### Adjacency
 
-```python continuation
-class UpwindNeighborhood(LatticeNeighborhood):
-    def __init__(self, *, label='upwind'):
-        super().__init__([(-1,)], label=label)
-
-
-UpwindNeighborhood().prepare().offsets_
-```
-
-See its [fact sheet](../../../components/spaces.md#latticeneighborhood)
-and its [API entry][skcomplex.core.components.spaces.LatticeNeighborhood].
-
-## AdjacencyNeighborhood
-
-An `AdjacencyNeighborhood` takes the nodes joined to a node by the edges of a network, so each node may have a
-different number of neighbours. Here people in a line of contacts catch a disease when any contact is infected.
+The kind `'adjacency'` takes the nodes joined to a node by the edges of a network, so each node may have a different
+number of neighbours. Here people in a line of contacts catch a disease when any contact is infected.
 
 ```python
 import networkx as nx
@@ -638,7 +662,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import AdjacencyNeighborhood, LatticeSpace, LayerSpec, NetworkSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.systems import System
 
 
@@ -651,26 +675,28 @@ def spread_over(neighborhood):
 
 
 people = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.path_graph(5)))
-spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(AdjacencyNeighborhood(center=True)))
-system = System(elements=[people], interactions=[spread]).prepare()
-system.simulate(until=2).get_values('people.x').astype(int).tolist()
+spread = Interaction(
+    'spread', roles={'target': 'people'}, laws=spread_over(Neighborhood('adjacency', {'center': True}))
+)
+system = System(elements=[people], interactions=[spread], until=2).prepare()
+system.simulate().get_values('people.x').astype(int).tolist()
 ```
 
 With `center=True` the rule receives the node itself first. The infection moves one person along the line at every
 step.
 
-At work the same people have other contacts. A `LayerSpec` adds the network of colleagues over the same nodes, and
+At work the same people have other contacts. A layer adds the network of colleagues over the same nodes, and
 the neighbourhood reads it by its label.
 
 ```python continuation
 office = nx.empty_graph(5)
 office.add_edges_from([(0, 4), (4, 3)])
-town = NetworkSpace(nx.path_graph(5), layers=[LayerSpec('work', office)])
+town = NetworkSpace(nx.path_graph(5), layers={'work': office})
 colleagues = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=town)
-at_work = AdjacencyNeighborhood(center=True, layer='work')
+at_work = Neighborhood('adjacency', {'center': True, 'layer': 'work'})
 spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(at_work))
-system = System(elements=[colleagues], interactions=[spread]).prepare()
-system.simulate(until=2).get_values('people.x').astype(int).tolist()
+system = System(elements=[colleagues], interactions=[spread], until=2).prepare()
+system.simulate().get_values('people.x').astype(int).tolist()
 ```
 
 At work the infection goes from person 0 to person 4 and then to person 3, along the edges of the layer.
@@ -689,34 +715,20 @@ when it is given one.
 from skcomplex.core.errors import ValidationError
 
 row = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=LatticeSpace(5))
-spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(AdjacencyNeighborhood()))
+spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(Neighborhood('adjacency')))
 try:
-    System(elements=[row], interactions=[spread]).prepare().simulate(until=1)
+    System(elements=[row], interactions=[spread], until=1).prepare().simulate()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message says that a lattice reads a lattice neighbourhood of offsets, but was given an `AdjacencyNeighborhood`.
-The fix is a `RadiusNeighborhood` on a lattice, or a `NetworkSpace` for the adjacency.
+The message says that a lattice reads a lattice neighbourhood of offsets, but was given an adjacency neighbourhood.
+The fix is the kind `'radius'` on a lattice, or a `NetworkSpace` for the adjacency.
 
-**A field realization.** A field names the layer it reads, such as the household of each person in an epidemic.
+### Coface
 
-```python continuation
-class HouseholdNeighborhood(AdjacencyNeighborhood):
-    def __init__(self, *, label='household'):
-        super().__init__(center=True, layer='household', label=label)
-
-
-HouseholdNeighborhood().layer
-```
-
-See its [fact sheet](../../../components/spaces.md#adjacencyneighborhood)
-and its [API entry][skcomplex.core.components.spaces.AdjacencyNeighborhood].
-
-## CofaceNeighborhood
-
-A `CofaceNeighborhood` takes the cells of the next degree that contain a cell: the faces around a link, or the links
+The kind `'coface'` takes the cells of the next degree that contain a cell: the faces around a link, or the links
 at a site. Here a state on the links of a network sums the circulation around the faces that contain each link. The
 circulation of a face is the oriented sum of the link values around it, which `exterior_derivative` gives.
 
@@ -727,7 +739,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import exterior_derivative, neighbors
-from skcomplex.core.components.spaces import CellComplexSpace, CofaceNeighborhood, NetworkSpace
+from skcomplex.core.components.spaces import CellComplexSpace, Neighborhood, NetworkSpace
 from skcomplex.core.systems import System
 
 ring = nx.cycle_graph(4)
@@ -735,10 +747,10 @@ ring.add_edge(0, 2)
 flows = Element(
     'flows', values={'a': [1, 0, 0, 0, 0], 'n': 0.0}, space=CellComplexSpace(NetworkSpace(ring)), on='edges'
 )
-circulation = lambda s: neighbors(exterior_derivative(s.target.a), over=CofaceNeighborhood(), reduce='sum')
+circulation = lambda s: neighbors(exterior_derivative(s.target.a), kind='sum', neighborhood=Neighborhood('coface'))
 around = Interaction('around', roles={'target': 'flows'}, laws=lambda s: [UpdateLaw(s.target.n, circulation(s))])
-system = System(elements=[flows], interactions=[around]).prepare()
-system.simulate(until=1).get_values('flows.n')[-1].tolist()
+system = System(elements=[flows], interactions=[around], until=1).prepare()
+system.simulate().get_values('flows.n')[-1].tolist()
 ```
 
 A unit of flow runs on the first edge, from node 0 to node 1, so only the triangle `(0, 1, 2)` circulates. Its three
@@ -750,10 +762,10 @@ them.
 ```python continuation
 from skcomplex.core.components.spaces import LatticeSpace
 
-count_cofaces = lambda s: [UpdateLaw(s.target.n, neighbors(1.0, over=CofaceNeighborhood(), reduce='sum'))]
+count_cofaces = lambda s: [UpdateLaw(s.target.n, neighbors(1.0, kind='sum', neighborhood=Neighborhood('coface')))]
 links = Element('links', values={'n': 0.0}, space=CellComplexSpace(LatticeSpace((3, 3))), on='edges')
 count = Interaction('count', roles={'target': 'links'}, laws=count_cofaces)
-counts = System(elements=[links], interactions=[count]).prepare().simulate(until=1)
+counts = System(elements=[links], interactions=[count], until=1).prepare().simulate()
 set(counts.get_values('links.n')[-1].tolist())
 ```
 
@@ -766,8 +778,8 @@ coface counts with weight one.
 **How it combines.** It needs a `CellComplexSpace`, and an element on its edges or sites. The Wilson action of a
 lattice gauge field reads it, and so may an update or a rate law of any value on the links.
 
-**Limits and errors.** It reads the cells of the next degree only, so the cells of the same degree need an
-`AdjacencyNeighborhood`. Outside a cell complex the run raises a `ValidationError`.
+**Limits and errors.** It reads the cells of the next degree only, so the cells of the same degree need the
+kind `'adjacency'`. Outside a cell complex the run raises a `ValidationError`.
 
 ```python continuation
 from skcomplex.core.errors import ValidationError
@@ -775,54 +787,40 @@ from skcomplex.core.errors import ValidationError
 nodes = Element('nodes', values={'n': 0.0}, space=NetworkSpace(ring))
 count = Interaction('count', roles={'target': 'nodes'}, laws=count_cofaces)
 try:
-    System(elements=[nodes], interactions=[count]).prepare().simulate(until=1)
+    System(elements=[nodes], interactions=[count], until=1).prepare().simulate()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message says that the reduction over `CofaceNeighborhood()` needs a `CellComplexSpace`, but the group lives on a
+The message says that the reduction over `Neighborhood('coface')` needs a `CellComplexSpace`, but the group lives on a
 `NetworkSpace`. The fix is to wrap the network in a `CellComplexSpace`.
 
-**A field realization.** A field names the cofaces it reads, such as the plaquettes around a link.
+### Radius
 
-```python continuation
-class PlaquetteNeighborhood(CofaceNeighborhood):
-    def __init__(self, *, label='plaquettes'):
-        super().__init__(label=label)
-
-
-PlaquetteNeighborhood().prepare().label
-```
-
-See its [fact sheet](../../../components/spaces.md#cofaceneighborhood)
-and its [API entry][skcomplex.core.components.spaces.CofaceNeighborhood].
-
-## RadiusNeighborhood
-
-A `RadiusNeighborhood` takes the members within a distance of each member under a metric. In a continuous space they are
-the members whose positions lie within the radius, so the number of neighbours varies. In the Vicsek model birds align
-with the flockmates they see within a range. Here each bird counts the birds within one unit.
+The kind `'radius'` takes the members within a distance `radius` of each member under a `metric`. In a continuous
+space they are the members whose positions lie within the radius, so the number of neighbours varies. In the Vicsek
+model birds align with the flockmates they see within a range. Here each bird counts the birds within one unit.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
 def counting(neighborhood):
-    return lambda s: [UpdateLaw(s.target.seen, neighbors(1.0, over=neighborhood))]
+    return lambda s: [UpdateLaw(s.target.seen, neighbors(1.0, neighborhood=neighborhood))]
 
 
 birds = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'seen': 0.0}
 sky = ContinuousSpace(extent=(10.0, 10.0))
-flock = Element('flock', values=birds, size=5, space=sky)
-sight = Interaction('sight', roles={'target': 'flock'}, laws=counting(RadiusNeighborhood(1.0)))
-system = System(elements=[flock], interactions=[sight]).prepare()
-system.simulate(until=1).get_values('flock.seen')[-1].tolist()
+flock = Element('flock', values=birds, n_members=5, space=sky)
+sight = Interaction('sight', roles={'target': 'flock'}, laws=counting(Neighborhood('radius', {'radius': 1.0})))
+system = System(elements=[flock], interactions=[sight], until=1).prepare()
+system.simulate().get_values('flock.seen')[-1].tolist()
 ```
 
 The middle bird of the three on the left sees both others, the outer two see only the middle one, and the last two
@@ -833,10 +831,10 @@ periodic image. With a cutoff of 1.5 the atom at `x = 9.8` reaches the atom at `
 
 ```python continuation
 crystal = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
-atoms = Element('flock', values=birds, size=5, space=crystal)
-cutoff = Interaction('cutoff', roles={'target': 'flock'}, laws=counting(RadiusNeighborhood(1.5)))
-system = System(elements=[atoms], interactions=[cutoff]).prepare()
-system.simulate(until=1).get_values('flock.seen')[-1].tolist()
+atoms = Element('flock', values=birds, n_members=5, space=crystal)
+cutoff = Interaction('cutoff', roles={'target': 'flock'}, laws=counting(Neighborhood('radius', {'radius': 1.5})))
+system = System(elements=[atoms], interactions=[cutoff], until=1).prepare()
+system.simulate().get_values('flock.seen')[-1].tolist()
 ```
 
 The first atom now reaches three others, the atom at `x = 9.8` among them, and that atom reaches the first.
@@ -850,7 +848,7 @@ neighbours, and grains that leave the grid are lost.
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -860,12 +858,12 @@ def topple(height, *neighbours, **kwargs):
 
 board = LatticeSpace((3, 3), boundary='fixed')
 pile = Element('pile', values={'h': [0, 0, 0, 0, 4, 0, 0, 0, 0]}, space=board)
-cross = RadiusNeighborhood(1, metric='manhattan', center=True)
+cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 toppling = Interaction(
     'toppling', roles={'target': 'pile'}, laws=lambda s: [UpdateLaw(s.target.h, topple, neighborhood=cross)]
 )
-sandpile = System(elements=[pile], interactions=[toppling]).prepare()
-sandpile.simulate(until=1).get_values('pile.h')[-1].reshape(3, 3).tolist()
+sandpile = System(elements=[pile], interactions=[toppling], until=1).prepare()
+sandpile.simulate().get_values('pile.h')[-1].reshape(3, 3).tolist()
 ```
 
 With `center=True` the rule receives the site itself before its four neighbours. The centre topples, and each of
@@ -886,11 +884,11 @@ def majority(opinion, *neighbours, **kwargs):
 camps = [1, 1, 0, 0] * 4
 camps[5] = 0
 people = Element('people', values={'o': camps}, space=LatticeSpace((4, 4)))
-moore = RadiusNeighborhood(1, metric='chebyshev', center=True)
+moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 vote = Interaction(
     'vote', roles={'target': 'people'}, laws=lambda s: [UpdateLaw(s.target.o, majority, neighborhood=moore)]
 )
-opinions = System(elements=[people], interactions=[vote]).prepare().simulate(until=1)
+opinions = System(elements=[people], interactions=[vote], until=1).prepare().simulate()
 opinions.get_values('people.o')[-1].reshape(4, 4).astype(int).tolist()
 ```
 
@@ -908,8 +906,8 @@ sandpile rule above receives the site first, at `(0, 0)`, and its four neighbour
 **How it combines.** It is the neighbourhood of local rules, of the `neighbors` reduction, of the pairs of an
 interaction with `within=`, and of the hyperedges of a continuous space. Its partners are groups with positions on a
 `ContinuousSpace`, or elements on the sites of a `LatticeSpace`. A neighbourhood
-of one direction, or of an order of its own, such as a cell and its two neighbours from left to right, needs a
-`LatticeNeighborhood`.
+of one direction, or of an order of its own, such as a cell and its two neighbours from left to right, needs the kind
+`'lattice'`.
 
 **Limits and errors.** The radius is positive, and `prepare` raises a `ValidationError` otherwise.
 
@@ -917,36 +915,19 @@ of one direction, or of an order of its own, such as a cell and its two neighbou
 from skcomplex.core.errors import ValidationError
 
 try:
-    RadiusNeighborhood(0.0).prepare()
+    Neighborhood('radius', {'radius': 0.0}).prepare()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message asks for a positive radius. The fix is a radius above zero, such as `1.0`.
+The message reads "The radius of Neighborhood 'neighborhood' is 0.0. Give a positive radius." The fix is a radius
+above zero, such as `1.0`. The half-angle `angle` lies in `(0, pi]`, so the sight of a bird that sees all but a cone
+behind it is `Neighborhood('radius', {'radius': 1.0, 'angle': 3 * math.pi / 4})`.
 
-**A field realization.** A field names the range, such as the sight of a bird with its field of view.
+### Nearest
 
-```python continuation
-import math
-
-
-class SightNeighborhood(RadiusNeighborhood):
-    def __init__(self, reach=1.0, *, label='sight'):
-        super().__init__(reach, angle=3 * math.pi / 4, label=label)
-
-
-round(SightNeighborhood().angle, 3)
-```
-
-The half-angle is 2.356, three quarters of `pi`, so the bird sees all but a cone behind it.
-
-See its [fact sheet](../../../components/spaces.md#radiusneighborhood)
-and its [API entry][skcomplex.core.components.spaces.RadiusNeighborhood].
-
-## NearestNeighborhood
-
-A `NearestNeighborhood` takes the `k` members of a continuous space closest to each member, whatever their distance.
+The kind `'nearest'` takes the `k` members of a continuous space closest to each member, whatever their distance.
 Starlings in a flock follow a fixed number of nearest birds. Here each bird takes the mean heading of its nearest
 bird.
 
@@ -955,22 +936,23 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, NearestNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
 def following(k):
+    nearest = Neighborhood('nearest', {'k': k})
     return lambda s: [
-        UpdateLaw(s.target.heading, neighbors(s.target.other.heading, over=NearestNeighborhood(k), reduce='mean'))
+        UpdateLaw(s.target.heading, neighbors(s.target.other.heading, kind='mean', neighborhood=nearest))
     ]
 
 
 starlings = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'heading': [0.0, 0.5, 1.0, 2.0, 3.0]}
 sky = ContinuousSpace(extent=(10.0, 10.0))
-flock = Element('flock', values=starlings, size=5, space=sky)
+flock = Element('flock', values=starlings, n_members=5, space=sky)
 follow = Interaction('follow', roles={'target': 'flock'}, laws=following(1))
-system = System(elements=[flock], interactions=[follow]).prepare()
-system.simulate(until=1).get_values('flock.heading')[-1].tolist()
+system = System(elements=[flock], interactions=[follow], until=1).prepare()
+system.simulate().get_values('flock.heading')[-1].tolist()
 ```
 
 Unlike a radius, the nearest bird always exists, so the lone birds on the right also follow one: the bird at
@@ -980,8 +962,8 @@ Robots of a swarm align with their two nearest robots, which here means the mean
 
 ```python continuation
 swarm = Interaction('swarm', roles={'target': 'flock'}, laws=following(2))
-system = System(elements=[flock], interactions=[swarm]).prepare()
-system.simulate(until=1).get_values('flock.heading')[-1].tolist()
+system = System(elements=[flock], interactions=[swarm], until=1).prepare()
+system.simulate().get_values('flock.heading')[-1].tolist()
 ```
 
 The headings become 0.75, 0.5, 0.25, 2.0, and 1.5. Each of the two lone birds takes the mean of the other lone bird
@@ -1001,32 +983,18 @@ at most `k` other members gives each member all the others.
 from skcomplex.core.errors import ValidationError
 
 try:
-    NearestNeighborhood(2.5).prepare()
+    Neighborhood('nearest', {'k': 2.5}).prepare()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message reads "A nearest neighbourhood needs a whole number of neighbours of at least 1, but got 2.5." The fix is
-`NearestNeighborhood(2)`.
+The message reads "The k of Neighborhood 'neighborhood' is 2.5. Give a whole number of neighbours of at least 1."
+The fix is `Neighborhood('nearest', {'k': 2})`.
 
-**A field realization.** A field fixes the number, such as the seven nearest birds that a starling follows.
+### Delaunay
 
-```python continuation
-class StarlingNeighborhood(NearestNeighborhood):
-    def __init__(self, *, label='starlings'):
-        super().__init__(7, label=label)
-
-
-StarlingNeighborhood().k
-```
-
-See its [fact sheet](../../../components/spaces.md#nearestneighborhood)
-and its [API entry][skcomplex.core.components.spaces.NearestNeighborhood].
-
-## DelaunayNeighborhood
-
-A `DelaunayNeighborhood` joins two members when their Voronoi cells touch, the regions of the plane closer to each of
+The kind `'delaunay'` joins two members when their Voronoi cells touch, the regions of the plane closer to each of
 them than to any other member. In a tissue each cell pushes on the cells that touch it. Here four cells sit at the
 corners of a square and one at its centre.
 
@@ -1035,20 +1003,20 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, DelaunayNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
 def touching(neighborhood):
-    return lambda s: [UpdateLaw(s.target.touching, neighbors(1.0, over=neighborhood))]
+    return lambda s: [UpdateLaw(s.target.touching, neighbors(1.0, neighborhood=neighborhood))]
 
 
 cells = {'x': [0.5, 1.5, 1.5, 0.5, 1.0], 'y': [0.5, 0.5, 1.5, 1.5, 1.0], 'touching': 0.0}
 dish = ContinuousSpace(extent=(2.0, 2.0))
-tissue = Element('tissue', values=cells, size=5, space=dish)
-touch = Interaction('touch', roles={'target': 'tissue'}, laws=touching(DelaunayNeighborhood()))
-system = System(elements=[tissue], interactions=[touch]).prepare()
-system.simulate(until=1).get_values('tissue.touching')[-1].tolist()
+tissue = Element('tissue', values=cells, n_members=5, space=dish)
+touch = Interaction('touch', roles={'target': 'tissue'}, laws=touching(Neighborhood('delaunay')))
+system = System(elements=[tissue], interactions=[touch], until=1).prepare()
+system.simulate().get_values('tissue.touching')[-1].tolist()
 ```
 
 Each corner touches its two neighbouring corners and the centre, and the centre touches all four corners.
@@ -1057,9 +1025,9 @@ Bubbles of a foam share walls in the same way. With `center=True` each bubble al
 bubble and its neighbours needs.
 
 ```python continuation
-foam = Interaction('foam', roles={'target': 'tissue'}, laws=touching(DelaunayNeighborhood(center=True)))
-system = System(elements=[tissue], interactions=[foam]).prepare()
-system.simulate(until=1).get_values('tissue.touching')[-1].tolist()
+foam = Interaction('foam', roles={'target': 'tissue'}, laws=touching(Neighborhood('delaunay', {'center': True})))
+system = System(elements=[tissue], interactions=[foam], until=1).prepare()
+system.simulate().get_values('tissue.touching')[-1].tolist()
 ```
 
 Each count grows by one: 4 for every corner and 5 for the centre.
@@ -1078,30 +1046,19 @@ a network the run raises a `ValidationError`, since members there have no positi
 from skcomplex.core.errors import ValidationError
 
 row = Element('row', values={'touching': 0.0}, space=LatticeSpace(4))
-touch = Interaction('touch', roles={'target': 'row'}, laws=touching(DelaunayNeighborhood()))
+touch = Interaction('touch', roles={'target': 'row'}, laws=touching(Neighborhood('delaunay')))
 try:
-    System(elements=[row], interactions=[touch]).prepare().simulate(until=1)
+    System(elements=[row], interactions=[touch], until=1).prepare().simulate()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message says that the reduction over `DelaunayNeighborhood()` needs a `ContinuousSpace`, but the group lives on a
+The message says that the reduction over `Neighborhood('delaunay')` needs a `ContinuousSpace`, but the group lives on a
 `LatticeSpace`. The fix is a continuous space, or `neighborhood=None` for the neighbours of the lattice.
 
-**A field realization.** A field names the contact, such as the cells of a tissue that share a wall.
-
-```python continuation
-class ContactNeighborhood(DelaunayNeighborhood):
-    def __init__(self, *, label='contact'):
-        super().__init__(label=label)
-
-
-ContactNeighborhood().prepare().label
-```
-
-See its [fact sheet](../../../components/spaces.md#delaunayneighborhood)
-and its [API entry][skcomplex.core.components.spaces.DelaunayNeighborhood].
+See its [fact sheet](../../../components/spaces.md#neighborhood)
+and its [API entry][skcomplex.core.components.spaces.Neighborhood].
 
 ## BaseNeighborhood
 
@@ -1111,9 +1068,9 @@ of the memory set `MemoryNeighborhood` of the automata package above, gives them
 spaces it is read on with `_get_spaces`.
 
 ```python
-from skcomplex.core.components.spaces import BaseNeighborhood, LatticeNeighborhood, RadiusNeighborhood
+from skcomplex.core.components.spaces import BaseNeighborhood, Neighborhood
 
-issubclass(LatticeNeighborhood, BaseNeighborhood), issubclass(RadiusNeighborhood, BaseNeighborhood)
+issubclass(Neighborhood, BaseNeighborhood)
 ```
 
 See its [fact sheet](../../../components/spaces.md#baseneighborhood)

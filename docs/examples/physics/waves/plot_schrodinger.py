@@ -12,7 +12,7 @@ velocity and spreads on a periodic lattice.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import ETDRK4Solver
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.common.quantum import operator_measures
 from skcomplex.systems.physics.waves import SchrodingerSystem
@@ -20,7 +20,7 @@ from skcomplex.systems.physics.waves import SchrodingerSystem
 SYSTEM = 'schrodinger'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = SchrodingerSystem().prepare().simulate(observers=[observer], random_state=0)
+simulation = SchrodingerSystem().prepare().simulate(observers=[observer])
 
 # %%
 # Fields, operators, and dephasing
@@ -32,7 +32,9 @@ simulation = SchrodingerSystem().prepare().simulate(observers=[observer], random
 # its trace stays 1.
 
 spacing = 40.0 / 128
-fields = SchrodingerSystem(n_sites=128).set_params(solver=ETDRK4Solver(dt=0.01)).prepare().simulate(dt=0.5)
+fields = (
+    SchrodingerSystem(n_sites=128).set_params(solver=SplitSolver(method='etdrk4', dt=0.01)).prepare().simulate(dt=0.5)
+)
 operators = SchrodingerSystem(n_sites=128, formulation='operators').prepare().simulate(dt=0.5)
 density = (fields.get_values('packet.u') ** 2 + fields.get_values('packet.w') ** 2) * spacing
 probability = np.abs(operators.get_values('system.state')) ** 2

@@ -6,7 +6,7 @@ Feedback controllers keep the plants at the set point.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,17 +15,18 @@ from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
 from ....core.analysis import linearization
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
+PID_INVERTED_PENDULUM_SOLVER = RungeKuttaSolver(dt=0.001)
+LQR_OSCILLATOR_SOLVER = RungeKuttaSolver(dt=0.001)
 GRAVITY = 9.81
 FORCE_LIMIT = 50.0
 
@@ -37,7 +38,8 @@ class CartPendulumInteraction(Interaction):
     length `l`, at the angle `theta` from upright, positive towards negative `x`. The equations of motion are
     `(M + m) x'' - m l theta'' cos(theta) + m l theta'^2 sin(theta) = force` and
     `l theta'' - x'' cos(theta) = g sin(theta)`, so upright is unstable and a positive force tilts the pendulum back
-    from a positive angle. The cart holds `x`, `theta`, the control input `force`, and its masses and length.
+    from a positive angle. The cart holds `x`, `theta`, and the control input `force`, and the motion holds the masses
+    and the length.
 
     Args:
         label:
@@ -49,16 +51,25 @@ class CartPendulumInteraction(Interaction):
         g:
             The acceleration of gravity.
 
+        M:
+            The mass of the cart.
+
+        m:
+            The mass at the end of the rod.
+
+        l:
+            The length of the rod.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.engineering.control import CartPendulumInteraction
-        >>> cart = Element('cart', values={'x': 0.0, 'theta': 0.1, 'force': 0.0, 'M': 1.0, 'm': 0.1, 'l': 0.5})
+        >>> cart = Element('cart', values={'x': 0.0, 'theta': 0.1, 'force': 0.0})
         >>> System(elements=[cart], interactions=[CartPendulumInteraction('motion', target='cart')]).prepare().states_
         ('cart.x', "cart.x'", 'cart.theta', "cart.theta'")
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -66,10 +77,16 @@ class CartPendulumInteraction(Interaction):
         *,
         target: Role,
         g: Annotated[float, RealSet.open(0, oo)] = GRAVITY,
+        M: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        m: Annotated[float, RealSet.open(0, oo)] = 0.1,
+        l: Annotated[float, RealSet.open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
+        self.M = M
+        self.m = m
+        self.l = l
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the equations of motion of the cart and the pendulum.
@@ -79,27 +96,25 @@ class CartPendulumInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        cart, t = context.target, context.t
+        s, cart, t = context, context.target, context.t
         x_acceleration, theta_acceleration = cart.x.diff(t, 2), cart.theta.diff(t, 2)
         spin = cart.theta.diff(t)
         self.laws_: list[BaseLaw] = [
             ConstraintLaw(
-                (cart.M + cart.m) * x_acceleration
-                - cart.m * cart.l * theta_acceleration * cos(cart.theta)
-                + cart.m * cart.l * spin**2 * sin(cart.theta)
+                (s.M + s.m) * x_acceleration
+                - s.m * s.l * theta_acceleration * cos(cart.theta)
+                + s.m * s.l * spin**2 * sin(cart.theta)
                 == cart.force,
             ),
-            ConstraintLaw(
-                cart.l * theta_acceleration - x_acceleration * cos(cart.theta) == context.g * sin(cart.theta),
-            ),
+            ConstraintLaw(s.l * theta_acceleration - x_acceleration * cos(cart.theta) == s.g * sin(cart.theta)),
         ]
 
 
 class DrivenOscillatorInteraction(Interaction):
     """Motion of a damped harmonic oscillator that a force per unit mass drives.
 
-    It follows `x'' = -omega^2 x - 2 zeta omega x' + force`, with the natural frequency `omega`, the damping ratio
-    `zeta`, and the control input `force` of the element it binds. A controller that sets `force`, such as
+    It follows `x'' = -omega^2 x - 2 zeta omega x' + force`, with the natural frequency `omega` and the damping ratio
+    `zeta` it holds, and the control input `force` of the element it binds. A controller that sets `force`, such as
     `StateFeedbackInteraction`, closes the loop, and without one `force` is a parameter that `linearization` takes as a
     control.
 
@@ -108,21 +123,36 @@ class DrivenOscillatorInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the oscillator, with the values `x`, `force`, `omega`, and `zeta`.
+            The path of the oscillator, with the values `x` and `force`.
+
+        omega:
+            The natural frequency.
+
+        zeta:
+            The damping ratio.
 
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.engineering.control import DrivenOscillatorInteraction
-        >>> oscillator = Element('oscillator', values={'x': 1.0, 'force': 0.0, 'omega': 1.0, 'zeta': 0.0})
-        >>> motion = DrivenOscillatorInteraction('motion', target='oscillator')
+        >>> oscillator = Element('oscillator', values={'x': 1.0, 'force': 0.0})
+        >>> motion = DrivenOscillatorInteraction('motion', target='oscillator', zeta=0.0)
         >>> System(elements=[oscillator], interactions=[motion]).prepare().states_
         ('oscillator.x', "oscillator.x'")
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        omega: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        zeta: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.omega = omega
+        self.zeta = zeta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the oscillator.
@@ -133,8 +163,8 @@ class DrivenOscillatorInteraction(Interaction):
         """
         super()._prepare(context)
         oscillator, t = context.target, context.t
-        x, omega = oscillator.x, oscillator.omega
-        acceleration = -(omega**2) * x - 2 * oscillator.zeta * omega * x.diff(t) + oscillator.force
+        x, omega = oscillator.x, context.omega
+        acceleration = -(omega**2) * x - 2 * context.zeta * omega * x.diff(t) + oscillator.force
         self.laws_: list[BaseLaw] = [RateLaw(x.diff(t, 2), acceleration)]
 
 
@@ -185,7 +215,7 @@ class PIDInteraction(Interaction):
         40.0
     """
 
-    law_classes = (RateLaw, UpdateLaw)
+    _law_classes = (RateLaw, UpdateLaw)
 
     def __init__(
         self,
@@ -339,11 +369,37 @@ class PidInvertedPendulumSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Åström and Murray 2008
 
     Examples:
         >>> from skcomplex.systems.engineering.control import PidInvertedPendulumSystem
@@ -351,17 +407,13 @@ class PidInvertedPendulumSystem(BaseSystem):
         50.0
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'feedback', 'pid', 'unstable equilibrium', 'ode')
-    references = ('Åström and Murray 2008',)
-    until = 5.0
-    dt = 0.05
-    observables = (Observable('tilt', _get_tilt),)
+    _topics = ('control', 'feedback', 'pid', 'unstable equilibrium', 'ode')
+    _observables = (Observable('tilt', _get_tilt),)
 
     def __init__(
         self,
-        theta: float = 0.1,
         *,
+        theta: float = 0.1,
         kp: float = 40.0,
         ki: float = 1.0,
         kd: float = 8.0,
@@ -369,10 +421,28 @@ class PidInvertedPendulumSystem(BaseSystem):
         m: float = 0.1,
         l: float = 0.5,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = PID_INVERTED_PENDULUM_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.theta = theta
         self.kp = kp
         self.ki = ki
@@ -381,10 +451,9 @@ class PidInvertedPendulumSystem(BaseSystem):
         self.m = m
         self.l = l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        values = {'x': 0.0, 'theta': self.theta, 'force': 0.0, 'M': self.M, 'm': self.m, 'l': self.l}
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        values = {'x': 0.0, 'theta': self.theta, 'force': 0.0}
         controller = PIDInteraction(
             'pid',
             plant='cart',
@@ -396,18 +465,17 @@ class PidInvertedPendulumSystem(BaseSystem):
             kd=self.kd,
             limits=(-FORCE_LIMIT, FORCE_LIMIT),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('cart', values=values), Element('memory', values={'value': 0.0})],
-            interactions=[controller, CartPendulumInteraction('motion', target='cart')],
-            solver=RK4Solver(dt=0.001),
+            interactions=[controller, CartPendulumInteraction('motion', target='cart', M=self.M, m=self.m, l=self.l)],
         )
 
 
 def _get_oscillator_energy(s: SimpleNamespace) -> Expression:
-    """Return the energy per unit mass of the oscillator, `(x'^2 + omega^2 x^2) / 2`."""
+    """Return the energy per unit mass of the oscillator, `(x'^2 + omega^2 x^2) / 2`, at the frequency of `motion`."""
     oscillator = s.oscillator
-    energy: Expression = (oscillator.x.diff(s.t) ** 2 + oscillator.omega**2 * oscillator.x**2) / 2
+    energy: Expression = (oscillator.x.diff(s.t) ** 2 + s.motion.omega**2 * oscillator.x**2) / 2
     return energy
 
 
@@ -438,11 +506,37 @@ class LqrOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Åström and Murray 2008
 
     Examples:
         >>> from skcomplex.systems.engineering.control import LqrOscillatorSystem
@@ -450,38 +544,51 @@ class LqrOscillatorSystem(BaseSystem):
         [2.317, 3.825]
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'feedback', 'linear-quadratic regulator', 'oscillator', 'ode')
-    references = ('Åström and Murray 2008',)
-    until = 10.0
-    dt = 0.05
-    observables = (Observable('energy', _get_oscillator_energy),)
+    _topics = ('control', 'feedback', 'linear-quadratic regulator', 'oscillator', 'ode')
+    _observables = (Observable('energy', _get_oscillator_energy),)
 
     def __init__(
         self,
-        x: float = 1.0,
         *,
+        x: float = 1.0,
         omega: float = 1.0,
         zeta: float = 0.0,
         q: float = 1.0,
         r: float = 0.1,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = LQR_OSCILLATOR_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.omega = omega
         self.zeta = zeta
         self.q = q
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        values = {'x': self.x, 'force': 0.0, 'omega': self.omega, 'zeta': self.zeta}
-        oscillator = Element('oscillator', values=values)
-        motion = DrivenOscillatorInteraction('motion', target='oscillator')
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        oscillator = Element('oscillator', values={'x': self.x, 'force': 0.0})
+        motion = DrivenOscillatorInteraction('motion', target='oscillator', omega=self.omega, zeta=self.zeta)
+
         linear = linearization(
             System(elements=[oscillator], interactions=[motion]),
             controls=['oscillator.force'],
@@ -501,9 +608,8 @@ class LqrOscillatorSystem(BaseSystem):
             gain=tuple(float(value) for value in gain[0]),
             limits=(-FORCE_LIMIT, FORCE_LIMIT),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[oscillator],
             interactions=[regulator, motion],
-            solver=RK4Solver(dt=0.001),
         )

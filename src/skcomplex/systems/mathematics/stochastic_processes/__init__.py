@@ -6,6 +6,8 @@ The package covers random walks, Markov sources, counting, urn, branching, and s
 from ._branching import (
     BranchingInteraction,
     GaltonWatsonSystem,
+    GenerationElement,
+    GenerationInteraction,
     IndividualElement,
 )
 from ._counting import (
@@ -55,6 +57,7 @@ from ._sources import (
 )
 from ._urns import (
     PolyaDrawInteraction,
+    PolyaStepInteraction,
     PolyaUrnElement,
     PolyaUrnSystem,
 )
@@ -62,8 +65,12 @@ from ._walks import (
     AgeingRandomWalkSystem,
     AgeingStepInteraction,
     AgeingWalkerElement,
+    DiscreteStepInteraction,
     MemoryStepInteraction,
     MemoryWalkerElement,
+    NetworkStepInteraction,
+    NetworkWalkerElement,
+    NetworkWalkerView,
     PersistentRandomWalkSystem,
     PersistentStepInteraction,
     PersistentWalkerElement,
@@ -89,10 +96,13 @@ __all__: list[str] = [
     'BreakingInteraction',
     'CascadeInteraction',
     'CascadingSampleSpaceReducingSystem',
+    'DiscreteStepInteraction',
     'ExponentialGrowthAtRandomTimesSystem',
     'FragmentElement',
     'FragmentationSystem',
     'GaltonWatsonSystem',
+    'GenerationElement',
+    'GenerationInteraction',
     'HiddenMarkovSourceElement',
     'HiddenMarkovSourceSystem',
     'IndividualElement',
@@ -103,6 +113,9 @@ __all__: list[str] = [
     'MarkovSourceSystem',
     'MemoryStepInteraction',
     'MemoryWalkerElement',
+    'NetworkStepInteraction',
+    'NetworkWalkerElement',
+    'NetworkWalkerView',
     'ObservedGrowthElement',
     'ObservedGrowthInteraction',
     'OnOffIntermittencySystem',
@@ -113,6 +126,7 @@ __all__: list[str] = [
     'PoissonEventsInteraction',
     'PoissonProcessSystem',
     'PolyaDrawInteraction',
+    'PolyaStepInteraction',
     'PolyaUrnElement',
     'PolyaUrnSystem',
     'QueueElement',

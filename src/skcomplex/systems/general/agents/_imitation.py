@@ -4,7 +4,7 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -12,18 +12,24 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.base import BaseSpec
-from ....core.components import Tags
+from ....core import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, neighbors, uniform, where
-from ....core.components.spaces import AdjacencyNeighborhood
+from ....core.components.laws.utils import draw, neighbors, where
+from ....core.components.spaces import Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.enums import ScheduleKind
 from ....core.errors import ValidationError
 from ....core.types import Role
 
 RULES = ('random', 'majority', 'best', 'better', 'fermi')
+SCHEDULES = (
+    None,
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
+)
 TIES = ('first', 'random')
 
 
@@ -94,6 +100,15 @@ class ImitationInteraction(Interaction):
         ties:
             The neighbour the rule `'best'` copies among ties with a schedule, `'first'` or `'random'`.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
+            `system.get_parameter(name, agent)`.
+
     Raises:
         ValidationError:
             The rule, the schedule, or the ties are unknown, the rule `'better'` or ties other than `'first'` are given
@@ -109,9 +124,9 @@ class ImitationInteraction(Interaction):
         'better'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (JumpLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (JumpLaw, UpdateLaw)
 
-    draws = True
+    _draws = True
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rule, the updates, or the jumps of the imitation.
@@ -140,8 +155,10 @@ class ImitationInteraction(Interaction):
         phase: str | None = None,
         schedule: str | None = None,
         ties: str = 'first',
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.state = state
         self.payoff = payoff
@@ -168,7 +185,7 @@ class ImitationInteraction(Interaction):
 
         It also raises it for ties other than first without a schedule.
         """
-        self._check_variant('schedule', self.schedule, (None, *ScheduleKind))
+        self._check_variant('schedule', self.schedule, SCHEDULES)
         self._check_variant('ties', self.ties, TIES)
         if self.schedule is None and self.ties != 'first':
             error_msg = (
@@ -177,7 +194,7 @@ class ImitationInteraction(Interaction):
             )
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for unknown rule, schedule, or ties, or repeated options.
 
         Raises:
@@ -185,8 +202,8 @@ class ImitationInteraction(Interaction):
                 The rule, the schedule, or the ties are unknown, the rule `'better'` or ties other than `'first'` are
                 given without a schedule, or the options are not distinct.
         """
-        super()._check_arguments()
-        self._check_variant('rule', self.rule, RULES, (BaseSpec,))
+        super()._check()
+        self._check_variant('rule', self.rule, RULES, custom=True)
         if self.rule == 'better' and self.schedule is None:
             error_msg = f'The rule of imitation {self.rule!r} runs with a schedule only, such as `"synchronous"`.'
             raise ValidationError(error_msg)
@@ -205,12 +222,12 @@ class ImitationInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = self._get_imitation_laws(context)
 
-    def _get_neighborhood(self) -> AdjacencyNeighborhood | None:
+    def _get_neighborhood(self) -> Neighborhood | None:
         """Return the neighbourhood of the layer.
 
         It returns `None` for the neighbourhood of the space.
         """
-        return None if self.layer is None else AdjacencyNeighborhood(layer=self.layer)
+        return None if self.layer is None else Neighborhood('adjacency', {'layer': self.layer})
 
     def _get_fermi(self, member: SimpleNamespace, other: SimpleNamespace, intensity: Expression) -> Expression:
         """Return the Fermi probability that a member copies another of a different payoff."""
@@ -220,7 +237,8 @@ class ImitationInteraction(Interaction):
         """Return the number of the neighbours of the target that hold every option."""
         source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
         return {
-            option: neighbors(where(getattr(source, self.state) == option, 1, 0), over=over) for option in self.options
+            option: neighbors(where(getattr(source, self.state) == option, 1, 0), neighborhood=over)
+            for option in self.options
         }
 
     def _get_majority(self, namespace: SimpleNamespace) -> dict[float, Expression]:
@@ -245,8 +263,8 @@ class ImitationInteraction(Interaction):
         """
         source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
         payoff = getattr(source, self.payoff)
-        best = neighbors(getattr(source, self.state), over=over, reduce='argmax', weight=payoff)
-        largest = neighbors(payoff, over=over, reduce='max')
+        best = neighbors(getattr(source, self.state), kind='argmax', neighborhood=over, weights=payoff)
+        largest = neighbors(payoff, kind='max', neighborhood=over)
         return best, where(largest > getattr(self._get_member(namespace, 'target'), self.payoff), 1, 0)
 
     def _switches(self, value: Expression, rate: Expression, chosen: Expression) -> list[BaseLaw]:
@@ -311,13 +329,13 @@ class ImitationInteraction(Interaction):
         if self.rule == 'fermi':
             fermi = self._get_fermi(target, source, self._get_parameter_symbol('intensity', namespace))
             weights = [
-                probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, over=over)
+                probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, neighborhood=over)
                 for option in self.options
             ]
         else:
             weights = [probability * counts[option] for option in self.options]
         stay = degree - sum(weights, SR(0)) + where(degree == 0, 1, 0)
-        index = categorical(self._get_draw_name(value, 'imitation'), [stay, *weights])
+        index = draw(self._get_draw_name(value, 'imitation'), 'categorical', weights=[stay, *weights])
         return value + sum(
             (where(index == position + 1, option - value, 0) for position, option in enumerate(self.options)),
             SR(0),
@@ -343,7 +361,7 @@ class ImitationInteraction(Interaction):
             UpdateLaw(
                 value,
                 where(
-                    uniform(self._get_draw_name(value, 'imitation'))
+                    draw(self._get_draw_name(value, 'imitation'), 'uniform')
                     < self._get_parameter_symbol('probability', namespace),
                     imitated,
                     value,
@@ -381,7 +399,7 @@ class ImitationInteraction(Interaction):
 
         It returns `None` for the agent to keep its own.
         """
-        rng = system.rng
+        rng = system.random_state
         if self.rule == 'majority':
             counts = [sum(getattr(other, self.state) == option for other in neighbours) for option in self.options]
             leaders = np.flatnonzero(np.asarray(counts) == max(counts))
@@ -411,7 +429,7 @@ class ImitationInteraction(Interaction):
         neighbours = [other for other in agent.get_neighbors(layer=self.layer) if other.group in groups]
         given = self._get_argument('probability') is not None
         probability = self._get_parameter_value('probability', system) if given else 1.0
-        if not neighbours or system.rng.random() >= probability:
+        if not neighbours or system.random_state.random() >= probability:
             return None
         return self._choose(agent, neighbours, system)
 

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -11,18 +11,20 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 from ...general.dynamics import ReactionDiffusionSystem
 from ...general.dynamics.types import Equations
+
+ALIEV_PANFILOV_SOLVER = RungeKuttaSolver(dt=0.05)
+BARKLEY_SOLVER = RungeKuttaSolver(dt=0.2)
 
 
 class AlievPanfilovElement(Element):
@@ -38,28 +40,13 @@ class AlievPanfilovElement(Element):
         v:
             The initial recovery.
 
-        k:
-            The strength of the excitation.
-
-        a:
-            The excitation threshold.
-
-        epsilon0:
-            The recovery rate far from the excited state.
-
-        mu1:
-            The growth of the recovery rate with the recovery.
-
-        mu2:
-            The offset of the recovery rate.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import AlievPanfilovElement
-        >>> AlievPanfilovElement('tissue').k
-        8.0
+        >>> AlievPanfilovElement('tissue', u=1.0).u
+        1.0
     """
 
     def __init__(
@@ -68,21 +55,11 @@ class AlievPanfilovElement(Element):
         *,
         u: float | Array = 0.0,
         v: float | Array = 0.0,
-        k: Annotated[float | Array, RealSet.open(0, oo)] = 8.0,
-        a: Annotated[float | Array, RealSet.open(0, oo)] = 0.15,
-        epsilon0: Annotated[float | Array, RealSet.open(0, oo)] = 0.002,
-        mu1: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
-        mu2: Annotated[float | Array, RealSet.open(0, oo)] = 0.3,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.u = u
         self.v = v
-        self.k = k
-        self.a = a
-        self.epsilon0 = epsilon0
-        self.mu1 = mu1
-        self.mu2 = mu2
 
 
 class AlievPanfilovInteraction(Interaction):
@@ -100,17 +77,47 @@ class AlievPanfilovInteraction(Interaction):
         target:
             The path of the tissue, whose values are `u`, `v`, `k`, `a`, `epsilon0`, `mu1`, and `mu2`.
 
+        k:
+            The strength of the excitation.
+
+        a:
+            The excitation threshold.
+
+        epsilon0:
+            The recovery rate far from the excited state.
+
+        mu1:
+            The growth of the recovery rate with the recovery.
+
+        mu2:
+            The offset of the recovery rate.
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import AlievPanfilovInteraction
         >>> AlievPanfilovInteraction('kinetics', target='tissue').target
         'tissue'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        k: Annotated[float | Array, RealSet.open(0, oo)] = 8.0,
+        a: Annotated[float | Array, RealSet.open(0, oo)] = 0.15,
+        epsilon0: Annotated[float | Array, RealSet.open(0, oo)] = 0.002,
+        mu1: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
+        mu2: Annotated[float | Array, RealSet.open(0, oo)] = 0.3,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.k = k
+        self.a = a
+        self.epsilon0 = epsilon0
+        self.mu1 = mu1
+        self.mu2 = mu2
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the excited potential and its state-dependent recovery.
@@ -121,10 +128,10 @@ class AlievPanfilovInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        recovery_rate = s.epsilon0 + s.mu1 * s.v / (s.u + s.mu2)
+        recovery_rate = context.epsilon0 + context.mu1 * s.v / (s.u + context.mu2)
         self.laws_ = [
-            RateLaw(s.u, -s.k * s.u * (s.u - s.a) * (s.u - 1) - s.u * s.v),
-            RateLaw(s.v, recovery_rate * (-s.v - s.k * s.u * (s.u - s.a - 1))),
+            RateLaw(s.u, -context.k * s.u * (s.u - context.a) * (s.u - 1) - s.u * s.v),
+            RateLaw(s.v, recovery_rate * (-s.v - context.k * s.u * (s.u - context.a - 1))),
         ]
 
 
@@ -162,28 +169,51 @@ class AlievPanfilovSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Aliev and Panfilov 1996
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import AlievPanfilovSystem
-        >>> AlievPanfilovSystem((20, 20)).prepare().system_.elements[0].k
+        >>> AlievPanfilovSystem(shape=(20, 20)).prepare().system_.interactions[0].k
         8.0
     """
 
-    field = 'biology/physiology'
-    topics = ('field', 'excitable media', 'spirals', 'cardiac', 'pde')
-    references = ('Aliev and Panfilov 1996', 'Datseris and Parlitz 2022')
-    until = 200.0
-    dt = 2.0
+    _topics = ('field', 'excitable media', 'spirals', 'cardiac', 'pde')
 
     def __init__(
         self,
-        shape: Sequence[int] = (100, 100),
         *,
+        shape: Sequence[int] = (100, 100),
         D: float = 1.0,
         k: float = 8.0,
         a: float = 0.15,
@@ -191,10 +221,28 @@ class AlievPanfilovSystem(BaseSystem):
         mu1: float = 0.2,
         mu2: float = 0.3,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ALIEV_PANFILOV_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.D = D
         self.k = k
@@ -203,14 +251,8 @@ class AlievPanfilovSystem(BaseSystem):
         self.mu1 = mu1
         self.mu2 = mu2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Aliev-Panfilov system of cardiac tissue.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Aliev-Panfilov system of cardiac tissue."""
         rows, columns = self.shape
         u, v = np.zeros(self.shape), np.zeros(self.shape)
         u[: rows // 2, :] = 1.0
@@ -220,11 +262,6 @@ class AlievPanfilovSystem(BaseSystem):
             'tissue',
             u=u,
             v=v,
-            k=self.k,
-            a=self.a,
-            epsilon0=self.epsilon0,
-            mu1=self.mu1,
-            mu2=self.mu2,
             space=space,
         )
         diffusion = Interaction(
@@ -232,12 +269,19 @@ class AlievPanfilovSystem(BaseSystem):
             roles={'target': 'tissue'},
             laws=lambda s: [RateLaw(s.target.u, self.D * laplacian(s.target.u))],
         )
-        kinetics = AlievPanfilovInteraction('kinetics', target='tissue')
-        self.system_ = System(
+        kinetics = AlievPanfilovInteraction(
+            'kinetics',
+            target='tissue',
+            k=self.k,
+            a=self.a,
+            epsilon0=self.epsilon0,
+            mu1=self.mu1,
+            mu2=self.mu2,
+        )
+        return System(
             self.label,
             elements=[tissue],
             interactions=[kinetics, diffusion],
-            solver=RK4Solver(dt=0.05),
         )
 
 
@@ -277,28 +321,51 @@ class BarkleySystem(ReactionDiffusionSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Barkley 1991
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import BarkleySystem
-        >>> BarkleySystem((20, 20), gamma=3.0).prepare().system_.elements[0].values['gamma']
+        >>> BarkleySystem(shape=(20, 20), gamma=3.0).prepare().system_.get_params()['equations__gamma']
         3.0
     """
 
-    field = 'biology/physiology'
-    topics = ('field', 'excitable media', 'spirals', 'spatiotemporal chaos', 'pde')
-    references = ('Barkley 1991', 'Datseris and Parlitz 2022')
-    until = 400.0
-    dt = 4.0
+    _topics = ('field', 'excitable media', 'spirals', 'spatiotemporal chaos', 'pde')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         spacing: float = 3.0,
         d: float = 1.0,
         a: float = 0.6,
@@ -306,10 +373,29 @@ class BarkleySystem(ReactionDiffusionSystem):
         epsilon: float = 0.02,
         gamma: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 4.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BARKLEY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='medium',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape: Sequence[int] = shape
         self.spacing = spacing
         self.d = d
@@ -317,14 +403,6 @@ class BarkleySystem(ReactionDiffusionSystem):
         self.b = b
         self.epsilon = epsilon
         self.gamma = gamma
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.2)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the sites."""
-        return 'medium'
 
     def _get_space(self) -> LatticeSpace:
         """Return the reflecting lattice of the shape and the spacing."""
@@ -346,8 +424,8 @@ class BarkleySystem(ReactionDiffusionSystem):
     def _get_equations(self) -> Equations:
         """Return the cubic excitation and its slow recovery."""
         return {
-            'u': lambda s: s.target.u * (1 - s.target.u) * (s.target.u - (s.target.w + s.target.b) / s.target.a),
-            'w': lambda s: s.target.epsilon * (s.target.u**s.target.gamma - s.target.w),
+            'u': lambda s: s.target.u * (1 - s.target.u) * (s.target.u - (s.target.w + s.b) / s.a),
+            'w': lambda s: s.epsilon * (s.target.u**s.gamma - s.target.w),
         }
 
     def _get_diffusivities(self) -> dict[str, float]:

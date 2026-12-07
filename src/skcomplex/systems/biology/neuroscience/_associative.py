@@ -6,7 +6,7 @@ Thoughts are transient attractors of clique-encoding networks.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from itertools import combinations
 from types import SimpleNamespace
 from typing import Annotated
@@ -15,15 +15,14 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, atan, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import total, where
+from ....core.components.laws.utils import reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 UNIT = RealSet.closed(0, 1)
 CLIQUES = ((0, 1), (0, 6), (3, 6), (1, 2, 3), (4, 5, 6), (1, 2, 4, 5))
@@ -42,22 +41,13 @@ class AssociativeSiteElement(Element):
         phi:
             The initial reservoir.
 
-        x_c:
-            The activity above which a site counts as active.
-
-        gamma_plus:
-            The recovery rate of the reservoir.
-
-        gamma_minus:
-            The depletion rate of the reservoir.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AssociativeSiteElement
-        >>> AssociativeSiteElement('sites').x_c
-        0.85
+        >>> AssociativeSiteElement('sites').phi
+        1.0
     """
 
     def __init__(
@@ -66,17 +56,11 @@ class AssociativeSiteElement(Element):
         *,
         x: Annotated[float | Array, UNIT] = 0.0,
         phi: Annotated[float | Array, UNIT] = 1.0,
-        x_c: Annotated[float | Array, RealSet.open(0, 1)] = 0.85,
-        gamma_plus: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.005,
-        gamma_minus: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.005,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.phi = phi
-        self.x_c = x_c
-        self.gamma_plus = gamma_plus
-        self.gamma_minus = gamma_minus
 
 
 class ReservoirInteraction(Interaction):
@@ -92,17 +76,37 @@ class ReservoirInteraction(Interaction):
         target:
             The path of the sites, whose values are `x`, `phi`, `x_c`, `gamma_plus`, and `gamma_minus`.
 
+        x_c:
+            The activity above which a site is active.
+
+        gamma_plus:
+            The recovery rate of the reservoirs.
+
+        gamma_minus:
+            The depletion rate of the reservoirs.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ReservoirInteraction
-        >>> ReservoirInteraction('reservoirs', target='sites').target
-        'sites'
+        >>> ReservoirInteraction('reservoirs', target='sites', x_c=0.8).x_c
+        0.8
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        x_c: Annotated[float, RealSet.open(0, 1)] = 0.85,
+        gamma_plus: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
+        gamma_minus: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.x_c = x_c
+        self.gamma_plus = gamma_plus
+        self.gamma_minus = gamma_minus
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of the target.
@@ -112,9 +116,9 @@ class ReservoirInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        target = context.target
-        recovery = target.gamma_plus * (1 - target.phi) * (1 - target.x / target.x_c)
-        self.laws_ = [RateLaw(target.phi, where(target.x > target.x_c, -target.gamma_minus * target.phi, recovery))]
+        target, s = context.target, context
+        recovery = s.gamma_plus * (1 - target.phi) * (1 - target.x / s.x_c)
+        self.laws_ = [RateLaw(target.phi, where(target.x > s.x_c, -s.gamma_minus * target.phi, recovery))]
 
 
 class CliqueCompetitionInteraction(Interaction):
@@ -163,7 +167,7 @@ class CliqueCompetitionInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -201,8 +205,8 @@ class CliqueCompetitionInteraction(Interaction):
         excitatory = np.asarray(self.w, dtype=float)
         inhibitory = np.where(excitatory > 0, 0.0, -1.0)
         np.fill_diagonal(inhibitory, 0.0)
-        excitation = self._get_reservoir(site.phi, s.phi_w, s.f_w_min, s.width) * total(site.x, weights=excitatory)
-        inhibition = s.z * total(
+        excitation = self._get_reservoir(site.phi, s.phi_w, s.f_w_min, s.width) * reduction(site.x, weights=excitatory)
+        inhibition = s.z * reduction(
             self._get_reservoir(site.phi, s.phi_z, s.f_z_min, s.width) * site.x,
             weights=inhibitory,
         )
@@ -253,28 +257,51 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2007
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AssociativeThoughtProcessSystem
-        >>> AssociativeThoughtProcessSystem().prepare().system_.elements[0].size
+        >>> AssociativeThoughtProcessSystem().prepare().system_.elements[0].n_members
         7
     """
 
-    field = 'biology/neuroscience'
-    topics = ('associative memory', 'transient attractors', 'winners-take-all', 'cognitive systems', 'ode')
-    references = ('Gros 2007', 'Gros 2015')
-    until = 1500.0
-    dt = 2.0
+    _topics = ('associative memory', 'transient attractors', 'winners-take-all', 'cognitive systems', 'ode')
 
     def __init__(
         self,
-        cliques: Sequence[Sequence[int]] = CLIQUES,
         *,
+        cliques: Sequence[Sequence[int]] = CLIQUES,
         w: float = 0.15,
         z: float = 1.0,
         x_c: float = 0.85,
@@ -282,10 +309,28 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         gamma_minus: float = 0.005,
         start: Sequence[int] = (0, 1),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.cliques = cliques
         self.w = w
         self.z = z
@@ -294,14 +339,8 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         self.gamma_minus = gamma_minus
         self.start = start
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the dense homogeneous associative network of Gros.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the dense homogeneous associative network of Gros."""
         size = 1 + max(max(clique) for clique in self.cliques)
         links = np.zeros((size, size))
         for clique in self.cliques:
@@ -313,10 +352,7 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             'sites',
             x=activities,
             phi=1.0,
-            x_c=self.x_c,
-            gamma_plus=self.gamma_plus,
-            gamma_minus=self.gamma_minus,
-            size=size,
+            n_members=size,
         )
         competition = CliqueCompetitionInteraction(
             'competition',
@@ -324,5 +360,11 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             w=tuple(map(tuple, links.tolist())),
             z=self.z,
         )
-        reservoirs = ReservoirInteraction('reservoirs', target='sites')
-        self.system_ = System(self.label, elements=[sites], interactions=[reservoirs, competition])
+        reservoirs = ReservoirInteraction(
+            'reservoirs',
+            target='sites',
+            x_c=self.x_c,
+            gamma_plus=self.gamma_plus,
+            gamma_minus=self.gamma_minus,
+        )
+        return System(self.label, elements=[sites], interactions=[reservoirs, competition])

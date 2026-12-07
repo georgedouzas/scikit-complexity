@@ -1,5 +1,6 @@
 """Test the particle solver of encounter laws against the gain and loss equations."""
 
+import dataclasses
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -7,15 +8,15 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
+from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import bilinear
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.problems._bilinear_law import BilinearLaw
 from skcomplex.core.engine.solvers import KineticSolver
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.experiments import ensemble
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -144,15 +145,14 @@ def _mean_error(system, particles, solution, replicates):
         return float(np.abs(trajectory.get_values('wealth.x')[-1] - solution).sum())
 
     result = ensemble(
-        system,
+        clone(system).set_params(solver=KineticSolver(n=particles, dt=0.002)),
         replicates=replicates,
         until=HORIZON,
         dt=HORIZON,
-        solver=KineticSolver(n=particles, dt=0.002),
-        outputs=[error],
+        scoring={'error': error},
         random_state=0,
     )
-    return float(np.mean(result.get_column('error')))
+    return float(np.mean(result['score_error']))
 
 
 def test_particles_converge_to_the_ode_solution():
@@ -167,7 +167,7 @@ def test_particles_converge_to_the_ode_solution():
 
 def test_particles_keep_the_density_of_conservative_encounters():
     """Test that conservative encounters keep the number of particles, so the total density stays exact."""
-    trajectory = _system(solver=KineticSolver(n=2000)).prepare().simulate(until=2, dt=0.5, random_state=1)
+    trajectory = _system(solver=KineticSolver(n=2000)).set_params(random_state=1).prepare().simulate(until=2, dt=0.5)
     totals = np.asarray(trajectory.get_values('wealth.x')).sum(axis=1)
     np.testing.assert_allclose(totals, totals[0], rtol=1e-12)
     assert np.all(np.asarray(trajectory.get_values('wealth.x')) >= 0)
@@ -184,8 +184,9 @@ def test_particles_sample_proliferation_and_destruction():
         interactions=[TurnoverInteraction('turnover', population='wealth', field='field')],
         space=space,
         solver=KineticSolver(n=50_000),
+        random_state=2,
     )
-    trajectory = system.prepare().simulate(until=1, dt=1.0, random_state=2)
+    trajectory = system.prepare().simulate(until=1, dt=1.0)
     total = float(np.sum(trajectory.get_values('wealth.x')[-1]))
     assert total == pytest.approx(np.exp(0.4), rel=0.02)
 
@@ -193,7 +194,7 @@ def test_particles_sample_proliferation_and_destruction():
 def test_particle_solver_rejects_rate_laws_in_validation():
     """Test that validation reports a rate law with the particle solver."""
     system = _system(DecayInteraction('decay', population='wealth'), solver=KineticSolver())
-    with pytest.raises(SolverError, match=r'KineticSolver does not support the laws RateLaw.*\[solver-unsupported\]'):
+    with pytest.raises(TagError, match=r'KineticSolver does not fit the law forms rate.*\[solver-unsupported\]'):
         system.prepare()
     assert isinstance(_system(solver=KineticSolver()).prepare().solver_, KineticSolver)
 
@@ -202,9 +203,9 @@ def test_particle_solver_rejects_rate_laws_when_run():
     """Test that the particle solver refuses a compiled problem with rate laws."""
     problem = _system(DecayInteraction('decay', population='wealth')).prepare()._problem
     with pytest.raises(SolverError, match='encounter laws alone'):
-        KineticSolver(random_state=0).prepare(problem)
+        KineticSolver().prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_kinetic_solver_supports_bilinear_laws():
     """Test that the kinetic solver supports the bilinear laws."""
-    assert KineticSolver(n=1000)._get_support().laws == {BilinearLaw}
+    assert KineticSolver(n=1000).get_tags().solver_tags.law_forms == {'bilinear'}

@@ -6,7 +6,7 @@ The drug enters at a constant rate or in a schedule of infusions.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
@@ -24,8 +24,8 @@ class DosingInteraction(Interaction):
     The drug enters constantly or in a schedule of infusions.
 
     Without a period the drug enters at the constant rate `dose`. With a period it enters at the rate `dose` for `width`
-    time units every `period` from `start`, `count` times or without end. The dose is a function of the namespace,
-    which reads the parameters of the target, or a number.
+    time units every `period` from `start`, `n_pulses` times or without end. The dose is a function of the namespace,
+    which reads the values of the target and `params`, or a number.
 
     Args:
         label:
@@ -49,8 +49,11 @@ class DosingInteraction(Interaction):
         start:
             The time of the first infusion.
 
-        count:
+        n_pulses:
             The number of infusions, or `None` for a schedule that never ends.
+
+        params:
+            The model parameters by name that the dose reads as `s.<name>`, or `None`.
 
     Raises:
         ValidationError:
@@ -60,14 +63,14 @@ class DosingInteraction(Interaction):
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.pharmacokinetics import DosingInteraction
-        >>> dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, count=3)
-        >>> system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[dosing])
-        >>> trajectory = system.prepare().simulate(until=40.0, dt=0.5)
+        >>> dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, n_pulses=3)
+        >>> system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[dosing], until=40.0, dt=0.5)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('patient.x')[-1]), 3)
         6.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -79,25 +82,26 @@ class DosingInteraction(Interaction):
         period: float | None = None,
         width: float = 1.0,
         start: float = 0.0,
-        count: int | None = None,
+        n_pulses: int | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.dose = dose
         self.period = period
         self.width = width
         self.start = start
-        self.count = count
+        self.n_pulses = n_pulses
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state, a dose, or a schedule the input cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, the dose is neither a function nor a number, or the schedule is not positive.
         """
-        super()._check_arguments()
+        super()._check()
         if not (callable(self.dose) or isinstance(self.dose, int | float)):
             error_msg = f'The dose of {self.label!r} is {self.dose!r}. Give a function of the namespace or a number.'
             raise ValidationError(error_msg)
@@ -138,6 +142,6 @@ class DosingInteraction(Interaction):
             self.period,
             self.width,
             start=self.start,
-            count=self.count,
+            n_pulses=self.n_pulses,
         )
         return schedule

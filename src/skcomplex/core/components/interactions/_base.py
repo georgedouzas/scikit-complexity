@@ -21,42 +21,19 @@ from sage.structure.element import Matrix
 from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
-from ...base import BaseSpec
-from ...enums import DomainKind
-from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
-from .._declared_variable_spec import _DeclaredVariableSpec
-from .._parameter_spec import _ParameterSpec
-from .._role_spec import RoleSpec
-from .._state_spec import _StateSpec
-from .._tags import Tags
-from ..base import BaseComponent
-from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, PartnerSpec, RateLaw, UpdateLaw
-from ..laws._flow_term import FlowTermLaw
-from ..laws._ordered_noise import _OrderedNoiseLaw
-from ..laws._ordered_rate import _OrderedRateLaw
-from ..laws._rule import _RuleLaw
+from ..._tags import Tags
+from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, ValidationError
+from ...types import Declaration
+from ..base import BaseComponent, _Parameter, _RoleBinding, _State
+from ..laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ..laws.utils import relax
-from ..laws.utils._fractional import fractional_of
-from ..laws.utils._history import delayed, derivative, lag
+from ..laws.utils._history import _RealFunction, delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
 from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
-from ..types import AgentViewProtocol, SystemViewProtocol
-from ._interaction_requirement_spec import _InteractionRequirementSpec
-from ._wiener_process_spec import WienerProcessSpec
+from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
-RATE_DOMAINS = (DomainKind.REAL, DomainKind.INTEGER, DomainKind.COMPLEX, DomainKind.VECTOR)
-
-
-class _RealFunction(SymbolicFunction):
-    """A real function of time, such as `x(t)` for a real state `x`."""
-
-    def __init__(self, name: str) -> None:
-        super().__init__(name, nargs=1)
-
-    def _conjugate_(self, *args: Expression) -> Expression:
-        """Return the function itself, as it is real."""
-        return self(*args)
+WIENER_SIZE = 3
 
 
 class BaseInteraction(BaseComponent[SimpleNamespace]):
@@ -66,7 +43,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     laws that change them in `laws_` when it is prepared. It holds no values of its own, and a value on a link, such as
     the weight of an edge, lives in an element on the edges of a network. A subclass takes each role, typed `Role`, and
     each parameter as a plain argument of its `__init__` and stores it under the same name, as a scikit-learn estimator
-    does, and lists the laws it may return in `law_classes`, so that `get_requirements` and `get_tags` name them before
+    does, and lists the laws it may return in `_law_classes`, so that `get_requirements` and `get_tags` name them before
     a run. Its subclasses spread an infection in an epidemic, run a chemical reaction, and pay wages from a firm to its
     workers.
 
@@ -91,7 +68,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         (True, 'growth')
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = ()
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = ()
     laws_: Sequence[BaseLaw]
 
     def _get_argument(self, name: str) -> object:
@@ -107,7 +84,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             value:
                 The value of the argument, or `None` when the interaction has no such attribute.
         """
-        return getattr(self, self._get_parameter(name), None)
+        return self._get_law_params().get(self._get_parameter(name))
 
     def _get_variant_tags(
         self,
@@ -135,55 +112,60 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The tags of the chosen laws, or unknown law kinds when a subclass writes laws it does not list.
         """
         if self._get_declared_laws() is None:
-            return replace(self._get_law_tags(None), structure=structure)
-        tags = self._get_law_tags(classes)
-        return replace(tags, randomness='stochastic' if stochastic else tags.randomness, structure=structure)
+            held = replace(BaseLaw._get_tags_of_laws(None), structure=structure)
+        else:
+            held = BaseLaw._get_tags_of_laws(classes)
+            randomness = 'stochastic' if stochastic else held.randomness
+            held = replace(held, randomness=randomness, structure=structure)
+        return replace(super()._get_tags(), kind='interaction', system_tags=held)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the laws the class lists.
 
         The tags are unknown law kinds when the class writes laws it does not list.
         """
-        return self._get_law_tags(self._get_declared_laws())
+        held = BaseLaw._get_tags_of_laws(self._get_declared_laws())
+        return replace(super()._get_tags(), kind='interaction', system_tags=held)
 
     def _get_draws(self) -> bool:
         """Return whether the interaction draws.
 
-        It draws, by `draws`, a random order of its agents, or random ties or picks.
+        It draws, by `_draws`, a random order of its agents, or random ties or picks.
         """
         return (
-            self.draws
+            self._draws
             or self._get_argument('schedule') in ('random-sequential', 'member')
             or 'random' in (self._get_argument('ties'), self._get_argument('pick'))
         )
 
-    def _get_declared(self) -> Mapping[str, _DeclaredVariableSpec]:
+    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments of an interaction as parameters, by name.
 
-        An argument annotated with a spec keeps its spec, and a role or a setting that is no number declares nothing.
-        An `int` is an integer, a `float` a real, and a `complex` a complex parameter, such as the `c` of `z**2 + c`. A
-        list or an array of numbers is a vector parameter of its length, such as the stiffness of a trap along each
-        axis, and a square matrix of numbers a matrix parameter. The allowed values of an argument come from
-        `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for a
-        positive rate. An argument whose value is a `WienerProcessSpec` binds those processes, as the market noise
-        that drives the prices of several assets does. The parameters keep the order of the arguments.
+        An argument annotated with a declaration keeps its declaration, and a role or a setting that is no number
+        declares nothing. An `int` is an integer, a `float` a real, and a `complex` a complex parameter, such as the `c`
+        of `z**2 + c`. A list or an array of numbers is a vector parameter of its length, such as the stiffness of a
+        trap along each axis, and a square matrix of numbers a matrix parameter. The allowed values of an argument come
+        from `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for
+        a positive rate. The parameters keep the order of the arguments. Only the arguments the constructor of the class
+        takes are parameters, so an argument of a base that a subclass does not take stays a number the laws read.
         """
-        specs = self._get_specs()
+        declarations = self._get_annotated_declarations()
         allowed = self._get_allowed()
-        params = self.get_params(deep=False)
         declared = {}
-        for name in inspect.signature(type(self)).parameters:
-            value = params.get(name)
-            if isinstance(value, WienerProcessSpec) and name not in specs:
-                declared[name] = _DeclaredVariableSpec(value, RoleSpec(noise=True))
-                continue
-            if name in specs or name == 'label' or not self._is_numeric(value):
+        for name, value in self._get_compiled_params().items():
+            if name in declarations or name == 'label' or not self._is_numeric(value):
                 continue
             vector, n_dim, tensor = self._get_shape_of(value)
             first = np.asarray(value).ravel()[0].item() if vector or tensor else value
             domain = allowed.get(name, self._get_domain_of(first))
-            spec = _ParameterSpec(domain=domain, vector=vector, n_dim=n_dim, tensor=tensor)
-            declared[name] = _DeclaredVariableSpec(self._get_matrix_entries(value, tensor), spec)
+            fields: Declaration = {
+                'kind': 'parameter',
+                'domain': domain,
+                'vector': vector,
+                'n_dim': n_dim,
+                'tensor': tensor,
+            }
+            declared[name] = (self._get_matrix_entries(value, tensor), fields)
         return declared
 
     @classmethod
@@ -197,8 +179,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         return tuple(
             name
-            for name, spec in cls._get_specs().items()
-            if isinstance(spec, RoleSpec) and not (single and (spec.variadic or spec.noise))
+            for name, declaration in cls._get_annotated_declarations().items()
+            if isinstance(declaration, _RoleBinding) and not (single and (declaration.variadic or declaration.noise))
         )
 
     @staticmethod
@@ -225,20 +207,20 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_allowed(cls) -> dict[str, object]:
         """Return the allowed values `Annotated` gives each argument, by name.
 
-        A set, such as `{0, 1}`, is a finite set of values, and any other container of values, such as
-        `RealSet.open(0, oo)`, is taken as it is.
+        A set, such as `{0, 1}`, is a finite set of values, and any other container of values, such as `RealSet.open(0,
+        oo)`, is taken as it is.
         """
         allowed: dict[str, object] = {}
         for name, argument in inspect.signature(cls.__init__, eval_str=True).parameters.items():
             for item in getattr(cls._get_annotated(argument.annotation), '__metadata__', ()):
                 if isinstance(item, set | frozenset):
                     allowed[name] = FiniteEnumeratedSet(sorted(item, key=str))
-                elif hasattr(item, '__contains__') and not isinstance(item, str | BaseSpec):
+                elif hasattr(item, '__contains__') and not isinstance(item, str):
                     allowed[name] = item
         return allowed
 
     @staticmethod
-    def _get_domain_of(value: complex) -> object:
+    def _get_domain_of(value: object) -> object:
         """Return the domain of a numeric argument: integers, reals, or complex numbers."""
         if isinstance(value, int):
             return ZZ
@@ -250,8 +232,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         for klass in cls.__mro__:
             if klass is BaseInteraction:
                 return None
-            if 'law_classes' in vars(klass):
-                classes: tuple[type, ...] = vars(klass)['law_classes']
+            if '_law_classes' in vars(klass):
+                classes: tuple[type, ...] = vars(klass)['_law_classes']
                 return classes
         return None
 
@@ -387,29 +369,31 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             BaseInteraction._collect_states(item, time, symbols)
 
     @staticmethod
-    def _get_translated_spec[SpecT: BaseSpec](
-        spec: SpecT,
+    def _get_translated_value(
+        value: object,
         time: Expression,
         symbols: Mapping[str, Expression],
         discrete: bool,
-    ) -> SpecT:
-        """Return a spec of a law with the states of its fields translated.
+    ) -> object:
+        """Return a frozen dataclass of a law with the states of its fields translated.
 
-        The arguments of a `CallSpec` are such fields.
+        The arguments of a `Call` are such fields. Any other value is returned as it is.
         """
-        fields = {item.name: getattr(spec, item.name) for item in dataclass_fields(spec) if item.init}
+        if not is_dataclass(value) or isinstance(value, type):
+            return value
+        fields = {item.name: getattr(value, item.name) for item in dataclass_fields(value) if item.init}
         translated = {
             name: BaseInteraction._get_translated(item, time, symbols, discrete) for name, item in fields.items()
         }
         changed = {name: item for name, item in translated.items() if item is not fields[name]}
-        return replace(spec, **changed) if changed else spec
+        return replace(value, **changed) if changed else value
 
     @staticmethod
     def _get_replaced(law: BaseLaw, **params: object) -> BaseLaw:
         """Return a copy of a law with some fields replaced and the others shared.
 
-        A deep copy would rebuild every Sage expression from its pickle, which can change its numbers, such as
-        `1.0 * x` into `x`, and so merge branches of a table function that were apart. The copy shares them instead.
+        A deep copy would rebuild every Sage expression from its pickle, which can change its numbers, such as `1.0 * x`
+        into `x`, and so merge branches of a table function that were apart. The copy shares them instead.
         """
         return replace(law, **params)
 
@@ -426,8 +410,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         params = law._get_fields()
         translated = {
             name: (
-                BaseInteraction._get_translated_spec(item, time, symbols, discrete)
-                if isinstance(item, BaseSpec) and is_dataclass(item)
+                BaseInteraction._get_translated_value(item, time, symbols, discrete)
+                if is_dataclass(item) and not isinstance(item, type)
                 else BaseInteraction._get_translated(item, time, symbols, discrete)
             )
             for name, item in params.items()
@@ -443,99 +427,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                     cast(BaseLaw, BaseInteraction._get_law_in_states(item, time, symbols)) for item in relaxation.drive
                 ],
                 activity=relaxation.activity,
-                max_iterations=relaxation.max_iterations,
+                max_iter=relaxation.max_iter,
             )
         changed = {name: item for name, item in translated.items() if item is not params[name]}
         return BaseInteraction._get_replaced(law, **changed) if changed else law
-
-    @staticmethod
-    def _get_normalized(law: BaseLaw) -> BaseLaw:
-        """Return a law on a derivative of order `k` as a law on the state of order `k`.
-
-        A rate law on the fractional derivative `fractional(x, alpha)` becomes a rate law on `x` of the order `alpha`,
-        and a law on the derivatives of the components of a vector, such as `x.diff(t, 2)` for a position in the
-        plane, becomes a law on the vector of the order of its derivatives. A law on a state itself has order 1. Laws
-        of other classes, such as the terms of a flow, are kept as they are. A subclass of `RateLaw` or `NoiseLaw` is
-        normalized as its base is.
-
-        Args:
-            law:
-                The law to normalize.
-
-        Returns:
-            normalized:
-                The law on the state of the order of its derivative, or the law itself.
-
-        Raises:
-            ValidationError:
-                A fractional derivative is the target of a law other than a rate law, or of no state.
-        """
-        ordered = isinstance(law, _OrderedRateLaw | _OrderedNoiseLaw)
-        if (
-            ordered
-            or not isinstance(law, RateLaw | NoiseLaw)
-            or not isinstance(law.target, Expression | FreeModuleElement)
-        ):
-            return law
-        if isinstance(law.target, FreeModuleElement):
-            return BaseInteraction._get_normalized_vector(law)
-        found = fractional_of(law.target)
-        if found is not None:
-            state, order = found
-            if not isinstance(law, RateLaw) or not state.is_symbol():
-                error_msg = (
-                    f'A {law._get_name()} targets a fractional derivative, but only a RateLaw of a state takes one, '
-                    'such as `RateLaw(fractional(s.target.x, 0.5), -s.k * s.target.x)`.'
-                )
-                raise ValidationError(error_msg)
-            return BaseInteraction._get_ordered(law, state, 1 if order == 1 else order)
-        if law.target.has(SR(I)):
-            return BaseInteraction._get_normalized_complex(law)
-        if law.target.operator() is not derivative:
-            return BaseInteraction._get_ordered(law, law.target, 1)
-        state, order = law.target.operands()
-        return BaseInteraction._get_ordered(law, state, int(order))
-
-    @staticmethod
-    def _get_ordered(law: RateLaw | NoiseLaw, target: object, order: float | None) -> BaseLaw:
-        """Return a rate or noise law on a state that keeps the order of its derivative.
-
-        The new law shares the arguments of the law, such as its value, without copying them.
-        """
-        ordered = _OrderedNoiseLaw if isinstance(law, NoiseLaw) else _OrderedRateLaw
-        return ordered(**{**law._get_fields(), 'target': target, 'order': order})
-
-    @staticmethod
-    def _get_normalized_complex(law: RateLaw | NoiseLaw) -> BaseLaw:
-        """Return a law on the derivative of a complex state as a law on the state.
-
-        The derivative `z.diff(t, k)` of a complex state is the sum of the derivatives of order `k` of its real and
-        imaginary parts, so the law becomes a law on `z` of the order `k`. A target with no derivatives has order 1.
-        """
-        target = cast('Expression', law.target)
-        found = target.find(derivative(SR.wild(0), SR.wild(1)))
-        orders = {int(item.operands()[1]) for item in found}
-        if len(orders) > 1:
-            return law
-        state = target.subs({item: item.operands()[0] for item in found})
-        return BaseInteraction._get_ordered(law, state, orders.pop() if orders else 1)
-
-    @staticmethod
-    def _get_normalized_vector(law: RateLaw | NoiseLaw) -> BaseLaw:
-        """Return a law on the derivatives of a vector as a law on the vector.
-
-        The derivatives of order `k` of the components, such as `x.diff(t, 2)`, give the vector the order `k`. A target
-        whose components are no derivatives of one order is kept as it is.
-        """
-        found = [
-            item.operands() if isinstance(item, Expression) and item.operator() is derivative else None
-            for item in law.target
-        ]
-        orders = {int(item[1]) for item in found if item is not None}
-        if not found or None in found or len(orders) != 1:
-            return law
-        states = vector(SR, [item[0] for item in found if item is not None])
-        return BaseInteraction._get_ordered(law, states, orders.pop())
 
     def _get_laws_of(self, inputs: object) -> Sequence[BaseLaw]:
         """Return the laws for a namespace, from a copy prepared on it."""
@@ -559,7 +454,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             name = error.name
             if name is None or error.obj is not functional:
                 raise
-            if not isinstance(self.get_params(deep=False).get(name), list | np.ndarray):
+            if not isinstance(self._get_law_params().get(name), list | np.ndarray):
                 raise
             raise self._get_unshaped_error(name) from error
         stated = prepared.laws_
@@ -570,17 +465,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             if not isinstance(law, BaseLaw):
                 laws.append(law)
                 continue
-            rule = self._get_rule(law, roles, functional)
-            if rule is not None:
-                laws.append(rule)
-                continue
-            translated = self._get_law_in_states(law, time, functions)
-            terms = (
-                FlowTermLaw._get_terms(translated, self.label)
-                if isinstance(translated, RateLaw | UpdateLaw)
-                else [translated]
-            )
-            laws.extend(self._get_local_rule(self._get_normalized(term)) for term in terms)
+            rule = self._get_rule(law, roles, functional, inputs)
+            laws.append(rule if rule is not None else self._get_law_in_states(law, time, functions))
         return laws
 
     def _get_energy_forces(
@@ -622,7 +508,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             )
             raise ValidationError(error_msg)
         energy = SR(law.value)
-        position = getattr(self, 'position', 'x')
+        position = str(self._get_argument('position') or 'x')
         forces: list[BaseLaw] = []
         for role in (self._get_role('first'), self._get_role('second')):
             member = getattr(namespace, role)
@@ -644,40 +530,31 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_unshaped_error(self, name: str) -> ParameterShapeError:
         """Return the error of an array argument the laws read but no group shapes.
 
-        An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one
-        axis per role whose group has as many members, such as the interaction matrix of the species of a community.
+        An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one axis
+        per role whose group has as many members, such as the interaction matrix of the species of a community.
         """
-        shape = np.shape(self.get_params(deep=False)[name])
+        shape = np.shape(np.asarray(self._get_law_params()[name], dtype=object))
         error_msg = (
             f'{self.label}.{name} is an array of shape {shape}, which no group bound to a role of {self.label} shapes. '
             'Give a vector, a square matrix of 2 or 3 rows, or one axis per role whose group has as many members.'
         )
         return ParameterShapeError(error_msg)
 
-    @staticmethod
-    def _get_local_rule(law: BaseLaw) -> BaseLaw:
-        """Return the local rule of an update law with a neighbourhood, or the law itself.
-
-        An update law with a neighbourhood, such as `UpdateLaw(s.target.alive, life(), neighborhood=MOORE)`, runs as a
-        local rule of the cells, with its lookup tables and fused lattice kernels.
-        """
-        if isinstance(law, UpdateLaw) and law.neighborhood is not None:
-            law._check()
-            return law._get_local_rule()
-        return law
-
     def _get_rule(
         self,
         law: BaseLaw,
         roles: Mapping[str, object],
-        system: SimpleNamespace | None = None,
-    ) -> _RuleLaw | None:
+        system: SimpleNamespace,
+        inputs: SimpleNamespace,
+    ) -> UpdateLaw | None:
         """Return the rule of agents or of the system that an update law states, or `None`.
 
         An update law whose target is a bound group, such as `UpdateLaw(s.target, move)`, is an agent rule: its value
         is a function `move(agent, system)` that reads and changes one member, and every member runs it at each step.
         An update law whose target is the namespace of the interaction itself, such as `UpdateLaw(s, brake)`, is a rule
         of the whole system: its value is a function `brake(system)` that runs once per step after the agents' rules.
+        The rule targets what the engine passed, the namespace of the role or the namespace itself, so the engine
+        knows the role whose members run it.
 
         Args:
             law:
@@ -687,11 +564,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The value every role binds, by the name of the role.
 
             system:
-                The namespace of the interaction itself, or `None`.
+                The namespace of the interaction itself.
+
+            inputs:
+                The namespace the engine passed, whose entries the roles bind.
 
         Returns:
             rule:
-                The rule of the agents or of the system, or `None` for a law that states none.
+                The update law of the rule on the namespace the engine passed, or `None` for a law that states none.
 
         Raises:
             ValidationError:
@@ -709,7 +589,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                     'system is a function of the system, such as def brake(system): ...'
                 )
                 raise ValidationError(error_msg)
-            return _RuleLaw(rule, law.phase, label=law.label)
+            return replace(law, target=inputs)
         role = next((name for name, item in roles.items() if item is law.target), None)
         if role is None:
             error_msg = (
@@ -724,7 +604,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 'function of one agent and the system, such as def move(agent, system): agent.x += 1.'
             )
             raise ValidationError(error_msg)
-        return _RuleLaw(rule, law.phase, members=role, label=law.label)
+        return replace(law, target=getattr(inputs, role))
 
     def prepare(self, context: BaseSpace | SimpleNamespace | None = None) -> Self:
         """Check the interaction, and set its laws in `laws_` on a namespace.
@@ -749,17 +629,16 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         if isinstance(context, SimpleNamespace):
             return super().prepare(context)
-        self._check_arguments()
         self._prepare_on(context)
         return self
 
     def _prepare_on(self, space: BaseSpace | SimpleNamespace | None) -> None:
-        """Check the interaction on the space of its system, learning no laws."""
-        self._check_specs()
-        self._check_states()
-        self._check_processes()
+        """Check the interaction on the space of its system.
+
+        It learns no laws and sets no attribute, since only a namespace of a binding prepares an interaction.
+        """
+        self._check()
         self._check_space(space if isinstance(space, BaseSpace) else None)
-        self._prepared = True
 
     def _get_binding(self, role: str) -> object:
         """Return what a role binds, such as the label of an element.
@@ -774,7 +653,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             binding:
                 The label, labels, or entries the role binds, or `None` when it binds nothing.
         """
-        return getattr(self, role, None)
+        return self.get_params(deep=False).get(role)
 
     def _get_role(self, role: str) -> str:
         """Return the role a subclass binds in place of a role of its general interaction.
@@ -827,7 +706,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _declares(self, name: str) -> bool:
         """Return whether the class declares a name as a parameter."""
-        return isinstance(type(self)._get_specs().get(name), _ParameterSpec)
+        return isinstance(type(self)._get_annotated_declarations().get(name), _Parameter)
 
     def _get_parameter_value(self, name: str, system: SystemViewProtocol) -> float:
         """Return the value of a parameter in an agent form.
@@ -848,7 +727,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         parameter = self._get_parameter(name)
         if self._declares(parameter):
             return system.get_parameter(parameter)
-        return float(getattr(self, parameter))
+        return float(cast('float', self._get_law_params()[parameter]))
 
     def _get_parameter_symbol(self, name: str, namespace: SimpleNamespace) -> object:
         """Return the symbol of a parameter in a symbolic form.
@@ -868,22 +747,23 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 declares it, or else the value of the attribute of the interaction.
         """
         parameter = self._get_parameter(name)
-        if self._declares(parameter) or hasattr(namespace, parameter):
-            return getattr(namespace, parameter)
-        return getattr(self, parameter)
+        if self._declares(parameter) or parameter in vars(namespace):
+            return vars(namespace)[parameter]
+        return self._get_law_params()[parameter]
 
     def _check_variant(
         self,
         name: str,
         value: object,
         values: Collection[object],
-        kinds: tuple[type, ...] = (),
         *,
         functions: bool = False,
+        custom: bool = False,
     ) -> None:
-        """Raise an error for a variant of no named value and of no kind it also takes.
+        """Raise an error for a variant that is none of the values it takes.
 
-        The variant is none of its named values and of none of the kinds it also takes.
+        The variant is none of its named values, no function when it takes one, and no frozen dataclass when it takes
+        one that a subclass handles.
 
         Args:
             name:
@@ -895,26 +775,26 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             values:
                 The named values of the variant.
 
-            kinds:
-                The types the variant takes besides its named values, such as spec classes.
-
             functions:
                 Whether the variant takes a function.
 
+            custom:
+                Whether the variant takes a frozen dataclass that a subclass handles, such as a rule of its own.
+
         Raises:
             ValidationError:
-                The value is none of the named values and of none of the kinds.
+                The value is none of the named values and none of the other values the variant takes.
         """
-        if isinstance(value, kinds) or (functions and callable(value)) or any(value == item for item in values):
+        dataclass = custom and is_dataclass(value) and not isinstance(value, type)
+        if dataclass or (functions and callable(value)) or any(value == item for item in values):
             return
-        named = [kind.__name__ for kind in kinds if kind is not BaseSpec]
-        accepted = [*named, *(repr(str(item)) for item in values), *(['a function'] if functions else [])]
-        spec = ', or a spec that the component handles' if BaseSpec in kinds else ''
-        error_msg = f'Unknown {name} {value!r} of {self.label!r}. Use one of {", ".join(accepted)}{spec}.'
+        accepted = [*(repr(str(item)) for item in values), *(['a function'] if functions else [])]
+        handled = ', or a frozen dataclass that a subclass handles' if custom else ''
+        error_msg = f'Unknown {name} {value!r} of {self.label!r}. Use one of {", ".join(accepted)}{handled}.'
         raise ValidationError(error_msg)
 
     def _get_variant_error(self, value: object, name: str, method: str) -> ValidationError:
-        """Return the error for a spec of a variant that no subclass runs.
+        """Return the error for a value of a variant that no subclass runs.
 
         Args:
             value:
@@ -924,7 +804,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The name of the variant argument, such as `'rule'`.
 
             method:
-                The private method a subclass overrides to run the spec.
+                The private method a subclass overrides to run the value.
 
         Returns:
             error:
@@ -935,6 +815,81 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             f'`{method}` runs it.'
         )
         return ValidationError(error_msg)
+
+    def _check_option_params(
+        self,
+        name: str,
+        params: object,
+        option: str,
+        value: object,
+        keys: Collection[str],
+    ) -> None:
+        """Raise an error for option settings that are no dict or hold an unknown key.
+
+        The settings `None` take the defaults of the option.
+
+        Args:
+            name:
+                The name of the argument of the settings, such as `'rule_params'`.
+
+            params:
+                The settings, or `None`.
+
+            option:
+                The name of the option, such as `'rule'`.
+
+            value:
+                The chosen value of the option, such as `'stable'`.
+
+            keys:
+                The keys of the settings the chosen value takes.
+
+        Raises:
+            ValidationError:
+                The settings are no dict or hold an unknown key.
+        """
+        params = {} if params is None else params
+        if not isinstance(params, Mapping):
+            error_msg = f'The {name} of {self.label!r} are {params!r}. Give a dict of the settings of the {option}.'
+            raise ValidationError(error_msg)
+        for key in params:
+            if key not in keys:
+                error_msg = (
+                    f'Unknown key {key!r} in the {name} of {self.label!r}. The {option} {value!r} takes '
+                    f'{", ".join(map(repr, keys)) or "no settings"}.'
+                )
+                raise ValidationError(error_msg)
+
+    def _read_parameter(self, context: SimpleNamespace, path: str) -> object:
+        """Return the parameter of another interaction that a path names.
+
+        The laws read it as `s.<label>.<name>`. A reusable interaction takes the path of a value another interaction of
+        its system holds, such as `'suspension.m1'` for a mass that a spring damper holds, so the value lives in one
+        place. The system checks the label and the name when it is prepared, as it checks every read of its namespace.
+
+        Args:
+            context:
+                The namespace of the laws of the interaction.
+
+            path:
+                The label of the other interaction and the name of its parameter, such as `'suspension.m1'`.
+
+        Returns:
+            value:
+                The symbol of the parameter.
+
+        Raises:
+            LabelError:
+                The path is not a label and a name joined by one dot.
+        """
+        label, dot, name = path.partition('.')
+        if not (dot and label and name) or '.' in name:
+            error_msg = (
+                f'Interaction {self.label!r} reads the parameter {path!r} of another interaction. Name it as '
+                "'<interaction>.<name>', such as 'suspension.m1'."
+            )
+            raise LabelError(error_msg)
+        return getattr(getattr(context, label), name)
 
     def _update_agents[T](
         self,
@@ -968,7 +923,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             for agent, value in zip(agents, values, strict=True):
                 set_next(agent, value)
             return
-        order = system.rng.permutation(len(agents)) if schedule == 'random-sequential' else range(len(agents))
+        order = system.random_state.permutation(len(agents)) if schedule == 'random-sequential' else range(len(agents))
         for index in order:
             agent = agents[int(index)]
             if agent.alive:
@@ -997,46 +952,60 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         best = np.flatnonzero(values == values.max())
         if ties == 'first':
             return int(best[0])
-        return int(best[int(system.rng.integers(len(best)))])
+        return int(best[int(system.random_state.integers(len(best)))])
 
     def _check_processes(self) -> None:
-        """Raise an error for a `WienerProcessSpec` argument that holds something else.
+        """Raise an error for a role of Wiener processes that binds no valid tuple.
 
-        Such an argument binds a set of Wiener processes, such as `noise=WienerProcessSpec('market')`, so a path such
-        as `'market'` binds nothing.
+        The tuple is `(label, dimension, covariance)`.
+
+        A role annotated with `WienerProcess`, or declared with `role(noise=True)`, binds a set of Wiener processes,
+        such as `noise=('market', 2, None)`, so a path such as `'market'` binds nothing. The label is a string and the
+        dimension a positive whole number.
 
         Raises:
             RoleError:
-                An argument annotated with `WienerProcessSpec` holds a value other than one, or `None` when it is
-                optional.
+                A role of Wiener processes binds a value that is no tuple of three items, a label that is no string, or
+                a dimension that is no positive whole number.
         """
-        params = self.get_params(deep=False)
-        for name, argument in inspect.signature(type(self).__init__, eval_str=True).parameters.items():
-            annotation = self._get_annotated(argument.annotation)
-            options = get_args(annotation) if get_origin(annotation) in (Union, UnionType) else (annotation,)
-            value = params.get(name)
-            if WienerProcessSpec not in options or isinstance(value, WienerProcessSpec):
+        for name, declaration in self._get_annotated_declarations().items():
+            if not isinstance(declaration, _RoleBinding) or not declaration.noise:
                 continue
-            if value is None and type(None) in options:
+            value = self._get_binding(name)
+            if value is None:
                 continue
-            error_msg = (
-                f'Interaction {self.label!r} takes a WienerProcessSpec for {name}, but got {value!r}. Give the '
-                f"processes, such as {name}=WienerProcessSpec('market'), and give one spec to several interactions to "
-                'share them.'
-            )
-            raise RoleError(error_msg)
+            if not isinstance(value, tuple) or len(value) != WIENER_SIZE:
+                error_msg = (
+                    f'Interaction {self.label!r} binds its role of Wiener processes {name!r} to {value!r}. Give the '
+                    f"tuple (label, dimension, covariance), such as {name}=('market', 1, None), and give one label to "
+                    'several interactions to share the processes.'
+                )
+                raise RoleError(error_msg)
+            label, dimension, _ = value
+            if not isinstance(label, str):
+                error_msg = (
+                    f'Interaction {self.label!r} binds Wiener processes to {name!r} with the label {label!r}, which is '
+                    'no string.'
+                )
+                raise RoleError(error_msg)
+            if isinstance(dimension, bool) or not isinstance(dimension, int) or dimension < 1:
+                error_msg = (
+                    f'Interaction {self.label!r} binds the Wiener processes {label!r} to {name!r} with the dimension '
+                    f'{dimension!r}. Give a positive whole number.'
+                )
+                raise RoleError(error_msg)
 
     def _check_states(self) -> None:
         """Raise an error for a type with states or adaptive parameters without a shape.
 
         The type declares the states or the adaptive parameters.
         """
-        specs = self._get_specs()
-        states = [name for name, spec in specs.items() if isinstance(spec, _StateSpec)]
+        declarations = self._get_annotated_declarations()
+        states = [name for name, declaration in declarations.items() if isinstance(declaration, _State)]
         adaptive = [
             name
-            for name, spec in specs.items()
-            if isinstance(spec, _ParameterSpec) and spec.adaptive and spec.shape is None
+            for name, declaration in declarations.items()
+            if isinstance(declaration, _Parameter) and declaration.adaptive and declaration.shape is None
         ]
         if adaptive:
             error_msg = (
@@ -1082,13 +1051,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         )
         raise SpaceError(error_msg)
 
-    def _check_partners(self, partners: object, space: BaseSpace | None) -> None:
-        """Raise an error for a selection of partners among cells or nodes.
+    def _check_partners(self, candidates: object, space: BaseSpace | None) -> None:
+        """Raise an error for candidate partners among cells or nodes.
 
         The error is for a continuous space.
         """
-        if isinstance(partners, PartnerSpec) and partners.candidates in GRID_CANDIDATES:
-            self._check_grid('candidates', partners.candidates, space, 'a radius, `PartnerSpec(candidates=<radius>)`')
+        if isinstance(candidates, str) and candidates in GRID_CANDIDATES:
+            self._check_grid('candidates', candidates, space, 'a radius, `candidates=<radius>`')
 
     @classmethod
     def _get_law_classes(cls) -> tuple[type[BaseLaw], ...]:
@@ -1097,20 +1066,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         There are none when no class lists them.
         """
         for klass in cls.__mro__:
-            if 'law_classes' in vars(klass):
-                classes: tuple[type[BaseLaw], ...] = vars(klass)['law_classes']
+            if '_law_classes' in vars(klass):
+                classes: tuple[type[BaseLaw], ...] = vars(klass)['_law_classes']
                 return classes
         return ()
 
-    @staticmethod
-    def _get_accepted(kinds: Sequence[tuple[type, ...]]) -> tuple[type, ...]:
-        """Return the classes that some law accepts, none when a law accepts any class."""
-        if not all(kinds):
-            return ()
-        return tuple(dict.fromkeys(kind for classes in kinds for kind in classes))
-
     @classmethod
-    def _get_state_arguments(cls, role: RoleSpec) -> tuple[str, ...]:
+    def _get_state_arguments(cls, role: _RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role of one element reads.
 
         They follow from the type hints.
@@ -1139,7 +1101,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         found: list[str] = []
         for name in names:
-            value = getattr(self, name, name)
+            value = self._get_law_params().get(name, name)
             if isinstance(value, str):
                 found.append(value)
             elif isinstance(value, Mapping | list | tuple):
@@ -1180,42 +1142,42 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The space of the system, or `None`.
         """
 
-    def _check_arguments(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
+    def _check(self) -> None:
+        """Raise an error for a declaration or an argument the interaction cannot take.
 
-        There is none by default. A subclass checks its own arguments here, which `prepare` calls on every context
-        before a namespace reaches `_prepare`.
+        It checks the label, the declarations, the states and the roles of Wiener processes. A subclass checks its
+        own arguments after `super()._check()`, which `prepare` calls on every context before a namespace reaches
+        `_prepare`.
+
+        Raises:
+            ValidationError:
+                The type declares states, or an argument is invalid, named in the message.
         """
+        super()._check()
+        self._check_states()
+        self._check_processes()
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Check the interaction and start the laws of a binding.
+        """Start the laws of a binding.
 
-        It first raises an error for declarations and arguments the interaction cannot take. A subclass then sets its
-        laws in `laws_`, reading the roles, the time `t`, and the parameters from the namespace.
+        A subclass sets its laws in `laws_`, reading the roles, the time `t`, and the parameters from the namespace.
 
         Args:
             context:
                 The namespace of the elements a binding of the roles names.
-
-        Raises:
-            ValidationError:
-                The type declares states, or an argument is invalid.
         """
         super()._prepare(context)
-        self._check_states()
-        self._check_processes()
-        self._check_arguments()
         self.laws_: Sequence[BaseLaw] = []
 
-    def get_requirements(self) -> _InteractionRequirementSpec:
+    def get_requirements(self) -> RequirementsResult:
         """Return what the interaction needs.
 
-        It needs the element kinds and states of its roles, and its laws' time and space.
+        It needs the element kinds and states of its roles. The times and spaces of its laws are in their tags.
 
         Returns:
             requirements:
-                The roles by name, with the states each reads for the values of this interaction, the law classes
-                the class lists, and the classes of time and of space these laws run in.
+                The roles by name, with the states each reads for the values of this interaction, and the law classes
+                the class lists.
 
         Examples:
             >>> from skcomplex.core.components.interactions import Interaction
@@ -1225,15 +1187,16 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             ['target']
         """
         laws = self._get_law_classes()
-        needs = [law.get_requirements() for law in laws]
-        return _InteractionRequirementSpec(
-            time=self._get_accepted([need.time for need in needs]),
-            space=self._get_accepted([need.space for need in needs]),
-            sites=any(need.sites for need in needs),
+        return RequirementsResult(
             roles={
-                name: replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec)))
-                for name, spec in self._get_component_specs().items()
-                if isinstance(spec, RoleSpec)
+                name: self._get_fields_of(
+                    replace(
+                        declaration,
+                        states=self._get_state_names(declaration.states or self._get_state_arguments(declaration)),
+                    ),
+                )
+                for name, declaration in self._get_own_declarations().items()
+                if isinstance(declaration, _RoleBinding)
             },
             laws=laws,
         )

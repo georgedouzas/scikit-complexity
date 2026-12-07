@@ -13,34 +13,31 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.agents import ChoiceInteraction
 from ..common.forecasting import heuristics
 from ..common.learning import PayoffLearningInteraction
 
 N_SEEDED_WEEKS = 10
 MAX_ATTENDANCE = 100.0
+OBSERVABLES = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
 
 
 class PatronView(AgentViewProtocol, Protocol):
     """Patron as the rules of the bar see it.
 
-    It reads the bit mask of its `predictors`, its `forecast`, whether it `attends`, and the `capacity` of the bar.
+    It reads its `forecast` and whether it `attends`.
     """
 
-    predictors: float
     forecast: float
     attends: float
-    capacity: float
 
 
 class PredictorPoolView(AgentViewProtocol, Protocol):
@@ -125,12 +122,12 @@ class PredictorPoolElement(Element):
         errors:
             The discounted mean absolute error of every predictor of the pool.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PredictorPoolElement
-        >>> PredictorPoolElement('pool', size=1).size
+        >>> PredictorPoolElement('pool', n_members=1).n_members
         1
     """
 
@@ -140,9 +137,9 @@ class PredictorPoolElement(Element):
         *,
         forecasts: npt.ArrayLike = 0.0,
         errors: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.forecasts = forecasts
         self.errors = errors
 
@@ -169,10 +166,10 @@ class ForecastingInteraction(Interaction):
         'forecast'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
-    attendance: ClassVar[str] = 'attendance'
+    _attendance: ClassVar[str] = 'attendance'
 
     def __init__(self, label: str, *, target: Role, phase: str | None = 'forecast') -> None:
         super().__init__(label)
@@ -187,17 +184,17 @@ class ForecastingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.forecast, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._forecast, phase=self.phase)]
 
     def _get_history(self, system: SystemView) -> Array:
         """Return the attendances, after ten random weeks drawn at the first week."""
         seeded = system.storage.get('seeded')
         if not isinstance(seeded, np.ndarray):
-            seeded = system.rng.integers(0, int(MAX_ATTENDANCE) + 1, N_SEEDED_WEEKS).astype(float)
+            seeded = system.random_state.integers(0, int(MAX_ATTENDANCE) + 1, N_SEEDED_WEEKS).astype(float)
             system.storage['seeded'] = seeded
-        return np.concatenate([seeded, system.get_history(self.attendance)])
+        return np.concatenate([seeded, system.get_history(self._attendance)])
 
-    def forecast(self, agent: PredictorPoolView, system: SystemView) -> None:
+    def _forecast(self, agent: PredictorPoolView, system: SystemView) -> None:
         """Forecast next week's attendance with every predictor of the pool.
 
         Args:
@@ -210,7 +207,7 @@ class ForecastingInteraction(Interaction):
         agent.forecasts = forecasts(self._get_history(system))
 
     @staticmethod
-    def get_error(agent: PredictorPoolView, system: SystemView, index: int) -> float:
+    def _get_error(agent: PredictorPoolView, system: SystemView, index: int) -> float:
         """Return the absolute error of a predictor last week.
 
         Before the first attendance, it is its error so far.
@@ -229,7 +226,7 @@ class ForecastingInteraction(Interaction):
             error:
                 The absolute error of the forecast of the predictor.
         """
-        attendance = system.get_history(ForecastingInteraction.attendance)
+        attendance = system.get_history(ForecastingInteraction._attendance)
         if not len(attendance):
             return float(np.ravel(agent.errors)[index])
         return float(abs(np.ravel(agent.forecasts)[index] - attendance[-1]))
@@ -238,16 +235,13 @@ class ForecastingInteraction(Interaction):
 class PatronElement(Element):
     """Patron of the El Farol bar.
 
-    It forecasts the attendance with its most accurate predictor, by the rule of `PredictingInteraction`. Every patron
-    holds a few predictors of the pool, the set bits of `predictors`. A choice then sends the patron to the bar when the
-    forecast is below the capacity.
+    It forecasts the attendance with its most accurate predictor, by the rule of `PredictingInteraction`, which holds
+    the few predictors of the pool every patron uses. A choice then sends the patron to the bar when the forecast is
+    below the capacity, which the choice holds.
 
     Args:
         label:
             The label of the agent or group.
-
-        predictors:
-            The bit mask of the predictors of the pool that the patron holds.
 
         forecast:
             The last forecast of the patron's most accurate predictor.
@@ -255,15 +249,12 @@ class PatronElement(Element):
         attends:
             Whether the patron went to the bar this week, 1 or 0.
 
-        capacity:
-            The attendance above which the bar is too crowded to enjoy.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PatronElement
-        >>> PatronElement('patrons', predictors=7, size=100).size
+        >>> PatronElement('patrons', forecast=60.0, n_members=100).n_members
         100
     """
 
@@ -271,17 +262,13 @@ class PatronElement(Element):
         self,
         label: str,
         *,
-        predictors: Annotated[object, NN] = 1,
         forecast: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         attends: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        capacity: Annotated[object, RealSet.closed_open(0, oo)] = 60.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
-        self.predictors = predictors
+        super().__init__(label, n_members=n_members)
         self.forecast = forecast
         self.attends = attends
-        self.capacity = capacity
 
 
 class PredictingInteraction(Interaction):
@@ -302,19 +289,31 @@ class PredictingInteraction(Interaction):
         phase:
             The phase the patrons predict in.
 
+        predictors:
+            The bit mask of the predictors of the pool that every patron holds, a set bit for every predictor.
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PredictingInteraction
         >>> PredictingInteraction('predicting', target='patrons', pool='pool').pool
         'pool'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, pool: Role, phase: str | None = 'predict') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        pool: Role,
+        phase: str | None = 'predict',
+        predictors: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.pool = pool
         self.phase = phase
+        self.predictors = predictors
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the forecast of every patron as its rule.
@@ -324,9 +323,9 @@ class PredictingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.predict, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._predict, phase=self.phase)]
 
-    def predict(self, agent: PatronView, system: SystemView) -> None:
+    def _predict(self, agent: PatronView, system: SystemView) -> None:
         """Forecast the attendance with the most accurate predictor held.
 
         Args:
@@ -338,7 +337,7 @@ class PredictingInteraction(Interaction):
         """
         pool = cast(list[PredictorPoolView], system.get_agents('pool'))[0]
         errors, predicted = np.ravel(pool.errors), np.ravel(pool.forecasts)
-        mask = int(agent.predictors)
+        mask = int(system.get_parameter('predictors', agent))
         held = [index for index in range(len(PREDICTORS)) if mask >> index & 1]
         agent.forecast = float(predicted[held[int(np.argmin(errors[held]))]])
 
@@ -369,69 +368,110 @@ class ElFarolSystem(BaseSystem):
         discount:
             The weight of past errors in the accuracy of a predictor.
 
-        random_state:
-            The seed or generator of the predictors that every patron holds.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Arthur 1994
+        - Yakovenko and Rosser 2009
+        - Carmichael and Hadzikadic 2019 ch. 9
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolSystem
-        >>> ElFarolSystem(10).prepare().system_.elements[0].size
+        >>> ElFarolSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'economics/econophysics'
-    topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
-    references = ('Arthur 1994', 'Yakovenko and Rosser 2009', 'Carmichael and Hadzikadic 2019 ch. 9')
-    until = 200
-    observables = (Observable('attendance', group='patrons', variable='attends', reduce='sum'),)
+    _topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         capacity: float = 60.0,
         n_predictors: int = 6,
         discount: float = 0.9,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.capacity = capacity
         self.n_predictors = n_predictors
         self.discount = discount
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    @staticmethod
+    def _get_utility(agent: PatronView, system: SystemView, option: float) -> float:
+        """Return the utility of going, positive when the forecast is below the `capacity` of the choice."""
+        return option if agent.forecast < system.get_parameter('capacity') else -option
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         masks = [
             float(sum(1 << int(index) for index in rng.choice(len(PREDICTORS), self.n_predictors, replace=False)))
             for _ in range(self.n_agents)
         ]
-        patrons = PatronElement('patrons', predictors=masks, capacity=self.capacity, size=self.n_agents)
+        patrons = PatronElement('patrons', n_members=self.n_agents)
         pool = PredictorPoolElement(
             'pool',
             forecasts=np.zeros((1, len(PREDICTORS))),
             errors=np.zeros((1, len(PREDICTORS))),
-            size=1,
+            n_members=1,
         )
         scoring = PayoffLearningInteraction(
             'scoring',
             target='pool',
             scores='errors',
-            payoff=ForecastingInteraction.get_error,
+            payoff=ForecastingInteraction._get_error,
             rate=1 - self.discount,
             schedule='synchronous',
             phase='learn',
@@ -441,19 +481,21 @@ class ElFarolSystem(BaseSystem):
             target='patrons',
             state='attends',
             options=(0.0, 1.0),
-            utility=lambda agent, system, option: option if agent.forecast < agent.capacity else -option,
+            utility=self._get_utility,
             rule='best',
             schedule='synchronous',
             phase='decide',
+            params={'capacity': self.capacity},
         )
-        self.system_ = System(
+
+        return System(
             self.label,
             elements=[patrons, pool],
             interactions=[
                 scoring,
                 ForecastingInteraction('forecasting', target='pool'),
-                PredictingInteraction('predicting', target='patrons', pool='pool'),
+                PredictingInteraction('predicting', target='patrons', pool='pool', predictors=masks),
                 choice,
             ],
-            solver=MesaSolver(phases=[PhaseSpec(name) for name in ('learn', 'forecast', 'predict', 'decide')]),
+            solver=MesaSolver(phases={name: {} for name in ('learn', 'forecast', 'predict', 'decide')}),
         )

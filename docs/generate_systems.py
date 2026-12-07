@@ -13,11 +13,11 @@ from pathlib import Path
 from typing import Any
 
 import mkdocs_gen_files
-from gallery_tools import Example, build_from_environment, library_systems
+from gallery_tools import Example, build_from_environment, library_systems, system_references
 from inventory_checks import InventoryError, inventory_problems
 
+from skcomplex.core import SystemTags
 from skcomplex.core.analysis import symbolic
-from skcomplex.core.components import Tags
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
 from skcomplex.core.errors import AnalysisError
@@ -41,7 +41,7 @@ def _listing(field: str | None = None) -> list[tuple[str, type[BaseSystem]]]:
     return [
         (name, system)
         for name, system in sorted(library_systems().items())
-        if field is None or system.field == field or system.field.startswith(f'{field}/')
+        if field is None or system.get_field() == field or system.get_field().startswith(f'{field}/')
     ]
 
 
@@ -56,12 +56,17 @@ def _built(system: type[BaseSystem]) -> BaseSystem:
     return BUILT[key]
 
 
-def _tags(system: type[BaseSystem]) -> Tags:
+def _tags(system: type[BaseSystem]) -> SystemTags:
     """Return the capability tags of a system class.
 
-    They are those of the system it builds with its default parameters.
+    They are those of the system it builds with its default parameters, prepared when its declarations leave its laws
+    unknown.
     """
-    return _built(system).get_tags()
+    built = _built(system)
+    held = built.get_tags().system_tags or SystemTags()
+    if held.laws is None or held.randomness is None:
+        held = built.prepare().get_tags().system_tags or held
+    return held
 
 
 def _import_line(system: type[BaseSystem]) -> str:
@@ -105,7 +110,7 @@ def _tag_values(values: Iterable[str] | str | None, empty: str = 'any') -> str:
     return ', '.join(f'`{value}`' for value in found) or empty
 
 
-def _tag_cell(tags: Tags, name: str) -> str:
+def _tag_cell(tags: SystemTags, name: str) -> str:
     """Return the values of one capability tag, an empty structure read as fixed."""
     return _tag_values(getattr(tags, name), empty='fixed' if name == 'structure' else 'any')
 
@@ -257,7 +262,7 @@ def _equations(system: BaseSystem) -> str | None:
 
     It returns `None` for forms without equations.
     """
-    tags = system.get_tags()
+    tags = system.get_tags().system_tags or SystemTags()
     if tags.space != {'none'} or not tags.laws or not tags.laws <= EQUATION_LAWS:
         return None
     try:
@@ -306,10 +311,10 @@ def system_page(name: str, title: str, examples: dict[str, Example]) -> str:
         '',
         f'- Class: `{system_class.__name__}`',
         f'- Import: `{_import_line(system_class)}`',
-        f'- Field: `{system_class.field}`',
-        f'- Topics: {", ".join(f"`{topic}`" for topic in system_class.topics)}',
+        f'- Field: `{system_class.get_field()}`',
+        f'- Topics: {", ".join(f"`{topic}`" for topic in system_class._topics)}',
         '- References:',
-        *(f'    - {reference}' for reference in system_class.references),
+        *(f'    - {reference}' for reference in system_references(system_class)),
         '',
         *_gallery_lines(name, examples),
         *_selection_lines(system_class),
@@ -326,7 +331,7 @@ def system_page(name: str, title: str, examples: dict[str, Example]) -> str:
     kinds = _component_types(built.prepare().system_)
     sources = [source for source in (_class_source(kind) for kind in kinds) if source]
     components = 'The system uses these element and interaction classes, each with its nearest class of the core.'
-    lines += ['', '## Components', '', components, *_component_lines(kinds, system_class.field.count('/') + 2)]
+    lines += ['', '## Components', '', components, *_component_lines(kinds, system_class.get_field().count('/') + 2)]
     if sources:
         lines += ['', '```python', '\n\n'.join(source.rstrip() for source in sources), '```']
     equations = _equations(built)
@@ -350,12 +355,12 @@ def field_page(field: str, titles: dict[str, str]) -> str:
         'the source writes them. For the forms that have equations, it also shows them as `symbolic` returns them.',
         'Copy a page as the pattern for a system of your own.',
     ]
-    for subfield in sorted({system.field for _, system in entries}):
+    for subfield in sorted({system.get_field() for _, system in entries}):
         lines += ['', f'## {_title(subfield.partition("/")[2])}', '']
         lines += [
             f'- [{titles[name]}]({subfield.partition("/")[2]}/{name}.md): {_description(system)}'
             for name, system in entries
-            if system.field == subfield
+            if system.get_field() == subfield
         ]
     return '\n'.join(lines) + '\n'
 
@@ -385,7 +390,7 @@ def _catalog_entry(name: str, system: type[BaseSystem], titles: dict[str, str]) 
 
     It holds its link, its class, and its description.
     """
-    return f'- [{titles[name]}]({system.field}/{name}.md) `{system.__name__}`: {_description(system)}'
+    return f'- [{titles[name]}]({system.get_field()}/{name}.md) `{system.__name__}`: {_description(system)}'
 
 
 def _catalog_row(name: str, system: type[BaseSystem], titles: dict[str, str]) -> list[str]:
@@ -396,7 +401,7 @@ def _catalog_row(name: str, system: type[BaseSystem], titles: dict[str, str]) ->
     tags = _tags(system)
     parameters = ', '.join(f'`{parameter}`' for parameter, _ in _parameters(system)) or 'none'
     cells = [_tag_cell(tags, tag) for tag in ('time', 'space', 'laws', 'randomness')]
-    return [f'[{titles[name]}]({system.field}/{name}.md)', f'`{system.__name__}`', parameters, *cells]
+    return [f'[{titles[name]}]({system.get_field()}/{name}.md)', f'`{system.__name__}`', parameters, *cells]
 
 
 def catalog_page(inventory: dict[str, Any], titles: dict[str, str]) -> str:
@@ -434,14 +439,17 @@ def catalog_page(inventory: dict[str, Any], titles: dict[str, str]) -> str:
         '## By field',
     ]
     header = ['System', 'Class', 'Parameters', 'Time', 'Space', 'Laws', 'Randomness']
-    for field in sorted({system.field for _, system in entries}):
-        listed = sorted((entry for entry in entries if entry[1].field == field), key=lambda entry: titles[entry[0]])
+    for field in sorted({system.get_field() for _, system in entries}):
+        listed = sorted(
+            (entry for entry in entries if entry[1].get_field() == field),
+            key=lambda entry: titles[entry[0]],
+        )
         statement = f'from skcomplex.systems.{field.replace("/", ".")} import <Class>'
         rows = (_catalog_row(name, system, titles) for name, system in listed)
         lines += ['', f'### {field}', '', f'`{statement}`', '', *_table(header, rows)]
     lines += ['', '## By topic']
-    for topic in sorted({topic for _, system in entries for topic in system.topics}):
-        tagged = sorted((entry for entry in entries if topic in entry[1].topics), key=lambda entry: titles[entry[0]])
+    for topic in sorted({topic for _, system in entries for topic in system._topics}):
+        tagged = sorted((entry for entry in entries if topic in entry[1]._topics), key=lambda entry: titles[entry[0]])
         lines += ['', f'### {topic}', '', *(_catalog_entry(name, system, titles) for name, system in tagged)]
     return '\n'.join(lines) + '\n'
 
@@ -472,15 +480,15 @@ def main() -> None:
     with mkdocs_gen_files.open('systems/catalog.md', 'w') as file:
         file.write(catalog_page(inventory, titles))
     for field in inventory:
-        entries = sorted(_listing(field), key=lambda entry: (entry[1].field, titles[entry[0]]))
+        entries = sorted(_listing(field), key=lambda entry: (entry[1].get_field(), titles[entry[0]]))
         if not entries:
             continue
         nav[(_title(field),)] = f'{field}/index.md'
         with mkdocs_gen_files.open(f'systems/{field}/index.md', 'w') as file:
             file.write(field_page(field, titles))
         for name, system in entries:
-            page = f'{system.field}/{name}.md'
-            nav[(_title(field), _title(system.field.partition('/')[2]), titles[name])] = page
+            page = f'{system.get_field()}/{name}.md'
+            nav[(_title(field), _title(system.get_field().partition('/')[2]), titles[name])] = page
             with mkdocs_gen_files.open(f'systems/{page}', 'w') as file:
                 file.write(system_page(name, titles[name], examples))
     with mkdocs_gen_files.open('systems/SUMMARY.md', 'w') as file:

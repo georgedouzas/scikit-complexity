@@ -62,12 +62,12 @@ class RepressionInteraction(ReactionInteraction):
 
     Examples:
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.systems_biology import RepressionInteraction, SpeciesElement
+        >>> from skcomplex.systems.biology.common.kinetics import RepressionInteraction, SpeciesElement
         >>> repression = RepressionInteraction(
         ...     'repression', products={('mRNA', 'x'): 1}, modifiers={('repressor', 'x'): 1}, alpha=2.0, K=1.0
         ... )
         >>> species = [SpeciesElement('mRNA'), SpeciesElement('repressor', x=1.0)]
-        >>> trajectory = System(elements=species, interactions=[repression]).prepare().simulate(until=1.0, dt=0.1)
+        >>> trajectory = System(elements=species, interactions=[repression], until=1.0, dt=0.1).prepare().simulate()
         >>> round(float(trajectory.get_values('mRNA.x')[-1]), 3)
         1.0
     """

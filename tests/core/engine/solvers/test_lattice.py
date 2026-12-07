@@ -1,5 +1,7 @@
 """Test the `LatticeSolver` class."""
 
+import time
+
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
@@ -8,25 +10,20 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     ObjectiveLaw,
-    OuterTotalisticSpec,
-    SamplerSpec,
-    TableSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import neighbors, relax
-from skcomplex.core.components.spaces import (
-    LatticeNeighborhood,
-    LatticeSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.laws.utils import neighbors, relax, where
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.core.engine.problems._monte_carlo_kernel import _Sampler
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem, GameOfLifeSystem
-from skcomplex.systems.physics.criticality import ForestFireSystem
+from skcomplex.systems.physics.criticality import ForestFireSystem, SandpileSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem, XYSystem
+
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
 
 def _cells(space, laws, label='cells', **values):
@@ -46,7 +43,7 @@ def _copy(s, schedule=None):
         UpdateLaw(
             s.target.value,
             lambda left, **kwargs: left,
-            neighborhood=LatticeNeighborhood(((-1,),)),
+            neighborhood=Neighborhood('lattice', {'offsets': ((-1,),)}),
             schedule=schedule,
         ),
     ]
@@ -70,18 +67,26 @@ def _rule_30(n_steps, size):
 
 def test_moore_neighbourhood_wraps_on_torus():
     """Test that the Moore neighbours of a corner of a periodic 10 x 10 lattice wrap across both edges."""
-    neighbours = LatticeSpace((10, 10)).prepare()._get_neighbors(0, RadiusNeighborhood(1, metric='chebyshev').prepare())
+    neighbours = (
+        LatticeSpace((10, 10))
+        .prepare()
+        ._get_neighbors(0, Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}).prepare())
+    )
     assert sorted(neighbours.tolist()) == [1, 9, 10, 11, 19, 90, 91, 99]
 
 
 def test_fixed_and_reflecting_edges():
     """Test that fixed edges read the fill value and reflecting edges read the mirror image."""
     fixed_space = LatticeSpace((5,), boundary='fixed').prepare()
-    assert fixed_space._get_neighbors(0, LatticeNeighborhood(((-1,), (0,), (1,))).prepare()).tolist() == [0, 1]
+    assert fixed_space._get_neighbors(
+        0,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}).prepare(),
+    ).tolist() == [0, 1]
     reflecting_space = LatticeSpace((5,), boundary='reflecting').prepare()
-    assert reflecting_space._get_neighbors(0, LatticeNeighborhood(((-2,), (-1,), (0,), (1,), (2,))).prepare())[
-        :2
-    ].tolist() == [
+    assert reflecting_space._get_neighbors(
+        0,
+        Neighborhood('lattice', {'offsets': ((-2,), (-1,), (0,), (1,), (2,))}).prepare(),
+    )[:2].tolist() == [
         1,
         0,
     ]
@@ -94,17 +99,17 @@ def test_fixed_and_reflecting_edges():
 
 def test_neighborhoods_are_ordered():
     """Test the order and the sizes of the built-in neighbourhoods."""
-    assert RadiusNeighborhood(1, metric='chebyshev', center=True)._get_offsets(2)[0] == (0, 0)
-    assert len(RadiusNeighborhood(2, metric='chebyshev')._get_offsets(2)) == 24
-    assert len(RadiusNeighborhood(2, metric='manhattan')._get_offsets(2)) == 12
-    assert len(RadiusNeighborhood(1, metric='chebyshev')._get_offsets(3)) == 26
-    with pytest.raises(ValidationError, match='same number of dimensions'):
-        LatticeNeighborhood(((0, 1), (1,))).prepare()
+    assert Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})._get_offsets(2)[0] == (0, 0)
+    assert len(Neighborhood('radius', {'radius': 2, 'metric': 'chebyshev'})._get_offsets(2)) == 24
+    assert len(Neighborhood('radius', {'radius': 2, 'metric': 'manhattan'})._get_offsets(2)) == 12
+    assert len(Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})._get_offsets(3)) == 26
+    with pytest.raises(ValidationError, match='different numbers of dimensions'):
+        Neighborhood('lattice', {'offsets': ((0, 1), (1,))}).prepare()
 
 
 def test_rule_30_matches_published_pattern():
     """Test that rule 30 from a single live cell reproduces its space-time diagram for 15 steps."""
-    trajectory = ElementaryAutomatonSystem(30, size=41).prepare().simulate(until=15, dt=1)
+    trajectory = ElementaryAutomatonSystem(rule=30, n_cells=41).prepare().simulate(until=15, dt=1)
     assert np.array_equal(trajectory.get_lattice('cells.alive').astype(int), _rule_30(15, 41))
 
 
@@ -112,7 +117,7 @@ def test_glider_moves_diagonally():
     """Test that a glider on a periodic 20 x 20 lattice has the same shape one cell further after 4 steps."""
     glider = np.zeros((20, 20))
     glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
-    trajectory = GameOfLifeSystem((20, 20), initial=glider).prepare().simulate(until=4, dt=1)
+    trajectory = GameOfLifeSystem(shape=(20, 20), initial=glider, random_state=0).prepare().simulate(until=4, dt=1)
     cells = trajectory.get_lattice('cells.alive')
     assert np.array_equal(cells[-1], np.roll(glider, (1, 1), axis=(0, 1)))
     assert not np.array_equal(cells[2], cells[0])
@@ -121,34 +126,48 @@ def test_glider_moves_diagonally():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_lookup_rules_agree_across_backends(backend):
     """Test that the fused and the NumPy lookup rules give the same Game of Life."""
-    trajectory = GameOfLifeSystem((30, 30), backend=backend()).prepare().simulate(until=20, dt=1)
-    reference = GameOfLifeSystem((30, 30), backend=NumpyBackend()).prepare().simulate(until=20, dt=1)
+    trajectory = GameOfLifeSystem(shape=(30, 30), backend=backend(), random_state=0).prepare().simulate(until=20, dt=1)
+    reference = (
+        GameOfLifeSystem(shape=(30, 30), backend=NumpyBackend(), random_state=0).prepare().simulate(until=20, dt=1)
+    )
     assert np.array_equal(trajectory.states, reference.states)
 
 
 def test_table_and_totalistic_rules():
     """Test that tables, totalistic, and outer totalistic rules give their documented next values."""
-
-    three = LatticeNeighborhood(((-1,), (0,), (1,)))
+    three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     ring = _cells(
         LatticeSpace(5),
-        lambda s: [UpdateLaw(s.target.bit, TotalisticSpec({1: 1, 3: 1}), neighborhood=three)],
+        lambda s: [UpdateLaw(s.target.bit, {1: 1, 3: 1}, neighborhood=three, rule='totalistic')],
         label='ring',
         bit=[0, 1, 0, 0, 0],
     )
     assert ring.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 1, 1, 0, 0]
-    swap = TableSpec({(0,): 1, (1,): 0})
+    swap = {(0,): 1, (1,): 0}
     flip = _cells(
         LatticeSpace(3),
-        lambda s: [UpdateLaw(s.target.bit, swap, neighborhood=LatticeNeighborhood(((0,),)))],
+        lambda s: [
+            UpdateLaw(s.target.bit, swap, neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}), rule='table'),
+        ],
         label='ring',
         bit=[0, 1, 0],
     )
     assert flip.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 0, 1]
-    odd = OuterTotalisticSpec(lambda center, total: (center + total) % 2)
+
+    def odd(center, total):
+        """Return the parity of a cell and the sum of its neighbours."""
+        return (center + total) % 2
+
     count = _cells(
         LatticeSpace(4),
-        lambda s: [UpdateLaw(s.target.bit, odd, neighborhood=LatticeNeighborhood(((-1,), (1,))))],
+        lambda s: [
+            UpdateLaw(
+                s.target.bit,
+                odd,
+                neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
+                rule='outer-totalistic',
+            ),
+        ],
         label='ring',
         bit=[1, 0, 0, 0],
     )
@@ -163,8 +182,8 @@ def test_synchronous_rule_shifts_whole_configuration():
 @pytest.mark.parametrize('schedule', ['random-sequential', 'random-site'])
 def test_asynchronous_schedules_are_reproducible(schedule):
     """Test that asynchronous schedules copy values from neighbours and repeat with the same seed."""
-    first = _shift(schedule).prepare().simulate(until=2, dt=1, random_state=3).states[-1]
-    second = _shift(schedule).prepare().simulate(until=2, dt=1, random_state=3).states[-1]
+    first = _shift(schedule).set_params(random_state=3).prepare().simulate(until=2, dt=1).states[-1]
+    second = _shift(schedule).set_params(random_state=3).prepare().simulate(until=2, dt=1).states[-1]
     assert first.tolist() == second.tolist()
     assert set(first) <= {1, 2, 3, 4, 5, 6}
     assert first.tolist() != [5, 6, 1, 2, 3, 4]
@@ -177,8 +196,7 @@ def test_checkerboard_schedule_updates_sublattices_in_turn():
 
 def test_checkerboard_needs_bipartite_neighbourhood():
     """Test that a checkerboard schedule on a Moore neighbourhood is rejected."""
-
-    moore = RadiusNeighborhood(1, metric='chebyshev')
+    moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 
     def laws(s):
         """Return a rule that keeps the first neighbour, on a checkerboard."""
@@ -197,16 +215,16 @@ def test_unknown_schedule_is_rejected():
         UpdateLaw(
             var('x'),
             lambda *values, **kwargs: values[0],
-            neighborhood=LatticeNeighborhood(((-1,), (0,), (1,))),
+            neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
             schedule='parallel',
         )._check()
 
 
 def test_forest_fire_is_reproducible():
     """Test that two forest fires with the same seed give identical lattices at every step."""
-    first = ForestFireSystem((30, 30)).prepare().simulate(until=30, dt=1, random_state=7).states
-    second = ForestFireSystem((30, 30)).prepare().simulate(until=30, dt=1, random_state=7).states
-    third = ForestFireSystem((30, 30)).prepare().simulate(until=30, dt=1, random_state=8).states
+    first = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
+    second = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
+    third = ForestFireSystem(shape=(30, 30), random_state=8).prepare().simulate(until=30, dt=1).states
     assert np.array_equal(first, second)
     assert not np.array_equal(first, third)
 
@@ -220,7 +238,7 @@ def test_rule_reads_parameters_by_keyword():
             UpdateLaw(
                 s.target.value,
                 lambda value, *, rate, **kwargs: value + rate,
-                neighborhood=LatticeNeighborhood(((0,),)),
+                neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
             ),
         ]
 
@@ -243,7 +261,7 @@ def test_rule_reads_the_start_time_of_its_step():
             UpdateLaw(
                 s.target.value,
                 lambda value, time, **kwargs: value * 0 + time,
-                neighborhood=LatticeNeighborhood(((0,),)),
+                neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
             ),
         ]
 
@@ -253,8 +271,7 @@ def test_rule_reads_the_start_time_of_its_step():
 
 def test_relaxation_records_avalanches():
     """Test that a relaxation records the size, duration, and area of a toppling avalanche."""
-
-    three = LatticeNeighborhood(((-1,), (0,), (1,)))
+    three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
     def laws(s):
         """Return the relaxation of the pile after one grain falls on its middle site."""
@@ -279,7 +296,61 @@ def test_relaxation_records_avalanches():
     (record,) = trajectory.events
     assert (record.label, record.time) == ('rule', 0.0)
     assert (record.size, record.duration, record.area) == (9, 5, 5)
+    assert record.profile == (1, 2, 3, 2, 1)
     assert np.all(trajectory.states[-1] < 2)
+
+
+def test_relaxation_profiles_of_a_sandpile():
+    """Test that every avalanche of a sandpile has a profile of positive counts that sums to its size."""
+    trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(until=5000, dt=5000)
+    assert trajectory.events
+    for event in trajectory.events:
+        assert len(event.profile) == event.duration
+        assert min(event.profile) > 0
+        assert sum(event.profile) == event.size
+
+
+def test_activity_of_two_fires_that_never_touch_gives_two_events():
+    """Test that fires on the two sides of an empty column are two events whose sizes add up to the trees."""
+    cover = np.ones((5, 9))
+    cover[:, 4] = 0.0
+    cover[2, 0] = cover[2, 8] = 2.0
+    forest = ForestFireSystem(shape=(5, 9), boundary='fixed', growth=0.0, lightning=0.0).prepare()
+    trajectory = forest.simulate(until=20, dt=1, initial_state={'forest.cover': cover.ravel()})
+    assert [event.label for event in trajectory.events] == ['fire', 'fire']
+    assert sum(event.size for event in trajectory.events) == 40
+    assert [event.area for event in trajectory.events] == [20, 20]
+
+
+def _burn(cover, *around, random, **kwargs):
+    """Return the covers of a forest after fires spread, burn out, and trees grow on a few empty sites."""
+    burning = np.any(np.stack(around) == 2, axis=0) | (random < 1e-4)
+    return np.where(cover == 2, 0.0, np.where(cover == 1, np.where(burning, 2.0, 1.0), 1.0 * (random < 0.05)))
+
+
+def _forest(activity):
+    """Return a forest of 100 x 100 sites whose rule of fires has an activity or none."""
+
+    def laws(s):
+        """Return the rule of the fires."""
+        cover = s.target.cover
+        value = where(cover == 2, 1, 0) if activity else None
+        return [UpdateLaw(cover, _burn, neighborhood=NEAREST, stochastic=True, activity=value, label='fire')]
+
+    cover = (np.random.default_rng(0).random(10_000) < 0.5).astype(float)
+    return _cells(LatticeSpace((100, 100)), laws, label='forest', cover=cover)
+
+
+@pytest.mark.benchmark
+def test_activity_of_a_forest_costs_less_than_its_rule():
+    """Test that recording the fires of a forest of 100 x 100 sites for 500 steps takes less than its rule."""
+    timings = {}
+    for activity in (False, True):
+        system = _forest(activity).prepare()
+        start = time.perf_counter()
+        system.set_params(random_state=0).prepare().simulate(until=500, dt=500)
+        timings[activity] = time.perf_counter() - start
+    assert timings[True] < 2 * timings[False]
 
 
 def test_relaxation_without_end_raises():
@@ -288,8 +359,12 @@ def test_relaxation_without_end_raises():
     def laws(s):
         """Return a relaxation that grows every value and is never stable."""
         value = _symbolic(s).value
-        grow = UpdateLaw(value, lambda value, **kwargs: value + 1, neighborhood=LatticeNeighborhood(((0,),)))
-        return [UpdateLaw(value, relax(value, grow, lambda _: False, max_iterations=10))]
+        grow = UpdateLaw(
+            value,
+            lambda value, **kwargs: value + 1,
+            neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
+        )
+        return [UpdateLaw(value, relax(value, grow, lambda _: False, max_iter=10))]
 
     with pytest.raises(SolverError, match='not stable after 10 iterations'):
         _cells(LatticeSpace(2), laws, value=0.0).prepare().simulate(until=1, dt=1)
@@ -297,20 +372,20 @@ def test_relaxation_without_end_raises():
 
 def test_local_rule_needs_lattice_group():
     """Test that a local rule on a state outside a lattice group is rejected."""
-    cells = Element('cells', values={'value': [0.0, 0.0, 0.0]}, size=3)
+    cells = Element('cells', values={'value': [0.0, 0.0, 0.0]}, n_members=3)
     system = System(elements=[cells], interactions=[Interaction('rule', roles={'target': 'cells'}, laws=_copy)])
-    with pytest.raises(ValidationError, match='UpdateLaw of rule needs a LatticeSpace'):
+    with pytest.raises(ValidationError, match='UpdateLaw of rule needs a space among cell complex'):
         system.prepare()
 
 
 def test_monte_carlo_energy_change_is_symbolic():
     """Test that a flip move of an Ising energy changes the energy by `2 J s sum(neighbours)`."""
-    nearest = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+    nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
     def laws(s):
         """Return the Ising energy of a spin over the temperature."""
         spin = s.target.spin
-        energy = -s.target.J * spin * sum(neighbors(spin, nearest, reduce='each'))
+        energy = -s.target.J * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
         return [ObjectiveLaw(energy / s.target.T, spin)]
 
     spins = Element('spins', values={'spin': 1, 'J': 1.0, 'T': 1.0}, space=LatticeSpace((4, 4)))
@@ -324,7 +399,7 @@ def test_monte_carlo_energy_change_is_symbolic():
     sampling = problem.lattice[0]
     change = sampling.delta(0.0, np.ones(3), *np.ones((4, 3)), -np.ones(3), 1.0, 1.0)[0]
     assert np.allclose(change, 8.0)
-    assert isinstance(sampling.sampler, SamplerSpec)
+    assert isinstance(sampling.sampler, _Sampler)
     assert sampling.sampler.kind == 'metropolis'
 
 
@@ -332,21 +407,19 @@ def test_monte_carlo_energy_change_is_symbolic():
 def test_samplers_order_cold_ising(sampler):
     """Test that every sampler keeps a cold Ising lattice ordered and disorders a hot one."""
     cold = (
-        IsingSystem(16, temperature=0.5, initial='up', sampler=sampler)
+        IsingSystem(shape=16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=50,
-            random_state=0,
         )
     )
     hot = (
-        IsingSystem(16, temperature=10.0, initial='up', sampler=sampler)
+        IsingSystem(shape=16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=50,
-            random_state=0,
         )
     )
     assert abs(cold.states[-1].mean()) > 0.95
@@ -356,13 +429,12 @@ def test_samplers_order_cold_ising(sampler):
 def test_temperature_changes_live():
     """Test that raising the temperature of an ordered lattice during a run disorders it."""
     trajectory = (
-        IsingSystem(16, temperature=0.5, initial='up')
+        IsingSystem(shape=16, temperature=0.5, initial='up', random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=50,
-            random_state=0,
-            schedule={'spins.temperature': lambda time: 0.5 if time < 100 else 20.0},
+            schedule={'sampling.temperature': lambda time: 0.5 if time < 100 else 20.0},
         )
     )
     magnetization = np.abs(trajectory.get_values('spins.spin').mean(axis=1))
@@ -372,7 +444,7 @@ def test_temperature_changes_live():
 
 def test_monte_carlo_wraps_angles_after_every_sweep():
     """Test that Monte Carlo rotations of the XY system keep every angle in (-π, π]."""
-    values = XYSystem(16).prepare().simulate(until=50).get_values('spins.theta')
+    values = XYSystem(shape=16).prepare().simulate(until=50).get_values('spins.theta')
     assert np.all((values > -np.pi) & (values <= np.pi))
 
 
@@ -391,7 +463,7 @@ def _pile(activity, evaluated):
     def laws(s):
         """Return the relaxation of the pile after one grain falls on a random site."""
         height = _symbolic(s).height
-        cross = RadiusNeighborhood(1, metric='manhattan', center=True)
+        cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         rules = UpdateLaw(height, topple, neighborhood=cross)
         drive = UpdateLaw(height, drop, arrays=True, stochastic=True)
         value = relax(height, rules, lambda heights: bool((heights < 4).all()), drive=drive, activity=activity)
@@ -404,8 +476,13 @@ def _pile(activity, evaluated):
 def test_relaxation_over_active_sites_matches_the_full_update():
     """Test that relaxing only active sites and their neighbours gives the heights and durations of full updates."""
     sparse_sites, full_sites = [], []
-    sparse = _pile(lambda heights: heights >= 4, sparse_sites).prepare().simulate(until=5000, dt=5000, random_state=0)
-    full = _pile(None, full_sites).prepare().simulate(until=5000, dt=5000, random_state=0)
+    sparse = (
+        _pile(lambda heights: heights >= 4, sparse_sites)
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(until=5000, dt=5000)
+    )
+    full = _pile(None, full_sites).set_params(random_state=0).prepare().simulate(until=5000, dt=5000)
     np.testing.assert_array_equal(sparse.get_values('pile.height')[-1], full.get_values('pile.height')[-1])
     assert [event.duration for event in sparse.events] == [event.duration for event in full.events]
     assert [event.time for event in sparse.events] == [event.time for event in full.events]

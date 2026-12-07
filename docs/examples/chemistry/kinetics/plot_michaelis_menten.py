@@ -23,13 +23,13 @@ trajectory = MichaelisMentenSystem().prepare().simulate(observers=[observer])
 # %%
 # Rate equations against single molecules
 # ---------------------------------------
-# With `stochastic=True` the same reactions are random events of Gillespie's algorithm on whole molecules. With
+# With `kinetics='jump'` the same reactions are random events of Gillespie's algorithm on whole molecules. With
 # hundreds of molecules, the stochastic runs should scatter closely around the rate equations, while the totals
 # `E + C` of enzyme and `S + C + P` of substrate stay exactly conserved in both.
 
 fig, (curves, totals) = plt.subplots(1, 2, figsize=(10, 4))
 for seed in range(5):
-    jumps = MichaelisMentenSystem(stochastic=True).prepare().simulate(random_state=seed)
+    jumps = MichaelisMentenSystem(kinetics='jump', random_state=seed).prepare().simulate()
     for species, color in [('S', 'C0'), ('C', 'C1'), ('P', 'C2')]:
         curves.step(jumps.times, jumps.get_values(f'{species}.x'), where='post', color=color, alpha=0.3, linewidth=0.8)
 for species, color in [('S', 'C0'), ('C', 'C1'), ('P', 'C2')]:

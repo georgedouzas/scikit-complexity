@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Mapping, MutableMapping, Sequence
+from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Protocol, runtime_checkable
 
@@ -15,7 +16,8 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 from shapely import Polygon
 
-from .spaces import DelaunayNeighborhood
+from ..types import Declaration
+from .spaces import Neighborhood
 
 type Target = Expression | FreeModuleElement
 type Process = str | tuple[str, ...] | Expression | FreeModuleElement | None
@@ -24,6 +26,39 @@ type Pairing = Callable[[Sequence[object], Sequence[object], np.random.Generator
 type NamespaceFunction = Callable[[SimpleNamespace], Target]
 type PairPotential = Callable[[SimpleNamespace, Expression], Expression]
 type Combination = Callable[[SimpleNamespace, Target], Target]
+
+
+@dataclass(frozen=True)
+class RequirementsResult:
+    """A result of `get_requirements`, what an interaction needs of its roles.
+
+    It names the role of every name of an interaction, with the states each reads, and the law classes the interaction
+    may return, so a system can bind it before any law exists. The times and spaces its laws run in are in the tags of
+    the laws, read with `get_tags`. A chemical reaction binds its reactants, a voter model its voters, and a flock its
+    birds.
+
+    Read more in the user guide, under Laws.
+
+    Args:
+        roles:
+            The role of every name of an interaction, whose `states` hold the names of the states it reads.
+
+        laws:
+            The law classes an interaction may return, or empty when only running the interaction shows them.
+
+    See Also:
+        BaseInteraction: Returns the result of its roles and laws from `get_requirements`.
+
+    Examples:
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
+        >>> list(growth.get_requirements().roles), growth.get_requirements().laws
+        (['target'], ())
+    """
+
+    roles: Mapping[str, Declaration] = field(default_factory=dict)
+    laws: tuple[type, ...] = ()
 
 
 @runtime_checkable
@@ -51,6 +86,13 @@ class AgentViewProtocol(Protocol):
     @property
     def id(self) -> int:
         """Unique id of the agent."""
+
+    @property
+    def member(self) -> int | None:
+        """Place of the agent among the starting members of its group, or `None`.
+
+        It is `None` for an agent created during the run.
+        """
 
     @property
     def group(self) -> str:
@@ -104,7 +146,7 @@ class AgentViewProtocol(Protocol):
         radius: float | None = None,
         layer: str | None = None,
         group: str | None = None,
-        over: DelaunayNeighborhood | None = None,
+        over: Neighborhood | None = None,
     ) -> Sequence[AgentViewProtocol]:
         """Return the other agents in the neighbouring cells or nodes, or nearby in space.
 
@@ -154,8 +196,8 @@ class SystemViewProtocol(Protocol):
 
     An agent rule is a Python function `rule(agent, system)`, and the system it receives gives the agents of every
     group, the random numbers of the run, a storage that lasts the whole run, the parameters, the time, and the fields
-    of a space, such as `system.get_agents('sheep')` or `system.rng.random()`. It describes the market of the traders,
-    the pasture of a flock, and the network of the voters.
+    of a space, such as `system.get_agents('sheep')` or `system.random_state.random()`. It describes the market of the
+    traders, the pasture of a flock, and the network of the voters.
 
     Read more in the user guide, under Agents.
 
@@ -165,19 +207,19 @@ class SystemViewProtocol(Protocol):
 
     Examples:
         >>> from skcomplex.core.components.types import SystemViewProtocol
-        >>> hasattr(SystemViewProtocol, 'get_agents'), hasattr(SystemViewProtocol, 'rng')
+        >>> hasattr(SystemViewProtocol, 'get_agents'), hasattr(SystemViewProtocol, 'random_state')
         (True, True)
     """
 
     @property
-    def rng(self) -> np.random.Generator:
+    def random_state(self) -> np.random.Generator:
         """Random number generator of the system."""
 
     def draw(self, name: str, distribution: str, **arguments: npt.ArrayLike) -> float:
         """Return a value drawn by name from a distribution, which runs record and replay.
 
-        The distribution is `'uniform'` with `low` and `high`, `'normal'` with `mean` and `deviation`, `'bernoulli'`
-        with `p`, `'categorical'` with `weights`, or a `scipy.stats` distribution with its keywords.
+        The distribution and its keywords are those of `draw` of the laws, the name of a distribution of `scipy.stats`
+        with its parameters, such as `'norm'` with `loc` and `scale`, or `'categorical'` with `weights`.
         """
 
     @property
@@ -210,8 +252,12 @@ class SystemViewProtocol(Protocol):
     def get_region(self, layer: str, index: int) -> Polygon:
         """Return the polygon of a region of a layer of the continuous space."""
 
-    def get_parameter(self, name: str) -> float:
-        """Return the current value of a parameter of the owner."""
+    def get_parameter(self, name: str, agent: AgentViewProtocol | None = None) -> float:
+        """Return the current value of a parameter of the owner or of another interaction.
+
+        Given an agent, a parameter per member gives the value of that agent, and one component of a vector per member
+        is read as `name[j]`.
+        """
 
     @property
     def parameters(self) -> dict[str, float]:

@@ -5,10 +5,12 @@ from collections.abc import Callable, Mapping, Sequence
 import numpy as np
 import numpy.typing as npt
 
-from skcomplex.core.components import Observable
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.core.systems import BaseSystem
+from skcomplex.core.types import Observable
+
+from ..conftest import _configured
 
 ACCURATE = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 
@@ -19,10 +21,10 @@ def _run_default(
     dt: float,
     solver: BaseSolver | None = None,
     observables: Sequence[Observable] = (),
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of the components of a system under the default solver of their laws, or a given one."""
     components = system.prepare().system_.set_params(solver=solver or 'auto').prepare()
-    return components.simulate(until=until, dt=dt, observables=observables, random_state=0)
+    return _configured(components, observables=observables, random_state=0).prepare().simulate(until=until, dt=dt)
 
 
 def _run(
@@ -33,13 +35,13 @@ def _run(
     *,
     observables: Sequence[Observable] = (),
     schedule: Mapping[str, Callable[[float], float]] | None = None,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a system run to a time, or of its components under a schedule of their parameters."""
-    prepared = system.set_params(solver=solver).prepare()
-    return prepared.simulate(until=until, dt=dt, observables=observables, schedule=schedule)
+    configured = _configured(system.set_params(solver=solver), observables=observables)
+    return configured.prepare().simulate(until=until, dt=dt, schedule=schedule)
 
 
-def _series(trajectory: Trajectory, *names: str) -> list[npt.NDArray[np.float64]]:
+def _series(trajectory: TrajectoryResult, *names: str) -> list[npt.NDArray[np.float64]]:
     """Return the series of several variables as arrays."""
     return [np.asarray(trajectory.get_values(name), dtype=float) for name in names]
 
@@ -56,6 +58,6 @@ def _relative_spread(values: npt.NDArray[np.float64]) -> float:
     return float(np.ptp(values) / max(np.abs(values).max(), 1e-12))
 
 
-def _run_observed(system: BaseSystem, until: float, dt: float) -> Trajectory:
+def _run_observed(system: BaseSystem, until: float, dt: float) -> TrajectoryResult:
     """Return the trajectory of a system's run with its tuned observables."""
-    return system.prepare().simulate(until=until, dt=dt, random_state=0)
+    return _configured(system, random_state=0).prepare().simulate(until=until, dt=dt)

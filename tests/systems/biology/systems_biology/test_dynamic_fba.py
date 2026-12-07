@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import CoSimulationSolver, RK4Solver
+from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.systems_biology import DynamicFBASystem
 
@@ -39,7 +39,7 @@ def test_static_optimisation_approaches_the_direct_approach():
     reference = float(direct.get_values('biomass.x')[-1])
     errors = []
     for interval in (0.1, 0.05, 0.025):
-        solver = CoSimulationSolver(sync_dt=interval, solvers={'culture': RK4Solver(dt=0.005)})
+        solver = CoSimulationSolver(sync_dt=interval, solvers={'culture': RungeKuttaSolver(dt=0.005)})
         trajectory = (
             DynamicFBASystem(interval=interval)
             .prepare()
@@ -55,4 +55,4 @@ def test_static_optimisation_approaches_the_direct_approach():
 def test_dynamic_fba_rejects_an_unknown_approach():
     """Test that an unknown approach raises an error that names the approaches."""
     with pytest.raises(ValidationError, match='static, direct'):
-        DynamicFBASystem('mixed').prepare()
+        DynamicFBASystem(approach='mixed').prepare()

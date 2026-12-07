@@ -21,19 +21,13 @@ from ._bounded_confidence import (
     EncountersInteraction,
     HegselmannKrauseSystem,
 )
-from ._coevolution import (
-    ClubMemberElement,
-    CoevolvingVoterElement,
-    CoevolvingVoterSystem,
-    JoinAClubSystem,
-    SeparationInteraction,
-)
 from ._cognition import CognitiveConsistencySystem, ConversationsInteraction, ThinkerElement, ThinkerView, settle
 from ._conventions import NamerElement, NamerView, NamingGamesInteraction, NamingGameSystem
 from ._diffusion import (
     AdopterElement,
     AdopterView,
     AdoptionInteraction,
+    BeliefLearningInteraction,
     BelieverElement,
     BelieverView,
     InfluentialsSystem,
@@ -41,7 +35,6 @@ from ._diffusion import (
 )
 from ._echo_chambers import EchoChamberRadicalizationSystem, RadicalElement, RadicalizationInteraction, RadicalView
 from ._gauge_agents import (
-    ConnectionElement,
     GaugeNetworkAgentsSystem,
     PhaseAgentElement,
     TransportedCouplingInteraction,
@@ -49,7 +42,6 @@ from ._gauge_agents import (
 from ._hypergraph_consensus import (
     HypergraphConsensusSystem,
     OpinionElement,
-    ScheduleElement,
     ThreeBodyConsensusInteraction,
 )
 from ._kinetic_opinion import (
@@ -71,6 +63,7 @@ from ._persuasion import (
     PersuaderElement,
     PersuaderView,
     PersuasionInteraction,
+    SampledDiscussionsInteraction,
     SocialImpactInteraction,
     SocialImpactSystem,
     SznajdSystem,
@@ -90,17 +83,17 @@ from ._undecided import (
     UndecidedView,
 )
 from ._voters import (
+    ClubMemberElement,
+    CoevolvingVoterElement,
+    JoinAClubSystem,
     MajorityRuleInteraction,
     MajorityRuleSystem,
     MajorityVoterElement,
-    VariantVoterElement,
-    VariantVoterView,
-    VariantVotingInteraction,
+    SeparationInteraction,
     VoterElement,
-    VoterImitationInteraction,
     VoterSystem,
-    VoterVariantsSystem,
     VoterView,
+    VotingInteraction,
 )
 from ._willing_majority import WillingMajorityInteraction, WillingMajoritySystem, WillingVoterElement, WillingVoterView
 
@@ -109,19 +102,18 @@ __all__: list[str] = [
     'AdopterView',
     'AdoptionInteraction',
     'AxelrodSystem',
+    'BeliefLearningInteraction',
     'BelieverElement',
     'BelieverView',
     'CitizenElement',
     'CitizenView',
     'ClubMemberElement',
     'CoevolvingVoterElement',
-    'CoevolvingVoterSystem',
     'CognitiveConsistencySystem',
     'ComplexAgentElement',
     'ComplexAgentView',
     'ConfidenceCouplingInteraction',
     'ConfidentElement',
-    'ConnectionElement',
     'ConversationsInteraction',
     'CulturalInfluenceInteraction',
     'DeffuantSystem',
@@ -158,7 +150,7 @@ __all__: list[str] = [
     'RadicalView',
     'RadicalizationInteraction',
     'RandomPairsInteraction',
-    'ScheduleElement',
+    'SampledDiscussionsInteraction',
     'SeparationInteraction',
     'SocialImpactInteraction',
     'SocialImpactSystem',
@@ -175,16 +167,12 @@ __all__: list[str] = [
     'UndecidedFlowsElement',
     'UndecidedFlowsSystem',
     'UndecidedView',
-    'VariantVoterElement',
-    'VariantVoterView',
-    'VariantVotingInteraction',
     'VillageElement',
     'VillageView',
     'VoterElement',
-    'VoterImitationInteraction',
     'VoterSystem',
-    'VoterVariantsSystem',
     'VoterView',
+    'VotingInteraction',
     'WillingMajorityInteraction',
     'WillingMajoritySystem',
     'WillingVoterElement',

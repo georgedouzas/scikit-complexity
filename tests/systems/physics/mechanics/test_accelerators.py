@@ -10,7 +10,7 @@ from skcomplex.systems.physics.mechanics import BeamBeamMapSystem, FrictionOscil
 
 def _beam_beam_orbit(x, y, nu, c, until):
     """Return the positions and momenta of an orbit of the beam-beam map."""
-    trajectory = BeamBeamMapSystem(x, y, nu=nu, c=c).prepare().simulate(until=until)
+    trajectory = BeamBeamMapSystem(x=x, y=y, nu=nu, c=c).prepare().simulate(until=until)
     return np.ravel(trajectory.get_values('particle.x')), np.ravel(trajectory.get_values('particle.y'))
 
 
@@ -34,8 +34,10 @@ def test_beam_beam_map_origin_is_stable_when_the_trace_lies_within_two(nu, stabl
 
 
 def test_friction_oscillator_loses_a_fixed_amplitude_every_swing_and_sticks():
-    """Test that every half swing ends `2 mu_k m g / k` closer and the mass sticks at the first turn inside the band."""
-    trajectory = FrictionOscillatorSystem().prepare().simulate(random_state=0)
+    """Test that every half swing ends `2 mu_k m g / k` closer and the mass sticks at the first turn inside the
+    band.
+    """
+    trajectory = FrictionOscillatorSystem().prepare().simulate()
     x, v = np.ravel(trajectory.get_values('mass.x')), np.ravel(trajectory.get_values('mass.v'))
     turns = x[np.flatnonzero(np.sign(v[1:]) != np.sign(v[:-1]))]
     expected = [(-1) ** n * (1.03 - 0.1 * n) for n in range(10)]

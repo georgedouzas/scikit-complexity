@@ -3,7 +3,6 @@
 The package covers coupled phase oscillators, pulse-coupled oscillators, swarmalators, chaos, and Kuramoto order.
 """
 
-from ..common.oscillators import LinkElement
 from ._adaptive import AdaptiveCouplingInteraction, AdaptiveKuramotoSystem, AdaptiveLinkElement
 from ._amplitude_death import (
     GlobalCouplingInteraction,
@@ -13,8 +12,6 @@ from ._amplitude_death import (
 from ._chaos import (
     AggregateAveragingInteraction,
     AggregateAveragingSynchronizationSystem,
-    CoupledRosslerSystem,
-    DiffusiveCouplingInteraction,
     DriveInteraction,
     LogisticUnitElement,
     LorenzFlowInteraction,
@@ -25,7 +22,7 @@ from ._chaos import (
 from ._hypergraphs import HypergraphKuramotoSystem, SimplexCouplingInteraction
 from ._kuramoto import (
     DelayedCouplingInteraction,
-    DelayedKuramotoSystem,
+    EdgeCouplingInteraction,
     KuramotoCouplingInteraction,
     KuramotoSakaguchiChimeraSystem,
     KuramotoSystem,
@@ -35,8 +32,6 @@ from ._kuramoto import (
 )
 from ._networks import (
     CoupledMapLatticesOnNetworksSystem,
-    EdgeCouplingInteraction,
-    KuramotoOnNetworksSystem,
     LogisticCouplingInteraction,
     LogisticNodeElement,
 )
@@ -49,7 +44,12 @@ from ._pulses import (
     WinfreeSystem,
 )
 from ._swarmalators import SwarmalatorCouplingInteraction, SwarmalatorElement, SwarmalatorsSystem
-from ._topological import LinkCouplingInteraction, NodeCouplingInteraction, TopologicalKuramotoSystem
+from ._topological import (
+    LinkCouplingInteraction,
+    NodeCouplingInteraction,
+    TopologicalKuramotoSystem,
+    TriangleElement,
+)
 
 __all__: list[str] = [
     'AdaptiveCouplingInteraction',
@@ -59,10 +59,7 @@ __all__: list[str] = [
     'AggregateAveragingSynchronizationSystem',
     'ChargingInteraction',
     'CoupledMapLatticesOnNetworksSystem',
-    'CoupledRosslerSystem',
     'DelayedCouplingInteraction',
-    'DelayedKuramotoSystem',
-    'DiffusiveCouplingInteraction',
     'DriveInteraction',
     'EdgeCouplingInteraction',
     'GlobalCouplingInteraction',
@@ -70,11 +67,9 @@ __all__: list[str] = [
     'HypergraphKuramotoSystem',
     'IntegrateAndFireOscillatorElement',
     'KuramotoCouplingInteraction',
-    'KuramotoOnNetworksSystem',
     'KuramotoSakaguchiChimeraSystem',
     'KuramotoSystem',
     'LinkCouplingInteraction',
-    'LinkElement',
     'LogisticCouplingInteraction',
     'LogisticNodeElement',
     'LogisticUnitElement',
@@ -94,6 +89,7 @@ __all__: list[str] = [
     'SwarmalatorElement',
     'SwarmalatorsSystem',
     'TopologicalKuramotoSystem',
+    'TriangleElement',
     'WinfreeMeanFieldInteraction',
     'WinfreeSystem',
 ]

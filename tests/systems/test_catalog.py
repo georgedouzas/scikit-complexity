@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Tags
-from skcomplex.core.engine.problems import ProblemSpec
+from skcomplex.core import Tags
+from skcomplex.core.engine.problems import Problem
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import RegistryError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
@@ -18,8 +18,9 @@ from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem, PredationInteraction
+from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.economics.finance import OrderBookSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
@@ -55,16 +56,16 @@ def _undeclared_laws(compiled: object) -> list[str]:
 
 def test_tuned_solver_depends_on_the_model_parameters():
     """Test that a system class whose tuned solver depends on its model parameters gives it for these."""
-    assert ActiveGelsSystem((4, 4)).prepare().solver_.dt == 5e-4
-    polar = ActiveGelsSystem((4, 4), order='polar').prepare()
+    assert ActiveGelsSystem(shape=(4, 4)).prepare().solver_.dt == 5e-4
+    polar = ActiveGelsSystem(shape=(4, 4), order='polar').prepare()
     assert polar.solver_.dt == 0.05
     assert polar.simulate(until=2.0).times[-1] == 2.0
 
 
 def test_simulate_reads_the_run_settings_of_an_instance():
     """Test that the observables and invariants of an instance are those `simulate` records and checks."""
-    system = AxelrodSystem(width=4, height=4).prepare()
-    trajectory = system.simulate(until=1, random_state=0)
+    system = AxelrodSystem(shape=(4, 4), random_state=0).prepare()
+    trajectory = system.simulate(until=1)
     assert system.observables_
     assert all(len(trajectory.get_values(spec.label)) == len(trajectory.times) for spec in system.observables_)
     assert OrderBookSystem().invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
@@ -114,15 +115,15 @@ def test_all_systems_filters_by_capability_tags():
         all_systems(field='chemistry', tags={'spaces': 'lattice'})
 
 
-def test_listing_rejects_a_system_class_without_suffix_or_with_computed_field(tmp_path: Path):
-    """Test that a class giving `field` needs the suffix `System` and a literal field path."""
+def test_listing_rejects_a_system_class_without_suffix_or_with_computed_topics(tmp_path: Path):
+    """Test that a class giving `_topics` needs the suffix `System` and literal topics."""
     module = tmp_path / 'physics' / 'mechanics' / '_classes.py'
     module.parent.mkdir(parents=True)
-    module.write_text("class Pendulum:\n    field = 'physics/mechanics'\n")
+    module.write_text("class Pendulum:\n    _topics = ('pendulum',)\n")
     with pytest.raises(RegistryError, match='Name it with the suffix `System`'):
         _SystemClasses(tmp_path).get_classes()
-    module.write_text("class PendulumSystem:\n    field = 'physics/' + 'mechanics'\n")
-    with pytest.raises(RegistryError, match="defines the class variable 'field' with a value computed at run time"):
+    module.write_text("class PendulumSystem:\n    _topics = tuple(['pendulum'])\n")
+    with pytest.raises(RegistryError, match="defines the class variable '_topics' with a value computed at run time"):
         _SystemClasses(tmp_path).get_classes()
 
 
@@ -150,18 +151,20 @@ def test_all_systems_filters_by_field():
     ecology = all_systems(field='biology/ecology')
     names = [name for name, _ in ecology]
     assert {'ExponentialGrowthSystem', 'LogisticGrowthSystem', 'LotkaVolterraSystem', 'WolfSheepSystem'} <= set(names)
-    assert all(system.field == 'biology/ecology' and system.references and system.__doc__ for _, system in ecology)
+    assert all(
+        system.get_field() == 'biology/ecology' and '\nReferences:\n' in str(system.__doc__) for _, system in ecology
+    )
     biology = all_systems(field='biology')
     assert set(names) < {name for name, _ in biology}
-    assert {system.field.partition('/')[0] for _, system in biology} == {'biology'}
+    assert {system.get_field().partition('/')[0] for _, system in biology} == {'biology'}
 
 
 def test_every_system_has_one_field_path():
     """Test that every ready-made system lives in one subfield, named by a field path of a known field."""
     library = all_systems()
     assert len({name for name, _ in library}) == len(library)
-    assert {system.field.split('/')[0] for _, system in library} == set(FIELDS)
-    assert all(len(system.field.split('/')) == 2 for _, system in library)
+    assert {system.get_field().split('/')[0] for _, system in library} == set(FIELDS)
+    assert all(len(system.get_field().split('/')) == 2 for _, system in library)
 
 
 def test_all_systems_filters_by_topic():
@@ -185,10 +188,10 @@ def test_system_class_matches_components():
 
 
 def test_simulate_uses_the_tuned_settings():
-    """Test that simulating a system class uses its tuned time between frames."""
+    """Test that simulating a system uses its tuned time between frames."""
     trajectory = SIRSystem().prepare().simulate(until=20.0)
     assert trajectory.times[-1] == 20.0
-    assert trajectory.times[1] - trajectory.times[0] == SIRSystem.dt
+    assert trajectory.times[1] - trajectory.times[0] == SIRSystem().dt
 
 
 @pytest.mark.parametrize(
@@ -202,7 +205,8 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
     dt = built.dt or 1.0
     until = CONFORMANCE_FRAMES * dt if built.until is None else min(built.until, CONFORMANCE_FRAMES * dt)
-    trajectory = built.prepare().simulate(until, observers=[observer], random_state=0)
+    built.set_params(random_state=0)
+    trajectory = built.prepare().simulate(until, observers=[observer])
     assert _undeclared_laws(built.system_._composite) == []
     problem = trajectory.problem
     assert observer.logged_frames_ == len(trajectory.times)
@@ -214,7 +218,7 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
         )
     copy = clone(built)
     assert copy is not built
-    assert copy.prepare().simulate(0, random_state=0).problem.states.names == problem.states.names
+    assert copy.prepare().simulate(0).problem.states.names == problem.states.names
 
 
 @pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
@@ -225,10 +229,12 @@ def test_system_gives_its_tags_before_prepare(system: type[BaseSystem]):
 
 @pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
 def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
-    """Test that the Jacobian pattern of every system with an ODE form holds its finite differences at random states."""
+    """Test that the Jacobian pattern of every system with an ODE form holds its finite differences at random
+    states.
+    """
     built = system()
     problem = built.prepare().system_._problem
-    if not isinstance(problem, ProblemSpec) or problem.jacobian is None or problem.delays or problem.drift is None:
+    if not isinstance(problem, Problem) or problem.jacobian is None or problem.delays or problem.drift is None:
         pytest.skip('The system has no ODE form without delays.')
     rng = np.random.default_rng(0)
     for _ in range(3):
@@ -240,20 +246,20 @@ def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
 @pytest.mark.slow
 def test_seeded_runs_of_a_stochastic_system_repeat():
     """Test that seeded runs repeat, for random initial conditions and for stochastic dynamics."""
-    gas = IdealGasSystem().prepare().simulate(random_state=0).get_values("gas.x'")
-    np.testing.assert_array_equal(gas, IdealGasSystem().prepare().simulate(random_state=0).get_values("gas.x'"))
+    gas = IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'")
+    np.testing.assert_array_equal(gas, IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"))
     assert not np.array_equal(
         gas,
-        IdealGasSystem(random_state=None).prepare().simulate(random_state=0).get_values("gas.x'"),
+        IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"),
     )
-    counts = PoissonProcessSystem().prepare().simulate(random_state=0).get_values('counters.count')
+    counts = PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count')
     np.testing.assert_array_equal(
         counts,
-        PoissonProcessSystem().prepare().simulate(random_state=0).get_values('counters.count'),
+        PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count'),
     )
     assert not np.array_equal(
         counts,
-        PoissonProcessSystem().prepare().simulate(random_state=None).get_values('counters.count'),
+        PoissonProcessSystem(random_state=None).prepare().simulate().get_values('counters.count'),
     )
 
 

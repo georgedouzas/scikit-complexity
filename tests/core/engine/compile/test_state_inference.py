@@ -16,44 +16,39 @@ from scipy.special import ive
 from shapely import box
 
 from skcomplex.core.analysis import alignment, displacement
-from skcomplex.core.base import BaseSpec
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Member, Period, Quantity, VisualSpec
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
     ConstraintLaw,
     NoiseLaw,
     RateLaw,
-    TopologyRequestSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import (
-    bernoulli,
     components,
     divergence,
+    draw,
     laplacian,
     neighbors,
-    variance,
+    reduction,
     where,
 )
 from skcomplex.core.components.spaces import (
     BaseSpace,
     CellComplexSpace,
     ContinuousSpace,
-    FiniteVolumeSpec,
     LatticeSpace,
-    LayerSpec,
+    Neighborhood,
     NetworkSpace,
-    RadiusNeighborhood,
 )
 from skcomplex.core.components.types import AgentViewProtocol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.engine.solvers import AgentView, BaseSolver, ETDRK4Solver, IMEXEulerSolver, RK4Solver, SSPRKSolver
+from skcomplex.core.engine.solvers import AgentView, BaseSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Member, Observable, Period, Quantity, Role
 from skcomplex.systems.mathematics.networks import TriadicPercolationSystem
 
 from ....conftest import _queue_run
@@ -61,16 +56,20 @@ from ....conftest import _queue_run
 SITES = 16
 WAVE = 1.0 + 0.5 * np.sin(2 * np.pi * np.arange(SITES) / SITES) + np.eye(SITES)[3]
 FIELDS: dict[str, tuple[dict[str, Any], bool, BaseSolver]] = {
-    'zero-flux': ({'boundary': {'u': 'zero-flux'}}, False, RK4Solver(dt=0.01)),
-    'fixed': ({'boundary': {'u': ('fixed', 2.0)}}, False, RK4Solver(dt=0.01)),
-    'periodic': ({'boundary': {'u': 'periodic'}}, False, RK4Solver(dt=0.01)),
-    'spectral': ({'discretization': 'spectral'}, False, ETDRK4Solver(dt=0.01)),
-    'symmetry': ({'discretization': 'spectral', 'symmetry': {'u': ('odd',)}}, False, ETDRK4Solver(dt=0.01)),
-    'finite-volume': ({'discretization': 'finite-volume'}, True, SSPRKSolver()),
+    'zero-flux': ({'boundary': {'u': 'zero-flux'}}, False, RungeKuttaSolver(dt=0.01)),
+    'fixed': ({'boundary': {'u': ('fixed', 2.0)}}, False, RungeKuttaSolver(dt=0.01)),
+    'periodic': ({'boundary': {'u': 'periodic'}}, False, RungeKuttaSolver(dt=0.01)),
+    'spectral': ({'discretization': 'spectral'}, False, SplitSolver(method='etdrk4', dt=0.01)),
+    'symmetry': (
+        {'discretization': 'spectral', 'symmetry': {'u': ('odd',)}},
+        False,
+        SplitSolver(method='etdrk4', dt=0.01),
+    ),
+    'finite-volume': ({'discretization': 'finite-volume'}, True, RungeKuttaSolver(method='ssprk', dt=0.01)),
     'godunov': (
-        {'discretization': 'finite-volume', 'scheme': FiniteVolumeSpec(limiter='van-leer', riemann='godunov')},
+        {'discretization': 'finite-volume', 'scheme': 'godunov', 'scheme_params': {'limiter': 'van-leer'}},
         True,
-        SSPRKSolver(),
+        RungeKuttaSolver(method='ssprk', dt=0.01),
     ),
 }
 
@@ -297,7 +296,7 @@ def test_get_declared_rejects_unread_starting_values(values, message):
 
 def test_get_declared_starts_the_derivative_of_every_member():
     """Test that a group of balls thrown at three speeds starts with one derivative per member."""
-    balls = Element('ball', values={'x': np.zeros(3), "x'": np.array([1.0, 2.0, 3.0])}, size=3)
+    balls = Element('ball', values={'x': np.zeros(3), "x'": np.array([1.0, 2.0, 3.0])}, n_members=3)
     trajectory = System(elements=[balls], interactions=[Gravity('gravity')]).prepare().simulate(until=1.0, dt=0.5)
     assert trajectory.get_values("ball.x'")[0] == pytest.approx([1.0, 2.0, 3.0])
     assert trajectory.get_values('ball.x')[-1] == pytest.approx(np.array([1.0, 2.0, 3.0]) - 9.81 / 2)
@@ -367,7 +366,7 @@ def test_get_declared_reads_a_delayed_derivative():
 def test_get_declared_moves_many_members():
     """Test that 1000 members, each with its own height, fall under gravity with one shared mass."""
     heights = np.linspace(1.0, 10.0, 1000)
-    gas = Element('gas', values={'x': heights, 'm': 1.0}, size=1000)
+    gas = Element('gas', values={'x': heights, 'm': 1.0}, n_members=1000)
     system = System(elements=[gas], interactions=[Gravity('gravity', target='gas')]).prepare()
     assert system.states_ == ('gas.x[i]', "gas.x'[i]")
     last = system.simulate(until=1.0, dt=0.01).get_values('gas.x')[-1]
@@ -385,7 +384,7 @@ def test_get_declared_reads_values_of_an_element_without_a_subclass():
 
 def test_get_declared_rejects_a_wrong_number_of_values():
     """Test that an array whose length differs from the number of members raises an error naming both."""
-    gas = Element('gas', values={'x': [1.0, 2.0, 3.0]}, size=4)
+    gas = Element('gas', values={'x': [1.0, 2.0, 3.0]}, n_members=4)
     with pytest.raises(ValidationError, match=r"'gas' has 4 members but its value 'x' has 3 entries"):
         System(elements=[gas], interactions=[Gravity('gravity', target='gas')]).prepare()
 
@@ -399,7 +398,7 @@ def test_get_declared_places_one_member_per_site():
     assert np.ravel(last) == pytest.approx(heights - 9.81 / 2, rel=1e-6)
 
 
-@pytest.mark.parametrize('name', ['size', 'label', 'not a name'])
+@pytest.mark.parametrize('name', ['n_members', 'label', 'not a name'])
 def test_get_declared_rejects_a_reserved_name(name):
     """Test that a value named like a setting of the element, or not a Python name, raises an error."""
     ball = Element('ball', values={name: 1.0})
@@ -612,9 +611,9 @@ class Walk(Interaction):
 
 def test_get_declared_reads_a_value_named_after_an_axis_as_a_position():
     """Test that walkers whose value `x` names the axis of a line diffuse with `msd = 2 D t`."""
-    walkers = Element('walkers', values={'x': 0.0}, size=400, space=ContinuousSpace(n_dim=1))
-    system = System(elements=[walkers], interactions=[Walk('walk', D=0.5)]).prepare()
-    trajectory = system.simulate(until=20.0, dt=0.1, random_state=0)
+    walkers = Element('walkers', values={'x': 0.0}, n_members=400, space=ContinuousSpace(n_dim=1))
+    system = System(elements=[walkers], interactions=[Walk('walk', D=0.5)], random_state=0).prepare()
+    trajectory = system.simulate(until=20.0, dt=0.1)
     assert displacement(trajectory, dt=0.1).diffusion == pytest.approx(0.5, rel=0.15)
 
 
@@ -640,13 +639,20 @@ def test_get_declared_keeps_one_walker_with_a_vector_position_of_one_component_i
 class Growth(Interaction):
     """Interaction that adds one node joined to one other node at every step."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = None) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = None,
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(TopologyRequestSpec('add-node', edges=1, one=True), 1.0)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True})]
 
 
 def test_get_declared_records_the_values_of_a_growing_network():
@@ -654,9 +660,9 @@ def test_get_declared_records_the_values_of_a_growing_network():
     graph = nx.path_graph(5)
     degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
     nodes = Element('nodes', values={'k': degrees}, space=NetworkSpace(graph))
-    system = System(elements=[nodes], interactions=[Growth('growth')]).prepare()
+    system = System(elements=[nodes], interactions=[Growth('growth')], random_state=0).prepare()
     assert system.states_ == ('nodes.k[i]',)
-    recorded = system.simulate(until=4, dt=1, random_state=0).get_values('nodes.k')
+    recorded = system.simulate(until=4, dt=1).get_values('nodes.k')
     assert [int(np.count_nonzero(~np.isnan(frame))) for frame in recorded] == [5, 6, 7, 8, 9]
     assert recorded[:, :5] == pytest.approx(np.tile(degrees, (5, 1)))
 
@@ -672,14 +678,14 @@ class SpeciesElement(Element):
 def test_get_declared_gives_new_members_the_default_of_their_class():
     """Test that a member added to a group takes the default of its class, not the value of the first member."""
     nodes = SpeciesElement('nodes', x=np.array([2.0, 3.0, 4.0]), space=NetworkSpace(nx.path_graph(3)))
-    system = System(elements=[nodes], interactions=[Growth('growth')]).prepare()
-    recorded = system.simulate(until=2, dt=1, random_state=0).get_values('nodes.x')
+    system = System(elements=[nodes], interactions=[Growth('growth')], random_state=0).prepare()
+    recorded = system.simulate(until=2, dt=1).get_values('nodes.x')
     assert recorded[-1][:5] == pytest.approx([2.0, 3.0, 4.0, 0.5, 0.5])
 
 
 @dataclass(frozen=True)
-class OutlineSpec(BaseSpec):
-    """Spec of the outline a cell is drawn with."""
+class Outline:
+    """Outline a cell is drawn with."""
 
     sides: int = 6
 
@@ -687,15 +693,15 @@ class OutlineSpec(BaseSpec):
 class OutlinedCellElement(Element):
     """Cell with a size and the outline it is drawn with."""
 
-    def __init__(self, label: str, *, size_: float = 1.0, outline: OutlineSpec | None = None) -> None:
+    def __init__(self, label: str, *, size_: float = 1.0, outline: Outline | None = None) -> None:
         super().__init__(label)
         self.size_ = size_
         self.outline = outline
 
 
-def test_get_declared_reads_a_spec_argument_as_a_setting():
-    """Test that an argument that holds a spec, such as the outline a cell is drawn with, is no value of the element."""
-    system = System(elements=[OutlinedCellElement('cell', outline=OutlineSpec())]).prepare()
+def test_get_declared_reads_a_frozen_argument_as_a_setting():
+    """Test that an argument holding a frozen value, such as the outline of a cell, is no value of the element."""
+    system = System(elements=[OutlinedCellElement('cell', outline=Outline())]).prepare()
     assert system.parameters_ == ('cell.size_',)
 
 
@@ -716,7 +722,7 @@ def test_get_declared_reads_an_int_as_an_integer():
     """Test that a count given as an `int` through `values` is an integer state."""
     counter = Element('counter', values={'n': 0})
     system = System(elements=[counter], interactions=[Count('count')])
-    assert system.get_tags().domains == {'integer'}
+    assert system.get_tags().system_tags.domains == {'integer'}
     assert system.prepare().simulate(until=3, dt=1).get_values('counter.n') == pytest.approx([0, 1, 2, 3])
 
 
@@ -774,7 +780,7 @@ class Wander(Interaction):
 
 def test_get_declared_makes_every_value_of_an_agent_group_a_state():
     """Test that a rule may change every value of its agents and remove them, so all are states of a variable group."""
-    walkers = Element('walkers', values={'x': 0.0, 'speed': [2.0, 4.0, 6.0]}, size=3)
+    walkers = Element('walkers', values={'x': 0.0, 'speed': [2.0, 4.0, 6.0]}, n_members=3)
     system = System(elements=[walkers], interactions=[Wander('wander')]).prepare()
     assert system.states_ == ('walkers.x', 'walkers.speed')
     trajectory = system.simulate(until=3)
@@ -783,7 +789,7 @@ def test_get_declared_makes_every_value_of_an_agent_group_a_state():
 
 def test_get_declared_lets_agents_hold_a_value_named_kind():
     """Test that agents may hold a value named `kind`, such as the group of a resident of Schelling's city."""
-    walkers = Element('walkers', values={'x': 0.0, 'speed': [2.0, 4.0, 6.0], 'kind': [1, 2, 3]}, size=3)
+    walkers = Element('walkers', values={'x': 0.0, 'speed': [2.0, 4.0, 6.0], 'kind': [1, 2, 3]}, n_members=3)
     trajectory = System(elements=[walkers], interactions=[Wander('wander')]).prepare().simulate(until=3)
     assert trajectory.get_values('walkers.count').tolist() == [3.0, 3.0, 2.0, 1.0]
 
@@ -791,14 +797,14 @@ def test_get_declared_lets_agents_hold_a_value_named_kind():
 class Points(Element):
     """Element whose points `z` are annotated as `object`, since they may be one number or an array."""
 
-    def __init__(self, label: str, *, z: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, z: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.z = z
 
 
 def test_get_declared_reads_the_kind_of_a_value_annotated_as_object_from_the_value():
     """Test that complex points of an element class whose argument is annotated `object` are complex states."""
-    points = Points('point', z=np.array([0.1 + 0.1j, 0.2 - 0.1j]), size=2)
+    points = Points('point', z=np.array([0.1 + 0.1j, 0.2 - 0.1j]), n_members=2)
     system = System(elements=[points], interactions=[Julia('julia', target='point', c=0.0)]).prepare()
     assert system.simulate(until=1, dt=1).get_values('point.z')[-1] == pytest.approx([0.02j, 0.03 - 0.04j])
 
@@ -819,7 +825,7 @@ class Drift(Interaction):
 
 def test_get_declared_reads_the_step_of_a_position_as_its_velocity():
     """Test that the value `v` a map adds to a position `x` at every step is the velocity of the walkers."""
-    walkers = Element('walkers', values={'x': 0.0, 'v': [1.0, -1.0, 2.0]}, size=3, space=ContinuousSpace(n_dim=1))
+    walkers = Element('walkers', values={'x': 0.0, 'v': [1.0, -1.0, 2.0]}, n_members=3, space=ContinuousSpace(n_dim=1))
     system = System(elements=[walkers], interactions=[Drift('drift')]).prepare()
     trajectory = system.simulate(until=2, dt=1)
     assert alignment(trajectory, kind='mean-vector').order == pytest.approx([1 / 3] * 3)
@@ -853,8 +859,15 @@ def test_get_declared_holds_a_value_a_controller_sets_after_every_step():
 class WeightedExchange(Interaction):
     """Exchange along every edge at the rate of the weight of the link on that edge."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = True) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow from the source to the target of an edge, weighted by its link."""
@@ -884,8 +897,16 @@ def test_get_declared_puts_one_member_on_every_edge():
 class Regulation(Interaction):
     """Regulation of every link by the third node of its hyperedge, as in triadic percolation."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = 'hyperedges', p: float = 0.5):
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+        p: float = 0.5,
+    ):
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -894,7 +915,7 @@ class Regulation(Interaction):
         s = context
         regulator = s.others[1].active
         allowed = where(s.edge.sign > 0, regulator, 1 - regulator)
-        retained = bernoulli('retained', s.p) * allowed
+        retained = draw('retained', 'bernoulli', p=s.p) * allowed
         self.laws_: list[BaseLaw] = [UpdateLaw(s.edge.active, retained, phase='regulation')]
 
 
@@ -909,30 +930,38 @@ class Percolation(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the membership of the giant component."""
         super()._prepare(context)
-        giant = components(context.links.active, reduce='giant')
+        giant = components(context.links.active, kind='giant')
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase='percolation')]
 
 
 def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     """Test that signed links on the edges, regulated along the hyperedges, run triadic percolation step for step."""
-    ready = TriadicPercolationSystem(500, p=0.5).prepare().system_
-    expected = ready.simulate(until=10, random_state=0).get_values('nodes.active')
+    ready = TriadicPercolationSystem(n_nodes=500, p=0.5, random_state=0).prepare().system_
+    expected = ready.set_params(random_state=0).prepare().simulate(until=10).get_values('nodes.active')
     space, signs = ready.elements[0].space, ready.elements[1].sign
     nodes = Element('nodes', values={'active': 1}, space=space)
     links = Element('links', values={'active': 1, 'sign': signs}, space=space, on='edges')
     system = System(
         elements=[nodes, links],
         interactions=[Regulation('regulation', p=0.5), Percolation('percolation')],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=10, random_state=0)
+    trajectory = system.prepare().simulate(until=10)
     np.testing.assert_array_equal(trajectory.get_values('nodes.active'), expected)
 
 
 class Majority(Interaction):
     """Pull of every member of a hyperedge towards the mean of its members, at the rate of the hyperedge."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = 'hyperedges') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull towards the mean of the members."""
@@ -1018,7 +1047,7 @@ def test_field_on_a_mesh_holds_its_fixed_edges():
     grid = skfem.MeshTri.init_lshaped().refined(1)
     edge = ('fixed', lambda x, y: x + y)
     rod = Element('rod', values={'u': 0.0}, space=CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': edge}))
-    system = System(elements=[rod], interactions=[Transport('transport')], solver=IMEXEulerSolver(dt=0.05)).prepare()
+    system = System(elements=[rod], interactions=[Transport('transport')], solver=SplitSolver(dt=0.05)).prepare()
     values = system.simulate(until=0.5, dt=0.25).get_values('rod.u')
     plane = grid.p[0] + grid.p[1]
     boundary = grid.boundary_nodes()
@@ -1072,8 +1101,14 @@ def test_get_declared_reads_the_quantity_of_a_value():
 class Worker(Element):
     """Workers, each with the index of its employer among the firms, or -1 for none."""
 
-    def __init__(self, label: str, *, employer: Annotated[int, Member('firms')] = -1, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(
+        self,
+        label: str,
+        *,
+        employer: Annotated[int, Member('firms')] = -1,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
         self.employer = employer
 
 
@@ -1097,10 +1132,10 @@ class Closing(Interaction):
 
 def test_get_declared_reads_a_member_of_another_group_and_clears_it_when_removed():
     """Test that a value annotated with `Member` names a firm by its id, and becomes -1 when the firm closes."""
-    workers = Worker('workers', employer=np.array([0, 1, -1, 0]), size=4)
-    firms = Element('firms', values={'wage': [1.0, 2.0]}, size=2)
-    system = System(elements=[firms, workers], interactions=[Closing('closing')]).prepare()
-    trajectory = system.simulate(until=1, random_state=0)
+    workers = Worker('workers', employer=np.array([0, 1, -1, 0]), n_members=4)
+    firms = Element('firms', values={'wage': [1.0, 2.0]}, n_members=2)
+    system = System(elements=[firms, workers], interactions=[Closing('closing')], random_state=0).prepare()
+    trajectory = system.simulate(until=1)
     first, second = trajectory.get_agents('firms', 0).ids.tolist()
     assert trajectory.get_agents('workers', 0).values['employer'].tolist() == [first, second, -1, first]
     assert trajectory.get_agents('workers', 1).values['employer'].tolist() == [-1, second, -1, -1]
@@ -1122,7 +1157,7 @@ class Spread(Interaction):
         """Set a local rule that reads the signal and the gate of every site and its neighbours."""
         super()._prepare(context)
         cells = context.target
-        around = RadiusNeighborhood(1, center=True)
+        around = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_ = [UpdateLaw(cells.s, _spread, neighborhood=around, reads=(cells.s, cells.gate))]
 
 
@@ -1150,7 +1185,7 @@ class Relaxation(Interaction):
         self.laws_ = [RateLaw(context.target.S, -context.rate * context.target.S)]
 
 
-@pytest.mark.parametrize('members', [{}, {'size': 3}, {'space': LatticeSpace(3)}])
+@pytest.mark.parametrize('members', [{}, {'n_members': 3}, {'space': LatticeSpace(3)}])
 def test_get_declared_reads_a_matrix_value_as_a_matrix_state(members):
     """Test that a square matrix is a state that laws read as a matrix, for one element, a group, or a field."""
     start = np.array([[1.0, 0.5], [0.5, 2.0]])
@@ -1168,19 +1203,19 @@ def test_get_declared_reads_a_matrix_value_as_a_matrix_state(members):
 class Body(Element):
     """Body drawn as a point at its position."""
 
-    visual = VisualSpec('points', {'position': 'x'})
+    _visual = ('points', {'position': 'x'})
 
-    def __init__(self, label: str, x: float = 0.0, *, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, x: float = 0.0, *, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
 @pytest.mark.parametrize('size', [None, 3])
 def test_get_declared_keeps_the_drawing_of_the_class(size):
-    """Test that a plain element, alone or in a group, is drawn as the `visual` of its class says."""
-    system = System(elements=[Body('body', size=size)], interactions=[Gravity('gravity', target='body')]).prepare()
+    """Test that a plain element, alone or in a group, is drawn as the `_visual` of its class says."""
+    system = System(elements=[Body('body', n_members=size)], interactions=[Gravity('gravity', target='body')]).prepare()
     problem = system.simulate(until=0.1, dt=0.1).problem
-    assert problem.elements[0].visual == Body.visual
+    assert problem.elements[0].visual == Body._visual
 
 
 class Spring(Interaction):
@@ -1207,7 +1242,11 @@ class Spring(Interaction):
             [1.0, 0.0],
             ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]"),
         ),
-        ({'size': 2}, [[1.0, 0.0], [0.0, 1.0]], ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]")),
+        (
+            {'n_members': 2},
+            [[1.0, 0.0], [0.0, 1.0]],
+            ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]"),
+        ),
     ],
 )
 def test_get_declared_reads_the_second_derivative_of_a_vector(members, start, names):
@@ -1222,14 +1261,14 @@ def test_get_declared_reads_the_second_derivative_of_a_vector(members, start, na
 class Charges(Element):
     """Charges whose value is one number or one number per member."""
 
-    def __init__(self, label: str, q: float | Sequence[float] = 1.0, *, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, q: float | Sequence[float] = 1.0, *, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.q = q
 
 
 def test_get_declared_accepts_an_array_for_a_hint_of_several_types():
     """Test that a value hinted as `float | Sequence[float]` takes an array of real values, one per member."""
-    system = System(elements=[Charges('charges', q=np.array([1.0, -2.0, 0.5]), size=3)]).prepare()
+    system = System(elements=[Charges('charges', q=np.array([1.0, -2.0, 0.5]), n_members=3)]).prepare()
     assert system.parameters_ == ('charges.q[i]',)
     assert system.simulate(until=0).get_values('charges.q')[0] == pytest.approx([1.0, -2.0, 0.5])
 
@@ -1242,11 +1281,11 @@ class Rotor(Element):
         label: str,
         theta: Annotated[object, Period(2 * np.pi)] = 0.0,
         *,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space, values=values)
+        super().__init__(label, n_members=n_members, space=space, values=values)
         self.theta = theta
 
 
@@ -1265,7 +1304,7 @@ class Spin(Interaction):
 
 def test_get_declared_wraps_a_periodic_value_and_reads_it_as_a_phase():
     """Test that an angle with a period comes back within one period and is the phase the alignment reads."""
-    rotors = Rotor('rotors', theta=np.array([0.0, 0.0]), size=2)
+    rotors = Rotor('rotors', theta=np.array([0.0, 0.0]), n_members=2)
     trajectory = System(elements=[rotors], interactions=[Spin('spin')]).prepare().simulate(until=4.0, dt=1.0)
     assert trajectory.get_values('rotors.theta')[-1] == pytest.approx([4.0 - 2 * np.pi] * 2)
     assert [element.roles for element in trajectory.problem.elements] == [{'theta': 'phase'}]
@@ -1274,7 +1313,7 @@ def test_get_declared_wraps_a_periodic_value_and_reads_it_as_a_phase():
 
 def test_get_declared_reads_a_periodic_value_of_a_mover_as_a_heading():
     """Test that the angle of an element with a position in a space is its heading."""
-    rotors = Rotor('rotors', size=2, space=ContinuousSpace(n_dim=1), values={'x': np.array([[0.0], [1.0]])})
+    rotors = Rotor('rotors', n_members=2, space=ContinuousSpace(n_dim=1), values={'x': np.array([[0.0], [1.0]])})
     trajectory = System(elements=[rotors], interactions=[Spin('spin')]).prepare().simulate(until=1.0)
     assert trajectory.problem.elements[0].roles == {'theta': 'direction', 'x': 'position'}
 
@@ -1290,13 +1329,15 @@ class Echo(Interaction):
         """Set the angle to a tenth of the delayed sum of the neighbours."""
         super()._prepare(context)
         past = context.target.other.theta(t=context.t - 2)
-        self.laws_ = [UpdateLaw(context.target.theta, neighbors(past, over=RadiusNeighborhood(1.5)) / 10)]
+        self.laws_ = [
+            UpdateLaw(context.target.theta, neighbors(past, neighborhood=Neighborhood('radius', {'radius': 1.5})) / 10),
+        ]
 
 
 def test_get_declared_keeps_the_past_values_neighbours_read_from_each_member():
     """Test that past values read through neighbours are kept, and start at the value of each member."""
     line = {'space': ContinuousSpace(n_dim=1), 'values': {'x': np.array([[0.0], [1.0], [2.0]])}}
-    rotors = Rotor('rotors', theta=np.array([0.1, 0.2, 0.3]), size=3, **line)
+    rotors = Rotor('rotors', theta=np.array([0.1, 0.2, 0.3]), n_members=3, **line)
     trajectory = System(elements=[rotors], interactions=[Echo('echo')]).prepare().simulate(until=1)
     assert trajectory.get_values('rotors.theta')[-1] == pytest.approx([0.02, 0.04, 0.02])
 
@@ -1310,8 +1351,8 @@ class CountedView(AgentView):
 class CounterElement(Element):
     """Counters whose agents are seen through `CountedView`."""
 
-    def __init__(self, label: str, *, count: float = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, count: float = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.count = count
 
     @classmethod
@@ -1340,9 +1381,9 @@ class TallyInteraction(Interaction):
 
 def test_a_rule_of_the_system_reads_the_typed_agents_of_a_group_it_binds():
     """Test that a group read only by a rule of the system is agents, seen through the view of its element class."""
-    counters = CounterElement('counters', count=np.array([0.0, 5.0]), size=2)
-    system = System(elements=[counters], interactions=[TallyInteraction('tally')]).prepare()
-    trajectory = system.simulate(until=3, random_state=0)
+    counters = CounterElement('counters', count=np.array([0.0, 5.0]), n_members=2)
+    system = System(elements=[counters], interactions=[TallyInteraction('tally')], random_state=0).prepare()
+    trajectory = system.simulate(until=3)
     assert trajectory.get_agents('counters', 3).values['count'].tolist() == [3.0, 8.0]
 
 
@@ -1367,10 +1408,10 @@ class WorkInteraction(Interaction):
 
 def test_a_group_with_no_values_runs_its_agent_rules():
     """Test that every member of a group with no values, such as workers who change other agents, runs its rules."""
-    workers = Element('workers', size=3)
-    counters = CounterElement('counters', size=2)
-    system = System(elements=[workers, counters], interactions=[WorkInteraction('work')]).prepare()
-    trajectory = system.simulate(until=2, random_state=0)
+    workers = Element('workers', n_members=3)
+    counters = CounterElement('counters', n_members=2)
+    system = System(elements=[workers, counters], interactions=[WorkInteraction('work')], random_state=0).prepare()
+    trajectory = system.simulate(until=2)
     assert len(trajectory.get_agents('workers', 2).ids) == 3
     assert trajectory.get_agents('counters', 2).values['count'].tolist() == [6.0, 6.0]
 
@@ -1378,14 +1419,21 @@ def test_a_group_with_no_values_runs_its_agent_rules():
 class Combination(Interaction):
     """Interaction that adds one node at every step, made from two nodes with which it forms a hyperedge."""
 
-    def __init__(self, label: str, *, among: Role = 'goods', along: bool | str | None = None) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'goods',
+        along: str | None = None,
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node with a hyperedge of three members."""
         super()._prepare(context)
-        request = TopologyRequestSpec('add-node', hyperedge=3, independent=True, one=True)
-        self.laws_: list[BaseLaw] = [UpdateLaw(request, 1.0)]
+        request = {'hyperedge': 3, 'independent': True, 'one': True}
+        self.laws_: list[BaseLaw] = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
 
 
 def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
@@ -1394,12 +1442,11 @@ def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
     goods = Element('goods', space=space)
     functions = Element('functions', space=space, on='hyperedges')
     trajectory = (
-        System(elements=[goods, functions], interactions=[Combination('combination')])
+        System(elements=[goods, functions], interactions=[Combination('combination')], random_state=0)
         .prepare()
         .simulate(
             until=4,
             dt=1,
-            random_state=0,
         )
     )
     assert trajectory.get_values('goods._active').sum(axis=1).tolist() == [3, 4, 5, 6, 7]
@@ -1426,11 +1473,15 @@ def test_law_reading_an_observable_changes_a_plain_value():
     def keep(s):
         return [UpdateLaw(s.target.high, where(s.source.value > s.target.high, s.source.value, s.target.high))]
 
-    system = System(
-        elements=[Element('peak', values={'high': 0.0})],
-        interactions=[Interaction('keep', roles={'target': 'peak', 'source': 'counter/level'}, laws=keep)],
-        systems=[counter],
-    ).prepare([Observable('counter/level', tally_count)])
+    system = (
+        System(
+            elements=[Element('peak', values={'high': 0.0})],
+            interactions=[Interaction('keep', roles={'target': 'peak', 'source': 'counter/level'}, laws=keep)],
+            systems=[counter],
+        )
+        .set_params(observables=[Observable('counter/level', tally_count)])
+        .prepare()
+    )
     assert 'peak.high' in system.states_
     trajectory = system.simulate(until=4)
     assert trajectory.get_values('peak.high').tolist() == [0.0, 0.0, 3.0, 3.0, 3.0]
@@ -1444,7 +1495,7 @@ def _settle(agent, system):
 def _residents(region: object, size: int = 30) -> System:
     """Return residents who start in named regions of a map and count their steps."""
     space = ContinuousSpace(extent=(10.0, 10.0), regions={'west': box(0, 0, 2, 10), 'east': box(8, 0, 10, 10)})
-    residents = Element('residents', values={'steps': 0.0, 'region': region}, size=size, space=space)
+    residents = Element('residents', values={'steps': 0.0, 'region': region}, n_members=size, space=space)
     settle = Interaction('settle', roles={'target': 'residents'}, laws=lambda s: [UpdateLaw(s.target, _settle)])
     return System(elements=[residents], interactions=[settle])
 
@@ -1453,18 +1504,22 @@ def test_members_start_at_points_drawn_inside_the_regions_their_value_names():
     """Test that every resident starts inside its region, and that a seed draws the same points again."""
     names = ['west'] * 10 + ['east'] * 20
     system = _residents(names).prepare()
-    first, second = (system.simulate(until=1, random_state=0).get_agents('residents', 0) for _ in range(2))
+    first, second = (
+        system.set_params(random_state=0).prepare().simulate(until=1).get_agents('residents', 0) for _ in range(2)
+    )
     x = first.locations[:, 0]
     assert (x[:10] <= 2.0).all()
     assert (x[10:] >= 8.0).all()
     np.testing.assert_array_equal(first.locations, second.locations)
-    other = system.simulate(until=1, random_state=1).get_agents('residents', 0).locations
+    other = system.set_params(random_state=1).prepare().simulate(until=1).get_agents('residents', 0).locations
     assert not np.array_equal(first.locations, other)
 
 
 def test_members_share_one_region_their_value_names():
     """Test that one name of a region places every resident inside it."""
-    locations = _residents('east').prepare().simulate(until=1, random_state=0).get_agents('residents', 0).locations
+    locations = (
+        _residents('east').set_params(random_state=0).prepare().simulate(until=1).get_agents('residents', 0).locations
+    )
     assert (locations[:, 0] >= 8.0).all()
 
 
@@ -1490,7 +1545,7 @@ def test_the_past_value_of_a_delayed_value_is_its_history_before_the_start(histo
         roles={'target': 'flu'},
         laws=lambda s: [RateLaw(s.target.I.diff(s.t), -s.target.I + s.target.I(t=s.t - 1.0))],
     )
-    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RK4Solver(dt=0.01))
+    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RungeKuttaSolver(dt=0.01))
     assert system.prepare().simulate(until=1.0).get_values('flu.I')[-1] == pytest.approx(expected, rel=1e-6)
 
 
@@ -1502,7 +1557,7 @@ def test_the_history_of_a_delayed_value_may_be_a_function_of_time():
         roles={'target': 'flu'},
         laws=lambda s: [RateLaw(s.target.I.diff(s.t), s.target.I(t=s.t - 1.0))],
     )
-    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RK4Solver(dt=0.01))
+    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RungeKuttaSolver(dt=0.01))
     assert system.prepare().simulate(until=1.0).get_values('flu.I')[-1] == pytest.approx(0.015, rel=1e-6)
 
 
@@ -1526,14 +1581,14 @@ def test_agents_change_their_velocity_named_with_a_prime():
     birds = Element(
         'birds',
         values={'x': [1.0, 2.0], 'y': [1.0, 2.0], "x'": [1.0, 1.0], "y'": [0.0, 0.0]},
-        size=2,
+        n_members=2,
         space=ContinuousSpace((10.0, 10.0), boundary='periodic'),
     )
     flight = Interaction('flight', roles={'target': 'birds'}, laws=lambda s: [UpdateLaw(s.target, _fly)])
     system = System(elements=[birds], interactions=[flight]).prepare()
     assert system.states_ == ('birds.x', 'birds.y', "birds.x'", "birds.y'")
     trajectory = system.simulate(until=3)
-    np.testing.assert_allclose(trajectory.agents_by_frame[-1]['birds'].locations[:, 0], [1.875, 2.875])
+    np.testing.assert_allclose(trajectory.agents[-1]['birds'].locations[:, 0], [1.875, 2.875])
     np.testing.assert_allclose(alignment(trajectory).vectors[-1], [[0.125, 0.0], [0.125, 0.0]])
 
 
@@ -1541,16 +1596,17 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
     """Test that `on=` with the name of a layer puts one member on every edge of that layer, read along it."""
     immune = nx.DiGraph([(0, 2), (2, 0)])
     immune.add_nodes_from(range(3))
-    space = NetworkSpace(nx.path_graph(3, create_using=nx.DiGraph), layers=[LayerSpec('immune', immune)])
+    space = NetworkSpace(nx.path_graph(3, create_using=nx.DiGraph), layers={'immune': immune})
     cells = Element('cells', values={'x': np.array([1.0, 0.0, 0.0])}, space=space)
     links = Element('links', values={'w': np.array([2.0, 3.0])}, space=space, on='immune')
     flow = Interaction(
         'flow',
         among='cells',
-        along='immune',
+        along='edges',
+        along_params={'layer': 'immune'},
         laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.edge.w * s.source.x)],
     )
-    system = System(elements=[cells, links], interactions=[flow], solver=RK4Solver(dt=0.001)).prepare()
+    system = System(elements=[cells, links], interactions=[flow], solver=RungeKuttaSolver(dt=0.001)).prepare()
     assert 'links.w[i]' in system.parameters_
     last = system.simulate(until=0.1).get_values('cells.x')[-1]
     exact = expm(np.array([[0.0, 0.0, 3.0], [0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]) * 0.1) @ [1.0, 0.0, 0.0]
@@ -1560,15 +1616,19 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
 class _ProbeElement(Element):
     """Element whose position is a vector with a default of its class."""
 
-    def __init__(self, label, x=(0.0, 0.0), values=None, size=None, space=None):
-        super().__init__(label, values=values, size=size, space=space)
+    def __init__(self, label, x=(0.0, 0.0), values=None, n_members=None, space=None):
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
 
 
 def test_a_single_element_keeps_its_vector_value_over_the_default_of_its_class():
     """Test that one element with a vector value starts at that value, not at the default of its class."""
     drift = Interaction('drift', roles={'target': 'probe'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), [1.0, 1.0])])
-    system = System(elements=[_ProbeElement('probe', x=[3.0, 4.0])], interactions=[drift], solver=RK4Solver(dt=0.5))
+    system = System(
+        elements=[_ProbeElement('probe', x=[3.0, 4.0])],
+        interactions=[drift],
+        solver=RungeKuttaSolver(dt=0.5),
+    )
     assert system.prepare().simulate(until=1.0).get_values('probe.x')[0].tolist() == [3.0, 4.0]
 
 
@@ -1580,7 +1640,7 @@ def _mark(agent, system):
 def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change():
     """Test that a field that a rule deposits into keeps the values no law changes as parameters."""
     grid = LatticeSpace((3, 3))
-    ants = Element('ants', values={'x': [0, 2], 'y': [1, 1]}, size=2, space=grid)
+    ants = Element('ants', values={'x': [0, 2], 'y': [1, 1]}, n_members=2, space=grid)
     ground = Element('ground', values={'level': 0.0, 'rate': 0.5}, space=LatticeSpace((3, 3)))
     decay = Interaction(
         'decay',
@@ -1598,8 +1658,9 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
             System('field', elements=[ground], interactions=[decay]),
         ],
         interactions=[marking],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=2, random_state=0)
+    trajectory = system.prepare().simulate(until=2)
     assert [name for name in trajectory.problem.states.names if name.startswith('field/')] == ['field/ground.level']
     assert 'field/ground.rate' in trajectory.problem.parameters.names
     assert float(np.sum(trajectory.get_values('field/ground.level')[-1])) > 0
@@ -1620,7 +1681,7 @@ def test_get_declared_keeps_a_value_a_rate_changes_beside_a_rule_of_the_same_int
     system = System(
         systems=[
             System('land', elements=[Element('soil', values={'x': 0.0})]),
-            System('village', elements=[Element('farmers', values={'wealth': 1.0}, size=2)]),
+            System('village', elements=[Element('farmers', values={'wealth': 1.0}, n_members=2)]),
         ],
         interactions=[tending],
     ).prepare()
@@ -1665,7 +1726,7 @@ def _spend(agent, system):
 def test_agents_remember_as_many_values_as_the_oldest_past_value_given():
     """Test that an agent value given with the past value of index `-3` keeps its last 3 values."""
     spending = Interaction('spend', roles={'target': 'savers'}, laws=lambda s: [UpdateLaw(s.target, _spend)])
-    savers = Element('savers', values={'money': 5.0, 'money[-3]': 5.0}, size=2)
+    savers = Element('savers', values={'money': 5.0, 'money[-3]': 5.0}, n_members=2)
     system = System(elements=[savers], interactions=[spending]).prepare()
     assert system.states_ == ('savers.money', 'savers.money[-1]', 'savers.money[-2]', 'savers.money[-3]')
 
@@ -1677,11 +1738,11 @@ def test_get_declared_keeps_the_failures_of_the_probe_by_component():
         'spread',
         among='nodes',
         along='hyperedges',
-        laws=lambda s: [RateLaw(s.member.x, variance(s.members.x, over=s.members))],
+        laws=lambda s: [RateLaw(s.member.x, reduction(s.members.x, kind='var', over=s.members))],
     )
     system = System(elements=[Element('nodes', values={'x': np.zeros(4)}, space=space)], interactions=[rule])
     compiler = PassCompiler()
-    compiler._get_declared_system(system._get_composite())
+    compiler._set_declared_system(system._get_composite())
     assert list(compiler.probed_) == ['spread']
 
 
@@ -1697,15 +1758,15 @@ def _nodes_on_a_network(laws):
 
 def test_get_declared_puts_an_element_without_space_on_the_growing_network_of_its_system():
     """Test that an element without a space holds one member per node of a network that the laws grow."""
-    system = _nodes_on_a_network([UpdateLaw(TopologyRequestSpec('add-node', edges=1), 1)])
-    declared = PassCompiler()._get_declared_system(system._get_composite())
+    system = _nodes_on_a_network([UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+    declared = PassCompiler().prepare(system._get_composite()).system_
     nodes = next(element for element in declared.elements if element.label == 'nodes')
     assert nodes.space is system.space
 
 
 def test_get_declared_keeps_an_element_without_space_single_beside_a_fixed_network():
     """Test that an element without a space stays one element when no law changes the network of its system."""
-    declared = PassCompiler()._get_declared_system(_nodes_on_a_network([])._get_composite())
+    declared = PassCompiler().prepare(_nodes_on_a_network([])._get_composite()).system_
     nodes = next(element for element in declared.elements if element.label == 'nodes')
     assert nodes.space is None
 

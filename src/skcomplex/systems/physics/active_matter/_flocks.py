@@ -10,38 +10,32 @@ fewest past headings a predicted alignment fits a line through.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, I, atan2, cos, exp, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform, where
-from ....core.components.spaces import (
-    BaseNeighborhood,
-    BaseSpace,
-    ContinuousSpace,
-    NearestNeighborhood,
-    RadiusNeighborhood,
-)
+from ....core.components.laws.utils import draw, neighbors, where
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, PerMember, Role, check_random_state
 from ..common.particles import PropulsionStepInteraction
 
 CLOSE = 0.2
 REPULSION = 1e3
 MEMORY = 25
 FIT_POINTS = 2
-HEADINGS = VisualSpec(
+HEADINGS = (
     'points',
     {'position': 'x', 'radius': 0.15, 'color_by': 'theta', 'color_range': (-math.pi, math.pi)},
 )
@@ -60,7 +54,7 @@ class CohesiveParticleElement(Element):
         theta:
             The initial headings, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -72,7 +66,7 @@ class CohesiveParticleElement(Element):
         1.0
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -80,10 +74,10 @@ class CohesiveParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
 
@@ -129,7 +123,7 @@ class CohesiveAlignmentInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -161,31 +155,32 @@ class CohesiveAlignmentInteraction(Interaction):
         """
         super()._prepare(context)
         s, member = context, context.target
-        near, others = RadiusNeighborhood(1.0, center=True), RadiusNeighborhood(1.0)
+        near, others = Neighborhood('radius', {'radius': 1.0, 'center': True}), Neighborhood('radius', {'radius': 1.0})
         dx, dy = member.other.x[0] - member.x[0], member.other.x[1] - member.x[1]
         distance = sqrt(dx**2 + dy**2)
         force = where(distance < s.r_c, -REPULSION, (distance - s.r_e) / (4 * (s.r_a - s.r_e)))
-        count = neighbors(1, over=near)
-        angle = uniform('noise', -math.pi, math.pi)
+        count = neighbors(1, neighborhood=near)
+        angle = draw('noise', 'uniform', loc=-math.pi, scale=math.pi - (-math.pi))
         along_x = (
-            s.alpha * neighbors(cos(member.other.theta), over=near)
-            + s.beta * neighbors(force * dx / distance, over=others)
+            s.alpha * neighbors(cos(member.other.theta), neighborhood=near)
+            + s.beta * neighbors(force * dx / distance, neighborhood=others)
             + s.eta * count * cos(angle)
         )
         along_y = (
-            s.alpha * neighbors(sin(member.other.theta), over=near)
-            + s.beta * neighbors(force * dy / distance, over=others)
+            s.alpha * neighbors(sin(member.other.theta), neighborhood=near)
+            + s.beta * neighbors(force * dy / distance, neighborhood=others)
             + s.eta * count * sin(angle)
         )
         self.laws_ = [UpdateLaw(member.theta, atan2(along_y, along_x))]
 
 
 class NematicParticleElement(Element):
-    """Polar particles with the positions `x`, the headings `theta`, and the noise amplitudes `eta`.
+    """Polar particles with the positions `x` and the headings `theta`.
 
     `HeadingAlignmentInteraction` with `nematic=True` sets the new heading to the circular mean of the headings within
     the unit distance, itself included, each flipped to the side nearer the particle's own heading, plus a uniform
-    angle in `[-eta pi, eta pi]`. A propulsion step moves the particle along its heading.
+    angle in `[-eta pi, eta pi]` with the noise `eta` of the interaction. A propulsion step moves the particle along
+    its heading.
 
     Args:
         label:
@@ -197,10 +192,7 @@ class NematicParticleElement(Element):
         theta:
             The initial headings, one per particle or shared.
 
-        eta:
-            The amplitude of the noise, as a fraction of `pi`.
-
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -208,11 +200,11 @@ class NematicParticleElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import NematicParticleElement
-        >>> NematicParticleElement('rod', eta=0.2).eta
+        >>> NematicParticleElement('rod', theta=0.2).theta
         0.2
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -220,21 +212,20 @@ class NematicParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        eta: object = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
-        self.eta = eta
 
 
 class VicsekParticleElement(Element):
-    """Particles of a Vicsek flock with the positions `x`, the headings `theta`, and the noise amplitudes `eta`.
+    """Particles of a Vicsek flock with the positions `x` and the headings `theta`.
 
     `HeadingAlignmentInteraction` sets the new heading to the circular mean of the headings within the unit distance,
-    itself included, plus a uniform angle in `[-eta pi, eta pi]`. A propulsion step moves the particle along its
+    itself included, plus a uniform angle in `[-eta pi, eta pi]` with the noise `eta` of the interaction. A propulsion
+    step moves the particle along its
     heading, which wraps around the circle. A delayed alignment reads past headings, which hold the initial heading
     before the start.
 
@@ -248,10 +239,7 @@ class VicsekParticleElement(Element):
         theta:
             The initial headings, one per particle or shared.
 
-        eta:
-            The amplitude of the noise, as a fraction of `pi`.
-
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -259,11 +247,11 @@ class VicsekParticleElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekParticleElement
-        >>> VicsekParticleElement('bird').eta
+        >>> VicsekParticleElement('bird', theta=0.1).theta
         0.1
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -271,14 +259,12 @@ class VicsekParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        eta: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
-        self.eta = eta
 
 
 class HeadingAlignmentInteraction(Interaction):
@@ -287,7 +273,8 @@ class HeadingAlignmentInteraction(Interaction):
     Every particle turns to the circular mean heading of its neighbours plus noise.
 
     Every step the heading `theta` of every particle becomes the circular mean of the headings within the unit
-    distance, itself included, plus a uniform angle in `[-eta pi, eta pi]` with the parameter `eta` of the particle.
+    distance, itself included, plus a uniform angle in `[-eta pi, eta pi]`, with one noise `eta` for every particle or
+    one per particle.
     With `nematic`, every heading is flipped to the side nearer the particle's own heading first, as for particles
     with an axis rather than a direction. Another neighbourhood, such as the `k` nearest particles or a vision cone,
     replaces the unit disk.
@@ -316,14 +303,17 @@ class HeadingAlignmentInteraction(Interaction):
         memory:
             The number of past headings a prediction fits, at least 2.
 
+        eta:
+            The amplitude of the noise, as a fraction of `pi`, one value or one per particle.
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import HeadingAlignmentInteraction
         >>> HeadingAlignmentInteraction('alignment', target='flock', nematic=True).nematic
         True
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -334,6 +324,7 @@ class HeadingAlignmentInteraction(Interaction):
         neighborhood: BaseNeighborhood | None = None,
         latency: int = 0,
         memory: int = 5,
+        eta: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -341,6 +332,7 @@ class HeadingAlignmentInteraction(Interaction):
         self.neighborhood = neighborhood
         self.latency = latency
         self.memory = memory
+        self.eta = eta
 
     def _get_heading(self, heading: Expression, t: Expression) -> Expression:
         """Return the heading of a neighbour, delayed or predicted."""
@@ -367,11 +359,18 @@ class HeadingAlignmentInteraction(Interaction):
         """
         super()._prepare(context)
         member, other = context.target, context.target.other
-        over = RadiusNeighborhood(1.0, center=True) if self.neighborhood is None else self.neighborhood
+        over = (
+            Neighborhood('radius', {'radius': 1.0, 'center': True}) if self.neighborhood is None else self.neighborhood
+        )
         side = where(cos(other.theta - member.theta) >= 0, 1, -1) if self.nematic else None
         heading = self._get_heading(other.theta, context.t)
-        mean = neighbors(heading, over=over, reduce='circular-mean', weight=side)
-        noise = uniform('noise', -member.eta * math.pi, member.eta * math.pi)
+        mean = neighbors(heading, kind='circular-mean', neighborhood=over, weights=side)
+        noise = draw(
+            'noise',
+            'uniform',
+            loc=-context.eta * math.pi,
+            scale=context.eta * math.pi - (-context.eta * math.pi),
+        )
         self.laws_ = [UpdateLaw(member.theta, mean + noise)]
 
 
@@ -450,9 +449,6 @@ class VicsekSystem(BaseSystem):
         eta:
             The amplitude of the noise, as a fraction of `pi`.
 
-        seed:
-            The seed of the uniform initial positions and headings.
-
         neighbors:
             The number of nearest particles a particle aligns with, or `None` for the particles within the unit
             distance.
@@ -469,30 +465,54 @@ class VicsekSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the uniform initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             Both `neighbors` and `vision` are given, or the delay or the memory exceeds the 25 kept headings.
 
+    References:
+        - Vicsek et al. 1995
+        - Argun et al. 2021
+        - Jensen 2023
+        - Vicsek and Zafeiris 2012
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> VicsekSystem(10).prepare().system_.elements[0].size
+        >>> VicsekSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
-        >>> type(VicsekSystem(10, neighbors=4).prepare().system_.interactions[1].neighborhood).__name__
-        'NearestNeighborhood'
+        >>> VicsekSystem(n_particles=10, neighbors=4).prepare().system_.interactions[1].neighborhood.kind
+        'nearest'
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
-    references = ('Vicsek et al. 1995', 'Argun et al. 2021', 'Jensen 2023', 'Vicsek and Zafeiris 2012')
-    until = 200.0
-    dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    _topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
 
     @staticmethod
     def _get_modulus(name: str, s: SimpleNamespace) -> Expression:
@@ -501,64 +521,84 @@ class VicsekSystem(BaseSystem):
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         size: float = 10.0,
         v0: float = 0.5,
         eta: float = 0.1,
-        seed: int = 0,
         neighbors: int | None = None,
         vision: float | None = None,
         delay: int = 0,
         memory: int = 5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = tuple(_get_orders('flock')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.size = size
         self.v0 = v0
         self.eta = eta
-        self.seed = seed
         self.neighbors = neighbors
         self.vision = vision
         self.delay = delay
         self.memory = memory
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Vicsek particles in a periodic box.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ParameterError:
                 Both `neighbors` and `vision` are given, or the delay or the memory exceeds 25 past headings.
         """
-        super()._prepare(context)
+        super()._check()
         if self.neighbors is not None and self.vision is not None:
-            error_msg = 'A Vicsek flock aligns with its nearest neighbours or within a vision cone, not both.'
+            error_msg = (
+                f'The neighbors and the vision of {self._get_owner()} are both given. A Vicsek flock aligns with its '
+                'nearest neighbours or within a vision cone, not both.'
+            )
             raise ParameterError(error_msg)
         if abs(self.delay) > MEMORY or not FIT_POINTS <= self.memory <= MEMORY + 1:
             error_msg = (
-                f'The delay {self.delay!r} and the memory {self.memory!r} need |delay| <= {MEMORY} and 2 <= memory <= '
-                f'{MEMORY + 1}.'
+                f'The delay {self.delay!r} and the memory {self.memory!r} of {self._get_owner()} need '
+                f'|delay| <= {MEMORY} and 2 <= memory <= {MEMORY + 1}.'
             )
             raise ParameterError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of Vicsek particles in a periodic box."""
         neighborhood: BaseNeighborhood | None = None
         if self.neighbors is not None:
-            neighborhood = NearestNeighborhood(self.neighbors, center=True)
+            neighborhood = Neighborhood('nearest', {'k': self.neighbors, 'center': True})
         if self.vision is not None:
-            neighborhood = RadiusNeighborhood(1.0, angle=self.vision, direction='theta', center=True)
-        rng = np.random.default_rng(self.seed)
+            neighborhood = Neighborhood(
+                'radius',
+                {'radius': 1.0, 'angle': self.vision, 'direction': 'theta', 'center': True},
+            )
+        rng = check_random_state(self.random_state)
         flock = VicsekParticleElement(
             'flock',
             x=rng.uniform(0.0, self.size, (self.n_particles, 2)),
             theta=rng.uniform(-math.pi, math.pi, self.n_particles),
-            eta=self.eta,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         alignment = HeadingAlignmentInteraction(
@@ -567,8 +607,9 @@ class VicsekSystem(BaseSystem):
             neighborhood=neighborhood,
             latency=self.delay,
             memory=self.memory,
+            eta=self.eta,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), alignment],
@@ -607,68 +648,97 @@ class GregoireChateSystem(BaseSystem):
         beta:
             The strength of the cohesion.
 
-        seed:
-            The seed of the uniform initial positions and headings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the uniform initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Grégoire and Chaté 2004
+        - Vicsek and Zafeiris 2012
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import GregoireChateSystem
-        >>> GregoireChateSystem(10, beta=2.0).prepare().system_.interactions[1].beta
+        >>> GregoireChateSystem(n_particles=10, beta=2.0).prepare().system_.interactions[1].beta
         2.0
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'flocking', 'cohesion', 'discrete time', 'neighborhood')
-    references = ('Grégoire and Chaté 2004', 'Vicsek and Zafeiris 2012')
-    until = 300.0
-    dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    _topics = ('active matter', 'flocking', 'cohesion', 'discrete time', 'neighborhood')
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         size: float = 5.0,
         v0: float = 0.05,
         eta: float = 0.1,
         alpha: float = 1.0,
         beta: float = 0.5,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = tuple(_get_orders('flock')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.size = size
         self.v0 = v0
         self.eta = eta
         self.alpha = alpha
         self.beta = beta
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Grégoire-Chaté system of aligning particles that also attract and repel.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.seed)
+    def _build_system(self) -> System:
+        """Return the Grégoire-Chaté system of aligning particles that also attract and repel."""
+        x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)
         flock = CohesiveParticleElement(
             'flock',
             x=x,
             theta=theta,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         cohesion = CohesiveAlignmentInteraction(
@@ -678,16 +748,16 @@ class GregoireChateSystem(BaseSystem):
             alpha=self.alpha,
             beta=self.beta,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), cohesion],
         )
 
     @staticmethod
-    def _get_flockers(n_particles: int, size: float, seed: int) -> tuple[Array, Array]:
+    def _get_flockers(n_particles: int, size: float, seed: int | np.random.Generator | None) -> tuple[Array, Array]:
         """Return uniform positions in a square and uniform headings."""
-        rng = np.random.default_rng(seed)
+        rng = check_random_state(seed)
         return rng.uniform(0.0, size, (n_particles, 2)), rng.uniform(-math.pi, math.pi, n_particles)
 
 
@@ -716,72 +786,100 @@ class GinelliNematicsSystem(BaseSystem):
         eta:
             The amplitude of the noise, as a fraction of `pi`.
 
-        seed:
-            The seed of the uniform initial positions and headings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the uniform initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ginelli et al. 2010
+        - Chaté 2020
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import GinelliNematicsSystem
-        >>> GinelliNematicsSystem(10).prepare().system_.elements[0].eta
+        >>> GinelliNematicsSystem(n_particles=10).prepare().system_.get_params()['alignment__eta']
         0.08
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'flocking', 'nematic', 'discrete time', 'neighborhood')
-    references = ('Ginelli et al. 2010', 'Chaté 2020')
-    until = 300.0
-    dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    _topics = ('active matter', 'flocking', 'nematic', 'discrete time', 'neighborhood')
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         size: float = 10.0,
         v0: float = 0.3,
         eta: float = 0.08,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = tuple(_get_orders('flock')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.size = size
         self.v0 = v0
         self.eta = eta
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of polar particles with nematic alignment.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.seed)
+    def _build_system(self) -> System:
+        """Return the system of polar particles with nematic alignment."""
+        x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)
         flock = NematicParticleElement(
             'flock',
             x=x,
             theta=theta,
-            eta=self.eta,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[
                 PropulsionStepInteraction('propulsion', target='flock', speed=self.v0),
-                HeadingAlignmentInteraction('alignment', target='flock', nematic=True),
+                HeadingAlignmentInteraction('alignment', target='flock', nematic=True, eta=self.eta),
             ],
         )

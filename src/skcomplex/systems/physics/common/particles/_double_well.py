@@ -29,7 +29,7 @@ class DoubleWellElement(Element):
         x:
             The initial position, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
     Examples:
@@ -38,8 +38,8 @@ class DoubleWellElement(Element):
         1.0
     """
 
-    def __init__(self, label: str, *, x: object = -1.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = -1.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -69,12 +69,14 @@ class DoubleWellInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import DoubleWellElement, DoubleWellInteraction
         >>> well = DoubleWellInteraction('well', target='particle', amplitude=0.0, D=0.0)
-        >>> system = System(elements=[DoubleWellElement('particle', x=0.5)], interactions=[well]).prepare()
-        >>> round(float(system.simulate(until=20.0, dt=1.0).get_values('particle.x')[-1]), 3)
+        >>> system = System(
+        ...     elements=[DoubleWellElement('particle', x=0.5)], interactions=[well], until=20.0, dt=1.0
+        ... ).prepare()
+        >>> round(float(system.simulate().get_values('particle.x')[-1]), 3)
         1.0
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,

@@ -3,10 +3,9 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import inspect
-import sys
-from collections.abc import Callable, Collection, Sequence, Set
-from functools import partial
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
 
 import networkx as nx
 import numpy as np
@@ -14,96 +13,107 @@ import numpy.typing as npt
 from sklearn.base import clone
 
 from .. import systems
-from ..components import Tags
+from .._tags import Tags, check_compatible, get_tags
 from ..components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec, CompiledElementSpec, NetworkSnapshotSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._layout_spec import LayoutSpec
-from ..engine.runtime import Trajectory
+from ..engine.problems import BaseProblem, CompiledElement, CompositeSystem, NetworkSnapshotResult
+from ..engine.problems._layout import Layout
+from ..engine.runtime import TrajectoryResult
+from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
-from ..errors import AnalysisError, TagError, ValidationError
+from ..errors import AnalysisError, ValidationError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._jump_path_spec import _JumpPathSpec
-from ._samples_spec import _SamplesSpec
-from ._series_spec import _SeriesSpec
-from ._snapshots_spec import _SnapshotsSpec
-from .types import DataSource, Run, Runs
+from .types import DataSource
 
 SERIES_DIMENSIONS = 1
 SNAPSHOT_DIMENSIONS = 2
-RUNS_DIMENSIONS = 3
 STEP_TOLERANCE = 1e-6
 KIND_ORDER = (DataKind.AGENTS, DataKind.FIELD, DataKind.NETWORK, DataKind.PATH, DataKind.SERIES)
 
 
-def bind_analysis[ResultT](analysis: Callable[..., ResultT], **settings: object) -> partial[ResultT]:
-    """Return an analysis with fixed settings, in the role of `make_scorer`.
-
-    It fixes the settings of an analysis so the result takes the source alone, such as
-    `bind_analysis(rolling, kind='variance', window=3)`, which an experiment applies to every run and names after the
-    function. The bound analysis keeps the function in `func` and the settings in `keywords`, so it travels to other
-    processes. It measures the variance before the collapse of a fishery, the entropy of every run of a market, and the
-    peak of every run of an epidemic.
-
-    Read more in the user guide, under Analyse.
+@dataclass(frozen=True)
+class _Series:
+    """Named series on common times.
 
     Args:
-        analysis:
-            The analysis function, such as `entropy`.
+        times:
+            The time of every frame.
 
-        **settings:
-            The settings of the analysis by name, as its keyword arguments take them.
+        values:
+            One row per frame and one column per series.
 
-    Returns:
-        bound:
-            The callable that applies the analysis with the settings to a source and returns its result.
-
-    Raises:
-        AnalysisError:
-            The analysis is not callable, or it takes no setting of a given name.
-
-    See Also:
-        sweep: Runs a system over values and applies bound analyses to every run.
-
-    Examples:
-        >>> from skcomplex.core.analysis import bind_analysis, rolling
-        >>> variance = bind_analysis(rolling, kind='variance', window=3)
-        >>> variance([0.0, 1.0, 0.0, 1.0]).statistic.round(2).tolist()
-        [[nan, nan, 0.22, 0.22]]
+        labels:
+            The name of every column.
     """
-    if not callable(analysis):
-        error_msg = f'An analysis is a function of a source, not {analysis!r}.'
-        raise AnalysisError(error_msg)
-    try:
-        inspect.signature(analysis).bind_partial(None, **settings)
-    except TypeError as error:
-        error_msg = f'{getattr(analysis, "__name__", analysis)!r} does not take these settings: {error}.'
-        raise AnalysisError(error_msg) from error
-    return partial(analysis, **settings)
+
+    times: Array
+    values: Array
+    labels: list[str]
 
 
-def _get_analysis_tags(analysis: Callable[..., object], kind: str | None = None) -> AnalysisTags:
-    """Return the tags an analysis needs.
-
-    They are those of its kind when its module declares them, or else its module's.
+@dataclass(frozen=True)
+class _JumpPath:
+    """Path of a discrete state with the time of every jump.
 
     Args:
-        analysis:
-            The analysis function.
+        times:
+            The first time, then the time of every frame at which the state changed.
 
-        kind:
-            The kind of a family, or `None`.
+        states:
+            The state at the first time and after every jump, one row per jump for vector states.
 
-    Returns:
-        tags:
-            The tags the analysis needs.
+        label:
+            The name of the state.
     """
-    module = sys.modules[analysis.__module__]
-    by_kind: dict[str, AnalysisTags] = getattr(module, 'KIND_TAGS', {})
-    tags: AnalysisTags = by_kind.get(kind, module.TAGS) if kind is not None else module.TAGS
-    return tags
+
+    times: Array
+    states: Array
+    label: str
+
+
+@dataclass(frozen=True)
+class _Snapshots:
+    """Agents of one group at every frame.
+
+    They are aligned on the agents present in every frame.
+
+    Args:
+        times:
+            The time of every frame.
+
+        ids:
+            The id of every agent, in column order.
+
+        positions:
+            The unwrapped positions, frames by agents by dimensions, or `None` without a space with coordinates.
+
+        velocities:
+            The velocities, shaped like the positions, or `None` without them.
+
+        directions:
+            The direction angles, frames by agents, or `None` without them.
+
+        states:
+            Every other state of the agents, frames by agents.
+
+        box:
+            The sides of the space, or `None` for an unbounded space.
+
+        periodic:
+            Whether opposite sides of the box are joined.
+
+        phases:
+            The phase angles, frames by agents, or `None` without them.
+    """
+
+    times: Array
+    ids: npt.NDArray[np.int64]
+    positions: Array | None
+    velocities: Array | None
+    directions: Array | None
+    states: dict[str, npt.NDArray[np.generic]] = field(default_factory=dict)
+    box: Array | None = None
+    periodic: bool = False
+    phases: Array | None = None
 
 
 def _get_source_tags(source: object) -> Tags | None:
@@ -119,46 +129,11 @@ def _get_source_tags(source: object) -> Tags | None:
         tags:
             The tags of the system, or `None` when the source carries none.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         source = source.problem
-    if isinstance(source, BaseProblemSpec):
+    if isinstance(source, BaseProblem):
         source = source.system
-    return source.get_tags() if isinstance(source, systems.BaseSystem | _CompositeSystem) else None
-
-
-def _check_tags(analysis: Callable[..., object], source: object, kind: str | None = None) -> None:
-    """Raise an error when the system of a source lacks a tag the analysis needs.
-
-    The tag is a capability tag. The tag is one the analysis needs.
-
-    Args:
-        analysis:
-            The analysis function.
-
-        source:
-            The source of the analysis, checked when it is a system, or a trajectory or a problem of one.
-
-        kind:
-            The kind of a family, or `None`.
-
-    Raises:
-        TagError:
-            The system lacks a tag the analysis needs, named in the message.
-    """
-    tags = _get_source_tags(source)
-    if tags is None:
-        return
-    needed = _get_analysis_tags(analysis, kind)
-    missing = needed.get_missing(tags)
-    if missing:
-        name, values = next(iter(missing.items()))
-        wanted = {'time': needed.time, 'space': needed.space, 'randomness': {needed.randomness}}[name]
-        of_kind = f' of kind {kind!r}' if kind is not None else ''
-        error_msg = (
-            f'{analysis.__name__}{of_kind} needs the {name} {" or ".join(sorted(map(str, wanted)))}, but the system '
-            f'has the {name} {", ".join(values)}.'
-        )
-        raise TagError(error_msg)
+    return source.get_tags() if isinstance(source, systems.BaseSystem | CompositeSystem) else None
 
 
 def _check_choice(analysis: str, name: str, value: object, choices: Collection[object]) -> None:
@@ -168,53 +143,52 @@ def _check_choice(analysis: str, name: str, value: object, choices: Collection[o
         raise AnalysisError(error_msg)
 
 
-def _check_settings(analysis: Callable[..., object], name: str, read: Set[str], **settings: object) -> None:
-    """Raise an error for a changed setting that the choice of `name` ignores.
+def _get_kind_params(
+    analysis: str,
+    kind: str,
+    kind_params: Mapping[str, object] | None,
+    kinds: Mapping[str, Mapping[str, object]],
+) -> dict[str, Any]:
+    """Return the settings of a kind, from `kind_params` or else their defaults.
 
-    A changed setting differs from its default, and the choice of `name` does not read it.
+    The kinds map every kind to the defaults of the settings it reads, as `metric_params` holds the settings of a
+    metric in scikit-learn.
 
     Args:
         analysis:
-            The analysis function, whose signature gives the defaults.
+            The name of the analysis, such as `'entropy'`.
 
-        name:
-            The setting of the choice, such as `'kind'`.
+        kind:
+            The kind of the call.
 
-        read:
-            The settings the choice reads, besides `name`.
+        kind_params:
+            The settings of the kind given by the user, or `None` for the defaults.
 
-        **settings:
-            Every setting of the call by name, `name` included.
+        kinds:
+            The defaults of the settings of every kind.
+
+    Returns:
+        params:
+            Every setting of the kind, the given ones over the defaults.
 
     Raises:
         AnalysisError:
-            A setting differs from its default, and the choice does not read it.
+            The kind is unknown, `kind_params` is no mapping, or it holds a setting the kind does not read.
     """
-    defaults = inspect.signature(analysis).parameters
-    ignored = [
-        key
-        for key, value in settings.items()
-        if key != name and key not in read and _is_changed(value, defaults[key].default)
-    ]
-    if ignored:
+    _check_choice(analysis, 'kind', kind, kinds)
+    if kind_params is not None and not isinstance(kind_params, Mapping):
+        error_msg = f'{analysis} has kind_params={kind_params!r}. Give a dict of the settings of the kind or None.'
+        raise AnalysisError(error_msg)
+    given = dict(kind_params or {})
+    defaults = kinds[kind]
+    unknown = sorted(set(given) - set(defaults))
+    if unknown:
         error_msg = (
-            f'{analysis.__name__} of {name} {settings[name]!r} does not read {", ".join(ignored)}. It reads '
-            f'{", ".join(sorted(read)) or "no other setting"}.'
+            f'{analysis} of kind {kind!r} does not read {", ".join(map(repr, unknown))} in kind_params. It reads '
+            f'{", ".join(map(repr, defaults)) or "no setting"}.'
         )
         raise AnalysisError(error_msg)
-
-
-def _is_changed(value: object, default: object) -> bool:
-    """Return whether a setting differs from its default.
-
-    Arrays and sequences are compared by their items.
-    """
-    if value is None or default is None:
-        return value is not default
-    try:
-        return not np.array_equal(np.asarray(value, dtype=object), np.asarray(default, dtype=object))
-    except (TypeError, ValueError):
-        return value is not default
+    return {**defaults, **given}
 
 
 def _get_system(source: DataSource) -> DataSource:
@@ -255,21 +229,21 @@ def _composite(source: DataSource) -> DataSource:
     return source
 
 
-def _get_problem(source: Trajectory | _CompositeSystem | BaseProblemSpec) -> BaseProblemSpec:
+def _get_problem(source: TrajectoryResult | CompositeSystem | BaseProblem) -> BaseProblem:
     """Return the compiled problem of a trajectory or a system."""
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return source.problem
-    if isinstance(source, _CompositeSystem):
-        return PassCompiler().prepare(source).run().problem_
+    if isinstance(source, CompositeSystem):
+        return compile_problem(source)[0]
     return source
 
 
-def _get_lattice_names(problem: BaseProblemSpec) -> list[str]:
+def _get_lattice_names(problem: BaseProblem) -> list[str]:
     """Return the states of a problem that live on lattices or grids."""
     return [name for name in problem.states.names if problem.get_lattice_shape(name) is not None]
 
 
-def _get_path_names(problem: BaseProblemSpec) -> list[str]:
+def _get_path_names(problem: BaseProblem) -> list[str]:
     """Return the discrete states that are not lattice states.
 
     For a jump process, every state is returned.
@@ -284,7 +258,7 @@ def _get_path_names(problem: BaseProblemSpec) -> list[str]:
     return []
 
 
-def _get_particle_groups(problem: BaseProblemSpec) -> list[str]:
+def _get_particle_groups(problem: BaseProblem) -> list[str]:
     """Return the groups with a state of the role `'position'`."""
     return [
         element.path
@@ -293,24 +267,24 @@ def _get_particle_groups(problem: BaseProblemSpec) -> list[str]:
     ]
 
 
-def _get_network_space(problem: BaseProblemSpec) -> NetworkSpace | None:
+def _get_network_space(problem: BaseProblem) -> NetworkSpace | None:
     """Return the network space of the agents or of a field of a problem, or `None`."""
     if isinstance(problem.agent_space, NetworkSpace):
         return problem.agent_space
     for element in problem.elements:
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if isinstance(space, NetworkSpace):
             return space
     return None
 
 
-def _get_graph_observables(trajectory: Trajectory) -> list[str]:
+def _get_graph_observables(trajectory: TrajectoryResult) -> list[str]:
     """Return the observables whose value is a graph."""
     first = trajectory.observables[0] if trajectory.observables else {}
     return [name for name, value in first.items() if isinstance(value, nx.Graph)]
 
 
-def _get_series_states(problem: BaseProblemSpec) -> list[str]:
+def _get_series_states(problem: BaseProblem) -> list[str]:
     """Return the states that count as series.
 
     They are the scalars of single elements and of the members of groups. A scalar state of a group is one series per
@@ -340,12 +314,12 @@ def _get_series_states(problem: BaseProblemSpec) -> list[str]:
     ]
 
 
-def _get_phase_states(problem: BaseProblemSpec) -> list[str]:
+def _get_phase_states(problem: BaseProblem) -> list[str]:
     """Return the dotted names of the states with the role `'phase'`."""
     return [element.states[name] for element in problem.elements for name in _get_role_states(element, 'phase')]
 
 
-def _get_scalar_series(trajectory: Trajectory) -> list[str]:
+def _get_scalar_series(trajectory: TrajectoryResult) -> list[str]:
     """Return the scalar observables and reporters.
 
     Without them, the states that count as series are returned.
@@ -358,17 +332,17 @@ def _get_scalar_series(trajectory: Trajectory) -> list[str]:
     return observed + reported or _get_series_states(trajectory.problem)
 
 
-def _has_series(source: Trajectory | _CompositeSystem | BaseProblemSpec, problem: BaseProblemSpec) -> bool:
+def _has_series(source: TrajectoryResult | CompositeSystem | BaseProblem, problem: BaseProblem) -> bool:
     """Check whether a source records scalar series.
 
     The series are observables, reporters, or states that count as series.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return bool(_get_scalar_series(source))
     return bool(problem.observables or _get_series_states(problem))
 
 
-def _get_data_kinds(source: DataSource | BaseProblemSpec) -> list[DataKind]:
+def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
     """Return the kinds of data a trajectory, a system, a graph, or an array holds.
 
     An array of one dimension is a series, and an array of more dimensions is a field and a set of series.
@@ -381,15 +355,15 @@ def _get_data_kinds(source: DataSource | BaseProblemSpec) -> list[DataKind]:
         kinds:
             The data kinds present, in the order agents, field, network, path, series.
     """
-    source = _composite(source) if not isinstance(source, BaseProblemSpec) else source
-    if isinstance(source, nx.Graph | NetworkSnapshotSpec):
+    source = _composite(source) if not isinstance(source, BaseProblem) else source
+    if isinstance(source, nx.Graph | NetworkSnapshotResult):
         return [DataKind.NETWORK]
-    if not isinstance(source, Trajectory | _CompositeSystem | BaseProblemSpec):
+    if not isinstance(source, TrajectoryResult | CompositeSystem | BaseProblem):
         dimensions = np.ndim(source)
         return [DataKind.SERIES] if dimensions <= SERIES_DIMENSIONS else [DataKind.FIELD, DataKind.SERIES]
     problem = _get_problem(source)
     agent_groups = [agents.path for agents in problem.agents] + _get_particle_groups(problem)
-    recorded = isinstance(source, Trajectory) and bool(_get_graph_observables(source))
+    recorded = isinstance(source, TrajectoryResult) and bool(_get_graph_observables(source))
     present = {
         DataKind.AGENTS: bool(agent_groups),
         DataKind.FIELD: bool(_get_lattice_names(problem)),
@@ -400,7 +374,34 @@ def _get_data_kinds(source: DataSource | BaseProblemSpec) -> list[DataKind]:
     return [kind for kind in KIND_ORDER if present[kind]]
 
 
-def _get_missing_error(trajectory: Trajectory, wanted: str) -> AnalysisError:
+def _validate_source(analysis: Callable[..., object], source: object) -> None:
+    """Raise an error for a source that does not fit the tags an analysis carries.
+
+    It checks as `validate_data` of scikit-learn does.
+
+    The system behind the source must have the times, spaces, and randomness the analysis needs. The kind of data
+    the analysis, or its kind, reads is read by its readers, which name a missing kind, and by `applicable_analyses`.
+
+    Args:
+        analysis:
+            The analysis function, which carries its tags.
+
+        source:
+            The source of the analysis.
+
+    Raises:
+        TagError:
+            The system of the source does not fit, named in the message.
+    """
+    needs = get_tags(analysis).analysis_tags
+    if needs is None:
+        return
+    system = _get_source_tags(source)
+    if system is not None:
+        check_compatible(analysis, system)
+
+
+def _get_missing_error(trajectory: TrajectoryResult, wanted: str) -> AnalysisError:
     """Return the error that a trajectory lacks a kind of data.
 
     The error lists the kinds it has.
@@ -439,13 +440,13 @@ def _get_columns(ids: npt.NDArray[np.int64], wanted: npt.NDArray[np.int64]) -> n
     return np.asarray([lookup[int(item)] for item in wanted], dtype=np.intp)
 
 
-def _refuse_objects(trajectory: Trajectory, group: str, names: Sequence[str]) -> None:
+def _refuse_objects(trajectory: TrajectoryResult, group: str, names: Sequence[str]) -> None:
     """Raise an error for a state of objects of an agent group read as numbers.
 
     An analysis reads the state as numbers.
     """
-    for spec in trajectory.problem.agents:
-        found = [name for name in names if spec.path == group and name in spec.objects]
+    for compiled in trajectory.problem.agents:
+        found = [name for name in names if compiled.path == group and name in compiled.objects]
         if found:
             error_msg = (
                 f'The state {found[0]} of the agents of {group} holds objects, and this analysis needs numbers. '
@@ -454,7 +455,7 @@ def _refuse_objects(trajectory: Trajectory, group: str, names: Sequence[str]) ->
             raise ValidationError(error_msg)
 
 
-def _read_agent_snapshots(trajectory: Trajectory, group: str) -> _SnapshotsSpec:
+def _read_agent_snapshots(trajectory: TrajectoryResult, group: str) -> _Snapshots:
     """Return the snapshots of an agent group.
 
     The snapshots are aligned on the agents present in every frame.
@@ -486,15 +487,15 @@ def _read_agent_snapshots(trajectory: Trajectory, group: str) -> _SnapshotsSpec:
     phase = next((name for name in frames[0].values if roles.get(name) == 'phase'), None)
     phases = np.asarray(states.pop(phase), dtype=float) if phase is not None else None
     times = np.asarray(trajectory.times, dtype=float)
-    return _SnapshotsSpec(times, ids, positions, velocities, directions, states, box, periodic, phases)
+    return _Snapshots(times, ids, positions, velocities, directions, states, box, periodic, phases)
 
 
-def _get_role_states(element: CompiledElementSpec, role: str) -> list[str]:
+def _get_role_states(element: CompiledElement, role: str) -> list[str]:
     """Return the names of the states of an element with a role."""
     return [name for name, item in element.roles.items() if item == role]
 
 
-def _read_axes(trajectory: Trajectory, states: Sequence[str]) -> Array:
+def _read_axes(trajectory: TrajectoryResult, states: Sequence[str]) -> Array:
     """Return states as frames by members by dimensions.
 
     A scalar state is one dimension.
@@ -506,14 +507,14 @@ def _read_axes(trajectory: Trajectory, states: Sequence[str]) -> Array:
     )
 
 
-def _read_particle_snapshots(trajectory: Trajectory, group: str) -> _SnapshotsSpec:
+def _read_particle_snapshots(trajectory: TrajectoryResult, group: str) -> _Snapshots:
     """Return the snapshots of a particle group from the roles of its states.
 
-    They are unwrapped in a periodic box.
+    They are unwrapped in a periodic box, the space of the group or else of its system.
     """
     element = next(item for item in trajectory.problem.elements if item.path == group)
     system = trajectory.problem.system
-    space = system.space if system is not None else None
+    space = element.element.space or (system.space if system is not None else None)
     periodic = isinstance(space, ContinuousSpace) and space.periodic_
     box = np.asarray(space.extent_, dtype=np.float64) if isinstance(space, ContinuousSpace) and periodic else None
     located = _get_role_states(element, 'position')
@@ -522,9 +523,7 @@ def _read_particle_snapshots(trajectory: Trajectory, group: str) -> _SnapshotsSp
         box,
         periodic=periodic,
     )
-    derivatives = [
-        velocity for name in located if (velocity := LayoutSpec._get_internal_name(f"{name}'")) in element.states
-    ]
+    derivatives = [velocity for name in located if (velocity := Layout.get_internal_name(f"{name}'")) in element.states]
     moving = derivatives or _get_role_states(element, 'velocity')
     velocities = _read_axes(trajectory, [element.states[name] for name in moving]) if moving else None
     others = {
@@ -538,10 +537,10 @@ def _read_particle_snapshots(trajectory: Trajectory, group: str) -> _SnapshotsSp
     phases = np.asarray(others.pop(phase), dtype=float) if phase is not None else None
     ids = np.arange(positions.shape[1], dtype=np.int64)
     times = np.asarray(trajectory.times, dtype=float)
-    return _SnapshotsSpec(times, ids, positions, velocities, directions, others, box, periodic, phases)
+    return _Snapshots(times, ids, positions, velocities, directions, others, box, periodic, phases)
 
 
-def _read_series(source: DataSource, names: Sequence[str] | None = None) -> _SeriesSpec:
+def _read_series(source: DataSource, names: Sequence[str] | None = None) -> _Series:
     """Return named series of a trajectory, or the columns of an array.
 
     An array gives one series per column. A trajectory gives its states, parameters, reporters, or observables, and a
@@ -565,26 +564,28 @@ def _read_series(source: DataSource, names: Sequence[str] | None = None) -> _Ser
         AnalysisError:
             The trajectory has no scalar series and no names are given.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         array = np.asarray(source)
         values = array.reshape(-1, 1) if array.ndim <= 1 else array.reshape(array.shape[0], -1)
         labels = list(names) if names is not None else [str(index) for index in range(values.shape[1])]
-        return _SeriesSpec(np.arange(values.shape[0], dtype=float), values, labels)
+        return _Series(np.arange(values.shape[0], dtype=float), values, labels)
     chosen = list(names) if names is not None else _get_scalar_series(source)
     if not chosen:
         raise _get_missing_error(source, 'scalar series')
     columns, labels = [], []
+    reported = source.reporters[0] if source.reporters else {}
     for name in chosen:
-        for spec in source.problem.agents:
-            if name.rpartition('.')[0] == spec.path:
-                _refuse_objects(source, spec.path, [name.rpartition('.')[2]])
-        values = np.asarray(source.get_values(name), dtype=float).reshape(len(source.times), -1)
+        for compiled in source.problem.agents:
+            if name.rpartition('.')[0] == compiled.path:
+                _refuse_objects(source, compiled.path, [name.rpartition('.')[2]])
+        series = [frame[name] for frame in source.reporters] if name in reported else source.get_values(name)
+        values = np.asarray(series, dtype=float).reshape(len(source.times), -1)
         columns.append(values)
         labels.extend([name] if values.shape[1] == 1 else [f'{name}[{index}]' for index in range(values.shape[1])])
-    return _SeriesSpec(np.asarray(source.times, dtype=float), np.concatenate(columns, axis=1), labels)
+    return _Series(np.asarray(source.times, dtype=float), np.concatenate(columns, axis=1), labels)
 
 
-def _read_path(source: DataSource, name: str | None = None) -> _JumpPathSpec:
+def _read_path(source: DataSource, name: str | None = None) -> _JumpPath:
     """Return the jump path of a discrete state of a trajectory or of a state series.
 
     The frames where the state did not change are dropped.
@@ -604,13 +605,13 @@ def _read_path(source: DataSource, name: str | None = None) -> _JumpPathSpec:
         AnalysisError:
             The trajectory has no discrete state, or the array is not one series.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         values = np.asarray(source)
         if values.ndim != 1:
             error_msg = f'A jump path is one series of states, but the array has shape {values.shape}.'
             raise AnalysisError(error_msg)
         changed = np.concatenate([[True], values[1:] != values[:-1]])
-        return _JumpPathSpec(np.flatnonzero(changed).astype(float), values[changed], name or 'state')
+        return _JumpPath(np.flatnonzero(changed).astype(float), values[changed], name or 'state')
     names = _get_path_names(source.problem)
     chosen = names[0] if name is None and names else name
     if chosen is None:
@@ -619,7 +620,7 @@ def _read_path(source: DataSource, name: str | None = None) -> _JumpPathSpec:
     changed = np.concatenate([[True], np.any(values[1:] != values[:-1], axis=1)])
     states = values[changed]
     times = np.asarray(source.times, dtype=float)[changed]
-    return _JumpPathSpec(times, states[:, 0] if values.shape[1] == 1 else states, chosen)
+    return _JumpPath(times, states[:, 0] if values.shape[1] == 1 else states, chosen)
 
 
 def _read_fields(source: DataSource, name: str | None = None) -> Array:
@@ -642,7 +643,7 @@ def _read_fields(source: DataSource, name: str | None = None) -> Array:
         AnalysisError:
             The trajectory has no lattice or grid state.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         return np.asarray(source, dtype=float)
     names = _get_lattice_names(source.problem)
     chosen = names[0] if name is None and names else name
@@ -651,7 +652,7 @@ def _read_fields(source: DataSource, name: str | None = None) -> Array:
     return np.asarray(source.get_lattice(chosen), dtype=float)
 
 
-def _read_snapshots(source: DataSource, group: str | None = None) -> _SnapshotsSpec:
+def _read_snapshots(source: DataSource, group: str | None = None) -> _Snapshots:
     """Return the agents of a group of a trajectory at every frame.
 
     Agent groups give their positions unwrapped across periodic sides, and velocities and directions from the states
@@ -674,7 +675,7 @@ def _read_snapshots(source: DataSource, group: str | None = None) -> _SnapshotsS
         AnalysisError:
             The source is not a trajectory, or it has no agent or particle group of that path.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         error_msg = f'Agent snapshots are read from a trajectory, not from {type(source).__name__}.'
         raise AnalysisError(error_msg)
     agent_paths = [agents.path for agents in source.problem.agents]
@@ -687,7 +688,7 @@ def _read_snapshots(source: DataSource, group: str | None = None) -> _SnapshotsS
     return _read_agent_snapshots(source, chosen)
 
 
-def _read_samples_of(source: DataSource, names: Sequence[str] | None, group: str | None) -> _SeriesSpec:
+def _read_samples_of(source: DataSource, names: Sequence[str] | None, group: str | None) -> _Series:
     """Return samples as columns.
 
     They are the series of a source, or the speeds of agents with one column per frame. A trajectory gives the speeds of
@@ -712,7 +713,7 @@ def _read_samples_of(source: DataSource, names: Sequence[str] | None, group: str
         AnalysisError:
             The agents of the group have no velocities.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         return _read_series(source, names)
     reads_agents = group is not None or (
         names is None and not _get_scalar_series(source) and DataKind.AGENTS in _get_data_kinds(source)
@@ -721,7 +722,7 @@ def _read_samples_of(source: DataSource, names: Sequence[str] | None, group: str
         return _read_series(source, names)
     speeds = np.linalg.norm(_read_velocities(source, group), axis=-1)
     labels = [f'speed at {time:g}' for time in source.times]
-    return _SeriesSpec(np.arange(speeds.shape[1], dtype=float), speeds.T, labels)
+    return _Series(np.arange(speeds.shape[1], dtype=float), speeds.T, labels)
 
 
 def _read_velocities(source: DataSource, group: str | None = None) -> Array:
@@ -745,7 +746,7 @@ def _read_velocities(source: DataSource, group: str | None = None) -> Array:
         AnalysisError:
             The agents of the group have no velocities.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         array = np.asarray(source, dtype=float)
         return array[None] if array.ndim == SNAPSHOT_DIMENSIONS else array
     velocities = _read_snapshots(source, group).velocities
@@ -758,8 +759,8 @@ def _read_velocities(source: DataSource, group: str | None = None) -> Array:
 def _read_networks(source: DataSource) -> list[nx.Graph]:
     """Return the network of every frame of a trajectory.
 
-    A graph or a network snapshot is the only frame. A trajectory gives the graphs it records as observables, or the
-    network space of its problem at every frame.
+    A graph or a network snapshot is the only frame. A trajectory gives the graphs it records as observables, the
+    network of every frame when its topology changes, or else the network space of its problem at every frame.
 
     Args:
         source:
@@ -775,22 +776,24 @@ def _read_networks(source: DataSource) -> list[nx.Graph]:
     """
     if isinstance(source, nx.Graph):
         return [source]
-    if isinstance(source, NetworkSnapshotSpec):
+    if isinstance(source, NetworkSnapshotResult):
         return [source.get_graph()]
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         error_msg = f'Networks are read from a trajectory or a graph, not from {type(source).__name__}.'
         raise AnalysisError(error_msg)
-    trajectory: Trajectory = source
+    trajectory: TrajectoryResult = source
     recorded = _get_graph_observables(trajectory)
     if recorded:
         return [frame[recorded[0]] for frame in trajectory.observables]
+    if trajectory.problem.topology is not None:
+        return [trajectory.get_network(frame).get_graph() for frame in range(len(trajectory.times))]
     space = _get_network_space(trajectory.problem)
     if space is None:
         raise _get_missing_error(trajectory, 'network')
     return [space.graph] * len(trajectory.times)
 
 
-def _read_system(source: object) -> _CompositeSystem | BaseProblemSpec:
+def _read_system(source: object) -> CompositeSystem | BaseProblem:
     """Return the system or the problem of a source.
 
     It is the problem of a trajectory, or a system or problem as it is.
@@ -807,11 +810,11 @@ def _read_system(source: object) -> _CompositeSystem | BaseProblemSpec:
         AnalysisError:
             The source is not a system, a problem, or a trajectory.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return source.problem
     if isinstance(source, systems.BaseSystem):
         return source._get_composite()
-    if isinstance(source, _CompositeSystem | BaseProblemSpec):
+    if isinstance(source, CompositeSystem | BaseProblem):
         return source
     error_msg = (
         f'The analysis reads a system, a problem, or a trajectory, not {type(source).__name__}. Pass one of them.'
@@ -850,41 +853,7 @@ def _read_real(values: npt.ArrayLike, argument: str) -> npt.NDArray[np.float64]:
     return np.asarray(array, dtype=float)
 
 
-def _runs_of(source: Runs) -> list[Run]:
-    """Return the runs of a source.
-
-    They are a list of trajectories or arrays, the first axis of a 3-D array, or the source itself.
-
-    Args:
-        source:
-            A trajectory, an array with one row per sample, or several runs as a list or a 3-D array.
-
-    Returns:
-        runs:
-            The runs.
-
-    Raises:
-        AnalysisError:
-            The source is a system, a graph, or a network snapshot, which have no samples.
-    """
-    if isinstance(source, Trajectory):
-        return [source]
-    if isinstance(source, _CompositeSystem | NetworkSnapshotSpec | nx.Graph):
-        error_msg = f'Runs are read from trajectories or arrays, not from {type(source).__name__}.'
-        raise AnalysisError(error_msg)
-    if isinstance(source, list):
-        if all(isinstance(item, Trajectory | np.ndarray) for item in source):
-            return list(source)
-        if any(isinstance(item, Trajectory) for item in source):
-            error_msg = 'A list of runs holds trajectories or arrays, not nested lists beside trajectories.'
-            raise AnalysisError(error_msg)
-        array = np.asarray([np.asarray(item) for item in source if not isinstance(item, Trajectory)])
-    else:
-        array = np.asarray(source)
-    return list(np.asarray(array, dtype=np.float64)) if array.ndim == RUNS_DIMENSIONS else [array]
-
-
-def _step_of(series: _SeriesSpec) -> float:
+def _step_of(series: _Series) -> float:
     """Return the time between the samples of a series.
 
     It is checked to be uniform.
@@ -897,50 +866,3 @@ def _step_of(series: _SeriesSpec) -> float:
         )
         raise AnalysisError(error_msg)
     return float(steps[0])
-
-
-def _read_samples(
-    source: Runs,
-    variables: Sequence[str] | None,
-    dt: float,
-) -> _SamplesSpec:
-    """Return the uniformly sampled series of the runs of a source.
-
-    The series have common variables and step.
-
-    Args:
-        source:
-            A trajectory, an array with one row per sample, or several runs as a list or a 3-D array.
-
-        variables:
-            The variables of trajectories, or `None` for every scalar state or observable.
-
-        dt:
-            The time between the rows of an array.
-
-    Returns:
-        samples:
-            The values of every series, the names of the variables, and the step.
-
-    Raises:
-        AnalysisError:
-            No run is given, or the runs differ in variables or step, or are not uniformly sampled.
-    """
-    found = []
-    for run in _runs_of(source):
-        series = _read_series(run, variables)
-        found.append(
-            series if isinstance(run, Trajectory) else _SeriesSpec(series.times * dt, series.values, series.labels),
-        )
-    if not found:
-        error_msg = 'No series is given. Pass a trajectory, an array, or a list of them.'
-        raise AnalysisError(error_msg)
-    steps = [_step_of(series) for series in found]
-    labels = found[0].labels
-    if any(series.labels != labels for series in found) or not np.allclose(steps, steps[0], rtol=STEP_TOLERANCE):
-        error_msg = (
-            f'The series have the variables {[series.labels for series in found]} and the steps {steps}. Give '
-            'series of the same variables sampled at the same step.'
-        )
-        raise AnalysisError(error_msg)
-    return _SamplesSpec([np.asarray(series.values, dtype=float) for series in found], list(labels), steps[0])

@@ -3,29 +3,21 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
-from typing import Annotated, Protocol
+from collections.abc import Mapping, Sequence
+from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
-from ....core.components.types import AgentViewProtocol, SystemViewProtocol
+from ....core.components.elements import Element
+from ....core.components.types import SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import EvolutionInteraction
-
-
-class BitStringView(AgentViewProtocol, Protocol):
-    """View of an individual of a fitness landscape, with its states as attributes."""
-
-    genome: float
-    fitness: float
 
 
 class BitStringElement(Element):
@@ -43,17 +35,17 @@ class BitStringElement(Element):
         fitness:
             The initial fitness.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import BitStringElement
-        >>> group = BitStringElement('genomes', genome=[0, 1, 2, 3], size=4)
-        >>> group.label, group.size
+        >>> group = BitStringElement('genomes', genome=[0, 1, 2, 3], n_members=4)
+        >>> group.label, group.n_members
         ('genomes', 4)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'fitness'})
+    _visual = ('agents', {'color_by': 'fitness'})
 
     def __init__(
         self,
@@ -61,9 +53,9 @@ class BitStringElement(Element):
         *,
         genome: Annotated[object, NN] = 0.0,
         fitness: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.genome = genome
         self.fitness = fitness
 
@@ -204,52 +196,87 @@ class BitStringEvolutionSystem(BaseSystem):
         mutation:
             The probability that a newborn has one random bit flipped.
 
-        random_state:
-            The seed or generator of the landscape and of the random initial genomes.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Downey 2018
 
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import BitStringEvolutionSystem
-        >>> BitStringEvolutionSystem(10, n_bits=4).prepare().system_.interactions[0].target
+        >>> BitStringEvolutionSystem(n_agents=10, n_bits=4, random_state=0).prepare().system_.interactions[0].target
         'genomes'
     """
 
-    field = 'computer_science/evolutionary_computation'
-    topics = ('evolution', 'agents', 'fitness landscape', 'genetic algorithm')
-    references = ('Downey 2018',)
-    until = 100
+    _topics = ('evolution', 'agents', 'fitness landscape', 'genetic algorithm')
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         n_bits: int = 8,
         death: float = 0.1,
         mutation: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.n_bits = n_bits
         self.death = death
         self.mutation = mutation
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        rng = check_random_state(self.random_state)
         zero_values, one_values = rng.random(self.n_bits), rng.random(self.n_bits)
         genomes = rng.integers(0, 2**self.n_bits, size=self.n_agents).astype(float)
         fitness = ReproductionInteraction._get_fitness_of(genomes, zero_values, one_values)
@@ -261,8 +288,8 @@ class BitStringEvolutionSystem(BaseSystem):
             zero_values=tuple(zero_values.tolist()),
             one_values=tuple(one_values.tolist()),
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[BitStringElement('genomes', genome=genomes, fitness=fitness, size=self.n_agents)],
+            elements=[BitStringElement('genomes', genome=genomes, fitness=fitness, n_members=self.n_agents)],
             interactions=[reproduction],
         )

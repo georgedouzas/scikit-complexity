@@ -7,14 +7,16 @@ from skcomplex.systems.physics.statistical_mechanics import AbsorbingBirthDeathS
 
 
 def test_absorbing_birth_death_metastable_and_absorbed():
-    """Test that the active state fluctuates around `rho_0` with the width of Bertin and that below `nu` it dies out."""
+    """Test that the active state fluctuates around `rho_0` with the width of Bertin and that below `nu` it dies
+    out.
+    """
     active = (
-        AbsorbingBirthDeathSystem(kappa=2.0, backend=NumbaBackend())
+        AbsorbingBirthDeathSystem(kappa=2.0, backend=NumbaBackend(), random_state=0)
         .prepare()
-        .simulate(until=1000, dt=0.5, random_state=0)
+        .simulate(until=1000, dt=0.5)
     )
     density = active.get_values('particles.n')[100:] / 100
     assert abs(density.mean() - 1.0) < 0.05
     assert abs(density.std() / density.mean() - np.sqrt(2.0 / 100)) < 0.02
-    absorbed = AbsorbingBirthDeathSystem(kappa=0.5, backend=NumbaBackend()).prepare().simulate(dt=0.5, random_state=0)
+    absorbed = AbsorbingBirthDeathSystem(kappa=0.5, backend=NumbaBackend(), random_state=0).prepare().simulate(dt=0.5)
     assert absorbed.get_values('particles.n')[-1] == 0

@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = SIRSystem(stochastic=True).prepare().simulate(until=160, dt=1.0, observers=[observer], random_state=0)
+trajectory = SIRSystem(mode='jump', random_state=0, until=160, dt=1.0).prepare().simulate(observers=[observer])
 
 # %%
 # Final size of the epidemic
@@ -58,5 +58,26 @@ ax.axhline(final, color='black', linestyle='--', label=f'final-size equation: {f
 ax.set_xlabel('time')
 ax.set_ylabel('individuals')
 ax.set_title(f'Susceptibles left: {susceptible[-1]:.0f} simulated, {final:.0f} predicted')
+ax.legend()
+plt.show()
+
+# %%
+# Travellers on a network
+# -----------------------
+# In the mode `'agents'` the individuals are travellers who live in cities at the nodes of a network and move along its
+# edges. One infected traveller starts an epidemic that spreads within cities and is carried between them. Counting
+# the health states of the travellers, the infected should rise, peak, and decline while the recovered accumulate, as
+# in the well-mixed epidemic but slowed by the travel between cities.
+
+travellers = SIRSystem(mode='agents', mode_params={'residents': 20}, until=150, random_state=0).prepare().simulate()
+health = np.array(
+    [travellers.get_agents('travellers', frame).values['health'] for frame in range(len(travellers.times))],
+)
+fig, ax = plt.subplots(figsize=(8, 4))
+for value, label in [(0, 'susceptible'), (2, 'infected'), (3, 'recovered')]:
+    ax.plot(travellers.times, np.sum(health == value, axis=1), label=label)
+ax.set_xlabel('step')
+ax.set_ylabel('travellers')
+ax.set_title(f'{np.sum(health[-1] == 0)} of {health.shape[1]} travellers never infected')
 ax.legend()
 plt.show()

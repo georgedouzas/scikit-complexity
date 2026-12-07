@@ -23,8 +23,8 @@ SYSTEM = 'nk_technology'
 N_COMPONENTS, STEPS, SEEDS = 20, 3000, 8
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = NkTechnologySystem(n_components=N_COMPONENTS, d=2, random_state=0)
-trajectory = system.prepare().simulate(until=250, observers=[observer], random_state=0)
+system = NkTechnologySystem(n_components=N_COMPONENTS, d=2, random_state=0, until=250)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Wright's law
@@ -39,12 +39,9 @@ measured = []
 for index, d in enumerate((1, 2, 3)):
     costs = np.mean(
         [
-            NkTechnologySystem(n_components=N_COMPONENTS, d=d, random_state=seed)
+            NkTechnologySystem(n_components=N_COMPONENTS, d=d, random_state=seed, until=STEPS)
             .prepare()
-            .simulate(
-                until=STEPS,
-                random_state=seed,
-            )
+            .simulate()
             .get_values('total_cost')
             for seed in range(SEEDS)
         ],

@@ -1,6 +1,6 @@
-"""Community flux balance analysis of two E. coli core members.
+"""Community flux balance analysis of two E.
 
-The members are joined through a shared medium.
+coli core members. The members are joined through a shared medium.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -8,11 +8,13 @@ The members are joined through a shared medium.
 
 from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import CommunityInteraction, MetabolicCellElement, load_network
 
 GROWTH = 'Biomass_Ecoli_core'
@@ -51,53 +53,94 @@ class CommunityFBASystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Khandelwal et al. 2013
+        - Chan et al. 2017
+        - Diener et al. 2020
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import CommunityFBASystem
-        >>> trajectory = CommunityFBASystem().prepare().simulate(until=0.0)
+        >>> trajectory = CommunityFBASystem(until=0.0).prepare().simulate()
         >>> round(-float(trajectory.get_values('medium.objective_0')[0]), 3)
         0.862
     """
 
-    field = 'biology/ecology'
-    topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
-    references = ('Raman 2021', 'Khandelwal et al. 2013', 'Chan et al. 2017', 'Diener et al. 2020')
-    until = 0.0
+    _topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
 
     def __init__(
         self,
-        knockouts: Sequence[str] = ('ICDHyr', 'NH4t'),
         *,
+        knockouts: Sequence[str] = ('ICDHyr', 'NH4t'),
         abundances: Sequence[float] = (0.5, 0.5),
         exchanges: Mapping[str, float] | None = None,
         common_rate: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.knockouts = knockouts
         self.abundances = abundances
         self.exchanges = exchanges
         self.common_rate = common_rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of two members of the E. coli core system that share a medium.
+    def _build_system(self) -> System:
+        """Return the system of two members of the E.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        coli core system that share a medium.
         """
-        super()._prepare(context)
         shared = dict(self.exchanges) if self.exchanges is not None else dict.fromkeys(CROSS_FED, 0.0)
         members, networks = [], []
         for position, knockout in enumerate(self.knockouts):
@@ -125,7 +168,7 @@ class CommunityFBASystem(BaseSystem):
             growth=GROWTH,
             common_rate=self.common_rate,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[*members, Element('medium', values=joint.get_values())],
             interactions=[*networks, joint],

@@ -3,7 +3,7 @@
 import numpy as np
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import PhaseRingVisual, RerunObserver
 from skcomplex.systems.physics.synchronization import NonlocalRingChimeraSystem
 
@@ -27,9 +27,13 @@ def test_phase_ring_visual_logs_wrapped_phases_against_index():
     """Test that every oscillator of a chimera ring is a point at its index and its phase in (-π, π], drawn upward."""
     trajectory = NonlocalRingChimeraSystem(n_oscillators=20, R=3).prepare().simulate(until=0.0)
     problem = trajectory.problem
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     logs = Logs()
-    (PhaseRingVisual('theta', position='x', path=problem.elements[0].path, recording=logs).prepare(problem).run(frame))
+    (
+        PhaseRingVisual('theta', position='x', path=problem.elements[0].path, recording=logs)
+        .prepare(problem)
+        .apply(frame)
+    )
     points = np.asarray(logs.of('ring/phases')[0].positions.as_arrow_array().to_pylist())
     assert points.shape == (20, 2)
     np.testing.assert_allclose(points[:, 0], np.arange(20))
@@ -39,7 +43,9 @@ def test_phase_ring_visual_logs_wrapped_phases_against_index():
 
 def test_chimera_ring_shows_phases_first():
     """Test that the default blueprint of the nonlocal ring chimera shows the phases of the ring first."""
-    problem = PassCompiler().prepare(NonlocalRingChimeraSystem(n_oscillators=20, R=3).prepare().system_).run().problem_
+    problem = (
+        PassCompiler().prepare(NonlocalRingChimeraSystem(n_oscillators=20, R=3).prepare().system_).apply().problem_
+    )
     blueprint = RerunObserver(blueprint='default').prepare(problem).blueprint_
     stack, views = [blueprint.root_container], []
     while stack:

@@ -7,15 +7,14 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 import scipy.sparse
-from sage.all__sagemath_symbolics import Expression
 
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from .._utils import symbol
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
-from ._reference_spec import ReferenceSpec
-from ._run_state_spec import RunStateSpec
+from ._reference import Reference
+from ._run_state import RunState
 
 TIME = symbol('t')
 STENCIL = 2
@@ -79,10 +78,6 @@ class FiniteVolumeKernel(BaseKernel):
             For Godunov fluxes, one function per dimension of the parameters that returns the states where the flux has
             a minimum or maximum.
 
-        expressions:
-            The flux of every state, one column per dimension, in the symbols of the conserved states followed by the
-            symbols of the parameters.
-
         speeds:
             One function per dimension of the states and the parameters that returns the closed-form eigenvalues of the
             flux Jacobian, or none when the Jacobian has no closed form.
@@ -100,11 +95,11 @@ class FiniteVolumeKernel(BaseKernel):
             The rates of the conserved states of the last run, as a full vector.
 
     See Also:
-        LinearTermSpec: A fixed linear operator in the rate of a field.
+        LinearTerm: A fixed linear operator in the rate of a field.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> kernel = BurgersSystem().prepare().simulate(until=0).problem.volumes[0]
+        >>> kernel = BurgersSystem(until=0).prepare().simulate().problem.volumes[0]
         >>> kernel.riemann, kernel.limiter
         ('rusanov', 'minmod')
     """
@@ -121,14 +116,13 @@ class FiniteVolumeKernel(BaseKernel):
         *,
         fluxes: tuple[Callable[..., object], ...],
         jacobians: tuple[Callable[..., object], ...],
-        parameters: tuple[ReferenceSpec, ...],
+        parameters: tuple[Reference, ...],
         limiter: str | None,
         riemann: str,
         reads: tuple[Callable[[float, Array, Array], object] | None, ...] = (),
         edges: tuple[str | None, ...] = (),
         drifts: tuple[Callable[..., object], ...] = (),
         critical: tuple[Callable[..., object], ...] = (),
-        expressions: tuple[tuple[Expression, ...], ...] = (),
         speeds: tuple[Callable[..., object], ...] = (),
         volumes: Array | None = None,
         apertures: tuple[Array, ...] = (),
@@ -147,7 +141,6 @@ class FiniteVolumeKernel(BaseKernel):
         self.limiter = limiter
         self.riemann = riemann
         self.critical = critical
-        self.expressions = expressions
         self.speeds = speeds
         self.volumes = volumes
         self.apertures = apertures
@@ -339,7 +332,7 @@ class FiniteVolumeKernel(BaseKernel):
                 padded.append(np.pad(values, width, mode='constant', constant_values=value))
         return padded
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the rates of the conserved states as a full vector.
 
         The rates are minus the divergence of the numerical fluxes.

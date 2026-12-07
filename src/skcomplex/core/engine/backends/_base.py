@@ -3,33 +3,94 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..._tags import Tags
 from ...base import BaseConfig
-from ...components import Tags
 from ...errors import ValidationError
 from ...types import Array, Indices, VectorFunction
 from ..enums import ReadKind
-from ..problems import RunStateSpec
-from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
-from ..problems._output_spec import OutputSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems import RunState
+from ..problems._law_kernel import LawKernel, _JumpChannels, _Output, _WienerBlock
+from ..problems._lowered_kernels import LoweredKernels
+from ..problems._problem import _Accelerated
+from ..problems._reference import Reference
 from ..types import OptionalPairs
-from ._lowered_functions_spec import LoweredFunctionsSpec
-from ._support_spec import SupportSpec
 
 AUTO_MEMBERS = 1000
 
 
-class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
+@dataclass(frozen=True)
+class _LoweredFunctions:
+    """Numeric functions that a backend writes from a problem.
+
+    It holds what a solver calls, each a function of the time, the states, and the parameters: the rates `f` of
+    `x' = f(t, x, p)`, the size of the noise, the rates of random jumps, or the next state of a map. A field that the
+    problem does not need stays `None`, so `_LoweredFunctions()` holds no function at all.
+
+    Args:
+        drift:
+            The function `f(t, x, p)` of the rates of the states, or `None`.
+
+        diffusion:
+            The function that returns the size of every source of noise, or `None`.
+
+        noise_rows:
+            The state index each noise amplitude drives.
+
+        noise_columns:
+            The Wiener process each noise amplitude draws.
+
+        n_processes:
+            The number of Wiener processes.
+
+        noise_blocks:
+            The blocks of correlated processes with their covariance factors.
+
+        propensities:
+            The function that returns every jump channel rate, or `None`.
+
+        jumps:
+            The channels of every jump law.
+
+        update:
+            The next-state function of a discrete map, or `None`.
+
+        boundary:
+            The function that applies the boundary laws, or `None`.
+
+        accelerated:
+            The compiled stepper loops, or `None` when the backend has none.
+
+        backends:
+            The backend that runs the kernels of every law kind, by the kind's name, when it differs by kind.
+    """
+
+    drift: VectorFunction | None = None
+    diffusion: VectorFunction | None = None
+    noise_rows: Indices = field(default_factory=lambda: np.zeros(0, dtype=np.intp))
+    noise_columns: Indices = field(default_factory=lambda: np.zeros(0, dtype=np.intp))
+    n_processes: int = 0
+    noise_blocks: tuple[_WienerBlock, ...] = ()
+    propensities: VectorFunction | None = None
+    jumps: tuple[_JumpChannels, ...] = ()
+    update: VectorFunction | None = None
+    boundary: VectorFunction | None = None
+    accelerated: _Accelerated | None = None
+    backends: Mapping[str, str] = field(default_factory=dict)
+
+
+class BaseBackend(BaseConfig[None, LoweredKernels]):
     """An abstract backend, which writes the numeric functions of a compiled problem.
 
     A system compiles its laws into kernels, and a backend turns them into the functions a solver calls, such as the
-    rate function `f(t, x, p)` of `x' = f(t, x, p)`. It stores its settings in `__init__`, `prepare()` takes nothing,
-    and `run(kernels)` keeps the functions in `functions_`. A subclass names itself with `_get_name` and says what it
-    can write with `_get_support`. One backend runs the growth of a herd, a spin lattice, and an epidemic on a network.
+    rate function `f(t, x, p)` of `x' = f(t, x, p)`. It stores its settings in `__init__` and checks them in `_check`,
+    `prepare()` takes nothing, and `apply(kernels)` keeps the functions in `functions_`. A subclass names itself with
+    `_get_name` and says what it can write with `_get_tags`. One backend runs the growth of a herd, a spin lattice,
+    and an epidemic on a network.
 
     Read more in the user guide, under Backends.
 
@@ -48,7 +109,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
         True
     """
 
-    functions_: LoweredFunctionsSpec
+    functions_: _LoweredFunctions
 
     def _prepare(self, context: None) -> None:
         """Derive nothing from the context.
@@ -56,7 +117,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
         A backend prepares nothing. A backend that derives facts sets them.
         """
 
-    def _run(self, inputs: LoweredKernelsSpec | None) -> None:
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels.
 
         Args:
@@ -83,15 +144,14 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
         """
         raise NotImplementedError
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return what the backend writes functions of.
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do.
 
-        It is the times, spaces, laws, noise, and orders.
+        A subclass returns `Tags('backend', backend_tags=BackendTags(...))`.
 
         Returns:
-            support:
-                What the backend writes functions of.
+            tags:
+                The tags of the backend.
 
         Raises:
             NotImplementedError:
@@ -99,25 +159,8 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
         """
         raise NotImplementedError
 
-    @classmethod
-    def get_supported_tags(cls) -> Tags:
-        """Return the capability tags the backend supports.
-
-        They come from the classes of time, space, and laws it supports.
-
-        Returns:
-            tags:
-                The supported times, spaces, and law kinds, where an empty field supports any value.
-
-        Examples:
-            >>> from skcomplex.core.engine.backends import JaxBackend
-            >>> sorted(JaxBackend.get_supported_tags().space)
-            ['none']
-        """
-        return cls._get_support().get_tags()
-
     @staticmethod
-    def _get_outputs_of(kernel: LawKernel, state: RunStateSpec) -> tuple[OptionalPairs, list[Array]]:
+    def _get_outputs_of(kernel: LawKernel, state: RunState) -> tuple[OptionalPairs, list[Array]]:
         """Return the pairs and the values of every output of a law kernel at a state.
 
         Args:
@@ -131,7 +174,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
             outputs:
                 The pairs in pair mode, or `None`, and one array of values per output.
         """
-        _, pairs, values = kernel.run(state).values_
+        _, pairs, values = kernel.apply(state).values_
         return pairs, values
 
     @staticmethod
@@ -154,7 +197,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
             """Sum every kernel's outputs into their targets."""
             output = np.zeros(size)
             for kernel in kernels:
-                pairs, values = BaseBackend._get_outputs_of(kernel, RunStateSpec(t, x, p))
+                pairs, values = BaseBackend._get_outputs_of(kernel, RunState(t, x, p))
                 for item, value in zip(kernel.outputs, values, strict=True):
                     BaseBackend._add_into(output, item.target, value, pairs, p)
             return output
@@ -185,7 +228,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
             """
             output = x.copy()
             for kernel in kernels:
-                _, values = BaseBackend._get_outputs_of(kernel, RunStateSpec(t, x, p))
+                _, values = BaseBackend._get_outputs_of(kernel, RunState(t, x, p))
                 for item, value in zip(kernel.outputs, values, strict=True):
                     if item.reduce is not None:
                         BaseBackend._reduce_into(output, x, item, value, p)
@@ -214,7 +257,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
 
         def evaluate(t: float, x: Array, p: Array) -> Array:
             """Concatenate every kernel's outputs."""
-            state = RunStateSpec(t, x, p)
+            state = RunState(t, x, p)
             values = [value for kernel in kernels for value in BaseBackend._get_outputs_of(kernel, state)[1]]
             return np.concatenate([np.zeros(0), *values])
 
@@ -223,7 +266,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
     @staticmethod
     def _add_into(
         output: Array,
-        target: ReferenceSpec | None,
+        target: Reference | None,
         values: Array,
         pairs: tuple[Indices, Indices] | None,
         p: Array,
@@ -266,7 +309,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
             np.add.at(column, pairs[0] if target.source is ReadKind.FIRST else pairs[1], values)
 
     @staticmethod
-    def _assign_into(output: Array, target: ReferenceSpec | None, values: Array, p: Array) -> None:
+    def _assign_into(output: Array, target: Reference | None, values: Array, p: Array) -> None:
         """Set the target component of a flat vector to the values of one output.
 
         Args:
@@ -298,7 +341,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
         output[target.members] = values
 
     @staticmethod
-    def _assign_change_into(output: Array, x: Array, target: ReferenceSpec | None, values: Array, p: Array) -> None:
+    def _assign_change_into(output: Array, x: Array, target: Reference | None, values: Array, p: Array) -> None:
         """Add the change of one output from the state to its target in a flat vector.
 
         The change goes to the target component of the vector.
@@ -336,7 +379,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
         output[target.members] += values - x[target.members]
 
     @staticmethod
-    def _reduce_into(output: Array, x: Array, item: OutputSpec, values: Array, p: Array) -> None:
+    def _reduce_into(output: Array, x: Array, item: _Output, values: Array, p: Array) -> None:
         """Add the share of every row of an output that reduces over rows to its member.
 
         A member written by `m` rows over every kernel takes `x + sum_r (v_r - x / m)`, the sum of its rows, or

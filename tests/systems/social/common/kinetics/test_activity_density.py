@@ -12,10 +12,10 @@ from skcomplex.systems.social.common.kinetics import ActivityDensityElement
 
 
 def test_activity_density_is_a_nonnegative_element_with_the_value_x():
-    """Test that the realization subclasses the general element and takes its value, size, and space."""
+    """Test that the realization subclasses the general element and takes its value, number of members, and space."""
     element = ActivityDensityElement('a', x=0.5)
     assert isinstance(element, NonnegativeElement)
-    assert element.get_params() == {'label': 'a', 'x': 0.5, 'size': None, 'space': None}
+    assert element.get_params() == {'label': 'a', 'x': 0.5, 'n_members': None, 'space': None}
 
 
 def test_activity_density_on_a_lattice_has_one_value_per_class():

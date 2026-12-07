@@ -12,11 +12,11 @@ from .conftest import _random_drift
 
 def test_winfree_mean_influence():
     """Test that the Winfree drift is the response to the mean influence, with no pair or self-influence term."""
-    system = WinfreeSystem(50).prepare().system_
+    system = WinfreeSystem(n_oscillators=50).prepare().system_
     assert len(system.interactions) == 1
     assert system.interactions[0].along is None
     problem, theta, rates = _random_drift(system)
-    omega = problem.parameters.read(problem.initial_parameters, 'oscillators.omega')
+    omega = problem.parameters.read(problem.initial_parameters, 'coupling.omega')
     np.testing.assert_allclose(rates, omega - np.sin(theta) * 0.5 / 50 * (1 + np.cos(theta)).sum(), atol=1e-12)
 
 
@@ -24,7 +24,7 @@ def test_winfree_mean_influence():
 def test_winfree_oscillators_die_under_strong_coupling(K, dead):
     """Test that strong Winfree coupling stops the oscillators and weak coupling lets them turn."""
     trajectory = _run(
-        WinfreeSystem(20, K=K),
+        WinfreeSystem(n_oscillators=20, K=K),
         60.0,
         1.0,
         solver=ScipyODESolver(),
@@ -37,8 +37,8 @@ def test_winfree_oscillators_die_under_strong_coupling(K, dead):
 
 def test_mirollo_strogatz_oscillators_fire_in_unison():
     """Test that the integrate-and-fire oscillators, members of one group, end up firing in unison."""
-    system = MirolloStrogatzSystem(6).prepare().system_
-    assert system.elements[0].size == 6
+    system = MirolloStrogatzSystem(n_oscillators=6).prepare().system_
+    assert system.elements[0].n_members == 6
     trajectory = _run(system, 30.0, 0.1, solver=ScipyODESolver())
     charges = _series(trajectory, 'oscillators.x')[0]
     assert np.ptp(charges[-1]) < 1e-9

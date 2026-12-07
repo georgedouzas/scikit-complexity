@@ -7,7 +7,7 @@ The coupling of globally coupled limit-cycle oscillators restabilizes their comm
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,16 +16,15 @@ from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 from scipy import stats
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import count, total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import StuartLandauInteraction
 
 QUANTILE_GRID_SIZE = 20001
@@ -59,7 +58,7 @@ class GlobalCouplingInteraction(Interaction):
         'y'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -83,7 +82,7 @@ class GlobalCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         x, other = getattr(context.target, self.state), getattr(context.target.other, self.state)
-        self.laws_ = [RateLaw(x.diff(context.t), total(context.K * (other - x)) / count())]
+        self.laws_ = [RateLaw(x.diff(context.t), reduction(context.K * (other - x)) / reduction(1, kind='count'))]
 
 
 def _get_amplitude(member: SimpleNamespace) -> Expression:
@@ -122,39 +121,54 @@ class OscillatorDeathSystem(BaseSystem):
         distribution:
             The density of frequencies, `'lorentzian'` or `'quartic'`.
 
-        random_state:
-            The seed or generator of the initial phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The distribution is neither `'lorentzian'` nor `'quartic'`.
 
+    References:
+        - Ermentrout 1990
+        - Mirollo and Strogatz 1990
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import OscillatorDeathSystem
-        >>> OscillatorDeathSystem(4, distribution='quartic').prepare().system_.elements[0].size
+        >>> OscillatorDeathSystem(n_oscillators=4, distribution='quartic').prepare().system_.elements[0].n_members
         4
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'ode')
-    references = ('Ermentrout 1990', 'Mirollo and Strogatz 1990', 'Bertin 2021')
-    until = 20.0
-    dt = 0.2
-    observables = (
-        Observable('amplitude', _get_amplitude, group='oscillators'),
-        Observable('X', group='oscillators', variable='x'),
-        Observable('Y', group='oscillators', variable='y'),
-        Observable('order', _get_order),
-    )
+    _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'ode')
 
     @staticmethod
     def _get_quartic_cumulative(t: np.ndarray) -> np.ndarray:
@@ -171,27 +185,48 @@ class OscillatorDeathSystem(BaseSystem):
     @staticmethod
     def _spread_on_circle(size: int, random_state: int | np.random.Generator | None) -> tuple[np.ndarray, np.ndarray]:
         """Return points of the unit circle at phases drawn uniformly."""
-        phases = np.random.default_rng(random_state).uniform(0, 2 * math.pi, size)
+        phases = check_random_state(random_state).uniform(0, 2 * math.pi, size)
         return np.cos(phases), np.sin(phases)
 
     def __init__(
         self,
-        n_oscillators: int = 100,
         *,
+        n_oscillators: int = 100,
         K: float = 3.0,
         width: float = 1.5,
         distribution: str = 'lorentzian',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (
+            Observable('amplitude', _get_amplitude, group='oscillators'),
+            Observable('X', group='oscillators', variable='x'),
+            Observable('Y', group='oscillators', variable='y'),
+            Observable('order', _get_order),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_oscillators = n_oscillators
         self.K = K
         self.width = width
         self.distribution = distribution
-        self.random_state = random_state
 
     @staticmethod
     def _get_frequency_quantiles(size: int, width: float, distribution: str) -> np.ndarray:
@@ -202,32 +237,34 @@ class OscillatorDeathSystem(BaseSystem):
         levels = (np.arange(size) + 1 / 2) / size
         if distribution == 'lorentzian':
             return width * stats.cauchy.ppf(levels)
-        if distribution == 'quartic':
-            grid = np.tan(np.linspace(-math.pi / 2, math.pi / 2, QUANTILE_GRID_SIZE)[1:-1])
-            return width * np.interp(levels, OscillatorDeathSystem._get_quartic_cumulative(grid), grid)
-        message = f'The distribution must be one of {DISTRIBUTIONS}, got {distribution!r}.'
-        raise ValidationError(message)
+        grid = np.tan(np.linspace(-math.pi / 2, math.pi / 2, QUANTILE_GRID_SIZE)[1:-1])
+        return width * np.interp(levels, OscillatorDeathSystem._get_quartic_cumulative(grid), grid)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of globally coupled Stuart-Landau oscillators.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
-                The distribution is neither `'lorentzian'` nor `'quartic'`.
+                The distribution is neither `'lorentzian'` nor `'quartic'`, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
+        if self.distribution not in DISTRIBUTIONS:
+            error_msg = (
+                f'The distribution of {self._get_owner()} is {self.distribution!r}. Use one of '
+                f'{", ".join(DISTRIBUTIONS)}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of globally coupled Stuart-Landau oscillators."""
         omegas = self._get_frequency_quantiles(self.n_oscillators, self.width, self.distribution)
         x, y = OscillatorDeathSystem._spread_on_circle(self.n_oscillators, self.random_state)
-        values = {'x': x, 'y': y, 'mu': 1.0, 'omega': omegas, 'beta': 0.0, 'kappa': 1.0, 'tau': 1.0}
-        self.system_ = System(
+        values = {'x': x, 'y': y}
+        return System(
             self.label,
-            elements=[Element('oscillators', values=values, size=self.n_oscillators)],
+            elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
             interactions=[
-                StuartLandauInteraction('flow', target='oscillators'),
+                StuartLandauInteraction('flow', target='oscillators', omega=omegas),
                 *[
                     GlobalCouplingInteraction(f'coupling_{state}', target='oscillators', state=state, K=self.K)
                     for state in 'xy'
@@ -238,12 +275,12 @@ class OscillatorDeathSystem(BaseSystem):
 
 def _get_time_scale_deviation_x(member: SimpleNamespace) -> Expression:
     """Return the time scale deviation from its mean 1 times the first variable."""
-    return (member.tau - 1) * member.x
+    return (member.flow.tau - 1) * member.x
 
 
 def _get_time_scale_deviation_y(member: SimpleNamespace) -> Expression:
     """Return the time scale deviation from its mean 1 times the second variable."""
-    return (member.tau - 1) * member.y
+    return (member.flow.tau - 1) * member.y
 
 
 class HeterogeneousGlobalCouplingSystem(BaseSystem):
@@ -276,83 +313,104 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         heterogeneity:
             The half width of the interval of time scales, below 1.
 
-        random_state:
-            The seed or generator of the initial phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - De Monte, d'Ovidio, and Mosekilde 2003
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HeterogeneousGlobalCouplingSystem
-        >>> HeterogeneousGlobalCouplingSystem(4).prepare().system_.elements[0].values['tau']
+        >>> HeterogeneousGlobalCouplingSystem(n_systems=4).prepare().system_.interactions[0].tau
         array([0.4, 0.8, 1.2, 1.6])
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'heterogeneity', 'ode')
-    references = ("De Monte, d'Ovidio, and Mosekilde 2003", 'Bertin 2021')
-    until = 40.0
-    dt = 0.2
-    observables = (
-        Observable('amplitude', _get_amplitude, group='systems'),
-        Observable('X', group='systems', variable='x'),
-        Observable('Y', group='systems', variable='y'),
-        Observable('V', _get_time_scale_deviation_x, group='systems'),
-        Observable('W', _get_time_scale_deviation_y, group='systems'),
-    )
+    _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'heterogeneity', 'ode')
 
     def __init__(
         self,
-        n_systems: int = 100,
         *,
+        n_systems: int = 100,
         k: float = 2.0,
         beta: float = 0.1,
         gamma: float = 2.0,
         heterogeneity: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (
+            Observable('amplitude', _get_amplitude, group='systems'),
+            Observable('X', group='systems', variable='x'),
+            Observable('Y', group='systems', variable='y'),
+            Observable('V', _get_time_scale_deviation_x, group='systems'),
+            Observable('W', _get_time_scale_deviation_y, group='systems'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_systems = n_systems
         self.k = k
         self.beta = beta
         self.gamma = gamma
         self.heterogeneity = heterogeneity
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of globally coupled oscillators with heterogeneous time scales.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of globally coupled oscillators with heterogeneous time scales."""
         taus = 1 + self.heterogeneity * (2 * (np.arange(self.n_systems) + 1 / 2) / self.n_systems - 1)
         x, y = OscillatorDeathSystem._spread_on_circle(self.n_systems, self.random_state)
         radius = math.sqrt(abs(self.beta))
-        values = {
-            'x': radius * x,
-            'y': radius * y,
-            'mu': self.beta,
-            'omega': self.gamma,
-            'beta': 0.0,
-            'kappa': 1.0,
-            'tau': taus,
-        }
-        self.system_ = System(
+        values = {'x': radius * x, 'y': radius * y}
+        return System(
             self.label,
-            elements=[Element('systems', values=values, size=self.n_systems)],
+            elements=[Element('systems', values=values, n_members=self.n_systems)],
             interactions=[
-                StuartLandauInteraction('flow', target='systems'),
+                StuartLandauInteraction('flow', target='systems', mu=self.beta, omega=self.gamma, tau=taus),
                 *[
                     GlobalCouplingInteraction(f'coupling_{state}', target='systems', state=state, K=self.k)
                     for state in 'xy'

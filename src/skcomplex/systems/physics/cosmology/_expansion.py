@@ -11,10 +11,10 @@ from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class ScaleFactorElement(Element):
@@ -85,7 +85,7 @@ class FriedmannAccelerationInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -143,64 +143,114 @@ class FriedmannExpansionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The universe does not expand at the initial scale factor.
 
+    References:
+        - Friedmann 1922
+        - Lemaître 1927
+        - Satz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FriedmannExpansionSystem
-        >>> system = FriedmannExpansionSystem(omega_matter=1.0, omega_lambda=0.0).prepare()
-        >>> float(system.simulate(until=1.0).get_values("universe.a'")[0])
+        >>> system = FriedmannExpansionSystem(omega_matter=1.0, omega_lambda=0.0, until=1.0).prepare()
+        >>> float(system.simulate().get_values("universe.a'")[0])
         1.0
     """
 
-    field = 'physics/cosmology'
-    topics = ('cosmology', 'ode', 'second order', 'gravity', 'dark energy')
-    references = ('Friedmann 1922', 'Lemaître 1927', 'Satz 2022')
-    until = 2.0
-    dt = 0.02
+    _topics = ('cosmology', 'ode', 'second order', 'gravity', 'dark energy')
 
     def __init__(
         self,
-        a: float = 1.0,
         *,
+        a: float = 1.0,
         H0: float = 1.0,
         omega_matter: float = 0.3,
         omega_lambda: float = 0.7,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.a = a
         self.H0 = H0
         self.omega_matter = omega_matter
         self.omega_lambda = omega_lambda
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the scale factor of a homogeneous universe of matter and dark energy.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        square = self.H0**2 * (
+    def _get_square(self) -> float:
+        """Return the squared expansion rate that the Friedmann equation gives at the starting scale factor."""
+        return self.H0**2 * (
             self.omega_matter / self.a + self.omega_lambda * self.a**2 + 1 - self.omega_matter - self.omega_lambda
         )
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The scale factor and the density parameters give a negative squared expansion rate, named in the
+                message.
+        """
+        super()._check()
+        square = self._get_square()
         if square < 0:
             error_msg = (
-                f'The Friedmann equation gives a negative squared expansion rate {square} at a = {self.a}. Choose a, '
-                'omega_matter, and omega_lambda for which it is positive.'
+                f'The a, omega_matter, and omega_lambda of {self._get_owner()} give a negative squared expansion rate '
+                f'{square} at a = {self.a}. Choose a, omega_matter, and omega_lambda for which it is positive.'
             )
             raise ValidationError(error_msg)
-        universe = ScaleFactorElement('universe', a=self.a, values={"a'": math.sqrt(square)})
+
+    def _build_system(self) -> System:
+        """Return the system of the scale factor of a homogeneous universe of matter and dark energy."""
+        universe = ScaleFactorElement('universe', a=self.a, values={"a'": math.sqrt(self._get_square())})
         acceleration = FriedmannAccelerationInteraction(
             'acceleration',
             target='universe',
@@ -208,4 +258,4 @@ class FriedmannExpansionSystem(BaseSystem):
             omega_matter=self.omega_matter,
             omega_lambda=self.omega_lambda,
         )
-        self.system_ = System(self.label, elements=[universe], interactions=[acceleration])
+        return System(self.label, elements=[universe], interactions=[acceleration])

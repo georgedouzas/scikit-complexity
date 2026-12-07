@@ -10,10 +10,9 @@ from scipy.optimize import brentq
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
-    RK4Solver,
+    RungeKuttaSolver,
     ScipyODESolver,
-    SSPRKSolver,
+    SDESolver,
     StrangSplittingSolver,
 )
 from skcomplex.core.errors import ValidationError
@@ -28,7 +27,9 @@ from skcomplex.systems.physics.fluids import (
 
 
 def sod_density(points: npt.NDArray[np.float64], time: float, gamma: float) -> npt.NDArray[np.float64]:
-    """Return the density of the exact Euler solution of the Sod shock tube at given points around the discontinuity."""
+    """Return the density of the exact Euler solution of the Sod shock tube at given points around the
+    discontinuity.
+    """
     left, right = (1.0, 1.0), (0.125, 0.1)
     sound = [np.sqrt(gamma * pressure / density) for density, pressure in (left, right)]
 
@@ -66,7 +67,7 @@ def test_bgk_sod_shock_tube_near_the_fluid_limit() -> None:
     """Match the exact Euler solution of the Sod shock tube within 2 percent in the L1 norm at a Knudsen of 1e-4."""
     positions, velocities = 200, 48
     system = BGKEquationSystem(positions=positions, velocities=velocities, knudsen=1e-4)
-    solver = StrangSplittingSolver(SSPRKSolver(dt=0.001), RK4Solver(dt=2e-4), dt=0.001)
+    solver = StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.001), RungeKuttaSolver(dt=2e-4), dt=0.001)
     trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.2)
     values = trajectory.get_values('gas.x')[-1].reshape(positions, velocities)
     width = 12.0 / velocities
@@ -93,11 +94,11 @@ def test_vlasov_default_system_damps_at_the_landau_rate() -> None:
 def test_vlasov_two_stream_grows_and_unknown_setup_raises() -> None:
     """Grow the density wave of two beams, and raise a named error for an unknown set-up."""
     positions, velocities = 32, 64
-    system = VlasovEquationSystem(positions, velocities, setup='two-stream', amplitude=0.001)
+    system = VlasovEquationSystem(positions=positions, velocities=velocities, setup='two-stream', amplitude=0.001)
     trajectory = system.prepare().simulate(until=40.0)
     amplitude = amplitude_of(np.asarray(trajectory.get_values('gas.x')), positions, velocities)
     assert amplitude.max() > 10 * amplitude[0]
-    with pytest.raises(ValidationError, match='Unknown set-up'):
+    with pytest.raises(ValidationError, match='The setup of'):
         VlasovEquationSystem(setup='other').prepare()
 
 
@@ -127,11 +128,12 @@ def test_run_reaches_the_ornstein_uhlenbeck_variance():
     theta, sigma = 2.0, 0.6
     process = RelaxationTimeInteraction('ou', target='walkers', state='n', goal=0.0, time=1 / theta, noise=sigma)
     system = System(
-        elements=[Element('walkers', values={'n': np.zeros(20_000)}, size=20_000)],
+        elements=[Element('walkers', values={'n': np.zeros(20_000)}, n_members=20_000)],
         interactions=[process],
-        solver=EulerMaruyamaSolver(dt=0.005),
+        solver=SDESolver(dt=0.005),
+        random_state=0,
     )
-    values = system.prepare().simulate(until=6, dt=0.5, random_state=0).get_values('walkers.n')[-4:]
+    values = system.prepare().simulate(until=6, dt=0.5).get_values('walkers.n')[-4:]
     assert values.var(axis=1).mean() == pytest.approx(sigma**2 / (2 * theta), rel=0.05)
     assert values.mean() == pytest.approx(0.0, abs=0.01)
 

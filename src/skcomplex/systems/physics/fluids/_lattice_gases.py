@@ -6,37 +6,33 @@ In the HPP and FHP gases, particles move along the directions of a lattice and c
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 DIRECTIONS = 6
 CHANNELS = tuple(f'n{direction}' for direction in range(DIRECTIONS))
-SITE = LatticeNeighborhood(((0, 0),))
-TRIANGULAR = RadiusNeighborhood(1, metric='hexagonal')
-VELOCITIES = np.column_stack(
-    [np.cos(np.arange(DIRECTIONS) * np.pi / 3), np.sin(np.arange(DIRECTIONS) * np.pi / 3)],
-)
+SITE = Neighborhood('lattice', {'offsets': ((0, 0),)})
+TRIANGULAR = Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'})
 HEAD_ON = (0b001001, 0b010010, 0b100100)
 TRIPLES = (0b010101, 0b101010)
 TURN_PROBABILITY = 0.5
 SQUARE_DIRECTIONS = 4
 SQUARE_CHANNELS = tuple(f'n{direction}' for direction in range(SQUARE_DIRECTIONS))
 SQUARE_STEPS = ((0, 1), (1, 0), (0, -1), (-1, 0))
-ARRIVALS = LatticeNeighborhood(tuple((-row, -column) for row, column in SQUARE_STEPS))
+ARRIVALS = Neighborhood('lattice', {'offsets': tuple((-row, -column) for row, column in SQUARE_STEPS)})
 SQUARE_HEAD_ON = {0b0101: 0b1010, 0b1010: 0b0101}
 GEOMETRIES = ('square', 'triangular')
 
@@ -210,7 +206,7 @@ class LatticeGasCollisionInteraction(Interaction):
         'triangular'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
@@ -242,14 +238,14 @@ class LatticeGasCollisionInteraction(Interaction):
         following = COLLISIONS[codes, (random < TURN_PROBABILITY).astype(np.intp)]
         return tuple(((following >> direction) & 1).astype(float) for direction in range(DIRECTIONS))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The geometry is not `'square'` or `'triangular'`.
         """
-        super()._check_arguments()
+        super()._check()
         if self.geometry not in GEOMETRIES:
             error_msg = f'Unknown lattice gas geometry {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
             raise ValidationError(error_msg)
@@ -294,7 +290,7 @@ class LatticeGasPropagationInteraction(Interaction):
         'square'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
@@ -314,14 +310,14 @@ class LatticeGasPropagationInteraction(Interaction):
         """Return the channels after every particle moves one site along its direction."""
         return tuple(columns[DIRECTIONS * direction + (direction + 3) % DIRECTIONS] for direction in range(DIRECTIONS))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The geometry is not `'square'` or `'triangular'`.
         """
-        super()._check_arguments()
+        super()._check()
         if self.geometry not in GEOMETRIES:
             error_msg = f'Unknown lattice gas geometry {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
             raise ValidationError(error_msg)
@@ -363,7 +359,7 @@ class ParticleCountInteraction(Interaction):
         ('n0', 'n1')
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, channels: Sequence[str] = SQUARE_CHANNELS) -> None:
         super().__init__(label)
@@ -410,70 +406,100 @@ class FHPLatticeGasSystem(BaseSystem):
         radius:
             The radius of the disc in lattice spacings, or `None` for a sixth of the smaller side.
 
-        random_state:
-            The seed or generator of the initial occupations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial occupations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Frisch, Hasslacher, and Pomeau 1986
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import FHPLatticeGasSystem
-        >>> trajectory = FHPLatticeGasSystem((8, 8)).prepare().simulate(until=2, random_state=0)
+        >>> trajectory = FHPLatticeGasSystem(shape=(8, 8), random_state=0, until=2).prepare().simulate()
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
 
-    field = 'physics/fluids'
-    topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
-    references = ('Frisch, Hasslacher, and Pomeau 1986', 'Dilão 2023')
-    until = 200
-    dt = 1
+    _topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         density: float = 0.2,
         bump: float = 0.6,
         radius: float | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.density = density
         self.bump = bump
         self.radius = radius
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the gas, built from its model parameters.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the gas, built from its model parameters."""
         space = LatticeSpace(tuple(self.shape), geometry='triangular').prepare()
         positions = space.positions_
         centre = positions.mean(axis=0)
         size = min(space.shape_) / 6 if self.radius is None else self.radius
         inside = np.linalg.norm(positions - centre, axis=1) < size
         probability = np.where(inside, self.bump, self.density)[:, None]
-        occupied = (np.random.default_rng(self.random_state).random((space.size_, DIRECTIONS)) < probability).astype(
+        occupied = (check_random_state(self.random_state).random((space.size_, DIRECTIONS)) < probability).astype(
             float,
         )
         channels = {name: occupied[:, direction] for direction, name in enumerate(CHANNELS)}
         gas = FHPSiteElement('gas', density=occupied.sum(axis=1), space=space, **channels)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[
@@ -514,62 +540,92 @@ class HPPLatticeGasSystem(BaseSystem):
         full:
             Whether the particles start in full cells only.
 
-        random_state:
-            The seed or generator of the initial occupations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial occupations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hardy, de Pazzis, and Pomeau 1976
+        - Lindgren 2024
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import HPPLatticeGasSystem
-        >>> trajectory = HPPLatticeGasSystem((8, 8)).prepare().simulate(until=2)
+        >>> trajectory = HPPLatticeGasSystem(shape=(8, 8), until=2).prepare().simulate()
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
 
-    field = 'physics/fluids'
-    topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
-    references = ('Hardy, de Pazzis, and Pomeau 1976', 'Lindgren 2024')
-    until = 200
-    dt = 1
+    _topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         density: float = 0.2,
         bump: float = 0.6,
         radius: float | None = None,
         full: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.density = density
         self.bump = bump
         self.radius = radius
         self.full = full
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the gas, built from its model parameters.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the gas, built from its model parameters."""
         space = LatticeSpace(tuple(self.shape), boundary='periodic').prepare()
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if self.full:
             occupied = np.repeat((rng.random((space.size_, 1)) < self.density).astype(float), SQUARE_DIRECTIONS, axis=1)
         else:
@@ -581,7 +637,7 @@ class HPPLatticeGasSystem(BaseSystem):
             occupied = (rng.random((space.size_, SQUARE_DIRECTIONS)) < probability).astype(float)
         channels = {name: occupied[:, direction] for direction, name in enumerate(SQUARE_CHANNELS)}
         gas = HPPSiteElement('gas', density=occupied.sum(axis=1), space=space, **channels)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[

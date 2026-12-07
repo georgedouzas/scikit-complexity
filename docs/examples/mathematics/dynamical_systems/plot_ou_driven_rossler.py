@@ -40,7 +40,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=25)
-trajectory = OUDrivenRosslerSystem(rho=1.5).prepare().simulate(600, observers=[observer], random_state=0)
+trajectory = OUDrivenRosslerSystem(rho=1.5, random_state=0).prepare().simulate(until=600, observers=[observer])
 points = np.column_stack([trajectory.get_values(f'rossler.{state}') for state in 'xyz'])[500:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.05, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()
@@ -53,14 +53,14 @@ observer.recording_.flush()
 # controls, the diagram that Cestnik and Martens reconstruct from such data. The control should be Gaussian with the
 # standard deviation 0.15.
 
-long = OUDrivenRosslerSystem(rho=1.5).prepare().simulate(3000, random_state=1)
+long = OUDrivenRosslerSystem(rho=1.5, random_state=1).prepare().simulate(until=3000)
 x, eta = long.get_values('rossler.x'), long.get_values('rossler.eta')
 peaks = find_peaks(x)[0]
 fig, (diagram, density) = plt.subplots(1, 2, figsize=(10, 4))
 diagram.plot(eta[peaks], x[peaks], '.', markersize=3, alpha=0.5, label='noisy control')
 for control in np.linspace(-0.3, 0.3, 13):
     fixed = OUDrivenRosslerSystem(eta=control, tau=1e9, rho=0.0)
-    held = fixed.prepare().simulate(800, dt=0.1).get_values('rossler.x')[3000:]
+    held = fixed.prepare().simulate(until=800, dt=0.1).get_values('rossler.x')[3000:]
     maxima = held[find_peaks(held)[0]]
     diagram.plot(np.full(maxima.size, control), maxima, 'k.', markersize=3)
 diagram.plot([], [], 'k.', label='fixed control')

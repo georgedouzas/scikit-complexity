@@ -29,7 +29,7 @@ trajectory = OptimalChemotherapySystem().prepare().simulate(observers=[observer]
 # first days, the tumour should end at less than half its untreated size, while the normal cells recover once the
 # infusion tapers off.
 
-untreated = System(elements=[TumourImmuneChemotherapyElement('patient')]).prepare().simulate(dt=0.25, until=30)
+untreated = System(elements=[TumourImmuneChemotherapyElement('patient')], dt=0.25, until=30).prepare().simulate()
 fig, (tumour, dose) = plt.subplots(1, 2, figsize=(10, 4))
 tumour.plot(untreated.times, untreated.get_values('patient.A'), label='untreated')
 tumour.plot(trajectory.times, trajectory.get_values('patient.A'), label='optimal infusion')

@@ -10,10 +10,10 @@ from typing import Annotated
 
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.spaces import BaseSpace
 
-ACTIVITY_VISUAL = VisualSpec('sites', {'states': ['active'], 'low': 0.0, 'high': 1.0})
+ACTIVITY_VISUAL = ('sites', {'states': ['active'], 'low': 0.0, 'high': 1.0})
 
 
 class RegulatedNodeElement(Element):
@@ -32,12 +32,12 @@ class RegulatedNodeElement(Element):
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import RegulatedNodeElement
+        >>> from skcomplex.systems.mathematics.common.networks import RegulatedNodeElement
         >>> RegulatedNodeElement('nodes').active
         1.0
     """
 
-    visual = ACTIVITY_VISUAL
+    _visual = ACTIVITY_VISUAL
 
     def __init__(
         self,

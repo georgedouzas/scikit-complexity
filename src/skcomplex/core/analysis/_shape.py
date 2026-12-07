@@ -3,39 +3,35 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
 from scipy.spatial.transform import Rotation
 
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _read_snapshots
+from ._base import _get_kind_params, _read_snapshots, _validate_source
 from .types import DataSource
 
-SHAPE_KINDS = ('gyration', 'end-to-end', 'rmsd')
+KINDS: dict[str, dict[str, object]] = {'gyration': {}, 'end-to-end': {}, 'rmsd': {'reference': None}}
 FRAME_DIMENSIONS = 3
-TAGS = AnalysisTags(DataKind.AGENTS)
 
 
 @dataclass(frozen=True)
 class ChainShapeResult:
     """A result of `chain_shape`, the geometry of a chain of points per frame.
 
-    It holds the positions and one value per frame, the radius of gyration, the distance between the ends, or the
+    It holds one value per frame, the radius of gyration, the distance between the ends, or the
     deviation from a reference shape, such as the radius 1 of two points 2 apart. It reports the size of a polymer, the
     stretch of a strand of DNA, and how far a folding protein lies from its native shape.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        positions:
-            The positions, frames by points by dimensions.
-
         values:
             The value per frame.
 
@@ -49,16 +45,16 @@ class ChainShapeResult:
         [1.0]
     """
 
-    positions: Array
     values: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents')))
 def chain_shape(
     source: DataSource,
     *,
     kind: str = 'gyration',
+    kind_params: Mapping[str, object] | None = None,
     group: str | None = None,
-    reference: npt.ArrayLike | None = None,
 ) -> ChainShapeResult:
     """Return the geometry of a chain of points per frame.
 
@@ -77,21 +73,22 @@ def chain_shape(
             `'gyration'` for the radius of gyration, `'end-to-end'` for the distance between the first and the last
             point, or `'rmsd'` for the root mean square deviation from `reference` after optimal superposition.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `reference`
+            holds the positions the deviation of `'rmsd'` compares with, points by dimensions.
+
         group:
             The path of an agent or particle group of a trajectory, or the dotted name of a lattice state whose last
             axis holds the coordinates of a point, or `None` for the first agent or particle group.
 
-        reference:
-            The positions the deviation compares with, points by dimensions, for the kind `'rmsd'`.
-
     Returns:
         result:
-            The positions and the value of every frame.
+            The value of every frame.
 
     Raises:
         AnalysisError:
-            The kind is unknown, the kind `'rmsd'` has no reference, or the positions are not frames by points by
-            dimensions.
+            The kind is unknown, a setting the kind does not read is given, the kind `'rmsd'` has no reference, or
+            the positions are not frames by points by dimensions.
 
     See Also:
         displacement: Gives the mean squared distance particles travel over every lag.
@@ -104,11 +101,12 @@ def chain_shape(
         >>> chain_shape(chain, kind='end-to-end').values.tolist()
         [5.0]
     """
-    _check_choice('chain_shape', 'kind', kind, SHAPE_KINDS)
-    if kind == 'rmsd' and reference is None:
-        error_msg = "chain_shape(kind='rmsd') compares with a reference. Pass `reference`."
+    _validate_source(chain_shape, source)
+    params = _get_kind_params('chain_shape', kind, kind_params, KINDS)
+    if kind == 'rmsd' and params['reference'] is None:
+        error_msg = "chain_shape(kind='rmsd') compares with a reference. Pass kind_params={'reference': ...}."
         raise AnalysisError(error_msg)
-    read = _read_positions(source, group) if isinstance(source, Trajectory) else source
+    read = _read_positions(source, group) if isinstance(source, TrajectoryResult) else source
     positions: Array = np.asarray(read, dtype=float)
     if positions.ndim != FRAME_DIMENSIONS:
         error_msg = f'chain_shape reads frames by points by dimensions, not the shape {positions.shape}.'
@@ -119,13 +117,13 @@ def chain_shape(
     elif kind == 'end-to-end':
         values = np.linalg.norm(positions[:, -1] - positions[:, 0], axis=1)
     else:
-        target = np.asarray(reference, dtype=float)
+        target = np.asarray(params['reference'], dtype=float)
         target = target - target.mean(axis=0)
         values = np.array([_deviation(frame, target) for frame in centred])
-    return ChainShapeResult(positions, values)
+    return ChainShapeResult(values)
 
 
-def _read_positions(source: Trajectory, group: str | None) -> npt.ArrayLike:
+def _read_positions(source: TrajectoryResult, group: str | None) -> npt.ArrayLike:
     """Return the positions of a lattice state or of a group of a trajectory."""
     if group is not None and source.problem.states.has(group):
         return source.get_lattice(group)

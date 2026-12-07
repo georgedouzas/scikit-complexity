@@ -54,8 +54,8 @@ oriented by its node order.
 - **THEN** preparing the space raises a `SpaceError` that names the face and the missing edge
 
 ### Requirement: Link and plaquette states are edge and hyperedge groups
-A state on links SHALL be held by a `GroupElement` on the edges of a `CellComplexSpace`, and a state on plaquettes by a
-`GroupElement` on its hyperedges, with one member per cell.
+A state on links SHALL be held by an `Element` with `on='edges'` on a `CellComplexSpace`, and a state on plaquettes by an
+`Element` with `on='hyperedges'`, with one member per cell.
 
 #### Scenario: Potential and field strength
 - **WHEN** a user places a group with a potential on the edges and a group with a field strength on the hyperedges of
@@ -88,12 +88,12 @@ the edge values around the one face.
 - **THEN** they equal `exterior_derivative` of the link angles at the same plaquettes
 
 ### Requirement: Monte Carlo samples link states
-`SamplingInteraction` SHALL sample a state of a group on the edges of a cell complex, with a local objective that reduces
-over `CofaceNeighborhood`, under discrete time, one sweep of all links per unit of time. Its `'colored'` schedule SHALL
+An `ObjectiveLaw` that `MetropolisSolver` samples SHALL sample a state of a group on the edges of a cell complex, with a local objective that reduces
+over `Neighborhood('coface')`, one sweep of all links per unit of time. Its `'colored'` schedule SHALL
 update together only links that share no face, and every draw SHALL come from the simulation's random stream.
 
 #### Scenario: Two-dimensional U(1)
-- **WHEN** the energy `-beta * neighbors(cos(exterior_derivative(s.theta)), over=CofaceNeighborhood())` with
+- **WHEN** the energy `-beta * neighbors(cos(exterior_derivative(s.theta)), over=Neighborhood('coface'))` with
   `beta = 2` is sampled with the `'rotate'` move on the complex of a periodic 32 × 32 lattice for 4000 sweeps after
   1000 sweeps of transient
 - **THEN** the mean cosine of the plaquette sums is within 0.01 of the exact value `I_1(2) / I_0(2)`
@@ -212,12 +212,12 @@ their traversal, whose signed sum is the row of the face in the edge-to-face inc
 - **THEN** every boundary is a closed walk, and its signed edges sum to the row of the face in the incidence
 
 ### Requirement: Monte Carlo samples matrix link states
-`SamplingInteraction` SHALL sample a matrix group state on the edges of a cell complex with a holonomy score, a class
+`WilsonSamplingInteraction` SHALL sample a matrix group state on the edges of a cell complex with a holonomy score, a class
 function of the holonomy of every face, whose local objective of an edge sums the score over the holonomies of the faces
 around it started at the edge. A move SHALL multiply a link by a random matrix of the group near the identity, draw it
 from the Haar measure, or be a function of the link matrices, accepted by the Metropolis or the Glauber rule, with a
-colored or random-sequential schedule. Every sweep SHALL project the links onto the group. A drive SHALL change a state
-of several components per member as a whole, with the components on a last axis.
+colored or random-sequential schedule. Every sweep SHALL project links onto the group. A drive SHALL change a state
+of several components per member as a whole, with components on a last axis.
 
 #### Scenario: Two-dimensional SU(2)
 - **WHEN** the Wilson action `-(beta / 2) Re tr U_p` with `beta = 2` is sampled on a periodic 16 × 16 lattice for 300

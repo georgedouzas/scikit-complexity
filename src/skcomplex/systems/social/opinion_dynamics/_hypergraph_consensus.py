@@ -8,17 +8,17 @@ Opinions are pulled by triangles that switch on and off in time.
 
 import itertools
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import where
@@ -26,7 +26,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 TRIANGLE = 3
 
@@ -50,7 +50,7 @@ class OpinionElement(Element):
         0.5
     """
 
-    visual = VisualSpec('sites', {'states': ['x'], 'low': -1.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['x'], 'low': -1.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -63,49 +63,13 @@ class OpinionElement(Element):
         self.x = x
 
 
-class ScheduleElement(Element):
-    """Triangle of a temporal hypergraph.
-
-    It is active in every other half of a period from its own phase.
-
-    Args:
-        label:
-            The label of the triangle or the group.
-
-        phase:
-            The phase of the schedule, in radians, one per triangle or shared.
-
-        space:
-            The network whose hyperedges hold one triangle each, or `None` for one triangle.
-
-        on:
-            `'hyperedges'` for one triangle per hyperedge of the network, or `None`.
-
-    Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import ScheduleElement
-        >>> ScheduleElement('triangle', phase=1.0).phase
-        1.0
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        phase: object = 0.0,
-        space: BaseSpace | None = None,
-        on: str | None = None,
-    ) -> None:
-        super().__init__(label, space=space, on=on)
-        self.phase = phase
-
-
 class ThreeBodyConsensusInteraction(Interaction):
     """Nonlinear three-body consensus of Neuhäuser, Mellor, and Lambiotte.
 
     It acts on the triangles active at the time. The focal node `i` of an active triangle `ijk` moves towards the two
     others at the rate `s(|x_j - x_k|) (x_j + x_k - 2 x_i)`, with `s(d) = exp(reinforcement * d)`, so a pair that agrees
     pulls harder for a negative reinforcement. A triangle is active when `sin(2 pi t / period + phase) > 0`, with the
-    phase of the triangle member of the group on hyperedges.
+    phase of the triangle, one value per member of the group on the hyperedges.
 
     Args:
         label:
@@ -113,6 +77,9 @@ class ThreeBodyConsensusInteraction(Interaction):
 
         among:
             The path of the group of nodes.
+
+        triangles:
+            The path of the group on the hyperedges, one member per triangle.
 
         reinforcement:
             The exponent of the modulating function `s`.
@@ -123,33 +90,44 @@ class ThreeBodyConsensusInteraction(Interaction):
         along:
             The links the laws run on, `'hyperedges'` for the triangles of the network.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
+        phase:
+            The phase of the schedule of every triangle, in radians.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThreeBodyConsensusInteraction
-        >>> ThreeBodyConsensusInteraction('consensus', among='nodes').along
+        >>> ThreeBodyConsensusInteraction('consensus', among='nodes', triangles='triangles').along
         'hyperedges'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         among: Role,
+        triangles: Role,
         reinforcement: float = 0.0,
         period: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+        phase: Annotated[npt.ArrayLike, PerMember('triangles')] = 0.0,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
+        self.triangles = triangles
         self.reinforcement = reinforcement
         self.period = period
+        self.phase = phase
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the pull of the two other members of an active triangle.
 
         Args:
             s:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the phase of the triangle.
         """
         super()._prepare(s)
         x = s.member.x
@@ -177,7 +155,8 @@ class HypergraphConsensusSystem(BaseSystem):
     reinforcement the pull depends on the member it acts on, and the mean opinion drifts towards the pairs that agree,
     for a negative reinforcement, while the opinions still reach a consensus on a connected hypergraph.
 
-    The system has the opinions `nodes.x`, the mean opinion `mean_opinion`, and the mean squared opinion `spread`.
+    The system has the opinions `nodes.x`, the group `triangles` on the hyperedges, the phase `consensus.phase` of every
+    triangle, the mean opinion `mean_opinion`, and the mean squared opinion `spread`.
 
     Args:
         n_nodes:
@@ -192,73 +171,105 @@ class HypergraphConsensusSystem(BaseSystem):
         period:
             The period of the schedules of the triangles.
 
-        seed:
-            The seed of the hypergraph, the phases, and the opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Neuhäuser, Mellor, and Lambiotte 2020
+        - Majhi et al. 2022
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import HypergraphConsensusSystem
-        >>> system = HypergraphConsensusSystem(8, triangles=0.5).prepare().system_
+        >>> system = HypergraphConsensusSystem(n_nodes=8, triangles=0.5, random_state=0).prepare().system_
         >>> system.elements[0].x.size
         8
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
-    references = ('Neuhäuser, Mellor, and Lambiotte 2020', 'Majhi et al. 2022')
-    until = 10.0
-    dt = 0.1
-    observables = (
+    _topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
+    _observables = (
         Observable('mean_opinion', group='nodes', variable='x'),
         Observable('spread', _spread, group='nodes'),
     )
 
     def __init__(
         self,
-        n_nodes: int = 30,
         *,
+        n_nodes: int = 30,
         triangles: float = 0.05,
         reinforcement: float = -1.0,
         period: float = 2.0,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.triangles = triangles
         self.reinforcement = reinforcement
         self.period = period
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         triads = [
             triad for triad in itertools.combinations(range(self.n_nodes), TRIANGLE) if rng.random() < self.triangles
         ]
         space = NetworkSpace(nx.complete_graph(self.n_nodes), hyperedges=triads)
         nodes = OpinionElement('nodes', x=rng.uniform(-1.0, 1.0, self.n_nodes), space=space)
-        schedules = ScheduleElement(
-            'triangles',
-            phase=rng.uniform(0.0, 2 * math.pi, len(triads)),
-            space=space,
-            on='hyperedges',
-        )
+        schedules = Element('triangles', space=space, on='hyperedges')
         consensus = ThreeBodyConsensusInteraction(
             'consensus',
             among='nodes',
+            triangles='triangles',
             reinforcement=self.reinforcement,
             period=self.period,
+            phase=rng.uniform(0.0, 2 * math.pi, len(triads)),
         )
-        self.system_ = System(self.label, elements=[nodes, schedules], interactions=[consensus])
+        return System(self.label, elements=[nodes, schedules], interactions=[consensus])

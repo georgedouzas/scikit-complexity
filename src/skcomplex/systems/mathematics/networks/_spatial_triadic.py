@@ -6,7 +6,7 @@ Nearby signed regulators make the giant component of a network on a torus move.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,19 +16,18 @@ from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, components, where
+from ....core.components.laws.utils import components, draw, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 CHUNK = 500
-ACTIVITY_VISUAL = VisualSpec('sites', {'states': ['active'], 'low': 0.0, 'high': 1.0})
+ACTIVITY_VISUAL = ('sites', {'states': ['active'], 'low': 0.0, 'high': 1.0})
 
 
 class PercolatingNodeElement(Element):
@@ -52,7 +51,7 @@ class PercolatingNodeElement(Element):
         1.0
     """
 
-    visual = ACTIVITY_VISUAL
+    _visual = ACTIVITY_VISUAL
 
     def __init__(
         self,
@@ -131,6 +130,9 @@ class SignedRegulationInteraction(Interaction):
         along:
             `'hyperedges'`, the hyperedges of the network the regulation runs along.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
         p:
             The probability that a link the regulation allows is active.
 
@@ -143,20 +145,21 @@ class SignedRegulationInteraction(Interaction):
         0.5
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
         among: Role = 'nodes',
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         phase: str | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
         self.phase = phase
 
@@ -177,7 +180,7 @@ class SignedRegulationInteraction(Interaction):
             silent *= 1 - positive * regulator.active
         allowed = blocked * where(positives > 0, 1 - silent, 1)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(s.edge.active, bernoulli('retained', s.p) * allowed, phase=self.phase),
+            UpdateLaw(s.edge.active, draw('retained', 'bernoulli', p=s.p) * allowed, phase=self.phase),
         ]
 
 
@@ -205,7 +208,7 @@ class PercolationInteraction(Interaction):
         'links'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -228,7 +231,7 @@ class PercolationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        giant = components(context.links.active, reduce='giant')
+        giant = components(context.links.active, kind='giant')
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
 
 
@@ -279,37 +282,56 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         p:
             The probability that a link the regulation allows is active.
 
-        random_state:
-            The seed or generator of the positions, the links, and the regulators.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Millán, Sun, Torres, and Bianconi 2023
+        - Waxman 1988
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SpatialTriadicPercolationSystem
-        >>> trajectory = SpatialTriadicPercolationSystem(1.0).prepare().simulate(until=2, random_state=0)
+        >>> trajectory = SpatialTriadicPercolationSystem(side=1.0, random_state=0, until=2).prepare().simulate()
         >>> giant = trajectory.get_values('nodes.active').mean(axis=1)
         >>> bool(giant[0] == 1.0 and giant[1] < 0.1)
         True
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
-    references = ('Millán, Sun, Torres, and Bianconi 2023', 'Waxman 1988')
-    until = 100
-    dt = 1
-    observables = (Observable('giant', group='nodes', variable='active'),)
+    _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
 
     def __init__(
         self,
-        side: float = 4.0,
         *,
+        side: float = 4.0,
         density: float = 100.0,
         c: float = 0.4,
         positive: float = 0.2,
@@ -317,12 +339,29 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         structural_range: float = 0.25,
         regulatory_range: float = 0.25,
         p: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('giant', group='nodes', variable='active'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.side = side
         self.density = density
         self.c = c
@@ -331,7 +370,6 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         self.structural_range = structural_range
         self.regulatory_range = regulatory_range
         self.p = p
-        self.random_state = random_state
 
     @staticmethod
     def _get_torus_distances(first: np.ndarray, second: np.ndarray, side: float) -> np.ndarray:
@@ -390,9 +428,9 @@ class SpatialTriadicPercolationSystem(BaseSystem):
                 / scale,
             )
             draws = rng.uniform(size=decay.shape)
-            for row, (chance, draw) in enumerate(zip(decay, draws, strict=True)):
-                against = np.flatnonzero((draw >= positive * chance) & (draw < (positive + negative) * chance))
-                towards = np.flatnonzero(draw < positive * chance)
+            for row, (chance, drawn) in enumerate(zip(decay, draws, strict=True)):
+                against = np.flatnonzero((drawn >= positive * chance) & (drawn < (positive + negative) * chance))
+                towards = np.flatnonzero(drawn < positive * chance)
                 regulators.append((*ends[start + row].tolist(), *against.tolist(), *towards.tolist()))
                 negatives.append(against.size)
                 positives.append(towards.size)
@@ -400,10 +438,9 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         hyperedges = [item + (item[0],) * (width - len(item)) for item in regulators]
         return hyperedges, np.asarray(negatives), np.asarray(positives)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        rng = check_random_state(self.random_state)
         graph = self._get_waxman_torus(
             round(self.density * self.side**2),
             self.side,
@@ -425,4 +462,4 @@ class SpatialTriadicPercolationSystem(BaseSystem):
             SignedRegulationInteraction('regulation', among='nodes', p=self.p, phase='regulation'),
             PercolationInteraction('percolation', nodes='nodes', links='links', phase='percolation'),
         ]
-        self.system_ = System(self.label, elements=[nodes, links], interactions=interactions)
+        return System(self.label, elements=[nodes, links], interactions=interactions)

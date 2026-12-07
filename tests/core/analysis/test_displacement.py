@@ -3,20 +3,21 @@
 import dataclasses
 import math
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import NN
 
 from skcomplex.core.analysis import DisplacementResult, displacement
-from skcomplex.core.components.elements import Element, VisualSpec
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from skcomplex.core.engine.solvers import AgentView, SystemView
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Visual
 from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
 
 
@@ -56,7 +57,7 @@ def test_displacement_keeps_its_reference_values():
 
 def test_displacement_refuses_states_that_are_no_positions():
     """Test that a group whose states are series has no displacement, and the error names what it holds."""
-    trajectory = ReplicatorDynamicsSystem().prepare().simulate(until=1.0, random_state=0)
+    trajectory = ReplicatorDynamicsSystem().prepare().simulate(until=1.0)
     with pytest.raises(AnalysisError, match='Its data kinds are: series'):
         _displacement(trajectory)
 
@@ -64,30 +65,30 @@ def test_displacement_refuses_states_that_are_no_positions():
 class WalkerElement(Element):
     """Walkers that count their steps, drawn as agents."""
 
-    visual = VisualSpec('agents', {})
+    _visual: ClassVar[Visual] = ('agents', {})
 
     def __init__(
         self,
         label: str,
         *,
         steps: Annotated[float, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.steps = steps
 
 
 def _grid_step(agent: AgentView, system: SystemView) -> None:
     """Move to a random neighbouring cell."""
     cells = agent.get_neighbor_cells()
-    agent.move_to(cells[int(system.rng.integers(len(cells)))])
+    agent.move_to(cells[int(system.random_state.integers(len(cells)))])
     agent.steps += 1
 
 
 def _gaussian_step(agent: AgentView, system: SystemView) -> None:
     """Take a Gaussian step of unit variance per coordinate and wrap into the square."""
-    position = np.asarray(agent.location, dtype=float) + system.rng.standard_normal(2)
+    position = np.asarray(agent.location, dtype=float) + system.random_state.standard_normal(2)
     agent.move_to(tuple(np.mod(position, 20.0)))
     agent.steps += 1
 
@@ -95,7 +96,7 @@ def _gaussian_step(agent: AgentView, system: SystemView) -> None:
 def _walkers(label: str, space: BaseSpace, step: Callable[[AgentView, SystemView], None]) -> System:
     """Return 300 walkers on a space that take a step at every step."""
     walking = Interaction('walking', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target, step)])
-    return System(elements=[WalkerElement(label, size=300, space=space)], interactions=[walking])
+    return System(elements=[WalkerElement(label, n_members=300, space=space)], interactions=[walking])
 
 
 def _active_brownian(rng: np.random.Generator, particles: int, speed: float, rotation: float) -> np.ndarray:
@@ -114,7 +115,7 @@ def test_mean_squared_displacement_diffusion_on_two_kinds_of_space():
     continuous = _walkers('particles', ContinuousSpace(extent=(20.0, 20.0), boundary='periodic'), _gaussian_step)
     grid = _walkers('walkers', LatticeSpace((20, 20), boundary='periodic', metric='manhattan'), _grid_step)
     for system in (continuous, grid):
-        trajectory = system.prepare().simulate(until=600, dt=1, random_state=0)
+        trajectory = system.set_params(random_state=0).prepare().simulate(until=600, dt=1)
         displacement = _displacement(trajectory, fit_range=(1, 150))
         assert displacement.exponent == pytest.approx(1, abs=0.05)
         assert displacement.msd[-1] > 20.0**2

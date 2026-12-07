@@ -39,9 +39,7 @@ for period in np.linspace(2.0, 6.0, 41):
     points = section(
         system,
         kind='stroboscopic',
-        period=period,
-        n_points=30,
-        transient=60,
+        kind_params={'period': period, 'n_points': 30, 'n_transient': 60},
     )
     values = np.asarray(points.values['toda.x'])
     x, v = float(values[-1]), float(np.asarray(points.values["toda.x'"])[-1])

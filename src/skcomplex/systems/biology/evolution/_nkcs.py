@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
@@ -12,7 +12,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -20,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class CoevolvingSpeciesView(AgentViewProtocol, Protocol):
@@ -55,7 +54,7 @@ class CoevolvingSpeciesElement(Element):
         moves:
             Whether the species accepted a mutation in the last step.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -71,9 +70,9 @@ class CoevolvingSpeciesElement(Element):
         genome: Annotated[float | Array, NN] = 0.0,
         fitness: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         moves: Annotated[float | Array, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.genome = genome
         self.fitness = fitness
         self.moves = moves
@@ -118,9 +117,9 @@ class CoevolutionaryClimbingInteraction(Interaction):
         4
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -149,9 +148,9 @@ class CoevolutionaryClimbingInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.climb)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._climb)]
 
-    def climb(self, system: SystemView) -> None:
+    def _climb(self, system: SystemView) -> None:
         """Let every species in turn try one point mutation, and update the fitness of all.
 
         Args:
@@ -161,7 +160,7 @@ class CoevolutionaryClimbingInteraction(Interaction):
         species = cast(list[CoevolvingSpeciesView], system.get_agents(self.species))
         genomes = [int(item.genome) for item in species]
         for index, item in enumerate(species):
-            mutant = genomes[index] ^ (1 << int(system.rng.integers(self.n)))
+            mutant = genomes[index] ^ (1 << int(system.random_state.integers(self.n)))
             trial = [*genomes[:index], mutant, *genomes[index + 1 :]]
             accepted = self._get_fitness(index, trial) > self._get_fitness(index, genomes)
             if accepted:
@@ -219,7 +218,7 @@ class NKCSSystem(BaseSystem):
         n_species:
             The number of species.
 
-        n:
+        n_genes:
             The number of genes of every species.
 
         k:
@@ -231,72 +230,103 @@ class NKCSSystem(BaseSystem):
         s:
             The number of partner species of every species.
 
-        seed:
+        landscape_seed:
             The seed of the landscapes and the couplings.
-
-        random_state:
-            The seed or generator of the initial genomes.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial genomes.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kauffman and Johnsen 1991
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import NKCSSystem
-        >>> NKCSSystem(5).prepare().system_.elements[0].size
+        >>> NKCSSystem(n_species=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'biology/evolution'
-    topics = ('coevolution', 'fitness landscape', 'avalanches', 'criticality', 'agents')
-    references = ('Kauffman and Johnsen 1991', 'Thurner et al. 2018')
-    until = 200
+    _topics = ('coevolution', 'fitness landscape', 'avalanches', 'criticality', 'agents')
 
     def __init__(
         self,
-        n_species: int = 10,
         *,
-        n: int = 12,
+        n_species: int = 10,
+        n_genes: int = 12,
         k: int = 2,
         c: int = 1,
         s: int = 2,
-        seed: int = 0,
-        random_state: int | np.random.Generator | None = 0,
+        landscape_seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_species = n_species
-        self.n = n
+        self.n_genes = n_genes
         self.k = k
         self.c = c
         self.s = s
-        self.seed = seed
-        self.random_state = random_state
+        self.landscape_seed = landscape_seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the NKCS model of Kauffman and Johnsen.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        genomes = np.random.default_rng(self.random_state).integers(0, 2**self.n, size=self.n_species).astype(float)
-        species = CoevolvingSpeciesElement('species', genome=genomes, size=self.n_species)
+    def _build_system(self) -> System:
+        """Return the system of the NKCS model of Kauffman and Johnsen."""
+        genomes = check_random_state(self.random_state).integers(0, 2**self.n_genes, size=self.n_species).astype(float)
+        species = CoevolvingSpeciesElement('species', genome=genomes, n_members=self.n_species)
         climbing = CoevolutionaryClimbingInteraction(
             'climbing',
             species='species',
-            n=self.n,
+            n=self.n_genes,
             k=self.k,
             c=self.c,
             s=self.s,
-            seed=self.seed,
+            seed=self.landscape_seed,
         )
-        self.system_ = System(self.label, elements=[species], interactions=[climbing])
+        return System(self.label, elements=[species], interactions=[climbing])

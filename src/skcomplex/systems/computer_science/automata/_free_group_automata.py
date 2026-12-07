@@ -6,7 +6,7 @@ They are Muller's automaton, a linear one, and Life in a tree.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,7 +14,6 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -23,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.automata import CayleySpace
 from ._binary_cell import BinaryCellElement
 from ._generator_neighborhood import GeneratorNeighborhood
@@ -194,37 +193,54 @@ class MullerAutomatonSystem(BaseSystem):
         initial:
             The initial pairs, an array of shape `(sites, 2)`, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial pairs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The modulus is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MullerAutomatonSystem
-        >>> MullerAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.first').shape
+        >>> MullerAutomatonSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values(
+        ...     'cells.first'
+        ... ).shape
         (2, 17)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 10
-    dt = 1
-    observables = (
-        Observable('first_mean', group='cells', variable='first'),
-        Observable('second_mean', group='cells', variable='second'),
-    )
+    _topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
 
     def __init__(
         self,
@@ -232,16 +248,35 @@ class MullerAutomatonSystem(BaseSystem):
         radius: int = 5,
         modulus: int = 2,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (
+            Observable('first_mean', group='cells', variable='first'),
+            Observable('second_mean', group='cells', variable='second'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.radius = radius
         self.modulus = modulus
         self.initial = initial
-        self.random_state = random_state
 
     def _get_pairs(self, space: BaseSpace) -> Array:
         """Return the initial pairs, one row of two coordinates per site, random modulo the modulus by default."""
@@ -251,14 +286,13 @@ class MullerAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
-        return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
+        return check_random_state(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of pairs on a ball of the free group of rank 2 and Muller's rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of pairs on a ball of the free group of rank 2 and Muller's rule."""
         space = CayleySpace(free_group(2), ball=self.radius)
         pairs = self._get_pairs(space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space)],
             interactions=[MullerRuleInteraction('rule', target='cells', modulus=self.modulus)],
@@ -286,37 +320,54 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         initial:
             The initial pairs, an array of shape `(sites, 2)`, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial pairs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The modulus is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SurjectiveLinearAutomatonSystem
-        >>> SurjectiveLinearAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.first').shape
+        >>> SurjectiveLinearAutomatonSystem(
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.first').shape
         (2, 17)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 10
-    dt = 1
-    observables = (
-        Observable('first_mean', group='cells', variable='first'),
-        Observable('second_mean', group='cells', variable='second'),
-    )
+    _topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
 
     def __init__(
         self,
@@ -324,16 +375,35 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         radius: int = 5,
         modulus: int = 2,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (
+            Observable('first_mean', group='cells', variable='first'),
+            Observable('second_mean', group='cells', variable='second'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.radius = radius
         self.modulus = modulus
         self.initial = initial
-        self.random_state = random_state
 
     def _get_pairs(self, space: BaseSpace) -> Array:
         """Return the initial pairs, one row of two coordinates per site, random modulo the modulus by default."""
@@ -343,14 +413,13 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
-        return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
+        return check_random_state(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of pairs on a ball of the free group of rank 2 and the linear rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of pairs on a ball of the free group of rank 2 and the linear rule."""
         space = CayleySpace(free_group(2), ball=self.radius)
         pairs = self._get_pairs(space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space)],
             interactions=[SurjectiveLinearRuleInteraction('rule', target='cells', modulus=self.modulus)],
@@ -376,30 +445,48 @@ class LifeInATreeSystem(BaseSystem):
         initial:
             The initial cells, one per site, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LifeInATreeSystem
-        >>> LifeInATreeSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> LifeInATreeSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values('cells.alive').shape
         (2, 65)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
 
     def __init__(
         self,
@@ -407,24 +494,39 @@ class LifeInATreeSystem(BaseSystem):
         radius: int = 4,
         density: float = 0.3,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.radius = radius
         self.density = density
         self.initial = initial
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the cells on a ball of the free group of rank 4 and the rules of life."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells on a ball of the free group of rank 4 and the rules of life."""
         space = CayleySpace(free_group(TREE_RANK), ball=self.radius)
         size = space.prepare().size_
         if self.initial is None:
-            cells = np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+            cells = np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
         else:
             cells = np.asarray(self.initial, dtype=float)
         life = LifeRuleInteraction(
@@ -434,7 +536,7 @@ class LifeInATreeSystem(BaseSystem):
             survive=(2, 3),
             neighborhood=GeneratorNeighborhood(space.generators_, center=False),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=space)],
             interactions=[life],

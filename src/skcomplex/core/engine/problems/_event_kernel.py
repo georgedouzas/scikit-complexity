@@ -1,13 +1,14 @@
-"""Event compiled into a guard function and a reset function of the state vector."""
+"""Define the kernel of an event and the record of an event of a run."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from ...types import Array
-from ._base import BaseKernel
-from ._run_state_spec import RunStateSpec
+from ._base import BaseKernel, BaseRecord
+from ._run_state import RunState
 
 
 class EventKernel(BaseKernel):
@@ -54,7 +55,7 @@ class EventKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BouncingBallSystem
-        >>> kernel = BouncingBallSystem().prepare().simulate(until=0).problem.events[0]
+        >>> kernel = BouncingBallSystem(until=0).prepare().simulate().problem.events[0]
         >>> kernel.label, kernel.direction
         ('impact', -1)
     """
@@ -80,7 +81,49 @@ class EventKernel(BaseKernel):
         self.hidden = hidden
         self.members = members
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the state vector after the event at the state, a copy of it without a reset."""
         state = self._get_state_of(inputs)
         self.values_ = state.x.copy() if self.reset is None else self.reset(state.t, state.x, state.p)
+
+
+@dataclass(frozen=True)
+class EventRecord(BaseRecord):
+    """A record of an event of a run, with the state before and after its reset.
+
+    A run keeps one in `TrajectoryResult.events` each time the guard of an event crosses zero, such as a ball that
+    reaches the floor, a neuron that fires, or a price that crosses a threshold.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        label:
+            The name of the event.
+
+        time:
+            The time of the crossing.
+
+        before:
+            The state vector at the crossing, before the reset.
+
+        after:
+            The state vector after the reset.
+
+        member:
+            The member of the group whose event it is, or `None` for an event of single elements.
+
+    See Also:
+        EventKernel: Fires the event a record keeps.
+
+    Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.engine.problems import EventRecord
+        >>> EventRecord('bounce', 1.5, np.zeros(2), np.ones(2)).label
+        'bounce'
+    """
+
+    label: str
+    time: float
+    before: Array
+    after: Array
+    member: int | None = None

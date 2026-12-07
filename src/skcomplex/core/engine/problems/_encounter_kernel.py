@@ -4,16 +4,43 @@
 # License: MIT
 
 import functools
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
 import numba
 import numpy as np
+from sage.all__sagemath_symbolics import Expression
 
-from ...types import Array, Indices
+from ...types import AnyArray, Array, Indices
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
-from ._run_state_spec import RunStateSpec
-from ._table_values_spec import _TableValuesSpec
+from ._run_state import RunState
+
+
+@dataclass(frozen=True)
+class _TableValues:
+    """A record of the values of chosen entries of a table at a parameter vector.
+
+    The table holds numbers or parameter expressions.
+
+    Args:
+        table:
+            The table, a float array or an object array of Sage expressions.
+
+        positions:
+            The indices of the selected entries, one array per dimension.
+
+        parameters:
+            The flat index in the parameter vector of every parameter symbol the selected entries read.
+
+        time:
+            The time symbol.
+    """
+
+    table: AnyArray
+    positions: tuple[Indices, ...]
+    parameters: Mapping[Expression, int]
+    time: Expression
 
 
 @numba.njit(cache=True)
@@ -75,12 +102,12 @@ class EncounterKernel(BaseKernel):
             The contribution of the encounter to the rate of every state at the last run.
 
     See Also:
-        BilinearLaw: The law an encounter comes from.
-        KineticProblemSpec: A problem that holds encounters.
+        _BilinearLaw: The law an encounter comes from.
+        Problem: The problem that holds encounters.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> kernel = KineticOpinionSystem().prepare().simulate(until=0).problem.encounters[0]
+        >>> kernel = KineticOpinionSystem(until=0).prepare().simulate().problem.encounters[0]
         >>> type(kernel).__name__, kernel.kind
         ('EncounterKernel', 'transition')
     """
@@ -95,9 +122,9 @@ class EncounterKernel(BaseKernel):
         field: Indices,
         test: Indices,
         *,
-        rate: _TableValuesSpec,
+        rate: _TableValues,
         entries: tuple[Indices, Indices, Indices],
-        probabilities: _TableValuesSpec,
+        probabilities: _TableValues,
         fused: bool = False,
         positions: int = 1,
     ) -> None:
@@ -120,7 +147,7 @@ class EncounterKernel(BaseKernel):
         """
         return {}
 
-    def _get_values(self, table: _TableValuesSpec, p: Array) -> Array:
+    def _get_values(self, table: _TableValues, p: Array) -> Array:
         """Return the values of the selected entries of a table at a parameter vector."""
         values = table.table
         selected = values[table.positions] if values.ndim else np.full(table.positions[0].size, values[()])
@@ -129,7 +156,7 @@ class EncounterKernel(BaseKernel):
         symbols = sorted(table.parameters, key=str)
         if id(table) not in self._functions:
             printer = ExpressionPrinter(time=table.time, compiled=True).prepare(symbols)
-            self._functions[id(table)] = ExpressionPrinter._get_function_of(printer.run(list(selected)).code_)
+            self._functions[id(table)] = ExpressionPrinter._get_function_of(printer.apply(list(selected)).code_)
         indices = np.asarray([table.parameters[item] for item in symbols], dtype=np.intp)
         computed = self._functions[id(table)](0.0, *(float(value) for value in p[indices]))
         return np.asarray(ExpressionPrinter._get_values_of(computed), dtype=float)
@@ -224,7 +251,7 @@ class EncounterKernel(BaseKernel):
         f, g = self._get_densities(x)
         return (f * (g @ self.get_rate_matrix(p).T)).ravel()
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the contribution of the encounter to the rate of every state.
 
         It is zero outside its densities.

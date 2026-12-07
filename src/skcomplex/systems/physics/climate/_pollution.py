@@ -6,15 +6,18 @@ The births, deaths, food, and quality of life of a population suffer from its po
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.laws.utils import series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -30,8 +33,8 @@ LIFE_FROM_POLLUTION = ((0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0), (1.05, 0.85, 0
 
 
 def _get_food_per_capita(s: SimpleNamespace) -> Expression:
-    """Return the food per capita."""
-    return _get_food(s, s.t)
+    """Return the food per capita, from the stocks of the region and the parameters of the equations."""
+    return _get_food(s.region, s.equations, s.t)
 
 
 def _get_quality_of_life(s: SimpleNamespace) -> Expression:
@@ -39,25 +42,25 @@ def _get_quality_of_life(s: SimpleNamespace) -> Expression:
 
     It is the product of the table multipliers of the food and the pollution ratios.
     """
-    food_ratio = _get_food_per_capita(s) / s.subsistence_food
-    ratio = _get_pollution_ratio(s)
+    food_ratio = _get_food_per_capita(s) / s.equations.subsistence_food
+    ratio = _get_pollution_ratio(s.region, s.equations)
     return series(food_ratio, *LIFE_FROM_FOOD) * series(ratio, *LIFE_FROM_POLLUTION)
 
 
-def _get_food(region: SimpleNamespace, t: Expression) -> Expression:
+def _get_food(region: SimpleNamespace, params: SimpleNamespace, t: Expression) -> Expression:
     """Return the food per capita at a time.
 
     The food follows from the land, the yield, the cropping intensity, and the pollution.
     """
-    ratio = _get_pollution_ratio(region)
+    ratio = _get_pollution_ratio(region, params)
     intensity = series(t, *CROPPING_INTENSITY)
-    food = region.cultivated_land * region.crop_yield * intensity * series(ratio, *FOOD_FROM_POLLUTION)
+    food = params.cultivated_land * params.crop_yield * intensity * series(ratio, *FOOD_FROM_POLLUTION)
     return food / region.population
 
 
-def _get_pollution_ratio(region: SimpleNamespace) -> Expression:
+def _get_pollution_ratio(region: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the pollution ratio, the pollution over its standard."""
-    return region.pollution / region.pollution_standard
+    return region.pollution / params.pollution_standard
 
 
 class PopulationPollutionSystem(DynamicalSystem):
@@ -96,52 +99,89 @@ class PopulationPollutionSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.physics.climate import PopulationPollutionSystem
-        >>> PopulationPollutionSystem(pollution_normal=0.5).prepare().system_.elements[0].values['pollution_normal']
+        >>> system = PopulationPollutionSystem(pollution_normal=0.5).prepare().system_
+        >>> system.get_params()['equations__pollution_normal']
         0.5
     """
 
-    field = 'physics/climate'
-    topics = ('pollution', 'population', 'stocks and flows', 'system dynamics', 'lookup tables', 'ode')
-    references = ('Bala et al. 2017',)
-    until = 50.0
-    dt = 0.25
-    observables = (
-        Observable('food_per_capita', _get_food_per_capita, element='region'),
-        Observable('quality_of_life', _get_quality_of_life, element='region'),
-    )
+    _topics = ('pollution', 'population', 'stocks and flows', 'system dynamics', 'lookup tables', 'ode')
 
     def __init__(
         self,
-        population: float = 1e8,
-        pollution: float = 1e7,
         *,
+        population: float = 100000000.0,
+        pollution: float = 10000000.0,
         pollution_normal: float = 0.25,
-        pollution_standard: float = 1.5e7,
+        pollution_standard: float = 15000000.0,
         birth_normal: float = 0.04,
         death_normal: float = 0.028,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (
+            Observable('region.food_per_capita', _get_food_per_capita),
+            Observable('region.quality_of_life', _get_quality_of_life),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='region',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.population = population
         self.pollution = pollution
         self.pollution_normal = pollution_normal
         self.pollution_standard = pollution_standard
         self.birth_normal = birth_normal
         self.death_normal = death_normal
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'region'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -151,18 +191,35 @@ class PopulationPollutionSystem(DynamicalSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
+        """Return the allowed values of the stocks."""
         return {
             'population': RealSet.closed_open(0, oo),
             'pollution': RealSet.closed_open(0, oo),
-            'pollution_normal': RealSet.closed_open(0, oo),
-            'pollution_standard': RealSet.open(0, oo),
-            'birth_normal': RealSet.closed_open(0, oo),
-            'death_normal': RealSet.closed_open(0, oo),
-            'subsistence_food': RealSet.open(0, oo),
-            'cultivated_land': RealSet.closed_open(0, oo),
-            'crop_yield': RealSet.closed_open(0, oo),
         }
+
+    def _check(self) -> None:
+        """Raise an error for a negative rate or a standard that is not positive.
+
+        Raises:
+            ValidationError:
+                The pollution per person or a normal rate is negative, or the pollution standard is not positive.
+        """
+        super()._check()
+        rates = {
+            'pollution_normal': self.pollution_normal,
+            'birth_normal': self.birth_normal,
+            'death_normal': self.death_normal,
+        }
+        for name, value in rates.items():
+            if value < 0:
+                error_msg = f'PopulationPollutionSystem {self.label!r}: {name} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
+        if not self.pollution_standard > 0:
+            error_msg = (
+                f'PopulationPollutionSystem {self.label!r}: the pollution standard must be positive, not '
+                f'{self.pollution_standard!r}.'
+            )
+            raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -184,15 +241,15 @@ class PopulationPollutionSystem(DynamicalSystem):
     def _get_population_rate(s: SimpleNamespace) -> Expression:
         """Return the births minus the deaths of the population."""
         region = s.target
-        ratio = _get_pollution_ratio(region)
-        food_ratio = _get_food(region, s.t) / region.subsistence_food
-        births = region.birth_normal * series(food_ratio, *BIRTHS_FROM_FOOD) * series(ratio, *BIRTHS_FROM_POLLUTION)
-        deaths = region.death_normal * series(food_ratio, *DEATHS_FROM_FOOD) * series(ratio, *DEATHS_FROM_POLLUTION)
+        ratio = _get_pollution_ratio(region, s)
+        food_ratio = _get_food(region, s, s.t) / s.subsistence_food
+        births = s.birth_normal * series(food_ratio, *BIRTHS_FROM_FOOD) * series(ratio, *BIRTHS_FROM_POLLUTION)
+        deaths = s.death_normal * series(food_ratio, *DEATHS_FROM_FOOD) * series(ratio, *DEATHS_FROM_POLLUTION)
         return region.population * (births - deaths)
 
     @staticmethod
     def _get_pollution_rate(s: SimpleNamespace) -> Expression:
         """Return the generation minus the absorption of the pollution."""
         region = s.target
-        absorption = region.pollution / series(_get_pollution_ratio(region), *ABSORPTION_TIME)
-        return region.pollution_normal * region.population - absorption
+        absorption = region.pollution / series(_get_pollution_ratio(region, s), *ABSORPTION_TIME)
+        return s.pollution_normal * region.population - absorption

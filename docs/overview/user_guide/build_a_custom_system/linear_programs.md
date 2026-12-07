@@ -41,8 +41,8 @@ class Routing(Interaction):
 
 
 routes = Element('flows', values={'direct': 0.0, 'detour': 0.0})
-system = System(elements=[routes], interactions=[Routing('routing')]).prepare()
-trajectory = system.simulate(until=0.0)
+system = System(elements=[routes], interactions=[Routing('routing')], until=0.0).prepare()
+trajectory = system.simulate()
 trajectory.get_values('flows.objective_0')[0], trajectory.get_values('flows.direct')[0]
 ```
 
@@ -77,7 +77,7 @@ class PricedRouting(Routing):
         self.laws_[0] = ObjectiveLaw(-(direct + detour), [direct, detour], duals=True)
 
 
-priced = System(elements=[routes], interactions=[PricedRouting('routing')]).prepare().simulate(until=0.0)
+priced = System(elements=[routes], interactions=[PricedRouting('routing')], until=0.0).prepare().simulate()
 [float(priced.get_values(f'flows.dual_{k}')[0]) for k in range(4)]
 ```
 
@@ -104,8 +104,8 @@ class Closure(Interaction):
         self.laws_ = [ConstraintLaw(detour <= s.limit, target=detour)]
 
 
-closed = System(elements=[routes], interactions=[Routing('routing'), Closure('closure')]).prepare()
-closed.simulate(until=0.0).get_values('flows.objective_0')[0]
+closed = System(elements=[routes], interactions=[Routing('routing'), Closure('closure')], until=0.0).prepare()
+closed.simulate().get_values('flows.objective_0')[0]
 ```
 
 The objective rises to -4.0, a total flow of 4, three on the direct road and one on the detour. The bound 1 of the
@@ -118,7 +118,7 @@ parameter that a bound reads, such as `v <= 1000 * either(g1 > 0.5, g2 > 0.5)`. 
 such a switch, and setting it to 0 between runs closes the road.
 
 ```python continuation
-system.set_params(routing__capacity=0.0).prepare().simulate(until=0.0).get_values('flows.objective_0')[0]
+system.set_params(routing__capacity=0.0, until=0.0).prepare().simulate().get_values('flows.objective_0')[0]
 ```
 
 The objective rises to -4.0, the flow of the detour alone. A knock-out sets the parameter to 0 in one of three ways.
@@ -148,16 +148,16 @@ step = Interaction(
     roles={'store': 'store', 'routes': 'flows'},
     laws=lambda s: [UpdateLaw(s.store.stock, s.store.stock + s.routes.direct + s.routes.detour)],
 )
-filled = System(elements=[routes, store], interactions=[Routing('routing'), fill]).prepare()
-stepped = System(elements=[routes, store], interactions=[Routing('routing'), step]).prepare()
-flowing = filled.simulate(until=2.0, dt=1.0).get_values('store.stock')
-flowing.round(3).tolist(), stepped.simulate(until=2).get_values('store.stock').tolist()
+filled = System(elements=[routes, store], interactions=[Routing('routing'), fill], until=2.0, dt=1.0).prepare()
+stepped = System(elements=[routes, store], interactions=[Routing('routing'), step], until=2).prepare()
+flowing = filled.simulate().get_values('store.stock')
+flowing.round(3).tolist(), stepped.simulate().get_values('store.stock').tolist()
 ```
 
 Both stores hold 7 after one unit of time and 14 after two, since the roads carry 7 at every time.
 
 - Beside rate laws, the system flows in continuous time, and the drift solves the program first at each evaluation.
-  This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RK4Solver`, suit it
+  This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RungeKuttaSolver`, suit it
   better than an adaptive integrator.
 - Beside update laws, the system steps in discrete time, and each step solves the program first.
 - Alone, each frame solves the program from the current parameters.

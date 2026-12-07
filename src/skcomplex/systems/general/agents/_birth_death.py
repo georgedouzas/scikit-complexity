@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import ClassVar
 
-from ....core.components import Tags
+from ....core import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace
@@ -122,6 +122,15 @@ class BirthDeathInteraction(Interaction):
         pick:
             Which member of `group` a removal takes among those it may remove, `'first'` or `'random'`.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
+            `system.get_parameter(name, agent)`.
+
     Raises:
         ValidationError:
             The placement, the schedule, or the pick is unknown, both a birth probability and a rate are given, a
@@ -132,16 +141,16 @@ class BirthDeathInteraction(Interaction):
         >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.agents import BirthDeathInteraction
-        >>> cells = Element('cells', values={'mass': 8.0}, size=1, space=LatticeSpace((3, 3)))
+        >>> cells = Element('cells', values={'mass': 8.0}, n_members=1, space=LatticeSpace((3, 3)))
         >>> division = BirthDeathInteraction('division', target='cells', birth=1.0, split=('mass',))
-        >>> trajectory = System(elements=[cells], interactions=[division]).prepare().simulate(until=2, random_state=0)
+        >>> trajectory = System(elements=[cells], interactions=[division], random_state=0, until=2).prepare().simulate()
         >>> trajectory.get_agents('cells', 2).values['mass'].tolist()
         [2.0, 2.0, 2.0, 2.0]
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('births', 'deaths', 'arrivals')
+    _reports: ClassVar[tuple[str, ...]] = ('births', 'deaths', 'arrivals')
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rules of births and deaths.
@@ -189,8 +198,10 @@ class BirthDeathInteraction(Interaction):
         kin: Kinship | None = None,
         arrival: Arrival | None = None,
         pick: str = 'first',
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.birth = birth
         self.death = death
@@ -233,7 +244,7 @@ class BirthDeathInteraction(Interaction):
         if self.placement == 'neighbor':
             self._check_grid('placement', self.placement, space, "placement='here', or a placement function")
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown placement, a doubled birth, or a bad function.
 
         Raises:
@@ -241,20 +252,27 @@ class BirthDeathInteraction(Interaction):
                 The placement, the schedule, or the pick is unknown, both a birth probability and a rate are given,
                 a value is neither a number nor a function, or the schedule `'member'` has arrivals.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variants()
         if self.birth is not None and self.rate is not None:
             error_msg = f'{self.label!r} gives births by a probability and by a rate. Give one of them.'
             raise ValidationError(error_msg)
-        for name in ('birth', 'death', 'rate', 'offspring', 'keep', 'cull', 'arrival'):
-            value = getattr(self, name)
+        numbers = {
+            'birth': self.birth,
+            'death': self.death,
+            'rate': self.rate,
+            'offspring': self.offspring,
+            'keep': self.keep,
+            'cull': self.cull,
+            'arrival': self.arrival,
+        }.items()
+        for name, value in numbers:
             if value is not None and not callable(value) and not isinstance(value, int | float):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a number or a function.'
                 raise ValidationError(error_msg)
-        for name in ('mutate', 'values', 'kin'):
-            value = getattr(self, name)
-            if value is not None and not callable(value):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function, or None.'
+        for name, function in {'mutate': self.mutate, 'values': self.values, 'kin': self.kin}.items():
+            if function is not None and not callable(function):
+                error_msg = f'The {name} of {self.label!r} is {function!r}. Give a function, or None.'
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -280,12 +298,12 @@ class BirthDeathInteraction(Interaction):
         if chance is None:
             return False
         probability = self._evaluate(chance, agent, system)
-        return probability >= 1.0 or (probability > 0.0 and system.rng.random() < probability)
+        return probability >= 1.0 or (probability > 0.0 and system.random_state.random() < probability)
 
     def _count_births(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> int:
         """Return the number of births of a parent in this step."""
         if self.rate is not None:
-            return int(system.rng.poisson(self._evaluate(self.rate, agent, system)))
+            return int(system.random_state.poisson(self._evaluate(self.rate, agent, system)))
         return int(self._happens(self.birth, agent, system))
 
     def _get_places(
@@ -302,7 +320,7 @@ class BirthDeathInteraction(Interaction):
         if self.placement == 'here':
             return [agent.location] * count
         free = [cell for cell in agent.get_neighbor_cells() if cell not in occupied]
-        chosen = [free[int(index)] for index in system.rng.permutation(len(free))[:count]]
+        chosen = [free[int(index)] for index in system.random_state.permutation(len(free))[:count]]
         occupied.update(chosen)
         return chosen
 
@@ -370,7 +388,7 @@ class BirthDeathInteraction(Interaction):
         if self.pick == 'random':
             candidates = list(members)
             if candidates:
-                candidates[int(system.rng.integers(len(candidates)))].remove()
+                candidates[int(system.random_state.integers(len(candidates)))].remove()
             return
         member = next(members, None)
         if member is not None:
@@ -431,7 +449,7 @@ class BirthDeathInteraction(Interaction):
         if self.arrival is None:
             return 0
         mean = self.arrival(system) if callable(self.arrival) else self.arrival
-        count = int(system.rng.poisson(float(mean)))
+        count = int(system.random_state.poisson(float(mean)))
         for _ in range(count):
             place = self.placement(None, system) if callable(self.placement) else None
             self._create(None, place, self._get_values(None, system), system)
@@ -453,7 +471,9 @@ class BirthDeathInteraction(Interaction):
         agents = system.get_agents(self._get_role('target'))
         occupied = {agent.location_key for agent in agents} if self.placement == 'neighbor' else set()
         births = deaths = 0
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             agent = agents[int(index)]
             if not agent.alive:

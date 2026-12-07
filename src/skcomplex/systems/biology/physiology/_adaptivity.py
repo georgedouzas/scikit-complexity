@@ -7,13 +7,13 @@ The responses are stimulus-response, adaptive response, and anticipation.
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -22,6 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 
 STRATEGIES = {'stimulus-response': (0.0, 0.0), 'adaptive': (0.5, 0.0), 'anticipatory': (0.5, 0.5)}
@@ -41,8 +42,8 @@ class AdaptiveResponderElement(Element):
     cost `repair (e - theta)` while the excursion exceeds the damage threshold `theta`, and the preparedness cost the
     upkeep `upkeep (c - c0 + a)` of the extra capacity and of the anticipation.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `AdaptiveResponseCostsSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `AdaptiveResponseCostsSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -69,52 +70,10 @@ class AdaptiveResponderElement(Element):
         prepare_cost:
             The initial preparedness cost.
 
-        eta:
-            The rate at which demand builds capacity, 0 for a fixed stimulus-response.
-
-        anticipation:
-            The share `a` of every episode that anticipation avoids.
-
-        c0:
-            The baseline capacity.
-
-        tau:
-            The time over which unused capacity decays.
-
-        k0:
-            The homeostatic relaxation rate of the excursion.
-
-        kappa:
-            The rate of restoring the reserves.
-
-        price:
-            The cost of restoring a unit of reserves.
-
-        theta:
-            The excursion above which damage accrues.
-
-        repair:
-            The repair cost per unit of excursion above the threshold and per unit time.
-
-        upkeep:
-            The cost per unit time of a unit of extra capacity or of anticipation.
-
-        height:
-            The height of the episodes.
-
-        width:
-            The duration of the episodes.
-
-        period:
-            The time between the starts of episodes.
-
-        start:
-            The start of the first episode.
-
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveResponderElement
-        >>> AdaptiveResponderElement('organism').period
-        10.0
+        >>> AdaptiveResponderElement('organism').e
+        0.0
     """
 
     def __init__(
@@ -128,20 +87,6 @@ class AdaptiveResponderElement(Element):
         restore_cost: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         repair_cost: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         prepare_cost: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        eta: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        anticipation: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        c0: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        tau: Annotated[float, RealSet.open(0, oo)] = 50.0,
-        k0: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        kappa: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        price: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        theta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        repair: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
-        upkeep: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        height: float = 1.0,
-        width: float = 2.0,
-        period: float = 10.0,
-        start: float = 1.0,
     ) -> None:
         super().__init__(label)
         self.e = e
@@ -151,20 +96,6 @@ class AdaptiveResponderElement(Element):
         self.restore_cost = restore_cost
         self.repair_cost = repair_cost
         self.prepare_cost = prepare_cost
-        self.eta = eta
-        self.anticipation = anticipation
-        self.c0 = c0
-        self.tau = tau
-        self.k0 = k0
-        self.kappa = kappa
-        self.price = price
-        self.theta = theta
-        self.repair = repair
-        self.upkeep = upkeep
-        self.height = height
-        self.width = width
-        self.period = period
-        self.start = start
 
 
 class AdaptiveResponseCostsSystem(BaseSystem):
@@ -195,77 +126,169 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         period:
             The time between the starts of episodes.
 
+        c0:
+            The baseline capacity.
+
+        tau:
+            The time over which unused capacity decays.
+
+        k0:
+            The homeostatic relaxation rate of the excursion.
+
+        kappa:
+            The rate of restoring the reserves.
+
+        price:
+            The cost of restoring a unit of reserves.
+
+        theta:
+            The excursion above which damage accrues.
+
+        repair:
+            The repair cost per unit of excursion above the threshold and per unit time.
+
+        upkeep:
+            The cost per unit time of a unit of extra capacity or of anticipation.
+
+        start:
+            The start of the first episode.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The strategy is unknown.
 
+    References:
+        - Mobus 2022
+        - Mobus 1999
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveResponseCostsSystem
-        >>> AdaptiveResponseCostsSystem('stimulus-response').prepare().system_.elements[0].eta
+        >>> built = AdaptiveResponseCostsSystem(strategy='stimulus-response').prepare().system_
+        >>> built.get_params()['capacity_growth__eta']
         0.0
     """
 
-    field = 'biology/physiology'
-    topics = ('adaptation', 'anticipation', 'homeostasis', 'costs', 'stocks and flows', 'ode')
-    references = ('Mobus 2022', 'Mobus 1999')
-    until = 200.0
-    dt = 0.1
+    _topics = ('adaptation', 'anticipation', 'homeostasis', 'costs', 'stocks and flows', 'ode')
 
     def __init__(
         self,
-        strategy: str = 'adaptive',
         *,
+        strategy: str = 'adaptive',
         height: float = 1.0,
         width: float = 2.0,
         period: float = 10.0,
+        c0: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        tau: Annotated[float, RealSet.open(0, oo)] = 50.0,
+        k0: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        kappa: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        price: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        theta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        repair: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        upkeep: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        start: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.strategy = strategy
         self.height = height
         self.width = width
         self.period = period
+        self.c0 = c0
+        self.tau = tau
+        self.k0 = k0
+        self.kappa = kappa
+        self.price = price
+        self.theta = theta
+        self.repair = repair
+        self.upkeep = upkeep
+        self.start = start
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system, a system that meets recurring demands by stimulus-response.
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
         if self.strategy not in STRATEGIES:
-            error_msg = f'Unknown strategy {self.strategy!r}. Use one of {", ".join(STRATEGIES)}.'
+            error_msg = (
+                f'AdaptiveResponseCostsSystem {self.label!r}: unknown strategy {self.strategy!r}. Use one of '
+                f'{", ".join(STRATEGIES)}.'
+            )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system, a system that meets recurring demands by stimulus-response."""
         eta, anticipation = STRATEGIES[self.strategy]
-        organism = AdaptiveResponderElement(
-            'organism',
-            eta=eta,
-            anticipation=anticipation,
-            height=self.height,
-            width=self.width,
-            period=self.period,
-        )
+        organism = AdaptiveResponderElement('organism')
         interactions = [
             Interaction(
                 'stimulus',
                 roles={'target': 'organism'},
+                params={
+                    'period': self.period,
+                    'width': self.width,
+                    'height': self.height,
+                    'start': self.start,
+                    'anticipation': anticipation,
+                },
                 laws=lambda s: [
                     RateLaw(
                         s.target.e,
-                        (1 - s.target.anticipation)
-                        * pulse_train(s.t, organism.period, organism.width, organism.height, start=organism.start),
+                        (1 - s.anticipation) * pulse_train(s.t, s.period, s.width, s.height, start=s.start),
                     ),
                 ],
             ),
@@ -280,47 +303,53 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 'effort_decay',
                 target='organism',
                 reactants={'e': 1},
-                propensity=lambda s: s.target.k0 * s.target.e,
+                k=self.k0,
             ),
             Interaction(
                 'capacity_growth',
                 roles={'target': 'organism'},
-                laws=lambda s: [RateLaw(s.target.c, s.target.eta * s.target.e**2)],
+                params={'eta': eta},
+                laws=lambda s: [RateLaw(s.target.c, s.eta * s.target.e**2)],
             ),
             Interaction(
                 'capacity_relaxation',
                 roles={'target': 'organism'},
-                laws=lambda s: [RateLaw(s.target.c, (s.target.c0 - s.target.c) / s.target.tau)],
+                params={'c0': self.c0, 'tau': self.tau},
+                laws=lambda s: [RateLaw(s.target.c, (s.c0 - s.target.c) / s.tau)],
             ),
             Interaction(
                 'restoration',
                 roles={'target': 'organism'},
-                laws=lambda s: [RateLaw(s.target.S, s.target.kappa * (1 - s.target.S))],
+                params={'kappa': self.kappa},
+                laws=lambda s: [RateLaw(s.target.S, s.kappa * (1 - s.target.S))],
             ),
             Interaction(
                 'restoration_cost',
                 roles={'target': 'organism'},
-                laws=lambda s: [RateLaw(s.target.restore_cost, s.target.price * s.target.kappa * (1 - s.target.S))],
+                params={'price': self.price},
+                laws=lambda s: [RateLaw(s.target.restore_cost, s.price * s.restoration.kappa * (1 - s.target.S))],
             ),
             Interaction(
                 'repair_cost',
                 roles={'target': 'organism'},
+                params={'repair': self.repair, 'theta': self.theta},
                 laws=lambda s: [
                     RateLaw(
                         s.target.repair_cost,
-                        s.target.repair * where(s.target.e > s.target.theta, s.target.e - s.target.theta, 0),
+                        s.repair * where(s.target.e > s.theta, s.target.e - s.theta, 0),
                     ),
                 ],
             ),
             Interaction(
                 'preparation_cost',
                 roles={'target': 'organism'},
+                params={'upkeep': self.upkeep, 'anticipation': anticipation},
                 laws=lambda s: [
                     RateLaw(
                         s.target.prepare_cost,
-                        s.target.upkeep * (s.target.c - s.target.c0 + s.target.anticipation),
+                        s.upkeep * (s.target.c - s.capacity_relaxation.c0 + s.anticipation),
                     ),
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[organism], interactions=interactions)
+        return System(self.label, elements=[organism], interactions=interactions)

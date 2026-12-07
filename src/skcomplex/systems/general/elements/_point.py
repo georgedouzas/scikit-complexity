@@ -7,7 +7,7 @@ from collections.abc import Mapping
 
 import numpy.typing as npt
 
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 
 
@@ -33,7 +33,7 @@ class PointElement(Element):
         values:
             Further values by name, such as the starting velocity `"x'"`.
 
-        size:
+        n_members:
             The number of points, or `None` for one.
 
         space:
@@ -48,13 +48,13 @@ class PointElement(Element):
         >>> ball = PointElement('ball', x=np.array([1.0, 0.0]), values={"x'": np.array([0.0, 1.0])})
         >>> spring = lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)]
         >>> well = Interaction('well', roles={'target': 'ball'}, laws=spring)
-        >>> system = System(elements=[ball], interactions=[well]).prepare()
-        >>> position = system.simulate(until=np.pi / 2, dt=np.pi / 2).get_values('ball.x')[-1]
+        >>> system = System(elements=[ball], interactions=[well], until=np.pi / 2, dt=np.pi / 2).prepare()
+        >>> position = system.simulate().get_values('ball.x')[-1]
         >>> round(float(position[1]), 3)
         1.0
     """
 
-    visual = VisualSpec('points', {'position': 'x'})
+    _visual = ('points', {'position': 'x'})
 
     def __init__(
         self,
@@ -62,8 +62,8 @@ class PointElement(Element):
         x: npt.ArrayLike = 0.0,
         *,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x

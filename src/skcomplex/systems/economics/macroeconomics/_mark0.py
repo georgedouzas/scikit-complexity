@@ -6,21 +6,20 @@ It runs under a Covid shock and policies.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 CREDIT_POLICIES = ('none', 'naive', 'adaptive')
@@ -72,12 +71,12 @@ class Mark0FirmElement(Element):
         active:
             1 for a firm in business, 0 for a bankrupt firm waiting to be revived.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0FirmElement
-        >>> Mark0FirmElement('firms', size=3).size
+        >>> Mark0FirmElement('firms', n_members=3).n_members
         3
     """
 
@@ -92,9 +91,9 @@ class Mark0FirmElement(Element):
         cash: object = 0.0,
         profit: object = 0.0,
         active: Annotated[object, RealSet.closed(0, 1)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.workforce = workforce
         self.demand = demand
         self.price = price
@@ -129,7 +128,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
             The label of the economy.
 
         rule:
-            Unused, since the economy overrides `act`.
+            Unused, since the economy overrides `_act`.
 
         phase:
             The phase the economy acts in, or `None` for the default phase.
@@ -197,13 +196,13 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0EconomyInteraction
-        >>> Mark0EconomyInteraction('economy', firms='firms').reports[:2]
-        ('unemployment', 'inflation')
+        >>> Mark0EconomyInteraction('economy', firms='firms').label
+        'economy'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = (
+    _reports: ClassVar[tuple[str, ...]] = (
         'unemployment',
         'inflation',
         'output',
@@ -262,14 +261,14 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         self.offset = offset
         self.credit = credit
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown credit policy.
 
         Raises:
             ValidationError:
                 The credit policy is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.credit not in CREDIT_POLICIES:
             error_msg = f'The credit policy of {self.label!r} is {self.credit!r}. Use one of {CREDIT_POLICIES}.'
             raise ValidationError(error_msg)
@@ -309,7 +308,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
 
         The adjustment follows last month's demand and profit.
         """
-        rng, gamma = system.rng, system.get_parameter('gamma')
+        rng, gamma = system.random_state, system.get_parameter('gamma')
         active = state['active'] > 0
         workforce, demand, price, wage, profit = (state[name] for name in ('n', 'd', 'p', 'w', 'profit'))
         production = zeta * workforce
@@ -341,7 +340,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         wage = np.where(over & (profit < 0), wage * (1 - gamma * unemployment * xi), wage)
         state['n'], state['p'], state['w'] = np.maximum(workforce, 0.0), price, wage
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Run one month of the economy.
 
         It adjusts, pays, sells, distributes, defaults, revives, and sets the rates.
@@ -399,8 +398,8 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         for key in ('n', 'd', 'e', 'profit', 'active'):
             state[key] = np.where(defaulted, 0.0, state[key])
         unemployment = 1 - state['n'].sum() / size
-        revived = (state['active'] == 0) & ~defaulted & (system.rng.random(size) < system.get_parameter('phi'))
-        start_size = unemployment * system.rng.random(size)
+        revived = (state['active'] == 0) & ~defaulted & (system.random_state.random(size) < system.get_parameter('phi'))
+        start_size = unemployment * system.random_state.random(size)
         state['n'] = np.where(revived, start_size, state['n'])
         state['p'] = np.where(revived, mean_price, state['p'])
         state['w'] = np.where(revived, mean_wage, state['w'])
@@ -505,33 +504,63 @@ class Mark0System(BaseSystem):
         credit:
             The credit policy, `'none'`, `'naive'`, or `'adaptive'`.
 
-        random_state:
-            The seed or generator of the initial firms.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sharma et al. 2020
+        - Gualdi et al. 2015
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0System
-        >>> Mark0System(10).prepare().system_.elements[0].size
+        >>> Mark0System(n_firms=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'economics/macroeconomics'
-    topics = ('agents', 'macroeconomics', 'unemployment', 'crises', 'covid', 'policy', 'firms', 'stock-flow consistent')
-    references = ('Sharma et al. 2020', 'Gualdi et al. 2015')
-    until = 300
+    _topics = (
+        'agents',
+        'macroeconomics',
+        'unemployment',
+        'crises',
+        'covid',
+        'policy',
+        'firms',
+        'stock-flow consistent',
+    )
 
     def __init__(
         self,
-        n_firms: int = 500,
         *,
+        n_firms: int = 500,
         c0: float = 0.5,
         beta: float = 2.0,
         gamma: float = 0.01,
@@ -546,12 +575,29 @@ class Mark0System(BaseSystem):
         dzeta: float = 0.0,
         kappa: float = 1.0,
         credit: str = 'none',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_firms = n_firms
         self.c0 = c0
         self.beta = beta
@@ -567,18 +613,30 @@ class Mark0System(BaseSystem):
         self.dzeta = dzeta
         self.kappa = kappa
         self.credit = credit
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _check(self) -> None:
+        """Raise an error for a credit policy the system cannot take.
+
+        Raises:
+            ValidationError:
+                The credit policy is unknown, named in the message.
+        """
+        super()._check()
+        if self.credit not in CREDIT_POLICIES:
+            error_msg = (
+                f'The credit of the system {self.label!r} must be one of {CREDIT_POLICIES}, not {self.credit!r}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         firms = Mark0FirmElement(
             'firms',
             workforce=rng.uniform(0.9, 1.0, self.n_firms),
             price=1 + 0.1 * (rng.random(self.n_firms) - 0.5),
             wage=1.0,
-            size=self.n_firms,
+            n_members=self.n_firms,
         )
         economy = Mark0EconomyInteraction(
             'economy',
@@ -598,4 +656,4 @@ class Mark0System(BaseSystem):
             kappa=self.kappa,
             credit=self.credit,
         )
-        self.system_ = System(self.label, elements=[firms], interactions=[economy])
+        return System(self.label, elements=[firms], interactions=[economy])

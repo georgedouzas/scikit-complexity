@@ -22,7 +22,7 @@ from .....core.analysis.types import DataSource
 from .....core.components.elements import Element
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
-from .....core.engine.problems import ProblemSpec, RunStateSpec
+from .....core.engine.problems import Problem, RunState
 from .....core.errors import AnalysisError
 from .....core.systems import BaseSystem, System
 from ...._extras import import_extra
@@ -107,12 +107,11 @@ def community_growth(
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.metabolism import (
         ...     FluxBalanceInteraction,
-        ...     ReactionSpec,
         ...     community_growth,
         ... )
         >>> reactions = {
-        ...     'EX_a': ReactionSpec({'a': 1.0}, upper=2.0),
-        ...     'grow': ReactionSpec({'a': -1.0}),
+        ...     'EX_a': ({'a': 1.0}, 0.0, 2.0, ''),
+        ...     'grow': ({'a': -1.0}, 0.0, 1000.0, ''),
         ... }
         >>> networks = [
         ...     FluxBalanceInteraction(f'fba_{name}', cell=name, reactions=reactions, objective={'grow': 1.0})
@@ -142,8 +141,8 @@ def community_growth(
 def _get_members(system: System) -> list[Member]:
     """Return the flux balances of a system with their cells, each with the objective of its growth.
 
-    A member without an objective of its own, whose growth a joint program of the community holds, grows by the
-    reaction of growth of that program.
+    A member without an objective of its own, whose growth a joint program of the community holds, grows by the reaction
+    of growth of that program.
     """
     growth = {
         member: interaction.growth
@@ -179,12 +178,12 @@ def _member_laws(s: SimpleNamespace, position: int, member: Member) -> list[Cons
     terms: dict[str, list[Expression]] = {}
     relations = []
     abundance = getattr(s, f'x_{position}')
-    for column, (name, spec) in enumerate(network.reactions.items()):
+    for column, (name, (coefficients, *_)) in enumerate(network.reactions.items()):
         identifier = network._get_identifier(name)
         flux = getattr(s, f'v_{position}_{column}')
         relations.append(flux >= _get_value(member, f'lower_{identifier}') * abundance)
         relations.append(flux <= _get_value(member, f'upper_{identifier}') * abundance)
-        for metabolite, coefficient in spec.coefficients.items():
+        for metabolite, coefficient in coefficients.items():
             terms.setdefault(metabolite, []).append(float(coefficient) * flux)
     relations += [sum(items[1:], items[0]) == 0 for items in terms.values()]
     growth = [
@@ -228,7 +227,7 @@ def _community_laws(
     return [*laws, ObjectiveLaw([-total], variables)]
 
 
-def _community_problem(members: list[Member], medium: Mapping[str, float] | None) -> ProblemSpec:
+def _community_problem(members: list[Member], medium: Mapping[str, float] | None) -> Problem:
     """Return the compiled problem of the community.
 
     Its program sets the abundances and the scaled fluxes at the common rate `rate`.
@@ -246,7 +245,7 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
         laws=partial(_community_laws, members, medium),
     )
     problem = System(elements=[community], interactions=[program]).prepare().simulate(until=0.0).problem
-    if not isinstance(problem, ProblemSpec):
+    if not isinstance(problem, Problem):
         error_msg = f'The community compiles to a {type(problem).__name__}, not a linear program.'
         raise AnalysisError(error_msg)
     return problem
@@ -254,7 +253,7 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
 
 def _abundances_at(
     members: list[Member],
-    problem: ProblemSpec,
+    problem: Problem,
     rate: float,
 ) -> dict[str, float] | None:
     """Return the abundances at a common rate.
@@ -263,7 +262,7 @@ def _abundances_at(
     """
     parameters = problem.initial_parameters.copy()
     parameters[problem.parameters.names.index(f'{ELEMENT_LABEL}.rate')] = rate
-    solved = problem.programs[0].run(RunStateSpec(rate, problem.initial_state, parameters)).values_
+    solved = problem.programs[0].apply(RunState(rate, problem.initial_state, parameters)).values_
     found = {
         member[1].label: float(np.real(np.ravel(problem.states.read(solved, f'{ELEMENT_LABEL}.x_{position}'))[0]))
         for position, member in enumerate(members)

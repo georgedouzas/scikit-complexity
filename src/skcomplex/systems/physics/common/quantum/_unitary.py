@@ -7,7 +7,7 @@
 import qutip
 from qutip.solver import solver_base
 
-from .....core.engine.problems import OperatorProblemSpec
+from .....core.engine.problems import OperatorProblem
 from .....core.types import Array
 from ._operator import OperatorSolver
 
@@ -32,7 +32,7 @@ class UnitarySolver(OperatorSolver):
     Examples:
         >>> import numpy as np
         >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.core.components.interactions import Interaction
         >>> from skcomplex.core.components.laws.utils import local_operator
         >>> from skcomplex.core.types import Role
@@ -48,12 +48,12 @@ class UnitarySolver(OperatorSolver):
         ...         self.laws_ = [GeneratorLaw(local_operator(s.target.psi, SR.symbol('x')) / 2)]
         >>> z = [Observable('z', element='q', variable='z')]
         >>> system = System(elements=[QubitElement('q')], interactions=[Flip('flip')], solver=UnitarySolver())
-        >>> trajectory = system.prepare(z).simulate(until=np.pi, dt=np.pi, observables=z)
+        >>> trajectory = system.set_params(observables=z, until=np.pi, dt=np.pi).prepare().simulate()
         >>> float(round(trajectory.get_values('q.z')[-1], 6))
         -1.0
     """
 
-    def _get_unsupported(self, problem: OperatorProblemSpec) -> list[str]:
+    def _get_unsupported(self, problem: OperatorProblem) -> list[str]:
         """Return the dissipators or the density matrix of a problem.
 
         Unitary evolution does not run them.

@@ -11,19 +11,19 @@ from math import prod
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, SR, Expression
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from .types import Candidates
 
 SHMULEVICH_INPUTS = ('x1', 'x2', 'x3')
@@ -105,9 +105,9 @@ class ProbabilisticFunctionInteraction(Interaction):
         (0.7, 0.3)
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -136,14 +136,14 @@ class ProbabilisticFunctionInteraction(Interaction):
         """Return the value of one truth table of the inputs."""
         return sum((self._get_pattern(inputs, index) for index, entry in enumerate(table) if entry), start=SR(0))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The tables and the probabilities differ in number, or a table does not have one entry per pattern.
         """
-        super()._check_arguments()
+        super()._check()
         if len(self.tables) != len(self.probabilities):
             error_msg = (
                 f'ProbabilisticFunction {self.label} has {len(self.tables)} tables and {len(self.probabilities)} '
@@ -178,7 +178,7 @@ class ProbabilisticFunctionInteraction(Interaction):
 
         One draw serves the value and its record.
         """
-        return categorical('function', list(self.probabilities))
+        return draw('function', 'categorical', weights=list(self.probabilities))
 
     def _get_drawn_value(self, namespace: SimpleNamespace) -> Expression:
         """Return the value of the drawn truth table of the inputs."""
@@ -216,11 +216,38 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Shmulevich et al. 2002
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ProbabilisticBooleanNetworkSystem
@@ -228,35 +255,43 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         (0.6, 0.4)
     """
 
-    field = 'biology/systems_biology'
-    topics = ('boolean network', 'gene regulation', 'discrete map', 'stochastic')
-    references = ('Shmulevich et al. 2002', 'Raman 2021')
-    until = 100
-    dt = 1
+    _topics = ('boolean network', 'gene regulation', 'discrete map', 'stochastic')
 
     def __init__(
         self,
-        network: Mapping[str, Candidates] | None = None,
         *,
+        network: Mapping[str, Candidates] | None = None,
         inputs: Sequence[str] = SHMULEVICH_INPUTS,
         active: Sequence[str] = ('x1',),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.network = network
         self.inputs = inputs
         self.active = active
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a probabilistic Boolean network.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a probabilistic Boolean network."""
         chosen = SHMULEVICH_NETWORK if self.network is None else self.network
         nodes = [ProbabilisticNodeElement(name, x=int(name in self.active)) for name in chosen]
         functions = [
@@ -269,4 +304,4 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
             )
             for name, candidates in chosen.items()
         ]
-        self.system_ = System(self.label, elements=nodes, interactions=functions)
+        return System(self.label, elements=nodes, interactions=functions)

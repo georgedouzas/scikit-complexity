@@ -24,8 +24,8 @@ def _heaps(adjacency, rho, nu, steps):
 
 def _run(graph, steps, seed=0, **arguments):
     """Return the trajectory of the urns of a graph."""
-    system = InteractingUrnsNetworkSystem(graph, **arguments).prepare().system_
-    return system.prepare().simulate(until=steps, random_state=seed)
+    system = InteractingUrnsNetworkSystem(graph=graph, **arguments).prepare().system_
+    return system.set_params(random_state=seed).prepare().simulate(until=steps)
 
 
 def test_isolated_urns_follow_heaps_law_of_the_urn_with_triggering():
@@ -62,3 +62,13 @@ def test_the_centre_of_a_star_discovers_faster_than_its_leaves():
     assert novelties[0] > novelties[1:].max()
     assert expected[0] > expected[1:].max()
     assert novelties[0] == pytest.approx(expected[0], rel=0.25)
+
+
+def test_triggering_holds_the_reinforcement():
+    """Test that the triggering holds `rho` and `nu`, and every draw of a lone urn adds `rho` balls once it is set."""
+    system = InteractingUrnsNetworkSystem(graph=nx.empty_graph(1), rho=2, nu=1).prepare().system_
+    assert (system.get_params()['triggering__rho'], system.get_params()['triggering__nu']) == (2, 1)
+    trajectory = system.set_params(triggering__rho=5, random_state=0).prepare().simulate(until=3)
+    novelties = trajectory.get_agents('urns', 3).values['novelties'][0]
+    counts = trajectory.get_agents('balls', 3).values['count']
+    assert counts.sum() == 2 + 3 * 5 + 2 * novelties

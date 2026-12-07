@@ -15,15 +15,20 @@ from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import EventLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.mechanics import PendulumSwingInteraction
-from ..common.particles import LinearDragInteraction, PeriodicForceInteraction, RestoringForceInteraction
+from ..common.particles import (
+    FreeFlightInteraction,
+    InertiaInteraction,
+    LinearDragInteraction,
+    PeriodicForceInteraction,
+    RestoringForceInteraction,
+)
 
 WALL_POINTS = 200
 GRAVITY = 9.81
@@ -65,7 +70,8 @@ def _get_disc_wall(radius: float, **_: float) -> list[np.ndarray]:
 class DiscBilliardElement(Element):
     """Particle moving freely in the plane inside a disc.
 
-    The particle has the position `(x, y)` and the velocity `(vx, vy)`, and the disc the radius `radius`.
+    The particle has the position `(x, y)` and the velocity `(vx, vy)`, and the radius of the disc is a parameter of
+    `DiscWallInteraction`.
 
     Args:
         label:
@@ -83,16 +89,13 @@ class DiscBilliardElement(Element):
         vy:
             The initial vertical velocity.
 
-        radius:
-            The radius of the disc.
-
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DiscBilliardElement
-        >>> DiscBilliardElement('particle', radius=2.0).radius
+        >>> DiscBilliardElement('particle', vx=2.0).vx
         2.0
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y'), 'trail': None, 'outline': _get_disc_wall})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'outline': _get_disc_wall})
 
     def __init__(
         self,
@@ -102,23 +105,21 @@ class DiscBilliardElement(Element):
         y: float = 0.0,
         vx: float = 0.4,
         vy: float = 1.0,
-        radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.vx = vx
         self.vy = vy
-        self.radius = radius
 
 
 class HangingBallElement(Element):
-    """Ball hanging on a string of length `length`.
+    """Ball hanging on a string.
 
     The ball swings with small amplitude about its rest position.
 
     The horizontal position is `x` and its derivative `x'` is the velocity. For small amplitudes the ball moves in the
-    potential `g (x - rest)² / (2 length)`.
+    potential `g (x - rest)² / (2 length)` of `HangingSwingInteraction`.
 
     Args:
         label:
@@ -127,21 +128,12 @@ class HangingBallElement(Element):
         x:
             The initial horizontal position.
 
-        rest:
-            The rest position.
-
-        g:
-            The gravitational acceleration.
-
-        length:
-            The length of the string.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HangingBallElement
-        >>> HangingBallElement('ball', rest=0.5).rest
+        >>> HangingBallElement('ball', x=0.5).x
         0.5
     """
 
@@ -150,16 +142,10 @@ class HangingBallElement(Element):
         label: str,
         *,
         x: float = 0.0,
-        rest: float = 0.0,
-        g: float = 9.81,
-        length: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
-        self.rest = rest
-        self.g = g
-        self.length = length
 
 
 class ElasticCollisionInteraction(Interaction):
@@ -189,7 +175,7 @@ class ElasticCollisionInteraction(Interaction):
         0.2
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -221,7 +207,7 @@ class HangingSwingInteraction(Interaction):
     """Small swing of a hanging ball about its rest position.
 
     The position `x` of the target follows `x'' = -g (x - rest) / length`, with the gravity `g`, the rest position
-    `rest`, and the length `length` of the string, all values of the target.
+    `rest`, and the length `length` of the string.
 
     Args:
         label:
@@ -230,28 +216,48 @@ class HangingSwingInteraction(Interaction):
         target:
             The path of the ball.
 
+        g:
+            The gravitational acceleration.
+
+        rest:
+            The rest position.
+
+        length:
+            The length of the string.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HangingSwingInteraction
         >>> HangingSwingInteraction('swing', target='ball').target
         'ball'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
+        rest: float = 0.0,
+        length: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
+        self.rest = rest
+        self.length = length
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the ball.
 
         Args:
             context:
-                The namespace of the ball and the time `t`.
+                The namespace of the ball, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        ball = context.target
-        self.laws_ = [RateLaw(ball.x.diff(context.t, 2), -ball.g * (ball.x - ball.rest) / ball.length)]
+        x = context.target.x
+        self.laws_ = [RateLaw(x.diff(context.t, 2), -context.g * (x - context.rest) / context.length)]
 
 
 class UniformGravityInteraction(Interaction):
@@ -276,7 +282,7 @@ class UniformGravityInteraction(Interaction):
         1.62
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, g: float = GRAVITY, coordinate: str = 'y') -> None:
         super().__init__(label)
@@ -318,7 +324,7 @@ class FloorImpactInteraction(Interaction):
         0.5
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(self, label: str, *, target: Role, e: Annotated[float, RealSet.closed(0, 1)] = 1.0) -> None:
         super().__init__(label)
@@ -339,42 +345,6 @@ class FloorImpactInteraction(Interaction):
         self.laws_ = [EventLaw(height, reset, direction=-1, label=self.label)]
 
 
-class FreeFlightInteraction(Interaction):
-    """Free flight of a particle in the plane, `x' = vx` and `y' = vy`.
-
-    The velocity `(vx, vy)` changes only at the walls, so the particle moves along straight lines between them.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the particle.
-
-    Examples:
-        >>> from skcomplex.systems.physics.mechanics import FreeFlightInteraction
-        >>> FreeFlightInteraction('flight', target='particle').target
-        'particle'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rates of the position of the particle.
-
-        Args:
-            context:
-                The namespace of the particle and the time `t`.
-        """
-        super()._prepare(context)
-        p, t = context.target, context.t
-        self.laws_ = [RateLaw(p.x.diff(t), p.vx), RateLaw(p.y.diff(t), p.vy)]
-
-
 class DiscWallInteraction(Interaction):
     """Specular reflection of a particle off the wall of a disc of radius `radius`.
 
@@ -387,19 +357,23 @@ class DiscWallInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the particle, whose values are `x`, `y`, `vx`, `vy`, and `radius`.
+            The path of the particle, whose values are `x`, `y`, `vx`, and `vy`.
+
+        radius:
+            The radius of the disc.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DiscWallInteraction
-        >>> DiscWallInteraction('bounce', target='particle').target
-        'particle'
+        >>> DiscWallInteraction('bounce', target='particle', radius=2.0).radius
+        2.0
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, radius: Annotated[float, RealSet.open(0, oo)] = 1.0) -> None:
         super().__init__(label)
         self.target = target
+        self.radius = radius
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the event that reflects the velocity about the normal of the wall.
@@ -410,7 +384,7 @@ class DiscWallInteraction(Interaction):
         """
         super()._prepare(context)
         p = context.target
-        guard = p.x**2 + p.y**2 - p.radius**2
+        guard = p.x**2 + p.y**2 - context.radius**2
         normal = [2 * p.x, 2 * p.y]
         velocities = [p.vx, p.vy]
         speed = sum((v * n for v, n in zip(velocities, normal, strict=True)), SR(0))
@@ -422,7 +396,8 @@ class DiscWallInteraction(Interaction):
 class ProjectileSystem(systems.BaseSystem):
     """A particle launched under uniform gravity, optionally slowed by linear drag.
 
-    The system has the particle `ball` at the position `(ball.x, ball.y)`, with the height `ball.y`.
+    The system has the particle `ball` at the position `(ball.x, ball.y)`, with the height `ball.y`, whose mass the
+    interaction `inertia` holds.
 
     Args:
         speed:
@@ -440,61 +415,97 @@ class ProjectileSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Newton 1687
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ProjectileSystem
-        >>> trajectory = ProjectileSystem(speed=5.0, angle=90.0).prepare().simulate(until=0.1)
+        >>> trajectory = ProjectileSystem(speed=5.0, angle=90.0, until=0.1).prepare().simulate()
         >>> float(trajectory.get_values("ball.x'")[0]), float(trajectory.get_values("ball.y'")[0])
         (0.0, 5.0)
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'ode')
-    references = ('Newton 1687',)
-    until = 2.0
-    dt = 0.01
+    _topics = ('mechanics', 'ode')
 
     def __init__(
         self,
+        *,
         speed: float = 10.0,
         angle: float = 45.0,
-        *,
         mass: float = 1.0,
         drag: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.speed = speed
         self.angle = angle
         self.mass = mass
         self.drag = drag
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a particle launched under uniform gravity, optionally slowed by linear drag.
+    def _build_system(self) -> systems.System:
+        """Return the system of a particle launched under uniform gravity, optionally slowed by linear drag.
 
         The drag acts even when its coefficient is zero, so that the horizontal position moves as a state.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
         radians = np.radians(self.angle)
         speeds = [round(float(self.speed * trig(radians)), 12) for trig in (np.cos, np.sin)]
         interactions = [
+            InertiaInteraction('inertia', target='ball', mass=self.mass),
             UniformGravityInteraction('gravity', target='ball'),
             LinearDragInteraction('drag', target='ball', gamma=self.drag, coordinates=('x', 'y')),
         ]
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
-            elements=[Element('ball', values={'x': 0.0, 'y': 0.0, "x'": speeds[0], "y'": speeds[1], 'm': self.mass})],
+            elements=[Element('ball', values={'x': 0.0, 'y': 0.0, "x'": speeds[0], "y'": speeds[1]})],
             interactions=interactions,
         )
 
@@ -502,7 +513,8 @@ class ProjectileSystem(systems.BaseSystem):
 class HarmonicOscillatorSystem(systems.BaseSystem):
     """A particle on a spring, optionally damped.
 
-    The system has the particle `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`.
+    The system has the particle `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`,
+    and the interaction `inertia` holds its mass.
 
     Args:
         x:
@@ -523,62 +535,100 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hooke 1678
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> HarmonicOscillatorSystem(k=4.0).prepare().system_.interactions[0].k
+        >>> HarmonicOscillatorSystem(k=4.0).prepare().system_.interactions[1].k
         4.0
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'ode', 'oscillation')
-    references = ('Hooke 1678',)
-    until = 20.0
-    dt = 0.05
+    _topics = ('mechanics', 'ode', 'oscillation')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         v: float = 0.0,
-        *,
         k: float = 1.0,
         mass: float = 1.0,
         damping: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.k = k
         self.mass = mass
         self.damping = damping
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a particle on a spring, optionally damped.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        interactions: list[BaseInteraction] = [RestoringForceInteraction('spring', target='mass', k=self.k)]
+    def _build_system(self) -> systems.System:
+        """Return the system of a particle on a spring, optionally damped."""
+        interactions: list[BaseInteraction] = [
+            InertiaInteraction('inertia', target='mass', mass=self.mass),
+            RestoringForceInteraction('spring', target='mass', k=self.k),
+        ]
         if self.damping:
             interactions.append(LinearDragInteraction('damping', target='mass', gamma=self.damping))
-        mass = Element('mass', values={'x': self.x, "x'": self.v, 'm': self.mass})
-        self.system_ = systems.System(self.label, elements=[mass], interactions=interactions)
+        mass = Element('mass', values={'x': self.x, "x'": self.v})
+        return systems.System(self.label, elements=[mass], interactions=interactions)
 
 
 class PendulumSystem(systems.BaseSystem):
     """A pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`.
 
-    The system has the pendulum `bob`, with the angle `bob.theta` and the angular velocity `bob.theta'`.
+    The system has the pendulum `bob`, with the angle `bob.theta` and the angular velocity `bob.theta'`, and the
+    interaction `swing` holds the mass of the bob and the length of the rod.
 
     Args:
         theta:
@@ -599,58 +649,89 @@ class PendulumSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Newton 1687
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import PendulumSystem
-        >>> trajectory = PendulumSystem(theta=0.1).prepare().simulate(until=1.0, dt=1.0)
+        >>> trajectory = PendulumSystem(theta=0.1, until=1.0, dt=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('bob.theta')[0]), 1)
         0.1
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'ode', 'second order', 'oscillation')
-    references = ('Newton 1687',)
-    until = 10.0
-    dt = 0.01
+    _topics = ('mechanics', 'ode', 'second order', 'oscillation')
 
     def __init__(
         self,
+        *,
         theta: float = 0.5,
         omega: float = 0.0,
-        *,
         m: float = 1.0,
         g: float = 9.81,
         l: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.theta = theta
         self.omega = omega
         self.m = m
         self.g = g
         self.l = l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        bob = Element('bob', values={'theta': self.theta, "theta'": self.omega, 'm': self.m, 'g': self.g, 'l': self.l})
-        self.system_ = systems.System(
-            self.label,
-            elements=[bob],
-            interactions=[PendulumSwingInteraction('swing', target='bob')],
-        )
+    def _build_system(self) -> systems.System:
+        """Return the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`."""
+        bob = Element('bob', values={'theta': self.theta, "theta'": self.omega})
+        swing = PendulumSwingInteraction('swing', target='bob', mass=self.m, length=self.l, g=self.g)
+        return systems.System(self.label, elements=[bob], interactions=[swing])
 
 
 class DrivenDampedOscillatorSystem(systems.BaseSystem):
@@ -658,7 +739,8 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
 
     The mass follows `m x'' = -k x - c x' + F cos(ω t)`.
 
-    The system has the mass `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`.
+    The system has the mass `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`, and
+    the interaction `inertia` holds its mass.
 
     Args:
         x:
@@ -685,39 +767,79 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hooke 1678
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DrivenDampedOscillatorSystem
-        >>> DrivenDampedOscillatorSystem(F=0.5).prepare().system_.interactions[2].F
+        >>> DrivenDampedOscillatorSystem(F=0.5).prepare().system_.interactions[3].F
         0.5
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
-    references = ('Hooke 1678',)
-    until = 50.0
-    dt = 0.05
+    _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         v: float = 0.0,
-        *,
         m: float = 1.0,
         k: float = 1.0,
         c: float = 0.1,
         F: float = 0.0,
         omega: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.v = v
         self.m = m
@@ -726,18 +848,13 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         self.F = F
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a mass on a spring with damping and a periodic force.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = systems.System(
+    def _build_system(self) -> systems.System:
+        """Return the system of a mass on a spring with damping and a periodic force."""
+        return systems.System(
             self.label,
-            elements=[Element('mass', values={'x': self.x, "x'": self.v, 'm': self.m})],
+            elements=[Element('mass', values={'x': self.x, "x'": self.v})],
             interactions=[
+                InertiaInteraction('inertia', target='mass', mass=self.m),
                 RestoringForceInteraction('spring', target='mass', k=self.k),
                 LinearDragInteraction('damping', target='mass', gamma=self.c),
                 PeriodicForceInteraction('drive', target='mass', F=self.F, omega=self.omega),
@@ -770,51 +887,86 @@ class BouncingBallSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Strogatz 2015
+        - Hairer, Nørsett, and Wanner 1993
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BouncingBallSystem
-        >>> trajectory = BouncingBallSystem().prepare().simulate(until=1.0, dt=0.01)
+        >>> trajectory = BouncingBallSystem(until=1.0, dt=0.01).prepare().simulate()
         >>> round(trajectory.events[0].time, 6)
         0.451524
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'events', 'impacts')
-    references = ('Strogatz 2015', 'Hairer, Nørsett, and Wanner 1993')
-    until = 3.0
-    dt = 0.01
+    _topics = ('mechanics', 'events', 'impacts')
 
     def __init__(
         self,
+        *,
         h: float = 1.0,
         v: float = 0.0,
-        *,
         g: float = 9.81,
         e: float = 0.8,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 3.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.h = h
         self.v = v
         self.g = g
         self.e = e
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ball that falls under gravity and bounces off the floor.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = systems.System(
+    def _build_system(self) -> systems.System:
+        """Return the system of a ball that falls under gravity and bounces off the floor."""
+        return systems.System(
             self.label,
             elements=[BouncingBallElement('ball', h=self.h, values={"h'": self.v})],
             interactions=[
@@ -855,11 +1007,37 @@ class NewtonsCradleSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hinch and Saint-Jean 1999
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import NewtonsCradleSystem
@@ -867,26 +1045,40 @@ class NewtonsCradleSystem(systems.BaseSystem):
         5
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'events', 'impacts', 'momentum')
-    references = ('Hinch and Saint-Jean 1999',)
-    until = 5.0
-    dt = 0.01
+    _topics = ('mechanics', 'events', 'impacts', 'momentum')
 
     def __init__(
         self,
-        n_balls: int = 5,
         *,
+        n_balls: int = 5,
         speed: float = 0.5,
         diameter: float = 0.1,
         gap: float = 0.001,
         length: float = 1.0,
         g: float = 9.81,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_balls = n_balls
         self.speed = speed
         self.diameter = diameter
@@ -894,28 +1086,22 @@ class NewtonsCradleSystem(systems.BaseSystem):
         self.length = length
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of pendulum balls in a row that pass momentum along by elastic collisions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of pendulum balls in a row that pass momentum along by elastic collisions."""
         spacing = self.diameter + self.gap
         elements = [
-            HangingBallElement(
-                f'ball_{index}',
-                x=index * spacing,
-                rest=index * spacing,
-                g=self.g,
-                length=self.length,
-                values={"x'": self.speed if index == 0 else 0.0},
-            )
+            HangingBallElement(f'ball_{index}', x=index * spacing, values={"x'": self.speed if index == 0 else 0.0})
             for index in range(self.n_balls)
         ]
         swings: list[BaseInteraction] = [
-            HangingSwingInteraction(f'swing_{index}', target=f'ball_{index}') for index in range(self.n_balls)
+            HangingSwingInteraction(
+                f'swing_{index}',
+                target=f'ball_{index}',
+                g=self.g,
+                rest=index * spacing,
+                length=self.length,
+            )
+            for index in range(self.n_balls)
         ]
         collisions: list[BaseInteraction] = [
             ElasticCollisionInteraction(
@@ -926,7 +1112,7 @@ class NewtonsCradleSystem(systems.BaseSystem):
             )
             for index in range(self.n_balls - 1)
         ]
-        self.system_ = systems.System(self.label, elements=elements, interactions=[*swings, *collisions])
+        return systems.System(self.label, elements=elements, interactions=[*swings, *collisions])
 
 
 class CircularBilliardSystem(systems.BaseSystem):
@@ -954,57 +1140,92 @@ class CircularBilliardSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Tabachnikov 2005
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CircularBilliardSystem
-        >>> CircularBilliardSystem(radius=2.0).prepare().system_.elements[0].radius
+        >>> CircularBilliardSystem(radius=2.0).prepare().system_.interactions[1].radius
         2.0
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'events', 'billiard', 'integrable')
-    references = ('Tabachnikov 2005', 'Datseris and Parlitz 2022')
-    until = 20.0
-    dt = 0.05
+    _topics = ('mechanics', 'events', 'billiard', 'integrable')
 
     def __init__(
         self,
+        *,
         x: float = 0.3,
         y: float = 0.0,
         vx: float = 0.4,
         vy: float = 1.0,
-        *,
         radius: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.vx = vx
         self.vy = vy
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a particle moving freely inside a circle and reflecting off its wall.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        particle = DiscBilliardElement('particle', x=self.x, y=self.y, vx=self.vx, vy=self.vy, radius=self.radius)
-        self.system_ = systems.System(
+    def _build_system(self) -> systems.System:
+        """Return the system of a particle moving freely inside a circle and reflecting off its wall."""
+        particle = DiscBilliardElement('particle', x=self.x, y=self.y, vx=self.vx, vy=self.vy)
+        return systems.System(
             self.label,
             elements=[particle],
             interactions=[
                 FreeFlightInteraction('flight', target='particle'),
-                DiscWallInteraction('bounce', target='particle'),
+                DiscWallInteraction('bounce', target='particle', radius=self.radius),
             ],
         )

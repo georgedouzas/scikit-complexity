@@ -16,9 +16,9 @@ from ...base import BaseConfig
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import ValidationError
 from ..enums import ComplexComponentKind
-from ..problems import AgentSnapshotSpec, BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
-from ..problems._layout_spec import LayoutSpec
+from ..problems import AgentSnapshotResult, BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
+from ..problems._layout import Layout
 
 UPWARD = np.array([1.0, -1.0])
 LAYOUT_SEED = 0
@@ -71,14 +71,16 @@ PHASE_PALETTE = (
 )
 
 
-class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
+class BaseVisual(BaseConfig[BaseProblem, Frame]):
     """An abstract visual, which logs a component of a system to Rerun at every frame.
 
     A subclass draws the values of one element or group in the Rerun viewer, such as the prey of a predator and prey
     system in `ScalarsVisual(path='prey')`. `prepare(problem)` finds the element at `path` and sets the views that show
-    it, and `run(frame)` draws it at one frame. A subclass draws elements with `_log`, agents with `_log_agents`, and
-    names its views with `_views`. A subclass lists the options that take numbers in `numeric_options`, so that
-    `RerunObserver` evaluates such an option given as an expression of parameters, such as `'R_0 / 2'`.
+    it, and `apply(frame)` draws it at one frame. A subclass draws elements with `_log`, agents with `_log_agents`, and
+    names its views with `_views`. A subclass lists the options that take numbers in `_numeric_options`, so that
+    `RerunObserver` evaluates such an option given as an expression of parameters, such as `'R_0 / 2'`. A visual reads
+    the parameters of the interactions that bind its element beside the values of the element, by their names, so the
+    length `l` of a pendulum is drawn the same whether the element or the interaction that swings it holds it.
     `RerunObserver` builds one visual per element. Its subclasses draw the populations of an ecosystem, the spins of a
     magnet, and the traders of a market.
 
@@ -104,6 +106,10 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
         layouts_:
             The positions of the nodes of every network drawn so far, by the id of its graph.
 
+        value_names_:
+            The dotted name of every value the visual reads, by its short name: the parameters of the interactions
+            that bind the element, then the parameters and states of the element.
+
         views_:
             The Rerun views that show what the visual logs, each with an entity path of the element as origin.
 
@@ -114,13 +120,13 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
     Examples:
         >>> from skcomplex.core.engine.viz import ScalarsVisual
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> problem = LotkaVolterraSystem().prepare().simulate(until=0).problem
+        >>> problem = LotkaVolterraSystem(until=0).prepare().simulate().problem
         >>> visual = ScalarsVisual(path='prey').prepare(problem)
         >>> visual.element_.path, str(visual.views_[0].origin)
         ('prey', 'prey')
     """
 
-    numeric_options: ClassVar[tuple[str, ...]] = ()
+    _numeric_options: ClassVar[tuple[str, ...]] = ()
 
     def __init__(self, *, path: str | None = None, recording: rr.RecordingStream | None = None) -> None:
         self.path = path
@@ -137,7 +143,7 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
             error_msg = f'path = {self.path!r} must be the entity path of the element or agent group to draw.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Find the element at the path, keep the recording and space, and set the views.
 
         It first raises an error unless the path is a string. The space kept is that of the agents.
@@ -155,7 +161,7 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
             error_msg = 'A visual prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ValidationError(error_msg)
         problem = context
-        items: list[CompiledElementSpec | _CompiledAgentsSpec] = [*problem.elements, *problem.agents]
+        items: list[CompiledElement | _CompiledAgents] = [*problem.elements, *problem.agents]
         elements = {item.path: item for item in items}
         if self.path not in elements:
             error_msg = (
@@ -163,13 +169,15 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
                 f'{", ".join(elements)}.'
             )
             raise ValidationError(error_msg)
-        self.element_: CompiledElementSpec | _CompiledAgentsSpec = elements[self.path]
+        self.element_: CompiledElement | _CompiledAgents = elements[self.path]
         self.recording_ = self.recording if self.recording is not None else rr.get_data_recording()
         self.space_: BaseSpace | None = problem.agent_space
         self.layouts_: dict[int, dict[str, npt.NDArray[np.float64]]] = {}
+        states = self.element_.states if isinstance(self.element_, CompiledElement) else {}
+        self.value_names_: dict[str, str] = {**self._get_parameter_names(self.element_, problem), **states}
         self.views_ = self._get_views(self.element_, problem)
 
-    def _run(self, inputs: FrameSpec | None) -> None:
+    def _apply(self, inputs: Frame | None) -> None:
         """Log the element at a frame.
 
         When the element is an agent group, it logs the agents of the frame.
@@ -183,19 +191,19 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
                 No frame is passed, or no Rerun recording is active.
         """
         if inputs is None:
-            error_msg = 'A visual runs on a frame. Pass the frame to `run`.'
+            error_msg = 'A visual runs on a frame. Pass the frame to `apply`.'
             raise ValidationError(error_msg)
         if self.recording_ is None:
             error_msg = 'No Rerun recording is active. Pass `recording` or start one with `rerun.init`.'
             raise ValidationError(error_msg)
-        if isinstance(self.element_, _CompiledAgentsSpec):
+        if isinstance(self.element_, _CompiledAgents):
             snapshot = inputs.agents.get(self.element_.path)
             if snapshot is not None:
-                self._log_agents(self.recording_, self.element_.path, snapshot, self.space_)
+                self._log_agents(self.recording_, self.element_.path, snapshot, self.space_, inputs)
             return
         self._log(self.recording_, self.element_, inputs)
 
-    def prepare(self, problem: BaseProblemSpec | None = None) -> Self:
+    def prepare(self, problem: BaseProblem | None = None) -> Self:
         """Prepare the checked visual for the element at its path in a compiled problem.
 
         Args:
@@ -212,7 +220,7 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
         """
         return super().prepare(problem)
 
-    def run(self, frame: FrameSpec | None = None, final: bool = False) -> Self:
+    def apply(self, frame: Frame | None = None, final: bool = False) -> Self:
         """Log the element or the agents of the visual at a frame.
 
         Args:
@@ -226,13 +234,13 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
             self:
                 The visual.
         """
-        super().run(frame, final)
+        super().apply(frame, final)
         return self
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the Rerun views that show what the visual logs for an element.
 
@@ -240,7 +248,7 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
         """
         return []
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the state of a compiled element at one frame.
 
         A subclass that logs elements implements it.
@@ -251,13 +259,47 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
         self,
         recording: rr.RecordingStream,
         path: str,
-        snapshot: AgentSnapshotSpec,
+        snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
+        frame: Frame,
     ) -> None:
         """Log the agents of a group at one frame.
 
-        By default, log nothing.
+        The frame gives the parameters at that frame. By default, log nothing.
         """
+
+    @staticmethod
+    def _get_parameter_names(element: CompiledElement | _CompiledAgents, problem: BaseProblem) -> dict[str, str]:
+        """Return the dotted names of the parameters a visual of an element reads.
+
+        They are the parameters of the interactions whose roles bind the element, then the parameters of the element,
+        which hide a parameter of an interaction of the same name. A name that two interactions give to different
+        parameters is left out, since it names neither.
+
+        Args:
+            element:
+                The compiled element or agents.
+
+            problem:
+                The compiled problem.
+
+        Returns:
+            names:
+                The dotted names, such as `{'l': 'swing.l'}`, by short name.
+        """
+        found: dict[str, set[str]] = {}
+        for interaction in problem.interactions:
+            bound = [
+                path for value in interaction.roles.values() for path in ([value] if isinstance(value, str) else value)
+            ]
+            if element.path not in bound:
+                continue
+            prefix = f'{interaction.path}.'
+            for name in problem.parameters.names:
+                if name.startswith(prefix):
+                    found.setdefault(name.removeprefix(prefix), set()).add(name)
+        shared = {short: next(iter(names)) for short, names in found.items() if len(names) == 1}
+        return {**shared, **element.parameters}
 
     def _get_colors(
         self,
@@ -377,10 +419,10 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
     def _get_state_path(path: str, state: str) -> str:
         """Return the entity path of a state, naming a derivative with primes.
 
-        The derivative `x_d1` of `node_0` is logged under the escaped form of `node_0/x'`, as Rerun writes a prime in
-        an entity path.
+        The derivative `x_d1` of `node_0` is logged under the escaped form of `node_0/x'`, as Rerun writes a prime in an
+        entity path.
         """
-        return f'{path}/{rr.escape_entity_path_part(LayoutSpec._get_display_name(state))}'
+        return f'{path}/{rr.escape_entity_path_part(Layout.get_display_name(state))}'
 
     @staticmethod
     def _log_scalars(recording: rr.RecordingStream, path: str, value: object) -> None:

@@ -6,7 +6,7 @@ It is the conserved scalar field theory of motility-induced phase separation wit
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,16 +14,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import divergence, gradient, laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
+
+ACTIVE_SYSTEM_B_SOLVER = SDESolver(dt=0.02)
 
 
 class ActiveScalarElement(Element):
@@ -83,7 +84,7 @@ class ActiveCahnHilliardInteraction(Interaction):
         4.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -152,26 +153,50 @@ class ActiveSystemBSystem(BaseSystem):
         D:
             The temperature of the conserved noise.
 
-        random_state:
-            The seed or generator of the initial noise of amplitude 0.05 around the mean.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial noise of amplitude 0.05 around the mean.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fodor, Jack, and Cates 2022
+        - Wittkowski et al. 2014
+        - Tjhung, Nardini, and Cates 2018
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveSystemBSystem
-        >>> ActiveSystemBSystem((8, 8), zeta=0.0).prepare().system_.interactions[0].zeta
+        >>> ActiveSystemBSystem(shape=(8, 8), zeta=0.0).prepare().system_.interactions[0].zeta
         0.0
     """
 
-    field = 'physics/active_matter'
-    topics = (
+    _topics = (
         'field',
         'active matter',
         'phase separation',
@@ -180,43 +205,50 @@ class ActiveSystemBSystem(BaseSystem):
         'system b',
         'spde',
     )
-    references = ('Fodor, Jack, and Cates 2022', 'Wittkowski et al. 2014', 'Tjhung, Nardini, and Cates 2018')
-    until = 1500.0
-    dt = 30.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         mean: float = 0.4,
         kappa: float = 1.0,
         lam: float = 1.0,
         zeta: float = 4.0,
         D: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 30.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACTIVE_SYSTEM_B_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.mean = mean
         self.kappa = kappa
         self.lam = lam
         self.zeta = zeta
         self.D = D
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Active System B+, the conserved field theory of the density of active particles.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Active System B+, the conserved field theory of the density of active particles."""
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         phi = self.mean + 0.05 * rng.uniform(-1.0, 1.0, shape)
         currents = ActiveCahnHilliardInteraction(
             'currents',
@@ -226,10 +258,9 @@ class ActiveSystemBSystem(BaseSystem):
             zeta=self.zeta,
             D=self.D,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ActiveScalarElement('fluid', phi=phi.ravel(), space=LatticeSpace(shape))],
             interactions=[currents],
-            solver=EulerMaruyamaSolver(dt=0.02),
             backend=NumbaBackend(),
         )

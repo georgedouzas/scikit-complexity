@@ -3,34 +3,31 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import networkx as nx
 import numpy as np
 import numpy.typing as npt
 
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_fields, _read_networks
+from ._base import _check_choice, _get_kind_params, _read_fields, _read_networks, _validate_source
 from ._correlation import _correlation_function
 from ._neighbors import _pairs
 from ._spectrum import _mode_power, _structure_factor
 from .types import DataSource
 
-KINDS = ('size', 'growth', 'wavelength', 'interface-density')
-METHODS = ('moment', 'zero')
-SETTINGS = {
-    'size': {'method', 'spacing', 'times'},
-    'growth': {'method', 'spacing', 'fit_range', 'times'},
-    'wavelength': {'spacing', 'times'},
-    'interface-density': {'attribute', 'times'},
+KINDS: dict[str, dict[str, object]] = {
+    'size': {'method': 'moment', 'spacing': 1.0},
+    'growth': {'method': 'moment', 'spacing': 1.0, 'fit_range': None},
+    'wavelength': {'spacing': 1.0},
+    'interface-density': {},
 }
+METHODS = ('moment', 'zero')
 MIN_LINE_POINTS = 2
-TAGS = AnalysisTags(DataKind.FIELD)
 
 
 @dataclass(frozen=True)
@@ -39,14 +36,12 @@ class DomainsResult:
 
     It holds the size of the regions of equal value in every frame, the exponent of their growth, the dominant
     wavelength and orientation of a pattern, or the share of neighbours that differ, such as `[0.25]` for stripes two
-    sites wide. It reports the growth of magnetic domains, of regions of opinion, and of the phases of an alloy.
+    sites wide. It reports the growth of magnetic domains, of regions of opinion, and of the phases of an alloy. The
+    fields the kind does not fill are `None`.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        frames:
-            The frames of the field, or the graph.
-
         times:
             The time of every frame.
 
@@ -57,10 +52,7 @@ class DomainsResult:
             The growth exponent of the domain size, for `'growth'`.
 
         wavelength:
-            The wavelength of the peak of every frame, for `'wavelength'`.
-
-        wavenumber:
-            The wavenumber of the peak of every frame, for `'wavelength'`.
+            The wavelength of the peak of every frame, `2 pi` over its wavenumber, for `'wavelength'`.
 
         orientation:
             The orientation order of the wave vectors near the peak of every frame, for `'wavelength'`.
@@ -77,24 +69,21 @@ class DomainsResult:
         [0.25]
     """
 
-    frames: list[nx.Graph] | Array
     times: Array
     size: Array | None = None
     exponent: float | None = None
     wavelength: Array | None = None
-    wavenumber: Array | None = None
     orientation: Array | None = None
     density: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field')))
 def domains(
     source: DataSource,
     *,
     kind: str = 'size',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    method: str = 'moment',
-    spacing: float = 1.0,
-    fit_range: tuple[float, float] | None = None,
     times: Sequence[float] | None = None,
     attribute: str = 'state',
 ) -> DomainsResult:
@@ -120,17 +109,13 @@ def domains(
             gives the share of neighbouring pairs whose values differ, on a periodic grid or along the edges of a
             network.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `method` is the
+            domain size method, `'moment'` or `'zero'`, `spacing` the distance between neighbouring sites, and
+            `fit_range` the first and last times of the growth fit, or `None` for every positive time.
+
         variables:
             The lattice state of a trajectory to read, or `None` for the first one.
-
-        method:
-            The domain size method, `'moment'` or `'zero'`.
-
-        spacing:
-            The distance between neighbouring sites.
-
-        fit_range:
-            The first and last times of the growth fit, or `None` for every positive time.
 
         times:
             The time of every frame of an array, or `None` for an array of one frame.
@@ -140,11 +125,11 @@ def domains(
 
     Returns:
         result:
-            The frames, their times, and the domain measure of every frame.
+            The times of the frames and the domain measure of every frame.
 
     Raises:
         AnalysisError:
-            The kind or method is unknown, a setting the kind does not read is changed, the spacing is not positive,
+            The kind or method is unknown, a setting the kind does not read is given, the spacing is not positive,
             or a kind that reads a field is given a graph.
 
     See Also:
@@ -156,40 +141,24 @@ def domains(
         >>> domains([[1, 1, -1, -1]] * 4, kind='interface-density').density.tolist()
         [0.25]
     """
-    _check_choice('domains', 'kind', kind, KINDS)
+    _validate_source(domains, source)
+    params = _get_kind_params('domains', kind, kind_params, KINDS)
+    method, spacing = params.get('method', 'moment'), params.get('spacing', 1.0)
     _check_choice('domains', 'method', method, METHODS)
-    _check_settings(
-        domains,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        method=method,
-        spacing=spacing,
-        fit_range=fit_range,
-        times=times,
-        attribute=attribute,
-    )
     if spacing <= 0:
         error_msg = f'domains has spacing={spacing!r}. Use a positive spacing.'
         raise AnalysisError(error_msg)
     frames, frame_times = _read_frames(source, kind, variables, times)
     if kind in {'size', 'growth'}:
         size = np.asarray([_domain_size(frame, method, spacing) for frame in frames])
-        exponent = _growth_exponent(frame_times, size, fit_range) if kind == 'growth' else None
-        return DomainsResult(frames, frame_times, size=size, exponent=exponent)
+        exponent = _growth_exponent(frame_times, size, params['fit_range']) if kind == 'growth' else None
+        return DomainsResult(frame_times, size=size, exponent=exponent)
     if kind == 'wavelength':
-        patterns = np.asarray([_pattern(frame, spacing) for frame in frames]).reshape(-1, 3)
-        wavelength, wavenumber, orientation = patterns.T
-        return DomainsResult(
-            frames,
-            frame_times,
-            wavelength=wavelength,
-            wavenumber=wavenumber,
-            orientation=orientation,
-        )
+        patterns = np.asarray([_pattern(frame, spacing) for frame in frames]).reshape(-1, 2)
+        wavelength, orientation = patterns.T
+        return DomainsResult(frame_times, wavelength=wavelength, orientation=orientation)
     density = np.asarray([_interface_density(frame, attribute) for frame in frames])
-    return DomainsResult(frames, frame_times, density=density)
+    return DomainsResult(frame_times, density=density)
 
 
 def _read_frames(
@@ -206,7 +175,7 @@ def _read_frames(
         return _read_networks(source), np.zeros(1)
     name = variables[0] if variables else None
     frames = _read_fields(source, name)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return frames, np.asarray(source.times, dtype=float)
     if times is None:
         return frames[None], np.zeros(1)
@@ -243,8 +212,8 @@ def _growth_exponent(times: Array, sizes: Array, fit_range: tuple[float, float] 
     return float(np.polyfit(np.log(times[inside]), np.log(sizes[inside]), 1)[0])
 
 
-def _pattern(field: npt.ArrayLike, spacing: float) -> tuple[float, float, float]:
-    """Return the wavelength and the wavenumber of the structure factor peak.
+def _pattern(field: npt.ArrayLike, spacing: float) -> tuple[float, float]:
+    """Return the wavelength of the structure factor peak.
 
     The order of its orientation is returned too.
     """
@@ -259,7 +228,7 @@ def _pattern(field: npt.ArrayLike, spacing: float) -> tuple[float, float, float]
     angles = np.arctan2(axes[1], axes[0]) if grid.ndim > 1 else np.zeros_like(moduli)
     weights = power[near]
     orientation = float(np.abs(np.sum(weights * np.exp(2j * angles[near]))) / weights.sum())
-    return 2 * np.pi / peak, peak, orientation
+    return 2 * np.pi / peak, orientation
 
 
 def _interface_density(data: npt.ArrayLike | nx.Graph, attribute: str = 'state') -> float:

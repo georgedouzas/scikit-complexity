@@ -8,7 +8,7 @@ them give birth and die, and let them read each other on a grid, a network, or a
 ## Agents with rules
 
 This section lets a thousand walkers take random steps along a line. The walkers are one
-[`Element`](../core_components/elements.md#element) with `size=1000`, each with its own position `x`. The interaction
+[`Element`](../core_components/elements.md#element) with `n_members=1000`, each with its own position `x`. The interaction
 `Walk` binds the walkers through its role `target`, and its `_prepare` sets the law
 [`UpdateLaw`](../core_components/laws.md#updatelaw)`(s.target, self.move)`. An update law whose target is a group and
 whose value is a function is a rule: every walker runs `move(agent, system)` once per step.
@@ -32,12 +32,12 @@ class Walk(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.move)]
 
     def move(self, agent, system):
-        agent.x += self.step * system.rng.normal()
+        agent.x += self.step * system.random_state.normal()
 
 
-walkers = Element('walkers', values={'x': 0.0}, size=1000)
-system = System(elements=[walkers], interactions=[Walk('walk')]).prepare()
-x = system.simulate(until=100, random_state=0).get_agents('walkers', 100).values['x']
+walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
+system = System(elements=[walkers], interactions=[Walk('walk')], random_state=0, until=100).prepare()
+x = system.simulate().get_agents('walkers', 100).values['x']
 system.states_, system.form_, round(float(x.var()))
 ```
 
@@ -47,13 +47,13 @@ is 98, close to the number of steps, as a random walk spreads.
 - The rule reads and sets the values of its agent as attributes, such as `agent.x`. Since a rule may change any value,
   every value of a group with rules is a state, recorded in the trajectory. A value the element does not have raises
   Python's own `AttributeError`.
-- The rule reads the settings of its interaction as `self.step`, and `system.rng` is the random generator of the run,
+- The rule reads the settings of its interaction as `self.step`, and `system.random_state` is the random generator of the run,
   seeded by `random_state`.
 - `prepare` picks `MesaSolver` for a system with rules. Mesa is the Python library of agent-based modelling that runs
   the steps, one per unit of time.
 - `trajectory.get_agents(group, frame)` returns the ids and values of the agents of a group at a frame, and the
   trajectory records the number of members of every group as `<group>.count`.
-- An element without `size` whose interaction gives it a rule is a group of one agent.
+- An element without `n_members` whose interaction gives it a rule is a group of one agent.
 
 ## Births and deaths
 
@@ -80,14 +80,14 @@ class Branching(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.reproduce)]
 
     def reproduce(self, agent, system):
-        for _ in range(system.rng.poisson(self.m)):
+        for _ in range(system.random_state.poisson(self.m)):
             agent.create(generation=agent.generation + 1)
         agent.remove()
 
 
-population = Element('population', values={'generation': 0}, size=20)
-system = System(elements=[population], interactions=[Branching('branching', m=1.5)]).prepare()
-system.simulate(until=4, random_state=0).get_values('population.count').tolist()
+population = Element('population', values={'generation': 0}, n_members=20)
+system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0, until=4).prepare()
+system.simulate().get_values('population.count').tolist()
 ```
 
 In this run the generations have 20, 25, 36, 47, and 64 individuals, against the mean sizes 20, 30, 45, 68, and 101,
@@ -96,7 +96,7 @@ on, so each step is one generation.
 
 Other births and deaths are a few lines of the same kind.
 
-- An agent dies with the probability `p` when `system.rng.random() < p` leads to `agent.remove()`.
+- An agent dies with the probability `p` when `system.random_state.random() < p` leads to `agent.remove()`.
 - A cell that divides and shares its mass halves `agent.mass` and creates `agent.create(mass=agent.mass)`.
 - An offspring inherits a trait as `agent.create(trait=agent.trait)`, and a mutation adds a draw to it.
 - `system.create(group)` adds a member of a group bound to a role of the interaction without a parent, such as an
@@ -131,8 +131,8 @@ class Forage(Interaction):
 
     def forage(self, agent, system):
         cells = agent.get_neighbor_cells()
-        agent.move_to(cells[int(system.rng.integers(len(cells)))])
-        agent.food += system.rng.poisson(0.8) - self.hunger
+        agent.move_to(cells[int(system.random_state.integers(len(cells)))])
+        agent.food += system.random_state.poisson(0.8) - self.hunger
         if agent.food <= 0:
             agent.remove()
         elif agent.food > 10:
@@ -141,11 +141,13 @@ class Forage(Interaction):
 
 
 system = System(
-    elements=[Element('foragers', values={'food': 5.0}, size=50)],
+    elements=[Element('foragers', values={'food': 5.0}, n_members=50)],
     interactions=[Forage('forage')],
     space=LatticeSpace((30, 30), boundary='periodic'),
+    random_state=0,
+    until=20,
 )
-int(system.prepare().simulate(until=20, random_state=0).get_values('foragers.count')[-1])
+int(system.prepare().simulate().get_values('foragers.count')[-1])
 ```
 
 Of the 50 foragers, 17 are alive after 20 steps, since most of them lose more food than they find.
@@ -192,8 +194,8 @@ class Drift(Interaction):
 
 
 plane = ContinuousSpace(extent=[50.0, 50.0])
-walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, size=2, space=plane)
-trajectory = System(elements=[walkers], interactions=[Drift('drift')]).prepare().simulate(until=3, random_state=0)
+walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
+trajectory = System(elements=[walkers], interactions=[Drift('drift')], random_state=0, until=3).prepare().simulate()
 [trajectory.get_agents('walkers', step).locations.round(1).tolist() for step in (0, 3)]
 ```
 
@@ -248,14 +250,14 @@ class Braking(Interaction):
         self.laws_ = [UpdateLaw(s, self.brake)]
 
     def brake(self, system):
-        if system.rng.random() < self.p:
+        if system.random_state.random() < self.p:
             for car in system.get_agents('cars'):
                 car.v = 0
 
 
-cars = Element('cars', values={'x': [0, 10, 20], 'v': 0}, size=3, space=LatticeSpace(30))
-road = System(elements=[cars], interactions=[Drive('drive'), Braking('braking')]).prepare()
-trajectory = road.simulate(until=6, random_state=0)
+cars = Element('cars', values={'x': [0, 10, 20], 'v': 0}, n_members=3, space=LatticeSpace(30))
+road = System(elements=[cars], interactions=[Drive('drive'), Braking('braking')], random_state=0, until=6).prepare()
+trajectory = road.simulate()
 [trajectory.get_agents('cars', step).values['x'].tolist() for step in range(7)]
 ```
 
@@ -267,12 +269,13 @@ event of the whole road and not a draw of each car.
 
 How agents take turns is a setting of the solver, given to the system as `solver=MesaSolver(activation=...)`.
 
-- `'random'`, the default, activates every agent once per step in a new random order.
+- `'random-sequential'`, the default, activates every agent once per step in a new random order.
 - `'sequential'` activates them in their order of creation.
-- `'simultaneous'` lets every agent read the values of the start of the step, and its changes apply at the end.
+- `'synchronous'` lets every agent read the values of the start of the step, and its changes apply at the end.
 - `'by-type'` activates group after group, each in random order.
 
-A step may also run in named phases, each a `PhaseSpec` with an activation of its own, and a rule joins a phase with
+A step may also run in named phases, the dict `phases` of the solver of the settings of every phase by name, each
+with an activation of its own, and a rule joins a phase with
 `UpdateLaw(s.target, rule, phase=name)`. Here 20 traders quote bids in the phase `quote`, and then a clerk, a group of
 one agent, reads the best bid in the phase `settle` and sets a fee of one percent of it. The clerk reads the traders
 through the role `traders` of its interaction, with `system.get_agents('traders')`.
@@ -283,7 +286,6 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -299,7 +301,7 @@ class Quote(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.quote, phase='quote')]
 
     def quote(self, trader, system):
-        trader.bid = system.rng.uniform(0, trader.value)
+        trader.bid = system.random_state.uniform(0, trader.value)
 
 
 class Settle(Interaction):
@@ -317,24 +319,26 @@ class Settle(Interaction):
         clerk.fee = 0.01 * clerk.best
 
 
-traders = Element('traders', values={'value': np.random.default_rng(0).uniform(0.5, 2, 20), 'bid': 0.0}, size=20)
+traders = Element('traders', values={'value': np.random.default_rng(0).uniform(0.5, 2, 20), 'bid': 0.0}, n_members=20)
 clerk = Element('clerk', values={'best': 0.0, 'fee': 0.0})
 market = System(
     elements=[traders, clerk],
     interactions=[Quote('quote'), Settle('settle')],
-    solver=MesaSolver(phases=[PhaseSpec('quote'), PhaseSpec('settle')]),
+    solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
+    random_state=0,
+    until=3,
 )
-trajectory = market.prepare().simulate(until=3, random_state=0)
+trajectory = market.prepare().simulate()
 [round(float(trajectory.get_agents('clerk', step).values['best'][0]), 3) for step in (1, 2, 3)]
 ```
 
 The best bids of the three steps are 1.537, 1.77, and 1.529, and the fee of every step is one percent of its best bid.
 
-- A `PhaseSpec(name, activation, repeat)` runs its agents with its own activation, for `repeat` rounds, such as
-  intraday rounds. Rules without a phase run in the phase `'default'`, which runs first.
+- A phase `{name: {'activation': activation, 'repeat': repeat}}` in `phases` of the solver runs its agents with its
+  own activation, for `repeat` rounds, such as intraday rounds. Rules without a phase run in the phase `'default'`, which runs first.
 - `system.get_agents(role)` and `system.count(role)` read the agents of a group bound to a role of the interaction of
   the rule, so a rule works unchanged inside a nested system.
-- `pairs(left, right, system.rng)` of `skcomplex.core.components.laws.utils` pairs the agents of one or two groups
+- `pairs(left, right, system.random_state)` of `skcomplex.core.components.laws.utils` pairs the agents of one or two groups
   inside a rule, such as buyers and sellers that a clerk matches.
 
 ## Porting Mesa models
@@ -362,11 +366,16 @@ class Flip(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.flip)]
 
     def flip(self, coin, system):
-        coin.heads += int(system.rng.random() < self.bias)
+        coin.heads += int(system.random_state.random() < self.bias)
 
 
-coins = System(elements=[Element('coins', values={'heads': 0}, size=10)], interactions=[Flip('flip')]).prepare()
-int(coins.simulate(until=10, random_state=0).get_agents('coins', 10).values['heads'].sum())
+coins = System(
+    elements=[Element('coins', values={'heads': 0}, n_members=10)],
+    interactions=[Flip('flip')],
+    random_state=0,
+    until=10,
+).prepare()
+int(coins.simulate().get_agents('coins', 10).values['heads'].sum())
 ```
 
 The ten coins show 54 heads in 100 flips. The bias is a parameter of the system, `flip__bias`, so

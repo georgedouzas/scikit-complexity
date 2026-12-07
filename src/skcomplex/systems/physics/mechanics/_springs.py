@@ -6,30 +6,35 @@ The module holds masses on springs and dampers between walls.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
-from ..common.particles import LinearDragInteraction, PeriodicForceInteraction, RestoringForceInteraction
+from ....core.types import Observable, Role
+from ..common.particles import (
+    InertiaInteraction,
+    LinearDragInteraction,
+    PeriodicForceInteraction,
+    RestoringForceInteraction,
+)
 
 
 class ElasticLinkInteraction(Interaction):
     """Spring of stiffness `k` and rest length `length` between two masses on a line.
 
     The energy is `k (|x1 - x2| - length)² / 2`, so the masses follow `m1 x1'' = f` and `m2 x2'' = -f`, with the force
-    `f = -k (|x1 - x2| - length) (x1 - x2) / |x1 - x2|`. It is the spring between two carts, the bond of a diatomic
-    molecule, or the coupling of two floors of a building.
+    `f = -k (|x1 - x2| - length) (x1 - x2) / |x1 - x2|`, with the masses of the interactions `inertia`. It is the
+    spring between two carts, the bond of a diatomic molecule, or the coupling of two floors of a building.
 
     Args:
         label:
@@ -47,18 +52,25 @@ class ElasticLinkInteraction(Interaction):
         length:
             The rest length.
 
+        inertia:
+            The labels of the interactions that hold the masses of the first and of the second mass.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
+        >>> from skcomplex.systems.physics.common.particles import InertiaInteraction
         >>> from skcomplex.systems.physics.mechanics import ElasticLinkInteraction
-        >>> left, right = Element('left', values={'x': 0.0, 'm': 1.0}), Element('right', values={'x': 2.0, 'm': 1.0})
-        >>> link = ElasticLinkInteraction('bond', first='left', second='right', k=1.0, length=1.0)
-        >>> trajectory = System(elements=[left, right], interactions=[link]).prepare().simulate(until=1.0, dt=1.0)
+        >>> left, right = Element('left', values={'x': 0.0}), Element('right', values={'x': 2.0})
+        >>> inertias = [InertiaInteraction(f'{name}_inertia', target=name) for name in ('left', 'right')]
+        >>> labels = ('left_inertia', 'right_inertia')
+        >>> link = ElasticLinkInteraction('bond', first='left', second='right', k=1.0, length=1.0, inertia=labels)
+        >>> system = System(elements=[left, right], interactions=[*inertias, link], until=1.0, dt=1.0)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('left.x')[-1] + trajectory.get_values('right.x')[-1]), 6)
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -68,12 +80,14 @@ class ElasticLinkInteraction(Interaction):
         second: Role,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        inertia: tuple[str, str] = ('first_inertia', 'second_inertia'),
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.k = k
         self.length = length
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the accelerations of both masses.
@@ -87,7 +101,11 @@ class ElasticLinkInteraction(Interaction):
         gap = first.x - second.x
         distance = sqrt(gap**2)
         force = -context.k * (distance - context.length) * gap / distance
-        self.laws_ = [RateLaw(first.x.diff(t, 2), force / first.m), RateLaw(second.x.diff(t, 2), -force / second.m)]
+        first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
+        self.laws_ = [
+            RateLaw(first.x.diff(t, 2), force / first_mass),
+            RateLaw(second.x.diff(t, 2), -force / second_mass),
+        ]
 
 
 class TwoMassSpringDamperSystem(BaseSystem):
@@ -97,7 +115,8 @@ class TwoMassSpringDamperSystem(BaseSystem):
 
     The first mass rests at `x01 = l1` and the second at `x02 = l1 + l2`. They follow `m1 x1'' = -k1 (x1 - x01) + k ((x2
     - x1) - (x02 - x01)) - b1 x1' + F1 cos(ω1 t)` and `m2 x2'' = -k ((x2 - x1) - (x02 - x01)) - k2 (x2 - x02) - b2 x2' +
-    F2 cos(ω2 t)`. The system has the masses `first` and `second` and their positions `first.x` and `second.x`.
+    F2 cos(ω2 t)`. The system has the masses `first` and `second` and their positions `first.x` and `second.x`, and
+    the interactions `first_inertia` and `second_inertia` hold their masses.
 
     Args:
         x1:
@@ -148,29 +167,51 @@ class TwoMassSpringDamperSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ryzhov et al. 2021
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import TwoMassSpringDamperSystem
-        >>> TwoMassSpringDamperSystem(l1=2.0).prepare().system_.interactions[0].center
+        >>> TwoMassSpringDamperSystem(l1=2.0).prepare().system_.interactions[2].center
         2.0
     """
 
-    field = 'physics/mechanics'
-    topics = ('mechanics', 'ode', 'oscillation', 'normal modes', 'forcing')
-    references = ('Ryzhov et al. 2021',)
-    until = 30.0
-    dt = 0.05
+    _topics = ('mechanics', 'ode', 'oscillation', 'normal modes', 'forcing')
 
     def __init__(
         self,
+        *,
         x1: float = 1.2,
         x2: float = 2.0,
-        *,
         m1: float = 1.0,
         m2: float = 1.0,
         k1: float = 1.0,
@@ -185,10 +226,28 @@ class TwoMassSpringDamperSystem(BaseSystem):
         omega1: float = 1.0,
         omega2: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x1 = x1
         self.x2 = x2
         self.m1 = m1
@@ -205,28 +264,48 @@ class TwoMassSpringDamperSystem(BaseSystem):
         self.omega1 = omega1
         self.omega2 = omega2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of two masses between two walls, with springs, dampers, and forces.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two masses between two walls, with springs, dampers, and forces."""
         rest1, rest2 = self.l1, self.l1 + self.l2
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
-                Element('first', values={'x': self.x1, 'm': self.m1}),
-                Element('second', values={'x': self.x2, 'm': self.m2}),
+                Element('first', values={'x': self.x1}),
+                Element('second', values={'x': self.x2}),
             ],
             interactions=[
-                RestoringForceInteraction('left_spring', target='first', k=self.k1, center=rest1),
-                RestoringForceInteraction('right_spring', target='second', k=self.k2, center=rest2),
+                InertiaInteraction('first_inertia', target='first', mass=self.m1),
+                InertiaInteraction('second_inertia', target='second', mass=self.m2),
+                RestoringForceInteraction(
+                    'left_spring',
+                    target='first',
+                    k=self.k1,
+                    center=rest1,
+                    inertia='first_inertia',
+                ),
+                RestoringForceInteraction(
+                    'right_spring',
+                    target='second',
+                    k=self.k2,
+                    center=rest2,
+                    inertia='second_inertia',
+                ),
                 ElasticLinkInteraction('middle_spring', first='first', second='second', k=self.k, length=self.l2),
-                LinearDragInteraction('first_damper', target='first', gamma=self.b1),
-                LinearDragInteraction('second_damper', target='second', gamma=self.b2),
-                PeriodicForceInteraction('first_force', target='first', F=self.F1, omega=self.omega1),
-                PeriodicForceInteraction('second_force', target='second', F=self.F2, omega=self.omega2),
+                LinearDragInteraction('first_damper', target='first', gamma=self.b1, inertia='first_inertia'),
+                LinearDragInteraction('second_damper', target='second', gamma=self.b2, inertia='second_inertia'),
+                PeriodicForceInteraction(
+                    'first_force',
+                    target='first',
+                    F=self.F1,
+                    omega=self.omega1,
+                    inertia='first_inertia',
+                ),
+                PeriodicForceInteraction(
+                    'second_force',
+                    target='second',
+                    F=self.F2,
+                    omega=self.omega2,
+                    inertia='second_inertia',
+                ),
             ],
         )

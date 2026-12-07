@@ -3,14 +3,16 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
+
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
 from ...errors import ValidationError
 from ...types import Array
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 IMAGE_RANK = 2
@@ -60,7 +62,7 @@ class AxisVisual(BaseVisual):
         AxisVisual(every=2, scalar='rho', state='Q')
     """
 
-    numeric_options = ('every',)
+    _numeric_options = ('every',)
 
     def __init__(
         self,
@@ -76,7 +78,7 @@ class AxisVisual(BaseVisual):
         self.scalar = scalar
         self.every = every
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Raise an error for a spacing of sites that is not positive.
 
         Args:
@@ -90,8 +92,8 @@ class AxisVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the 2D spatial view of the axes and the image.
 
@@ -112,7 +114,7 @@ class AxisVisual(BaseVisual):
             ValidationError:
                 The state is no tensor or vector state of a two-dimensional lattice.
         """
-        name = str(getattr(element, 'states', {}).get(self.state))
+        name = str(element.states.get(self.state)) if isinstance(element.states, Mapping) else str(None)
         shape = problem.get_lattice_shape(name)
         if shape is None or len(shape) != IMAGE_RANK or not problem.states.get_entry(name).member_shape:
             error_msg = f'{self.path}.{self.state} is no tensor or vector state of a two-dimensional lattice.'
@@ -134,7 +136,7 @@ class AxisVisual(BaseVisual):
         centres = self.sites_[:, ::-1].astype(float)
         return list(np.stack([centres - reach, centres + reach], axis=1))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the axes or the arrows at the sampled sites, and the image of the scalar.
 
         Args:

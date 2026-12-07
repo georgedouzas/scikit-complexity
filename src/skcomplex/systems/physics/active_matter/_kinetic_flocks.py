@@ -7,24 +7,24 @@ The theory runs over position and orientation.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, cos, sin
 
-from ....core.components import Observable
 from ....core.components.laws.utils import coordinate
-from ....core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.fields import AdvectionInteraction, PhaseSpaceDensityElement
 
 ANTIPODAL = 1e-9
+BERTIN_DROZ_GREGOIRE_SOLVER = RungeKuttaSolver(dt=0.05)
 
 
 class AngularAlignmentInteraction(EncounterInteraction):
@@ -220,29 +220,51 @@ class BertinDrozGregoireSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for Runge-Kutta steps of 0.05.
+            The solver of the problem: `'auto'` for Runge-Kutta steps of 0.05, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin, Droz, and Grégoire 2006
+        - Bertin, Droz, and Grégoire 2009
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
-        >>> BertinDrozGregoireSystem(2, 8).prepare().system_.elements[0].space.prepare().size_
+        >>> BertinDrozGregoireSystem(positions=2, angles=8, until=0).prepare().simulate().get_values('flock.x').shape[1]
         32
     """
 
-    field = 'physics/active_matter'
-    topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
-    references = ('Bertin, Droz, and Grégoire 2006', 'Bertin, Droz, and Grégoire 2009')
-    until = 0.5
-    dt = 0.1
+    _topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
 
     def __init__(
         self,
+        *,
         positions: int = 4,
         angles: int = 16,
-        *,
         density: float = 1.0,
         speed: float = 1.0,
         interaction_range: float = 0.5,
@@ -250,10 +272,28 @@ class BertinDrozGregoireSystem(BaseSystem):
         noise: float = 0.5,
         perturbation: float = 0.01,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BERTIN_DROZ_GREGOIRE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.positions = positions
         self.angles = angles
         self.density = density
@@ -263,15 +303,9 @@ class BertinDrozGregoireSystem(BaseSystem):
         self.noise = noise
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a homogeneous flock with a small polar perturbation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        axis = AxisSpec('theta', self.angles, 0.0, 2 * math.pi, periodic=True)
+    def _build_system(self) -> System:
+        """Return the system of a homogeneous flock with a small polar perturbation."""
+        axis = ('theta', self.angles, 0.0, 2 * math.pi, True)
         position = LatticeSpace((self.positions, self.positions), discretization='finite-volume')
         space = PhaseSpace(position, [axis]).prepare()
         theta = space.coordinates_['theta']
@@ -281,7 +315,7 @@ class BertinDrozGregoireSystem(BaseSystem):
         def drift(_: SimpleNamespace) -> list[Expression]:
             return [self.speed * cos(coordinate('theta')), self.speed * sin(coordinate('theta')), 0]
 
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[
@@ -302,5 +336,4 @@ class BertinDrozGregoireSystem(BaseSystem):
                     noise=self.noise,
                 ),
             ],
-            solver=RK4Solver(dt=0.05),
         )

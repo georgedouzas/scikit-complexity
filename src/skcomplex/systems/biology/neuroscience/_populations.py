@@ -4,7 +4,7 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -13,15 +13,14 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 from scipy import stats
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import logistic, mean
+from ....core.components.laws.utils import logistic, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.excitable import ThetaNeuronElement, ThetaNeuronInteraction
 from ._leaky_integration import LeakyIntegrationInteraction
 
@@ -50,31 +49,10 @@ class PolyhomeostaticNeuronElement(Element):
         b:
             The initial threshold.
 
-        mu:
-            The target mean firing rate.
-
-        eps_a:
-            The adaptation rate of the gain.
-
-        eps_b:
-            The adaptation rate of the threshold.
-
-        Gamma:
-            The leak rate of the membrane potential.
-
-        I0:
-            The mean input.
-
-        A:
-            The amplitude of the periodic input.
-
-        omega:
-            The angular frequency of the periodic input.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import PolyhomeostaticNeuronElement
-        >>> PolyhomeostaticNeuronElement('neuron').mu
-        0.2
+        >>> PolyhomeostaticNeuronElement('neuron').a
+        1.0
     """
 
     def __init__(
@@ -84,31 +62,17 @@ class PolyhomeostaticNeuronElement(Element):
         x: float = 0.0,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
         b: float = 0.0,
-        mu: Annotated[float, RealSet.open(0, oo)] = 0.2,
-        eps_a: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        eps_b: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        Gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        I0: float = 0.0,
-        A: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        omega: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.a = a
         self.b = b
-        self.mu = mu
-        self.eps_a = eps_a
-        self.eps_b = eps_b
-        self.Gamma = Gamma
-        self.I0 = I0
-        self.A = A
-        self.omega = omega
 
 
 class RateUnitElement(Element):
     """Neural unit of a competitive network, whose activity grows with its input and saturates.
 
-    A `SaturatingGrowthInteraction` grows it as `tau x' = x (I - x)`.
+    A `SaturatingGrowthInteraction` grows it as `tau x' = x (I - x)`, with its input `I` and time constant `tau`.
 
     Args:
         label:
@@ -117,16 +81,10 @@ class RateUnitElement(Element):
         x:
             The initial activity.
 
-        I:
-            The input.
-
-        tau:
-            The time constant.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import RateUnitElement
-        >>> RateUnitElement('unit', I=1.2).I
-        1.2
+        >>> RateUnitElement('unit', x=0.2).x
+        0.2
     """
 
     def __init__(
@@ -134,19 +92,15 @@ class RateUnitElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        I: float = 1.0,
-        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
-        self.I = I
-        self.tau = tau
 
 
 class SaturatingGrowthInteraction(Interaction):
     """Self-limited growth of the activity of a neural unit, `tau x' = x (I - x)`.
 
-    The input `I` and the time constant `tau` are values of the unit, a `RateUnitElement`.
+    The input `I` and the time constant `tau` are parameters of the interaction.
 
     Args:
         label:
@@ -157,15 +111,24 @@ class SaturatingGrowthInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import SaturatingGrowthInteraction
-        >>> SaturatingGrowthInteraction('growth', target='unit').target
-        'unit'
+        >>> SaturatingGrowthInteraction('growth', target='unit', I=1.2).I
+        1.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        I: float = 1.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.I = I
+        self.tau = tau
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the self-limited growth of the activity.
@@ -175,8 +138,8 @@ class SaturatingGrowthInteraction(Interaction):
                 The namespace of the unit.
         """
         super()._prepare(context)
-        s = context.target
-        self.laws_: list[BaseLaw] = [RateLaw(s.x, s.x * (s.I - s.x) / s.tau)]
+        x = context.target.x
+        self.laws_: list[BaseLaw] = [RateLaw(x, x * (context.I - x) / context.tau)]
 
 
 class WilsonCowanElement(Element):
@@ -199,52 +162,10 @@ class WilsonCowanElement(Element):
         I:
             The initial inhibitory activity.
 
-        c1:
-            The excitatory to excitatory coupling.
-
-        c2:
-            The inhibitory to excitatory coupling.
-
-        c3:
-            The excitatory to inhibitory coupling.
-
-        c4:
-            The inhibitory to inhibitory coupling.
-
-        a_e:
-            The gain of the excitatory response.
-
-        theta_e:
-            The threshold of the excitatory response.
-
-        a_i:
-            The gain of the inhibitory response.
-
-        theta_i:
-            The threshold of the inhibitory response.
-
-        r_e:
-            The refractory period of excitatory cells.
-
-        r_i:
-            The refractory period of inhibitory cells.
-
-        P:
-            The external input to the excitatory population.
-
-        Q:
-            The external input to the inhibitory population.
-
-        tau_e:
-            The time constant of the excitatory population.
-
-        tau_i:
-            The time constant of the inhibitory population.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WilsonCowanElement
-        >>> WilsonCowanElement('cortex', P=1.25).c1
-        16.0
+        >>> WilsonCowanElement('cortex', E=0.2).E
+        0.2
     """
 
     def __init__(
@@ -253,46 +174,18 @@ class WilsonCowanElement(Element):
         *,
         E: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         I: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 16.0,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 12.0,
-        c3: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
-        c4: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        a_e: Annotated[float, RealSet.open(0, oo)] = 1.3,
-        theta_e: float = 4.0,
-        a_i: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        theta_i: float = 3.7,
-        r_e: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        r_i: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        P: float = 1.25,
-        Q: float = 0.0,
-        tau_e: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        tau_i: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.E = E
         self.I = I
-        self.c1 = c1
-        self.c2 = c2
-        self.c3 = c3
-        self.c4 = c4
-        self.a_e = a_e
-        self.theta_e = theta_e
-        self.a_i = a_i
-        self.theta_i = theta_i
-        self.r_e = r_e
-        self.r_i = r_i
-        self.P = P
-        self.Q = Q
-        self.tau_e = tau_e
-        self.tau_i = tau_i
 
 
 class MutualInhibitionInteraction(Interaction):
     """Inhibition of every unit by the summed activity of all the other units.
 
-    The inhibition is `-beta x_i sum_{j != i} x_j / tau_i`.
+    The inhibition is `-beta x_i sum_{j != i} x_j / tau`.
 
-    It is the coupling of separate units to each other, with the term `-beta x_i x_j / tau_i` of every other unit `j`.
+    It is the coupling of separate units to each other, with the term `-beta x_i x_j / tau` of every other unit `j`.
 
     Args:
         label:
@@ -304,13 +197,16 @@ class MutualInhibitionInteraction(Interaction):
         beta:
             The strength of the inhibition.
 
+        tau:
+            The time constant of the units.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import MutualInhibitionInteraction
         >>> MutualInhibitionInteraction('inhibition', units=['a', 'b'], beta=2.0).beta
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -318,10 +214,12 @@ class MutualInhibitionInteraction(Interaction):
         *,
         units: tuple[Role, ...],
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.units = units
         self.beta = beta
+        self.tau = tau
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the inhibition of every unit by the other units, term by term.
@@ -334,7 +232,7 @@ class MutualInhibitionInteraction(Interaction):
         laws: list[BaseLaw] = []
         for unit in context.units:
             parts = [
-                SR(1) * (-context.beta * unit.x * other.x / unit.tau) for other in context.units if other is not unit
+                SR(1) * (-context.beta * unit.x * other.x / context.tau) for other in context.units if other is not unit
             ]
             laws.append(RateLaw(unit.x, sum(parts[1:], parts[0])))
         self.laws_ = laws
@@ -368,7 +266,7 @@ class PulseCouplingInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -394,7 +292,7 @@ class PulseCouplingInteraction(Interaction):
         s = context
         theta = s.neurons.theta
         normalization = 2**self.n * math.factorial(self.n) ** 2 / math.factorial(2 * self.n)
-        pulses = mean(normalization * (1 - cos(theta)) ** self.n)
+        pulses = reduction(normalization * (1 - cos(theta)) ** self.n, kind='mean')
         self.laws_: list[BaseLaw] = [RateLaw(theta, (1 + cos(theta)) * s.kappa * pulses)]
 
 
@@ -431,43 +329,116 @@ class WilsonCowanSystem(BaseSystem):
         c4:
             The inhibitory to inhibitory coupling.
 
+        tau_e:
+            The time constant of the excitatory population.
+
+        tau_i:
+            The time constant of the inhibitory population.
+
+        a_e:
+            The gain of the excitatory sigmoid.
+
+        theta_e:
+            The threshold of the excitatory sigmoid.
+
+        a_i:
+            The gain of the inhibitory sigmoid.
+
+        theta_i:
+            The threshold of the inhibitory sigmoid.
+
+        r_e:
+            The refractory period of the excitatory population.
+
+        r_i:
+            The refractory period of the inhibitory population.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Wilson and Cowan 1972
+        - arXiv:2112.12147
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
-        >>> WilsonCowanSystem(P=0.0).prepare().system_.elements[0].P
+        >>> WilsonCowanSystem(P=0.0).prepare().system_.get_params()['excitatory_relaxation__P']
         0.0
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neural mass', 'oscillations', 'excitation-inhibition')
-    references = ('Wilson and Cowan 1972', 'arXiv:2112.12147')
-    until = 100.0
-    dt = 0.2
+    _topics = ('neural mass', 'oscillations', 'excitation-inhibition')
 
     def __init__(
         self,
+        *,
         E: float = 0.1,
         I: float = 0.05,
-        *,
         P: float = 1.25,
         Q: float = 0.0,
         c1: float = 16.0,
         c2: float = 12.0,
         c3: float = 15.0,
         c4: float = 3.0,
+        tau_e: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        tau_i: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        a_e: Annotated[float, RealSet.open(0, oo)] = 1.3,
+        theta_e: float = 4.0,
+        a_i: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        theta_i: float = 3.7,
+        r_e: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        r_i: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.E = E
         self.I = I
         self.P = P
@@ -476,6 +447,14 @@ class WilsonCowanSystem(BaseSystem):
         self.c2 = c2
         self.c3 = c3
         self.c4 = c4
+        self.tau_e = tau_e
+        self.tau_i = tau_i
+        self.a_e = a_e
+        self.theta_e = theta_e
+        self.a_i = a_i
+        self.theta_i = theta_i
+        self.r_e = r_e
+        self.r_i = r_i
 
     @staticmethod
     def _get_response(x: Expression, gain: Expression, threshold: Expression) -> Expression:
@@ -495,41 +474,29 @@ class WilsonCowanSystem(BaseSystem):
     def _get_excitation(self, s: SimpleNamespace) -> Expression:
         """Return the response of the Wilson-Cowan excitatory population to its input."""
         c = s.target
-        excitation: Expression = (self._get_saturation(c.a_e, c.theta_e) - c.r_e * c.E) * self._get_response(
-            c.c1 * c.E - c.c2 * c.I + c.P,
-            c.a_e,
-            c.theta_e,
+        excitation: Expression = (self._get_saturation(s.a_e, s.theta_e) - s.r_e * c.E) * self._get_response(
+            s.c1 * c.E - s.c2 * c.I + s.P,
+            s.a_e,
+            s.theta_e,
         )
         return excitation
 
     def _get_inhibition(self, s: SimpleNamespace) -> Expression:
         """Return the response of the Wilson-Cowan inhibitory population to its input."""
         c = s.target
-        inhibition: Expression = (self._get_saturation(c.a_i, c.theta_i) - c.r_i * c.I) * self._get_response(
-            c.c3 * c.E - c.c4 * c.I + c.Q,
-            c.a_i,
-            c.theta_i,
+        inhibition: Expression = (self._get_saturation(s.a_i, s.theta_i) - s.r_i * c.I) * self._get_response(
+            s.c3 * c.E - s.c4 * c.I + s.Q,
+            s.a_i,
+            s.theta_i,
         )
         return inhibition
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Wilson-Cowan system of interacting excitatory and inhibitory populations.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Wilson-Cowan system of interacting excitatory and inhibitory populations."""
         cortex = WilsonCowanElement(
             'cortex',
             E=self.E,
             I=self.I,
-            P=self.P,
-            Q=self.Q,
-            c1=self.c1,
-            c2=self.c2,
-            c3=self.c3,
-            c4=self.c4,
         )
         relaxations = [
             LeakyIntegrationInteraction(
@@ -537,17 +504,33 @@ class WilsonCowanSystem(BaseSystem):
                 target='cortex',
                 state='E',
                 goal=self._get_excitation,
-                time=lambda s: s.target.tau_e,
+                time=self.tau_e,
+                params={
+                    'c1': self.c1,
+                    'c2': self.c2,
+                    'P': self.P,
+                    'a_e': self.a_e,
+                    'theta_e': self.theta_e,
+                    'r_e': self.r_e,
+                },
             ),
             LeakyIntegrationInteraction(
                 'inhibitory_relaxation',
                 target='cortex',
                 state='I',
                 goal=self._get_inhibition,
-                time=lambda s: s.target.tau_i,
+                time=self.tau_i,
+                params={
+                    'c3': self.c3,
+                    'c4': self.c4,
+                    'Q': self.Q,
+                    'a_i': self.a_i,
+                    'theta_i': self.theta_i,
+                    'r_i': self.r_i,
+                },
             ),
         ]
-        self.system_ = System(self.label, elements=[cortex], interactions=relaxations)
+        return System(self.label, elements=[cortex], interactions=relaxations)
 
 
 class ThetaNeuronsSystem(BaseSystem):
@@ -577,50 +560,87 @@ class ThetaNeuronsSystem(BaseSystem):
         n:
             The sharpness of the pulses, a positive integer.
 
-        random_state:
-            The seed or generator of the initial phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ermentrout and Kopell 1986
+        - Luke, Barreto, and So 2013
+        - arXiv:1902.05307
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ThetaNeuronsSystem
-        >>> ThetaNeuronsSystem(20).prepare().system_.elements[0].size
+        >>> ThetaNeuronsSystem(n_neurons=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neuron', 'phase oscillators', 'mean field', 'network')
-    references = ('Ermentrout and Kopell 1986', 'Luke, Barreto, and So 2013', 'arXiv:1902.05307')
-    until = 20.0
-    dt = 0.1
+    _topics = ('neuron', 'phase oscillators', 'mean field', 'network')
 
     def __init__(
         self,
-        n_neurons: int = 50,
         *,
+        n_neurons: int = 50,
         eta: float = -0.2,
         delta: float = 0.1,
         kappa: float = 1.5,
         n: int = 2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_neurons = n_neurons
         self.eta = eta
         self.delta = delta
         self.kappa = kappa
         self.n = n
-        self.random_state = random_state
 
     @staticmethod
     def _get_lorentzian_quantiles(center: float, width: float, size: int) -> list[float]:
@@ -628,26 +648,20 @@ class ThetaNeuronsSystem(BaseSystem):
         levels = (np.arange(size) + 0.5) / size
         return [float(value) for value in center + width * stats.cauchy.ppf(levels)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a network of theta neurons.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        phases = np.random.default_rng(self.random_state).uniform(0.0, 2 * math.pi, self.n_neurons)
+    def _build_system(self) -> System:
+        """Return the system of a network of theta neurons."""
+        phases = check_random_state(self.random_state).uniform(0.0, 2 * math.pi, self.n_neurons)
         neurons = ThetaNeuronElement(
             'neurons',
             theta=phases,
-            eta=np.asarray(self._get_lorentzian_quantiles(self.eta, self.delta, self.n_neurons)),
-            size=self.n_neurons,
+            n_members=self.n_neurons,
         )
-        self.system_ = System(
+        excitabilities = np.asarray(self._get_lorentzian_quantiles(self.eta, self.delta, self.n_neurons))
+        return System(
             self.label,
             elements=[neurons],
             interactions=[
-                ThetaNeuronInteraction('phases', target='neurons'),
+                ThetaNeuronInteraction('phases', target='neurons', eta=excitabilities),
                 PulseCouplingInteraction('coupling', neurons='neurons', kappa=self.kappa, n=self.n),
             ],
         )
@@ -681,59 +695,96 @@ class WinnersTakeAllSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fukai and Tanaka 1997
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WinnersTakeAllSystem
-        >>> [interaction.label for interaction in WinnersTakeAllSystem((1.0, 2.0)).prepare().system_.interactions]
+        >>> system = WinnersTakeAllSystem(inputs=(1.0, 2.0)).prepare().system_
+        >>> [interaction.label for interaction in system.interactions]
         ['growth_unit_0', 'growth_unit_1', 'inhibition']
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neural network', 'competition', 'winner-take-all')
-    references = ('Fukai and Tanaka 1997',)
-    until = 40.0
-    dt = 0.2
+    _topics = ('neural network', 'competition', 'winner-take-all')
 
     def __init__(
         self,
-        inputs: Sequence[float] = (1.0, 1.1, 0.9, 1.05, 0.95),
         *,
+        inputs: Sequence[float] = (1.0, 1.1, 0.9, 1.05, 0.95),
         beta: float = 2.0,
         tau: float = 1.0,
         x: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.inputs = inputs
         self.beta = beta
         self.tau = tau
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a winner-take-all network of units.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        units = [
-            RateUnitElement(f'unit_{index}', x=self.x, I=value, tau=self.tau) for index, value in enumerate(self.inputs)
+    def _build_system(self) -> System:
+        """Return the system of a winner-take-all network of units."""
+        units = [RateUnitElement(f'unit_{index}', x=self.x) for index in range(len(self.inputs))]
+        growth = [
+            SaturatingGrowthInteraction(f'growth_{unit.label}', target=unit.label, I=value, tau=self.tau)
+            for unit, value in zip(units, self.inputs, strict=True)
         ]
-        growth = [SaturatingGrowthInteraction(f'growth_{unit.label}', target=unit.label) for unit in units]
         inhibition = MutualInhibitionInteraction(
             'inhibition',
             units=tuple(unit.label for unit in units),
             beta=self.beta,
+            tau=self.tau,
         )
-        self.system_ = System(self.label, elements=units, interactions=[*growth, inhibition])
+        return System(self.label, elements=units, interactions=[*growth, inhibition])
 
 
 class PolyhomeostaticNeuronSystem(BaseSystem):
@@ -765,26 +816,53 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         omega:
             The angular frequency of the periodic input.
 
+        Gamma:
+            The leak rate of the membrane potential.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Triesch 2005
+        - Markovic and Gros 2010
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import PolyhomeostaticNeuronSystem
-        >>> PolyhomeostaticNeuronSystem(mu=0.1).prepare().system_.elements[0].mu
+        >>> PolyhomeostaticNeuronSystem(mu=0.1).prepare().system_.get_params()['gain_plasticity__mu']
         0.1
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neuron', 'homeostasis', 'adaptation', 'information')
-    references = ('Triesch 2005', 'Markovic and Gros 2010', 'Gros 2015')
-    until = 400.0
-    dt = 1.0
+    _topics = ('neuron', 'homeostasis', 'adaptation', 'information')
 
     def __init__(
         self,
@@ -795,68 +873,79 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         I0: float = 0.0,
         A: float = 1.0,
         omega: float = 1.0,
+        Gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.mu = mu
         self.eps_a = eps_a
         self.eps_b = eps_b
         self.I0 = I0
         self.A = A
         self.omega = omega
+        self.Gamma = Gamma
 
     @staticmethod
-    def _get_kl_gradient(s: SimpleNamespace) -> Expression:
+    def _get_kl_gradient(neuron: SimpleNamespace, mu: Expression) -> Expression:
         """Return the factor `d = 1 - (2 + 1/mu) y + y²/mu` of the gradient.
 
-        The gradient is the one of the polyhomeostatic neuron.
+        The gradient is the one of the polyhomeostatic neuron, with the target mean rate `mu` that the gain plasticity
+        holds.
         """
-        neuron = s.target
         rate = logistic(neuron.x, neuron.b, 1 / neuron.a)
-        gradient: Expression = 1 - (2 + 1 / neuron.mu) * rate + rate**2 / neuron.mu
+        gradient: Expression = 1 - (2 + 1 / mu) * rate + rate**2 / mu
         return gradient
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a neuron.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        neuron = PolyhomeostaticNeuronElement(
-            'neuron',
-            mu=self.mu,
-            eps_a=self.eps_a,
-            eps_b=self.eps_b,
-            I0=self.I0,
-            A=self.A,
-            omega=self.omega,
-        )
+    def _build_system(self) -> System:
+        """Return the system of a neuron."""
+        neuron = PolyhomeostaticNeuronElement('neuron')
         interactions = [
             LeakyIntegrationInteraction(
                 'membrane',
                 target='neuron',
                 state='x',
-                goal=lambda s: s.target.I0 + s.target.A * sin(s.target.omega * s.t),
-                time=lambda s: 1 / s.target.Gamma,
+                params={'I0': self.I0, 'A': self.A, 'omega': self.omega, 'Gamma': self.Gamma},
+                goal=lambda s: s.I0 + s.A * sin(s.omega * s.t),
+                time=lambda s: 1 / s.Gamma,
             ),
             Interaction(
                 'gain_plasticity',
                 roles={'target': 'neuron'},
+                params={'eps_a': self.eps_a, 'mu': self.mu},
                 laws=lambda s: [
                     RateLaw(
                         s.target.a,
-                        s.target.eps_a * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s)),
+                        s.eps_a * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s.target, s.mu)),
                     ),
                 ],
             ),
             Interaction(
                 'threshold_plasticity',
                 roles={'target': 'neuron'},
-                laws=lambda s: [RateLaw(s.target.b, -s.target.eps_b * s.target.a * self._get_kl_gradient(s))],
+                params={'eps_b': self.eps_b},
+                laws=lambda s: [
+                    RateLaw(s.target.b, -s.eps_b * s.target.a * self._get_kl_gradient(s.target, s.gain_plasticity.mu)),
+                ],
             ),
         ]
-        self.system_ = System(self.label, elements=[neuron], interactions=interactions)
+        return System(self.label, elements=[neuron], interactions=interactions)

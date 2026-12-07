@@ -6,14 +6,14 @@ They lock their phases through a coupling.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -21,7 +21,7 @@ from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class ColpittsOscillatorElement(Element):
@@ -44,6 +44,39 @@ class ColpittsOscillatorElement(Element):
         z:
             The initial third variable.
 
+    Examples:
+        >>> from skcomplex.systems.engineering.circuits import ColpittsOscillatorElement
+        >>> ColpittsOscillatorElement('oscillator').x
+        0.1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: float = 0.1,
+        y: float = 0.0,
+        z: float = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.x = x
+        self.y = y
+        self.z = z
+
+
+class ColpittsDynamicsInteraction(Interaction):
+    """Dynamics of one Colpitts oscillator, with its constants.
+
+    It sets `x' = omega y - a F(z)`, `y' = c - omega x - z - b y`, and `z' = epsilon (y - d)`, with
+    `F(z) = max(0, -1 - z)`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the oscillator.
+
         omega:
             The natural frequency.
 
@@ -63,18 +96,18 @@ class ColpittsOscillatorElement(Element):
             The time scale of the third variable.
 
     Examples:
-        >>> from skcomplex.systems.engineering.circuits import ColpittsOscillatorElement
-        >>> ColpittsOscillatorElement('oscillator').a
+        >>> from skcomplex.systems.engineering.circuits import ColpittsDynamicsInteraction
+        >>> ColpittsDynamicsInteraction('dynamics', target='oscillator').a
         30.0
     """
+
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        x: float = 0.1,
-        y: float = 0.0,
-        z: float = 0.0,
+        target: Role,
         omega: Annotated[float, RealSet.open(0, oo)] = 1.0,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -83,41 +116,13 @@ class ColpittsOscillatorElement(Element):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
-        self.x = x
-        self.y = y
-        self.z = z
+        self.target = target
         self.omega = omega
         self.a = a
         self.b = b
         self.c = c
         self.d = d
         self.epsilon = epsilon
-
-
-class ColpittsDynamicsInteraction(Interaction):
-    """Dynamics of one Colpitts oscillator, with the constants the oscillator holds.
-
-    It sets `x' = omega y - a F(z)`, `y' = c - omega x - z - b y`, and `z' = epsilon (y - d)`, with
-    `F(z) = max(0, -1 - z)`.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the oscillator.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.circuits import ColpittsDynamicsInteraction
-        >>> ColpittsDynamicsInteraction('dynamics', target='oscillator').target
-        'oscillator'
-    """
-
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the three variables of the oscillator.
@@ -130,9 +135,9 @@ class ColpittsDynamicsInteraction(Interaction):
         o, t = context.target, context.t
         conduction = where(o.z < -1, -1 - o.z, 0)
         self.laws_: list[BaseLaw] = [
-            RateLaw(o.x.diff(t), o.omega * o.y - o.a * conduction),
-            RateLaw(o.y.diff(t), o.c - o.omega * o.x - o.z - o.b * o.y),
-            RateLaw(o.z.diff(t), o.epsilon * (o.y - o.d)),
+            RateLaw(o.x.diff(t), context.omega * o.y - context.a * conduction),
+            RateLaw(o.y.diff(t), context.c - context.omega * o.x - o.z - context.b * o.y),
+            RateLaw(o.z.diff(t), context.epsilon * (o.y - context.d)),
         ]
 
 
@@ -160,7 +165,7 @@ class ColpittsCouplingInteraction(Interaction):
         0.4
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -224,28 +229,52 @@ class CoupledColpittsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kennedy 1994
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import CoupledColpittsSystem
-        >>> [element.omega for element in CoupledColpittsSystem().prepare().system_.elements]
-        [1.02, 0.98]
+        >>> params = CoupledColpittsSystem().prepare().system_.get_params()
+        >>> params['dynamics_0__omega'], params['dynamics_1__omega']
+        (1.02, 0.98)
     """
 
-    field = 'engineering/circuits'
-    topics = ('circuit', 'synchronization', 'chaos', 'ode')
-    references = ('Kennedy 1994', 'Datseris and Parlitz 2022')
-    until = 500.0
-    dt = 0.05
+    _topics = ('circuit', 'synchronization', 'chaos', 'ode')
 
     def __init__(
         self,
-        k: float = 0.4,
         *,
+        k: float = 0.4,
         omegas: tuple[float, float] = (1.02, 0.98),
         a: float = 30.0,
         b: float = 1.0,
@@ -253,10 +282,28 @@ class CoupledColpittsSystem(BaseSystem):
         d: float = 1.0,
         epsilon: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.k = k
         self.omegas = omegas
         self.a = a
@@ -265,16 +312,17 @@ class CoupledColpittsSystem(BaseSystem):
         self.d = d
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         starts = ((0.1, 0.0, 0.0), (0.0, 0.1, 0.2))
         oscillators = [
-            ColpittsOscillatorElement(
-                f'oscillator_{index}',
-                x=start[0],
-                y=start[1],
-                z=start[2],
+            ColpittsOscillatorElement(f'oscillator_{index}', x=start[0], y=start[1], z=start[2])
+            for index, start in enumerate(starts)
+        ]
+        dynamics = [
+            ColpittsDynamicsInteraction(
+                f'dynamics_{index}',
+                target=f'oscillator_{index}',
                 omega=omega,
                 a=self.a,
                 b=self.b,
@@ -282,13 +330,10 @@ class CoupledColpittsSystem(BaseSystem):
                 d=self.d,
                 epsilon=self.epsilon,
             )
-            for index, (omega, start) in enumerate(zip(self.omegas, starts, strict=True))
-        ]
-        dynamics = [
-            ColpittsDynamicsInteraction(f'dynamics_{index}', target=f'oscillator_{index}') for index in range(2)
+            for index, omega in enumerate(self.omegas)
         ]
         couplings = [
             ColpittsCouplingInteraction(f'coupling_{target}', source=source, target=target, k=self.k)
             for source, target in (('oscillator_1', 'oscillator_0'), ('oscillator_0', 'oscillator_1'))
         ]
-        self.system_ = System(self.label, elements=oscillators, interactions=[*dynamics, *couplings])
+        return System(self.label, elements=oscillators, interactions=[*dynamics, *couplings])

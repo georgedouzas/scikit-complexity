@@ -7,7 +7,7 @@ Kuramoto oscillators are coupled in pairs and through the triangles of a hypergr
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
@@ -16,7 +16,6 @@ import xgi
 from sage.all__sagemath_symbolics import sin
 from scipy import stats
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -25,7 +24,7 @@ from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import PhaseRotationInteraction, order_parameter
 
 PAIR = 2
@@ -58,7 +57,7 @@ class SimplexCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, K1: float = 0.0, K2: float = 1.0) -> None:
         super().__init__(label)
@@ -116,48 +115,84 @@ class HypergraphKuramotoSystem(BaseSystem):
         phases:
             The initial phases, or `None` for phases drawn uniformly from the circle.
 
-        seed:
-            The seed of the hypergraph, the frequencies, and the phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the hypergraph, the frequencies, and the phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Skardal and Arenas 2019
+        - Majhi et al. 2022
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HypergraphKuramotoSystem
-        >>> system = HypergraphKuramotoSystem(6).prepare().system_
-        >>> len(system.elements[0].space.prepare().hyperedges_)
+        >>> system = HypergraphKuramotoSystem(n_oscillators=6).prepare().system_
+        >>> system.elements[0].space.hyperedges.num_edges
         35
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'phase', 'hypergraph')
-    references = ('Skardal and Arenas 2019', 'Majhi et al. 2022')
-    until = 40.0
-    dt = 0.1
-    observables = tuple(order_parameter('order', 'oscillators'))
+    _topics = ('synchronization', 'oscillators', 'phase', 'hypergraph')
 
     def __init__(
         self,
-        n_oscillators: int = 60,
         *,
+        n_oscillators: int = 60,
         K1: float = 0.0,
         K2: float = 8.0,
         width: float = 0.5,
         links: float = 1.0,
         triangles: float = 1.0,
         phases: Sequence[float] | None = None,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_oscillators = n_oscillators
         self.K1 = K1
         self.K2 = K2
@@ -165,30 +200,23 @@ class HypergraphKuramotoSystem(BaseSystem):
         self.links = links
         self.triangles = triangles
         self.phases = phases
-        self.seed = seed
 
     @staticmethod
-    def _get_simplices(n_oscillators: int, links: float, triangles: float, seed: int) -> xgi.Hypergraph:
+    def _get_simplices(n_oscillators: int, links: float, triangles: float, rng: np.random.Generator) -> xgi.Hypergraph:
         """Return a random hypergraph over the oscillators.
 
         The hypergraph has the given densities of links and of triangles.
         """
-        return xgi.fast_random_hypergraph(n_oscillators, [links, triangles], seed=seed)
+        return xgi.fast_random_hypergraph(n_oscillators, [links, triangles], seed=rng)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Kuramoto oscillators coupled in pairs and by three-body interactions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, self.seed)
+    def _build_system(self) -> System:
+        """Return the system of Kuramoto oscillators coupled in pairs and by three-body interactions."""
+        structure, rng = check_random_state(self.random_state).spawn(2)
+        hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, structure)
         space = NetworkSpace(nx.complete_graph(self.n_oscillators), hyperedges=hypergraph)
         sizes = [len(members) for members in hypergraph.edges.members(dtype=list)]
         mean_links = max(PAIR * sizes.count(PAIR) / self.n_oscillators, 1.0)
         mean_triangles = max(TRIANGLE * sizes.count(TRIANGLE) / self.n_oscillators, 1.0)
-        rng = np.random.default_rng(self.seed + 1)
         omega = self.width * stats.cauchy.ppf(rng.uniform(size=self.n_oscillators))
         theta = (
             rng.uniform(0, 2 * math.pi, self.n_oscillators)
@@ -201,8 +229,8 @@ class HypergraphKuramotoSystem(BaseSystem):
             K1=self.K1 / mean_links,
             K2=self.K2 / mean_triangles,
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[Element('oscillators', values={'theta': theta, 'omega': omega}, space=space)],
-            interactions=[coupling, PhaseRotationInteraction('rotation', target='oscillators')],
+            elements=[Element('oscillators', values={'theta': theta}, space=space)],
+            interactions=[coupling, PhaseRotationInteraction('rotation', target='oscillators', omega=omega)],
         )

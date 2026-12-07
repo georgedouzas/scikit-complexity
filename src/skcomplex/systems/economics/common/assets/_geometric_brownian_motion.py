@@ -12,16 +12,16 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from .....core.components.interactions import Interaction, WienerProcessSpec
+from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from .....core.types import Role
+from .....core.types import Role, WienerProcess
 
 
 class GeometricBrownianMotionInteraction(Interaction):
     """Geometric Brownian motion of the price of an asset.
 
     It follows `dS = mu * S * dt + sigma * S * dW`. The Wiener process `dW` is independent by default, or process
-    `index` of a `WienerProcessSpec` that correlates it with the motions of other assets.
+    `index` of the Wiener processes `(label, dimension, covariance)` that correlate it with the motions of other assets.
 
     Args:
         label:
@@ -37,22 +37,22 @@ class GeometricBrownianMotionInteraction(Interaction):
             The volatility.
 
         process:
-            The Wiener processes, one of which drives the price, or `None` for an independent process.
+            The Wiener processes `(label, dimension, covariance)`, one of which drives the price, or `None` for an
+            independent process.
 
         index:
             The process of `process` that drives the price, or `None` without processes.
 
     Examples:
-        >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionInteraction
-        >>> from skcomplex.core.components.interactions import WienerProcessSpec
+        >>> from skcomplex.systems.economics.common.assets import GeometricBrownianMotionInteraction
         >>> GeometricBrownianMotionInteraction('gbm', target='stock', sigma=0.3).sigma
         0.3
-        >>> market = WienerProcessSpec('market', dimension=2)
+        >>> market = ('market', 2, None)
         >>> GeometricBrownianMotionInteraction('gbm', target='stock', process=market, index=1).index
         1
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,
@@ -61,7 +61,7 @@ class GeometricBrownianMotionInteraction(Interaction):
         target: Role,
         mu: float = 0.05,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        process: WienerProcessSpec | None = None,
+        process: WienerProcess | None = None,
         index: int | None = None,
     ) -> None:
         super().__init__(label)

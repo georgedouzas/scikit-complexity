@@ -6,23 +6,26 @@ The exchange has a saving propensity or a debt limit.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs, transfer
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+
+OBSERVABLES = (Observable('variance', group='traders', variable='wealth', kind='var'),)
 
 
 class SavingTraderView(AgentViewProtocol, Protocol):
@@ -49,18 +52,18 @@ class SavingTraderElement(Element):
         wealth:
             The initial wealth, negative down to the debt limit.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import SavingTraderElement
-        >>> group = SavingTraderElement('traders', wealth=2.0, size=10)
-        >>> group.label, group.size
+        >>> group = SavingTraderElement('traders', wealth=2.0, n_members=10)
+        >>> group.label, group.n_members
         ('traders', 10)
     """
 
-    def __init__(self, label: str, *, wealth: float = 1.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, wealth: float = 1.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.wealth = wealth
 
 
@@ -94,7 +97,7 @@ class DebtExchangeInteraction(Interaction):
         5.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -119,9 +122,9 @@ class DebtExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.trade, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._trade, phase=self.phase)]
 
-    def trade(self, system: SystemViewProtocol) -> None:
+    def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader pay the amount to a random trader, in random order, while it stays above the limit.
 
         Args:
@@ -129,8 +132,8 @@ class DebtExchangeInteraction(Interaction):
                 The system view of the trades.
         """
         traders = system.get_agents('target')
-        found = cast(Pairs, list(pairs(traders, traders, system.rng, PartnerSpec('all', 'uniform'))))
-        for index in system.rng.permutation(len(found)):
+        found = cast(Pairs, list(pairs(traders, traders, system.random_state, 'partners')))
+        for index in system.random_state.permutation(len(found)):
             payer, payee = found[int(index)]
             if payer.alive and payee.alive and payer.wealth - self.amount >= -self.debt:
                 transfer(payer, payee, self.amount, 'wealth')
@@ -165,7 +168,7 @@ class SavingExchangeInteraction(Interaction):
         0.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -188,9 +191,9 @@ class SavingExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.trade, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._trade, phase=self.phase)]
 
-    def trade(self, system: SystemViewProtocol) -> None:
+    def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader trade a random share of the pooled wealth with a random trader, in random order.
 
         Args:
@@ -198,15 +201,15 @@ class SavingExchangeInteraction(Interaction):
                 The system view of the trades.
         """
         traders = system.get_agents('target')
-        found = cast(Pairs, list(pairs(traders, traders, system.rng, PartnerSpec('all', 'uniform'))))
-        for index in system.rng.permutation(len(found)):
+        found = cast(Pairs, list(pairs(traders, traders, system.random_state, 'partners')))
+        for index in system.random_state.permutation(len(found)):
             first, second = found[int(index)]
             if first.alive and second.alive:
                 transfer(first, second, self._get_amount(first, second, system), 'wealth')
 
     def _get_amount(self, first: SavingTraderView, second: SavingTraderView, system: SystemViewProtocol) -> float:
         """Return the wealth the first trader transfers to the second, of either sign."""
-        share = float(system.rng.random())
+        share = float(system.random_state.random())
         return (1 - self.saving) * (first.wealth - share * (first.wealth + second.wealth))
 
 
@@ -237,63 +240,113 @@ class KineticWealthExchangeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValueError:
             Both a saving propensity and a debt limit are given, or the saving propensity is not below 1.
 
+    References:
+        - Chakraborti and Chakrabarti 2000
+        - Dragulescu and Yakovenko 2000
+        - Yakovenko and Rosser 2009
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import KineticWealthExchangeSystem
-        >>> type(KineticWealthExchangeSystem(10, debt=2.0).prepare().system_.interactions[0]).__name__
+        >>> type(KineticWealthExchangeSystem(n_agents=10, debt=2.0).prepare().system_.interactions[0]).__name__
         'DebtExchangeInteraction'
     """
 
-    field = 'economics/econophysics'
-    topics = ('wealth', 'agents', 'exchange', 'kinetic')
-    references = ('Chakraborti and Chakrabarti 2000', 'Dragulescu and Yakovenko 2000', 'Yakovenko and Rosser 2009')
-    until = 200
-    observables = (Observable('variance', group='traders', variable='wealth', reduce='var'),)
+    _topics = ('wealth', 'agents', 'exchange', 'kinetic')
 
     def __init__(
         self,
-        n_agents: int = 500,
         *,
+        n_agents: int = 500,
         saving: float = 0.0,
         debt: float | None = None,
         wealth: float = 1.0,
         amount: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.saving = saving
         self.debt = debt
         self.wealth = wealth
         self.amount = amount
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error for a saving propensity the system cannot take.
+
+        Raises:
+            ValidationError:
+                The saving propensity is given with a debt limit or lies outside `[0, 1)`, named in the message.
+        """
+        super()._check()
         if self.debt is not None and self.saving:
-            error_msg = 'Give either a saving propensity or a debt limit, not both.'
-            raise ValueError(error_msg)
+            error_msg = f'The system {self.label!r} takes either the saving or the debt, not both.'
+            raise ValidationError(error_msg)
         if not 0 <= self.saving < 1:
-            error_msg = f'The saving propensity must lie in [0, 1), got {self.saving}.'
-            raise ValueError(error_msg)
+            error_msg = f'The saving of the system {self.label!r} must lie in [0, 1), not {self.saving!r}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         trades = (
             SavingExchangeInteraction('trades', target='traders', saving=self.saving)
             if self.debt is None
             else DebtExchangeInteraction('trades', target='traders', debt=self.debt, amount=self.amount)
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[SavingTraderElement('traders', wealth=self.wealth, size=self.n_agents)],
+            elements=[SavingTraderElement('traders', wealth=self.wealth, n_members=self.n_agents)],
             interactions=[trades],
         )

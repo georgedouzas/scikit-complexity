@@ -3,44 +3,50 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
+import jax
+import jax.numpy as jnp
 import nolds
 import numba
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, dirac_delta, sgn
 
-from ..engine.problems import BaseProblemSpec, ProblemSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._dynamics_spec import _DynamicsSpec
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.backends import JaxBackend
+from ..engine.compile._pass_compiler import PassCompiler
+from ..engine.problems import BaseProblem, CompositeSystem, Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._source_loader import SourceLoader
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
-from ..errors import AnalysisError
+from ..engine.runtime import TrajectoryResult
+from ..engine.types import TracedArray, TracedFunction
+from ..enums import FormKind
+from ..errors import AnalysisError, SkcomplexError
 from ..types import Array, VectorFunction
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _composite, _read_series, _read_system
-from ._stability import StabilityResult
-from .types import DataSource
+from ._base import _composite, _get_kind_params, _read_series, _read_system, _validate_source
+from ._stability import _Dynamics
+from .types import DataSource, TangentFunction
 
-KINDS = ('spectrum', 'largest')
-SETTINGS = {
-    'spectrum': {'n_exponents', 'until', 'dt', 'transient', 'parameters'},
-    'largest': {'variables', 'dt', 'dimension', 'delay', 'min_separation', 'trajectory_length', 'skip'},
+KINDS: dict[str, dict[str, object]] = {
+    'spectrum': {'n_exponents': None, 'until': None, 'dt': None, 'transient': None, 'parameters': None},
+    'largest': {
+        'dt': 1.0,
+        'dimension': 3,
+        'delay': 1,
+        'min_separation': None,
+        'trajectory_length': 20,
+        'skip': 0,
+    },
 }
-FUNCTIONS: dict[str, VectorFunction] = {}
-TAGS = AnalysisTags(DataKind.SYSTEM, randomness='deterministic')
-KIND_TAGS = {
-    'largest': AnalysisTags(DataKind.SERIES, randomness='deterministic'),
-}
+FUNCTIONS: dict[str, Callable[..., Array]] = {}
+DIFFERENCE_STEP = 1e-6
 
 
 @numba.njit
 def _flow_spectrum(
     f: VectorFunction,
-    jac: VectorFunction,
+    tangent: TangentFunction,
     x: Array,
     p: Array,
     n: int,
@@ -50,20 +56,20 @@ def _flow_spectrum(
 ) -> Array:
     """Integrate a flow and its tangent vectors with RK4, and average the growth.
 
-    The tangent vectors are re-orthonormalised every step.
+    The tangent vectors are re-orthonormalised every step, and `tangent(t, x, p, q)` gives the Jacobian times `q`.
     """
     q = np.eye(x.size)[:, :n].copy()
     sums = np.zeros(n)
     t = 0.0
     for step in range(skip + steps):
         k1 = f(t, x, p)
-        l1 = jac(t, x, p) @ q
+        l1 = tangent(t, x, p, q)
         k2 = f(t + dt / 2, x + dt / 2 * k1, p)
-        l2 = jac(t + dt / 2, x + dt / 2 * k1, p) @ (q + dt / 2 * l1)
+        l2 = tangent(t + dt / 2, x + dt / 2 * k1, p, q + dt / 2 * l1)
         k3 = f(t + dt / 2, x + dt / 2 * k2, p)
-        l3 = jac(t + dt / 2, x + dt / 2 * k2, p) @ (q + dt / 2 * l2)
+        l3 = tangent(t + dt / 2, x + dt / 2 * k2, p, q + dt / 2 * l2)
         k4 = f(t + dt, x + dt * k3, p)
-        l4 = jac(t + dt, x + dt * k3, p) @ (q + dt * l3)
+        l4 = tangent(t + dt, x + dt * k3, p, q + dt * l3)
         x = x + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
         q = q + dt / 6 * (l1 + 2 * l2 + 2 * l3 + l4)
         q, r = np.linalg.qr(q)
@@ -75,15 +81,23 @@ def _flow_spectrum(
 
 
 @numba.njit
-def _map_spectrum(f: VectorFunction, jac: VectorFunction, x: Array, p: Array, n: int, steps: int, skip: int) -> Array:
+def _map_spectrum(
+    f: VectorFunction,
+    tangent: TangentFunction,
+    x: Array,
+    p: Array,
+    n: int,
+    steps: int,
+    skip: int,
+) -> Array:
     """Iterate a map and its tangent vectors, and average the growth.
 
-    The tangent vectors are re-orthonormalised every step.
+    The tangent vectors are re-orthonormalised every step, and `tangent(t, x, p, q)` gives the Jacobian times `q`.
     """
     q = np.eye(x.size)[:, :n].copy()
     sums = np.zeros(n)
     for step in range(skip + steps):
-        q = jac(float(step), x, p) @ q
+        q = tangent(float(step), x, p, q)
         x = f(float(step), x, p)
         q, r = np.linalg.qr(q)
         q = np.ascontiguousarray(q)
@@ -97,18 +111,15 @@ class LyapunovResult:
     """A result of `lyapunov`, the Lyapunov exponents of a system or of series.
 
     It holds the exponents, the rates at which nearby runs separate along each direction, with the dimension and the
-    entropy they give, or the largest exponent of every recorded series, such as `ln 2` for the logistic map at
-    `r = 4`. It reports how fast small errors grow in the weather, a double pendulum, and the orbits of asteroids.
+    entropy they give, or the largest exponent of every series, such as `ln 2` for the logistic map at `r = 4`. It
+    reports how fast small errors grow in the weather, a double pendulum, and the orbits of asteroids.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem of the spectrum of a system, or `None` for an array of exponents or for `'largest'`.
-
         exponents:
             The exponents of the spectrum in decreasing order, per unit of time for flows and per iteration for maps,
-            or `None` for `'largest'`.
+            for `'spectrum'`, or the largest exponent per unit time of every series for `'largest'`.
 
         kaplan_yorke_dimension:
             The Kaplan-Yorke dimension of the spectrum, with `j` the largest number of exponents whose sum is
@@ -118,14 +129,8 @@ class LyapunovResult:
             The entropy rate of the dynamics in nats per unit time, the sum of the positive exponents, or `None` for
             `'largest'`.
 
-        values:
-            The series of `'largest'`, one per column, or `None` for `'spectrum'`.
-
         labels:
             The label of every series of `'largest'`, or `None` for `'spectrum'`.
-
-        largest_exponent:
-            The largest exponent per unit time of every series of `'largest'`, or `None` for `'spectrum'`.
 
     See Also:
         lyapunov: Returns this result.
@@ -136,30 +141,21 @@ class LyapunovResult:
         2.06
     """
 
-    problem: ProblemSpec | None = None
-    exponents: Array | None = None
+    exponents: Array
     kaplan_yorke_dimension: float | None = None
     kolmogorov_sinai_entropy: float | None = None
-    values: Array | None = None
     labels: list[str] | None = None
-    largest_exponent: Array | None = None
 
 
+@carry_tags(
+    Tags('analysis', analysis_tags=AnalysisTags('system', kinds={'largest': 'series'}, randomness='deterministic')),
+)
 def lyapunov(
     source: DataSource,
     *,
     kind: str = 'spectrum',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    n_exponents: int | None = None,
-    until: float | None = None,
-    dt: float | None = None,
-    transient: float | None = None,
-    parameters: Mapping[str, float] | None = None,
-    dimension: int = 3,
-    delay: int = 1,
-    min_separation: int | None = None,
-    trajectory_length: int = 20,
-    skip: int = 0,
 ) -> LyapunovResult:
     """Return the Lyapunov exponents of a system, or the largest exponent of series.
 
@@ -179,48 +175,31 @@ def lyapunov(
             What to return. `'spectrum'` gives the largest `n_exponents` exponents of a flow or a map from the initial
             state of the system. The tangent dynamics use the symbolic Jacobian, in which `abs(u)` has the derivative
             `sign(u)`, and the compiled functions take the parameters as an argument, so a sweep over parameter values
-            compiles them once. Tangent vectors are made orthonormal again by QR after every step, as in the algorithm
+            compiles them once. A group of more than 64 members and a field whose laws apply operators, such as a
+            spectral Laplacian, have no written out Jacobian, and their tangent vectors follow the forward derivatives
+            of JAX when the system has a JAX form, or else central differences of the compiled drift or update, run
+            in Python. Tangent vectors are made orthonormal again by QR after every step, as in the algorithm
             of Benettin, and the exponents are the average logarithmic growth of the diagonal of `R`. The Kaplan-Yorke
             dimension and the Kolmogorov-Sinai entropy, by the identity of Pesin the sum of the positive exponents,
             follow from the spectrum, and an array of exponents passes through as the spectrum. `'largest'` gives the
             estimate of Rosenstein of the largest exponent of every series, from the divergence of neighbours of its
             delay embedding.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. The spectrum
+            reads `n_exponents`, the number of exponents or `None` for all of them, `until`, the time averaged over or
+            the number of iterations of a map, `None` for 1000 for flows and 10,000 for maps, `dt`, the fixed step of
+            the RK4 integration of flows, `None` for 0.01, `transient`, the time or the number of iterations run before
+            averaging, `None` for a tenth of `until`, and `parameters`, values of parameters by dotted path that
+            replace the system's values. The largest exponent reads `dt`, the time between samples of a series,
+            `dimension` and `delay`, the dimension and the delay in steps of the delay embedding, `min_separation`,
+            the fewest steps between neighbours or `None` for the mean period from the spectrum,
+            `trajectory_length`, the number of steps over which the divergence of neighbours is followed and fitted,
+            and `skip`, the number of first steps of the divergence left out of the fit, while neighbours align with
+            the unstable direction.
+
         variables:
             The variables of a trajectory to read for `'largest'`, or `None` for every scalar series.
-
-        n_exponents:
-            The number of exponents of the spectrum, or `None` for all of them.
-
-        until:
-            The time averaged over, or the number of iterations of a map, or `None` for 1000 for flows and 10,000 for
-            maps.
-
-        dt:
-            The fixed step of the RK4 integration of flows, or the time between samples of a series, or `None` for
-            0.01 and 1.
-
-        transient:
-            The time, or the number of iterations, run before averaging, or `None` for a tenth of `until`.
-
-        parameters:
-            Values of parameters by dotted path that replace the system's values.
-
-        dimension:
-            The dimension of the delay embedding.
-
-        delay:
-            The delay of the embedding in steps.
-
-        min_separation:
-            The fewest steps between neighbours, or `None` for the mean period from the spectrum.
-
-        trajectory_length:
-            The number of steps over which the divergence of neighbours is followed and fitted.
-
-        skip:
-            The number of first steps of the divergence left out of the fit, while neighbours align with the unstable
-            direction.
 
     Returns:
         result:
@@ -228,7 +207,7 @@ def lyapunov(
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, or a setting is not positive.
+            The kind is unknown, a setting the kind does not read is given, or a setting is not positive.
 
         TagError:
             The system of the source is stochastic, since the exponents need a deterministic system.
@@ -240,29 +219,13 @@ def lyapunov(
     Examples:
         >>> from skcomplex.core.analysis import lyapunov
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> float(lyapunov(LogisticMapSystem(r=4.0), until=20000).exponents[0].round(2))
+        >>> float(lyapunov(LogisticMapSystem(r=4.0), kind_params={'until': 20000}).exponents[0].round(2))
         0.69
     """
+    _validate_source(lyapunov, source)
     source = _composite(source)
-    _check_choice('lyapunov', 'kind', kind, KINDS)
-    _check_tags(lyapunov, source, kind)
-    _check_settings(
-        lyapunov,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        variables=variables,
-        n_exponents=n_exponents,
-        until=until,
-        dt=dt,
-        transient=transient,
-        parameters=parameters,
-        dimension=dimension,
-        delay=delay,
-        min_separation=min_separation,
-        trajectory_length=trajectory_length,
-        skip=skip,
-    )
+    params = _get_kind_params('lyapunov', kind, kind_params, KINDS)
+    dt, dimension, delay = params['dt'], params.get('dimension', 1), params.get('delay', 1)
     if (dt is not None and dt <= 0) or dimension < 1 or delay < 1:
         error_msg = f'lyapunov has dt={dt!r}, dimension={dimension!r}, and delay={delay!r}. Use positive values.'
         raise AnalysisError(error_msg)
@@ -274,26 +237,31 @@ def lyapunov(
                     np.asarray(column, dtype=float),
                     emb_dim=dimension,
                     lag=delay,
-                    min_tsep=min_separation,
-                    tau=dt if dt is not None else 1.0,
-                    trajectory_len=trajectory_length,
+                    min_tsep=params['min_separation'],
+                    tau=dt,
+                    trajectory_len=params['trajectory_length'],
                     fit='poly',
-                    fit_offset=skip,
+                    fit_offset=params['skip'],
                 )
                 for column in series.values.T
             ],
             dtype=float,
         )
-        return LyapunovResult(values=series.values, labels=series.labels, largest_exponent=largest)
-    problem = None
-    if isinstance(source, _CompositeSystem | BaseProblemSpec | Trajectory):
-        dynamics = StabilityResult._get_dynamics_of(_read_system(source), parameters)
-        problem = dynamics.problem
-        exponents = _compute_spectrum(dynamics, n_exponents, until, dt, transient)
+        return LyapunovResult(exponents=largest, labels=series.labels)
+    if isinstance(source, CompositeSystem | BaseProblem | TrajectoryResult):
+        parameters = params['parameters']
+        problem, values = _Dynamics._get_problem_of(_read_system(source), parameters)
+        settings = (params['n_exponents'], params['until'], dt, params['transient'])
+        if _Dynamics._is_expandable(problem):
+            dynamics = _Dynamics._get_dynamics_of(problem, parameters)
+            f, tangent, start, values = _get_symbolic_functions(dynamics)
+            exponents = _compute_spectrum(problem, f, tangent, start, values, settings, compiled=True)
+        else:
+            f, tangent = _get_numeric_functions(problem)
+            exponents = _compute_spectrum(problem, f, tangent, problem.initial_state, values, settings, compiled=False)
     else:
         exponents = np.sort(np.asarray(source, dtype=float).ravel())[::-1]
     return LyapunovResult(
-        problem=problem,
         exponents=exponents,
         kaplan_yorke_dimension=_kaplan_yorke(exponents),
         kolmogorov_sinai_entropy=float(exponents[exponents > 0].sum()),
@@ -301,36 +269,117 @@ def lyapunov(
 
 
 def _compute_spectrum(
-    dynamics: _DynamicsSpec,
-    n_exponents: int | None,
-    until: float | None,
-    dt: float | None,
-    transient: float | None,
+    problem: Problem,
+    f: VectorFunction,
+    tangent: TangentFunction,
+    start: Array,
+    values: Array,
+    settings: tuple[int | None, float | None, float | None, float | None],
+    *,
+    compiled: bool,
 ) -> Array:
-    """Return the exponents of the system from its tangent dynamics."""
-    size = len(dynamics.symbols)
-    count = size if n_exponents is None else n_exponents
-    problem = dynamics.problem
-    indices = {
-        name: entry.start + column
-        for entry in problem.states.entries
-        for column, name in enumerate(entry.generic_names)
-    }
-    start = np.asarray([problem.initial_state[indices[name]] for name in dynamics.names], dtype=float)
-    f = _function('field', dynamics, dynamics.rates, (size,))
-    jac = _function('jacobian', dynamics, _jacobian(dynamics), (size, size))
-    values = np.asarray([float(value) for value in dynamics.parameters.values()], dtype=float)
-    if dynamics.discrete:
+    """Return the exponents of a system from its tangent dynamics.
+
+    The settings are the number of exponents, the time averaged over, the step, and the transient. The loops run
+    compiled by Numba for compiled functions and in Python otherwise.
+    """
+    n_exponents, until, dt, transient = settings
+    count = start.size if n_exponents is None else n_exponents
+    x = np.asarray(start, dtype=float)
+    if problem.form == FormKind.DISCRETE:
         steps = int(until if until is not None else 10_000)
         skip = int(transient if transient is not None else steps // 10)
-        exponents = _map_spectrum(f, jac, start, values, count, steps, skip)
+        iterate = _map_spectrum if compiled else _map_spectrum.py_func
+        exponents = iterate(f, tangent, x, values, count, steps, skip)
     else:
         step = dt if dt is not None else 0.01
         total = until if until is not None else 1000.0
         steps = round(total / step)
         skip = round((transient if transient is not None else total / 10) / step)
-        exponents = _flow_spectrum(f, jac, start, values, count, step, steps, skip)
+        integrate = _flow_spectrum if compiled else _flow_spectrum.py_func
+        exponents = integrate(f, tangent, x, values, count, step, steps, skip)
     return np.sort(np.asarray(exponents))[::-1]
+
+
+def _get_symbolic_functions(dynamics: _Dynamics) -> tuple[VectorFunction, TangentFunction, Array, Array]:
+    """Return the compiled rates and tangent dynamics of written out equations.
+
+    It also returns their start and their parameters. The start is the initial state in the order of the equations, read
+    from the state vector by component position, and the parameters are the values the compiled functions read, in the
+    order of `dynamics.parameters`.
+    """
+    size = len(dynamics.symbols)
+    problem = dynamics.problem
+    indices = {
+        name: entry.start + index
+        for entry in problem.states.entries
+        for index, name in enumerate(entry.component_names)
+    }
+    start = np.asarray([problem.initial_state[indices[name]] for name in dynamics.names], dtype=float)
+    f = _function('field', dynamics, dynamics.rates, (size,))
+    tangent = _function('tangent', dynamics, _jacobian(dynamics), (size, size))
+    values = np.asarray([float(value) for value in dynamics.parameters.values()], dtype=float)
+    return f, tangent, start, values
+
+
+def _get_numeric_functions(problem: Problem) -> tuple[VectorFunction, TangentFunction]:
+    """Return the compiled drift or update of a problem and its tangent dynamics.
+
+    The tangent is the derivative along each tangent vector that JAX gives when the system has a JAX form, and else the
+    central difference of the compiled function along each tangent vector.
+    """
+    f = problem.update if problem.form == FormKind.DISCRETE else problem.drift
+    if f is None:
+        error_msg = 'The problem has no compiled drift or update to differentiate.'
+        raise AnalysisError(error_msg)
+    traced = _get_traced(problem)
+    if traced is not None:
+        return f, _get_jax_tangent(traced)
+
+    def tangent(t: float, x: Array, p: Array, q: Array) -> Array:
+        step = DIFFERENCE_STEP * max(1.0, float(np.abs(x).max()))
+        columns = [(f(t, x + step * column, p) - f(t, x - step * column, p)) / (2 * step) for column in q.T]
+        return np.ascontiguousarray(np.column_stack(columns))
+
+    return f, tangent
+
+
+def _get_traced(problem: Problem) -> TracedFunction | None:
+    """Return the pure JAX function of the drift or the update of a problem.
+
+    It is `None` when the system has no JAX form.
+    """
+    if problem.system is None:
+        return None
+    backend = JaxBackend()
+    try:
+        compiler = PassCompiler(backend=backend).prepare(problem.system)
+        compiler.apply()
+    except SkcomplexError:
+        return None
+    if any(issue.code == 'not-differentiable' for issue in compiler.report_.issues):
+        return None
+    return backend.traced_
+
+
+def _get_jax_tangent(traced: TracedFunction) -> TangentFunction:
+    """Return the tangent dynamics from the forward derivatives of a pure JAX function.
+
+    They run in double precision.
+    """
+
+    def push(t: TracedArray, x: TracedArray, p: TracedArray, q: TracedArray) -> TracedArray:
+        along = jax.vmap(lambda vector: jax.jvp(lambda y: traced(t, y, p), (x,), (vector,))[1], in_axes=1, out_axes=1)
+        return along(q)
+
+    compiled = jax.jit(push)
+
+    def tangent(t: float, x: Array, p: Array, q: Array) -> Array:
+        with jax.enable_x64(True):
+            pushed = compiled(jnp.asarray(t), jnp.asarray(x), jnp.asarray(p), jnp.asarray(q))
+            return np.ascontiguousarray(np.asarray(pushed, dtype=float))
+
+    return tangent
 
 
 def _without_kinks(expression: Expression) -> Expression:
@@ -342,7 +391,7 @@ def _without_kinks(expression: Expression) -> Expression:
     return SR(expression).subs({abs(wild): wild * sgn(wild)})
 
 
-def _jacobian(dynamics: _DynamicsSpec) -> list[Expression]:
+def _jacobian(dynamics: _Dynamics) -> list[Expression]:
     """Return the entries of the Jacobian of the rates row by row.
 
     The kinks of absolute values become signs.
@@ -354,14 +403,15 @@ def _jacobian(dynamics: _DynamicsSpec) -> list[Expression]:
 
 def _function(
     name: str,
-    dynamics: _DynamicsSpec,
+    dynamics: _Dynamics,
     expressions: list[Expression],
     shape: tuple[int, ...],
-) -> VectorFunction:
+) -> Callable[..., Array]:
     """Return a Numba function `f(t, x, p)` that fills an array of a shape.
 
-    It is compiled once per printed source. The parameters are read from `p` in the order of `dynamics.parameters`, so
-    systems of one structure share the compiled function whatever their parameter values.
+    A square array is the Jacobian, and its function `f(t, x, p, q)` returns the Jacobian times `q`. It is compiled once
+    per printed source. The parameters are read from `p` in the order of `dynamics.parameters`, so systems of one
+    structure share the compiled function whatever their parameter values.
     """
     names = (
         {item: f'x[{index}]' for index, item in enumerate(dynamics.symbols)}
@@ -369,22 +419,23 @@ def _function(
         | {dynamics.time: 't'}
     )
     printer = ExpressionPrinter('scalar', names=lambda item: names[item]).prepare()
-    printed = printer.run([SR(item) for item in expressions]).code_
+    printed = printer.apply([SR(item) for item in expressions]).code_
     if not isinstance(printed, tuple):
         error_msg = f'The printer returned no code for the Jacobian of {name}.'
         raise AnalysisError(error_msg)
     assignments, codes = printed
     lines = ['import math', 'import numpy as np', '', '']
-    lines += [f'def {name}(t, x, p):', f'    out = np.zeros({shape})']
+    arguments = 't, x, p, q' if len(shape) > 1 else 't, x, p'
+    lines += [f'def {name}({arguments}):', f'    out = np.zeros({shape})']
     lines += [f'    {bound} = {code}' for bound, code in assignments]
     lines += [
         f'    out[{np.unravel_index(index, shape) if len(shape) > 1 else index}] = {code}'
         for index, code in enumerate(codes)
     ]
-    lines.append('    return out')
+    lines.append('    return out @ q' if len(shape) > 1 else '    return out')
     source = '\n'.join(lines) + '\n'
     if source not in FUNCTIONS:
-        module = SourceLoader('skcomplex_lyapunov').prepare().run(source).module_
+        module = SourceLoader('skcomplex_lyapunov').prepare().apply(source).module_
         FUNCTIONS[source] = numba.njit(getattr(module, name))
     return FUNCTIONS[source]
 

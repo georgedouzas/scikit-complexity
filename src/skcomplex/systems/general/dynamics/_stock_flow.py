@@ -5,24 +5,29 @@
 
 from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ._annotated_element import AnnotatedElement
 from ._flow import FlowInteraction
 from .types import FlowTable
+
+FLOWS = 'flows'
 
 
 class StockFlowSystem(BaseSystem):
     """A system of stocks that change only through named flows between them.
 
-    The stocks and parameters are the values of one element. Every flow leaves a stock, or comes from outside the
-    system, and enters a stock, or leaves the system, at a rate that is a function of a namespace whose `target` holds
-    the stocks and parameters and whose `t` holds the time. A flow is a `FlowInteraction`, the rate law
-    `RateLaw({leaves: -1, enters: +1}, f, label=flow)`, so the trajectory reports it as `<element>.<flow>`, and a flow
-    between two stocks keeps their total.
+    The stocks are the values of one element, and the parameters belong to the one `FlowInteraction` of the flows,
+    labelled `flows`, as scikit-learn keeps the data apart from the parameters of an estimator. Every flow leaves a
+    stock, or comes from outside the system, and enters a stock, or leaves the system, at a rate that is a function of
+    a namespace whose `target` holds the stocks, whose `t` holds the time, and which holds every parameter by name. A
+    flow is the rate law `RateLaw({leaves: -1, enters: +1}, f, label=flow)`, so the trajectory reports it as
+    `<element>.<flow>`, and a flow between two stocks keeps their total.
 
     A subclass returns the stocks, flows, and parameters from the hooks `_get_stocks`, `_get_flows`, and
     `_get_parameters`, the allowed values and quantities of its stocks from `_get_allowed` and `_get_quantities`, and
@@ -46,13 +51,15 @@ class StockFlowSystem(BaseSystem):
         >>> tub = StockFlowSystem(
         ...     stocks={'water': 50.0},
         ...     flows={
-        ...         'faucet': (None, 'water', lambda s: s.target.inflow),
-        ...         'drain': ('water', None, lambda s: s.target.outflow),
+        ...         'faucet': (None, 'water', lambda s: s.inflow),
+        ...         'drain': ('water', None, lambda s: s.outflow),
         ...     },
         ...     parameters={'inflow': 5.0, 'outflow': 5.0},
         ...     element='tub',
+        ...     until=10.0,
+        ...     dt=5.0,
         ... )
-        >>> trajectory = tub.prepare().simulate(until=10.0, dt=5.0)
+        >>> trajectory = tub.prepare().simulate()
         >>> trajectory.get_values('tub.water').tolist(), trajectory.get_values('tub.faucet').tolist()
         ([50.0, 50.0, 50.0], [5.0, 5.0, 5.0])
 
@@ -61,29 +68,38 @@ class StockFlowSystem(BaseSystem):
         >>> race = StockFlowSystem(
         ...     stocks={'a': 1.0, 'b': 1.0},
         ...     flows={
-        ...         'arming_a': (None, 'a', lambda s: s.target.k * s.target.b),
-        ...         'arming_b': (None, 'b', lambda s: s.target.k * s.target.a),
+        ...         'arming_a': (None, 'a', lambda s: s.k * s.target.b),
+        ...         'arming_b': (None, 'b', lambda s: s.k * s.target.a),
         ...     },
         ...     parameters={'k': 0.1},
         ...     element='nations',
+        ...     until=10.0,
+        ...     dt=10.0,
         ... )
-        >>> trajectory = race.prepare().simulate(until=10.0, dt=10.0)
+        >>> trajectory = race.prepare().simulate()
         >>> round(float(trajectory.get_values('nations.a')[-1]), 3)
         2.718
     """
 
     def __init__(
         self,
+        *,
         stocks: Mapping[str, float] | None = None,
         flows: FlowTable | None = None,
-        *,
         parameters: Mapping[str, object] | None = None,
         allowed: Mapping[str, object] | None = None,
         quantities: Mapping[str, str] | None = None,
         element: str = 'stocks',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         """Store the stocks, the flows, the parameters, and the labels.
 
@@ -96,7 +112,8 @@ class StockFlowSystem(BaseSystem):
                 flow out of the system, and the rate of every flow, by name, or `None` for no flows.
 
             parameters:
-                The value of every parameter the rates read, by name, or `None` for none.
+                The value of every model parameter by name, or `None`. The interaction of the flows holds them, as
+                `flows__<name>`, and the rates read them as `s.<name>`.
 
             allowed:
                 The allowed values of some stocks by name, a `RealSet` such as `RealSet.closed_open(0, oo)` for a stock
@@ -107,18 +124,52 @@ class StockFlowSystem(BaseSystem):
                 follows, or `None` for none.
 
             element:
-                The label of the element that holds the stocks and the parameters.
+                The label of the element that holds the stocks.
 
             label:
                 The label of the system, which names it when it is nested in another one.
 
+            random_state:
+                The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+            until:
+                The end time of a run, or `None` for none.
+
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
+
+            observables:
+                The observables recorded at every frame.
+
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
+
             solver:
-                The solver of the problem, or `'auto'` for the one the system chooses.
+                The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+                `'runge_kutta'`, or a solver.
+
+            solver_params:
+                The arguments of the solver a name gives, or `None` for its defaults.
 
             backend:
-                The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+                The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name
+                of a backend, such as `'numba'`, or a backend.
+
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
         """
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.stocks = stocks
         self.flows = flows
         self.parameters = parameters
@@ -162,7 +213,7 @@ class StockFlowSystem(BaseSystem):
         return self.quantities or {}
 
     def _get_element_label(self) -> str:
-        """Return the label of the element that holds the stocks and the parameters.
+        """Return the label of the element that holds the stocks.
 
         A subclass returns the label of its model.
         """
@@ -195,37 +246,30 @@ class StockFlowSystem(BaseSystem):
                 )
                 raise ValidationError(error_msg)
 
-    def _get_flow_interactions(self) -> list[FlowInteraction]:
-        """Return the interaction of every flow, labelled with its name.
+    def _get_flow_interaction(self) -> FlowInteraction:
+        """Return the interaction of the flows, which holds the model parameters they read.
 
-        Returns:
-            interactions:
-                The flows, in their order.
+        It is labelled `flows`, so a model parameter is listed as `flows__<name>` and compiled as `flows.<name>`, once.
         """
-        element = self._get_element_label()
-        return [
-            FlowInteraction(name, target=element, leaves=leaves, enters=enters, amount=rate)
-            for name, (leaves, enters, rate) in self._get_flows().items()
-        ]
+        return FlowInteraction(
+            FLOWS,
+            target=self._get_element_label(),
+            flows=dict(self._get_flows()),
+            params=dict(self._get_parameters()) or None,
+        )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Check the flows and set `system_` to the stocks and their flows.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Check the flows and return the stocks and their flows."""
         self._check_flows()
         element = AnnotatedElement(
             self._get_element_label(),
-            values={**self._get_stocks(), **self._get_parameters()},
+            values=dict(self._get_stocks()),
             allowed=self._get_allowed(),
             quantities=self._get_quantities(),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[element],
-            interactions=self._get_flow_interactions(),
+            interactions=[self._get_flow_interaction()],
             solver=self._get_solver(),
         )

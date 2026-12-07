@@ -6,28 +6,43 @@ It is set against the requirement of its growing population.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
-from sage.all__sagemath_symbolics import SR, Expression, oo, vector
-from sage.modules.free_module_element import FreeModuleElement
+import numpy as np
+from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable, Tags
-from ....core.components.elements import Element, Quantity
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
+from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
-from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Quantity
+from ...general.dynamics import RelaxationInteraction
 
 INPUT_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0, 1.5), (0.3, 0.45, 0.58, 0.68, 0.75, 0.8))
 LEARNING_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0), (0.0, 0.4, 0.7, 0.9, 1.0))
 TONNES_PER_KG = 1e-3
+SECTOR = {
+    'consumption': 80.0,
+    'milling_rate': 0.65,
+    'farmer_inputs': 0.3,
+    'potential_limit': 10.0,
+    'research_time': 20.0,
+    'regeneration_time': 10.0,
+    'degradation': 0.002,
+    'learning_time': 5.0,
+}
+LAND_USE = {'conversion_time': 8.0, 'discard_rate': 0.0085}
+GROWTH_RATE = 0.021
+EXTENSION_TIME = 5.0
+TRANSITION_TIME = 10.0
+IMPLEMENTATION_TIME = 10.0
 
 
 def _get_input_ratio(s: SimpleNamespace) -> Expression:
@@ -43,10 +58,12 @@ class RiceSectorElement(Element):
 
     It holds its land, population, and the factors of the productivity of its rice land. The suitable land is developed
     into rice area and the rice area is discarded, and the population grows exponentially, through transfers within the
-    sector of the system. Research raises the potential yield towards a limit, chemical fertiliser degrades the soil and
-    fallow regenerates it, and training improves the farming practice through a learning table. The training, the share
-    of bio-fertiliser, and the cropping intensity relax towards their targets through relaxation interactions of the
-    system, which read the targets and times of the sector.
+    sector of the system, which hold their times and rates. Research raises the potential yield towards a limit,
+    chemical fertiliser degrades the soil and fallow regenerates it, and training improves the farming practice through
+    a learning table. The training, the share of bio-fertiliser, and the cropping intensity relax towards their targets
+    through relaxation interactions of the system, which hold the targets and the times. The interaction `sector` holds
+    the funding of research, the subsidy, and the other parameters of the productivity, the production, and the
+    requirement, which the observables read.
 
     Args:
         label:
@@ -79,67 +96,10 @@ class RiceSectorElement(Element):
         cropping_intensity:
             The initial number of crops per year on the rice area.
 
-        conversion_time:
-            The time to develop the suitable land.
-
-        discard_rate:
-            The fraction of the rice area discarded per year.
-
-        growth_rate:
-            The growth rate of the population.
-
-        consumption:
-            The rice consumption per capita, in kilograms per year.
-
-        milling_rate:
-            The share of paddy that milling turns into rice.
-
-        subsidy:
-            The share of the recommended fertiliser that the subsidy pays for.
-
-        farmer_inputs:
-            The share of the unsubsidised fertiliser that the farmers buy.
-
-        research:
-            The funding of research for high-yielding varieties, relative to its normal level.
-
-        potential_limit:
-            The potential yield that research approaches.
-
-        research_time:
-            The time research takes to reach the limit at its normal funding.
-
-        regeneration_time:
-            The time fallow takes to regenerate the soil.
-
-        degradation:
-            The rate at which chemical fertiliser degrades the soil.
-
-        learning_time:
-            The time training takes to improve the practice.
-
-        training_target:
-            The target coverage of training and extension.
-
-        extension_time:
-            The time the training takes to reach its target.
-
-        bio_target:
-            The target share of bio-fertiliser.
-
-        transition_time:
-            The time the share of bio-fertiliser takes to reach its target.
-
-        intensity_target:
-            The target cropping intensity.
-
-        implementation_time:
-            The time the cropping intensity takes to reach its target.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import RiceSectorElement
-        >>> RiceSectorElement('rice', subsidy=0.5).subsidy
-        0.5
+        >>> RiceSectorElement('rice', soil_quality=0.8).soil_quality
+        0.8
     """
 
     def __init__(
@@ -155,25 +115,6 @@ class RiceSectorElement(Element):
         training: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         bio_fraction: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         cropping_intensity: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        conversion_time: Annotated[object, RealSet.open(0, oo)] = 8.0,
-        discard_rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.0085,
-        growth_rate: object = 0.021,
-        consumption: Annotated[object, RealSet.closed_open(0, oo)] = 80.0,
-        milling_rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.65,
-        subsidy: Annotated[object, RealSet.closed_open(0, oo)] = 0.67,
-        farmer_inputs: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        research: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        potential_limit: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        research_time: Annotated[object, RealSet.open(0, oo)] = 20.0,
-        regeneration_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        degradation: Annotated[object, RealSet.closed_open(0, oo)] = 0.002,
-        learning_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        training_target: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        extension_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        bio_target: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        transition_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        intensity_target: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        implementation_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.available_land = available_land
@@ -185,28 +126,9 @@ class RiceSectorElement(Element):
         self.training = training
         self.bio_fraction = bio_fraction
         self.cropping_intensity = cropping_intensity
-        self.conversion_time = conversion_time
-        self.discard_rate = discard_rate
-        self.growth_rate = growth_rate
-        self.consumption = consumption
-        self.milling_rate = milling_rate
-        self.subsidy = subsidy
-        self.farmer_inputs = farmer_inputs
-        self.research = research
-        self.potential_limit = potential_limit
-        self.research_time = research_time
-        self.regeneration_time = regeneration_time
-        self.degradation = degradation
-        self.learning_time = learning_time
-        self.training_target = training_target
-        self.extension_time = extension_time
-        self.bio_target = bio_target
-        self.transition_time = transition_time
-        self.intensity_target = intensity_target
-        self.implementation_time = implementation_time
 
 
-class PartialAdjustmentInteraction(Interaction):
+class PartialAdjustmentInteraction(RelaxationInteraction):
     """Partial adjustment of a quantity towards a target over an adjustment time.
 
     Economics names it partial adjustment, as of a policy or an investment that closes a gap to its target at a rate.
@@ -244,115 +166,11 @@ class PartialAdjustmentInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.economics.resources import PartialAdjustmentInteraction
         >>> relaxation = PartialAdjustmentInteraction('relaxation', target='stock', goal=10.0, time=0.5)
-        >>> system = System(elements=[NonnegativeElement('stock')], interactions=[relaxation])
-        >>> trajectory = system.prepare().simulate(until=5.0, dt=0.01)
+        >>> system = System(elements=[NonnegativeElement('stock')], interactions=[relaxation], until=5.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('stock.x')[-1]), 3)
         10.0
     """
-
-    law_classes = (RateLaw, NoiseLaw)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate law, with a noise law for a noise."""
-        return self._get_variant_tags((RateLaw, NoiseLaw) if self.noise is not None else (RateLaw,))
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        state: str = 'x',
-        goal: Callable[[SimpleNamespace], object] | float = 0.0,
-        time: Callable[[SimpleNamespace], object] | float = 1.0,
-        noise: Callable[[SimpleNamespace], object] | float | None = None,
-    ) -> None:
-        super().__init__(label)
-        self.target = target
-        self.state = state
-        self.goal = goal
-        self.time = time
-        self.noise = noise
-
-    def _check_arguments(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                The state is not a name, or a function is neither callable nor a number.
-        """
-        super()._check_arguments()
-        self._check_functions()
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the relaxation of the state and its noise as the laws.
-
-        Args:
-            context:
-                The namespace of the target.
-        """
-        super()._prepare(context)
-        state = getattr(context.target, self.state)
-        laws: list[BaseLaw] = [RateLaw(state, self._broadcast(self._get_rate(context), state))]
-        if self.noise is not None:
-            laws.append(NoiseLaw(state, self._evaluate(self.noise, context)))
-        self.laws_ = laws
-
-    @staticmethod
-    def _evaluate(value: object, namespace: SimpleNamespace) -> object:
-        """Return a number, or the value of a function of the namespace."""
-        return value(namespace) if callable(value) else value
-
-    @staticmethod
-    def _broadcast(value: object, state: object) -> object:
-        """Return a value with one component per component of a vector state, repeating a number."""
-        if isinstance(state, FreeModuleElement) and not isinstance(value, FreeModuleElement | list | tuple):
-            return vector(SR, [value] * len(state))
-        if isinstance(value, list | tuple):
-            return vector(SR, value)
-        return value
-
-    def _check_functions(self) -> None:
-        """Raise an error for a state that is not a name, or a bad function.
-
-        A bad function is neither callable nor a number.
-        """
-        if not isinstance(self.state, str):
-            error_msg = f'The state of {self.label!r} is {self.state!r}. Give the name of a state of the target.'
-            raise ValidationError(error_msg)
-        if self.noise is not None and not (callable(self.noise) or isinstance(self.noise, int | float)):
-            error_msg = f'The noise of {self.label!r} is {self.noise!r}. Give a function of the namespace or a number.'
-            raise ValidationError(error_msg)
-        for name in ('goal', 'time'):
-            value = getattr(self, name)
-            if not (callable(value) or isinstance(value, int | float)):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
-                raise ValidationError(error_msg)
-
-    def _get_goal(self, namespace: SimpleNamespace) -> object:
-        """Return the goal, the hook a subclass overrides to derive it from its parameters."""
-        return self._evaluate(self.goal, namespace)
-
-    def _get_time(self, namespace: SimpleNamespace) -> object:
-        """Return the relaxation time.
-
-        This is the hook a subclass overrides to derive it from its parameters.
-        """
-        return self._evaluate(self.time, namespace)
-
-    def _get_rate(self, namespace: SimpleNamespace) -> object:
-        """Return the relaxation `(goal - x) / time` of the state.
-
-        Args:
-            namespace:
-                The namespace of the symbols the rate can use.
-
-        Returns:
-            rate:
-                The rate of the state.
-        """
-        state = getattr(namespace.target, self.state)
-        goal = self._broadcast(self._get_goal(namespace), state)
-        return (goal - state) / self._get_time(namespace)
 
 
 def _get_productivity(s: SimpleNamespace) -> Expression:
@@ -373,6 +191,30 @@ def _get_requirement(s: SimpleNamespace) -> Expression:
 def _get_self_sufficiency(s: SimpleNamespace) -> Expression:
     """Return the self-sufficiency, the production over the requirement."""
     return _get_production(s) / _get_requirement(s)
+
+
+def _get_sector(s: SimpleNamespace) -> SimpleNamespace:
+    """Return the factors of the sector `rice` of the namespace of the system, with the parameters of `sector`."""
+    return SimpleNamespace(**vars(s.sector), **vars(s.rice))
+
+
+def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
+    """Return a function of the factors of the sector and of the parameters of the interaction `sector`."""
+    return function(_get_sector(s))
+
+
+OBSERVABLES = tuple(
+    [
+        Observable(f'rice.{name}', partial(_observe, expression))
+        for name, expression in (
+            ('input_ratio', _get_input_ratio),
+            ('productivity', _get_productivity),
+            ('production', _get_production),
+            ('requirement', _get_requirement),
+            ('self_sufficiency', _get_self_sufficiency),
+        )
+    ],
+)
 
 
 class FoodSecuritySystem(BaseSystem):
@@ -418,35 +260,45 @@ class FoodSecuritySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FoodSecuritySystem
-        >>> FoodSecuritySystem(subsidy=0.0).prepare().system_.elements[0].subsidy
+        >>> FoodSecuritySystem(subsidy=0.0).prepare().system_.get_params()['sector__subsidy']
         0.0
     """
 
-    field = 'economics/resources'
-    topics = ('food security', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
-    until = 50.0
-    dt = 0.25
-    observables = tuple(
-        [
-            Observable(name, expression, element='rice')
-            for name, expression in (
-                ('input_ratio', _get_input_ratio),
-                ('productivity', _get_productivity),
-                ('production', _get_production),
-                ('requirement', _get_requirement),
-                ('self_sufficiency', _get_self_sufficiency),
-            )
-        ],
-    )
+    _topics = ('food security', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
         self,
@@ -457,10 +309,28 @@ class FoodSecuritySystem(BaseSystem):
         training_target: float = 0.0,
         intensity_target: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.subsidy = subsidy
         self.bio_target = bio_target
         self.research = research
@@ -469,8 +339,8 @@ class FoodSecuritySystem(BaseSystem):
 
     @staticmethod
     def _get_rice_laws(namespace: SimpleNamespace) -> list[BaseLaw]:
-        """Return the yield potential, the soil, and the practice of the sector."""
-        s = namespace.target
+        """Return the yield potential, the soil, and the practice of the sector, with the parameters it holds."""
+        s = SimpleNamespace(**{**vars(namespace), **vars(namespace.target)})
         chemical = 1 - s.bio_fraction
         return [
             RateLaw(s.potential, s.research * (s.potential_limit - s.potential) / s.research_time),
@@ -482,40 +352,35 @@ class FoodSecuritySystem(BaseSystem):
             RateLaw(s.practice, series(s.training, *LEARNING_EFFECT) * (1 - s.practice) / s.learning_time),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        sector = RiceSectorElement(
-            'rice',
-            subsidy=self.subsidy,
-            bio_target=self.bio_target,
-            research=self.research,
-            training_target=self.training_target,
-            intensity_target=self.intensity_target,
-        )
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        sector = RiceSectorElement('rice')
         transfers = [
-            Interaction('sector', roles={'target': 'rice'}, laws=self._get_rice_laws),
+            Interaction(
+                'sector',
+                roles={'target': 'rice'},
+                params={'research': self.research, 'subsidy': self.subsidy, **SECTOR},
+                laws=self._get_rice_laws,
+            ),
             Interaction(
                 'land_use',
                 roles={'target': 'rice'},
+                params={**LAND_USE},
                 laws=lambda s: [
                     RateLaw(
                         {s.target.available_land: -1, s.target.rice_area: +1},
-                        s.target.available_land / s.target.conversion_time,
+                        s.target.available_land / s.conversion_time,
                         label='development',
                     ),
-                    RateLaw({s.target.rice_area: -1}, s.target.discard_rate * s.target.rice_area, label='discard'),
+                    RateLaw({s.target.rice_area: -1}, s.discard_rate * s.target.rice_area, label='discard'),
                 ],
             ),
             Interaction(
                 'births',
                 roles={'target': 'rice'},
+                params={'growth_rate': GROWTH_RATE},
                 laws=lambda s: [
-                    RateLaw(
-                        {s.target.population: +1},
-                        s.target.growth_rate * s.target.population,
-                        label='population_growth',
-                    ),
+                    RateLaw({s.target.population: +1}, s.growth_rate * s.target.population, label='population_growth'),
                 ],
             ),
         ]
@@ -524,22 +389,23 @@ class FoodSecuritySystem(BaseSystem):
                 'training',
                 target='rice',
                 state='training',
-                goal=lambda s: s.target.training_target,
-                time=lambda s: s.target.extension_time,
+                goal=self.training_target,
+                time=EXTENSION_TIME,
             ),
             PartialAdjustmentInteraction(
                 'bio_fraction',
                 target='rice',
                 state='bio_fraction',
-                goal=lambda s: s.target.bio_target,
-                time=lambda s: s.target.transition_time,
+                goal=self.bio_target,
+                time=TRANSITION_TIME,
             ),
             PartialAdjustmentInteraction(
                 'cropping_intensity',
                 target='rice',
                 state='cropping_intensity',
-                goal=lambda s: s.target.intensity_target,
-                time=lambda s: s.target.implementation_time,
+                goal=self.intensity_target,
+                time=IMPLEMENTATION_TIME,
             ),
         ]
-        self.system_ = System(self.label, elements=[sector], interactions=[*transfers, *relaxations])
+
+        return System(self.label, elements=[sector], interactions=[*transfers, *relaxations])

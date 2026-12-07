@@ -6,23 +6,23 @@ The network is activity-driven. The network has homophily.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 PAIR = 2
 
@@ -31,13 +31,13 @@ class RadicalView(AgentViewProtocol, Protocol):
     """View of an agent of the echo chamber system, with its states as attributes."""
 
     opinion: float
-    activity: float
 
 
 class RadicalElement(Element):
-    """Agent with an unbounded opinion and an activity.
+    """Agent with an unbounded opinion.
 
-    The sign of the opinion is its stance and its size is its conviction.
+    The sign of the opinion is its stance and its size is its conviction. The radicalization holds the activity of every
+    agent.
 
     Args:
         label:
@@ -46,31 +46,26 @@ class RadicalElement(Element):
         opinion:
             The opinion `x`.
 
-        activity:
-            The probability `a` that the agent contacts others in an integration step.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import RadicalElement
-        >>> RadicalElement('agent', activity=0.1).activity
-        0.1
+        >>> RadicalElement('agent', opinion=0.5).opinion
+        0.5
     """
 
-    visual = VisualSpec('agents', {'color_by': 'opinion', 'color_range': (-3.0, 3.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (-3.0, 3.0)})
 
     def __init__(
         self,
         label: str,
         *,
         opinion: object = 0.0,
-        activity: Annotated[object, RealSet.closed(0, 1)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.activity = activity
 
 
 class RadicalizationInteraction(Interaction):
@@ -111,15 +106,18 @@ class RadicalizationInteraction(Interaction):
         substeps:
             The number of Euler steps per step of the system.
 
+        activity:
+            The probability `a` that every agent contacts others in an integration step.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import RadicalizationInteraction
         >>> RadicalizationInteraction('influence', target='agents').contacts
         10
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -133,6 +131,7 @@ class RadicalizationInteraction(Interaction):
         reciprocity: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         dt: Annotated[float, RealSet.open(0, oo)] = 0.01,
         substeps: Annotated[int, NN] = 10,
+        activity: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed(0, 1)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -143,6 +142,7 @@ class RadicalizationInteraction(Interaction):
         self.reciprocity = reciprocity
         self.dt = dt
         self.substeps = substeps
+        self.activity = activity
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the opinion rule.
@@ -152,7 +152,7 @@ class RadicalizationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.influence)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._influence)]
 
     def _get_inputs(self, opinions: Array, activities: Array, rng: np.random.Generator) -> Array:
         """Return the summed influence `sum_j A_ij tanh(alpha x_j)` on every agent.
@@ -174,7 +174,7 @@ class RadicalizationInteraction(Interaction):
             inputs[active] += influence[reciprocated].sum()
         return inputs
 
-    def influence(self, system: SystemView) -> None:
+    def _influence(self, system: SystemView) -> None:
         """Integrate the opinions over the Euler steps of one step of the system.
 
         Args:
@@ -185,9 +185,9 @@ class RadicalizationInteraction(Interaction):
         if len(agents) < PAIR:
             return
         opinions = np.array([agent.opinion for agent in agents])
-        activities = np.array([agent.activity for agent in agents])
+        activities = np.array([system.get_parameter('activity', agent) for agent in agents])
         for _ in range(int(self.substeps)):
-            inputs = self._get_inputs(opinions, activities, system.rng)
+            inputs = self._get_inputs(opinions, activities, system.random_state)
             opinions = opinions + self.dt * (-opinions + self.strength * inputs)
         for agent, opinion in zip(agents, opinions.tolist(), strict=True):
             agent.opinion = opinion
@@ -234,33 +234,53 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         least_activity:
             The least activity `epsilon`.
 
-        random_state:
-            The seed or generator of the activities.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Baumann, Lorenz-Spreen, Sokolov, and Starnini 2020
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import EchoChamberRadicalizationSystem
-        >>> EchoChamberRadicalizationSystem(50).prepare().system_.elements[0].size
+        >>> EchoChamberRadicalizationSystem(n_agents=50, random_state=0).prepare().system_.elements[0].n_members
         50
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'temporal network', 'polarization', 'echo chambers')
-    references = ('Baumann, Lorenz-Spreen, Sokolov, and Starnini 2020',)
-    until = 100
+    _topics = ('opinion', 'agents', 'temporal network', 'polarization', 'echo chambers')
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         strength: float = 3.0,
         controversy: float = 3.0,
         homophily: float = 3.0,
@@ -268,12 +288,29 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         reciprocity: float = 0.5,
         exponent: float = 2.1,
         least_activity: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.strength = strength
         self.controversy = controversy
@@ -282,19 +319,16 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         self.reciprocity = reciprocity
         self.exponent = exponent
         self.least_activity = least_activity
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         low, power = self.least_activity ** (1 - self.exponent), 1 - self.exponent
         activities = (low + rng.random(self.n_agents) * (1 - low)) ** (1 / power)
         agents = RadicalElement(
             'agents',
             opinion=np.linspace(-1.0, 1.0, self.n_agents),
-            activity=activities,
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
         influence = RadicalizationInteraction(
             'influence',
@@ -304,5 +338,6 @@ class EchoChamberRadicalizationSystem(BaseSystem):
             homophily=self.homophily,
             contacts=self.contacts,
             reciprocity=self.reciprocity,
+            activity=activities,
         )
-        self.system_ = System(self.label, elements=[agents], interactions=[influence])
+        return System(self.label, elements=[agents], interactions=[influence])

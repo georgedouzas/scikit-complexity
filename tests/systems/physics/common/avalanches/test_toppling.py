@@ -5,13 +5,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseSpace,
-    LatticeSpace,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -55,8 +49,9 @@ def _run(space, heights, threshold, until, seed=0, **arguments):
     system = System(
         elements=[SiteElement('sites', height=heights, space=space)],
         interactions=[TopplingInteraction('cascade', target='sites', state='height', threshold=threshold, **arguments)],
+        random_state=seed,
     )
-    return system.prepare().simulate(until=until, dt=until, random_state=seed)
+    return system.prepare().simulate(until=until, dt=until)
 
 
 def test_sandpile_avalanches_follow_a_power_law_over_two_decades():
@@ -85,7 +80,7 @@ def test_redistribution_keeps_the_grains_inside_a_periodic_lattice():
         2,
         1,
         share=1,
-        neighborhood=RadiusNeighborhood(1, metric='manhattan', center=True),
+        neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True}),
     )
     assert trajectory.states[-1].tolist() == [1.0] * 5
     (event,) = trajectory.events
@@ -93,7 +88,7 @@ def test_redistribution_keeps_the_grains_inside_a_periodic_lattice():
 
 
 def test_reset_passes_a_fraction_of_the_relaxed_state_to_the_neighbours():
-    """Test that in the mode reset a relaxing node falls to 0 and its neighbours gain a share of its state."""
+    """Test that with the relaxation reset a relaxing node falls to 0 and its neighbours gain a share of its state."""
     space = NetworkSpace(nx.path_graph(3))
     trajectory = _run(
         space,
@@ -101,8 +96,8 @@ def test_reset_passes_a_fraction_of_the_relaxed_state_to_the_neighbours():
         1.0,
         1,
         share=0.5,
-        neighborhood=AdjacencyNeighborhood(center=True),
-        mode='reset',
+        neighborhood=Neighborhood('adjacency', {'center': True}),
+        relaxation='reset',
     )
     assert np.allclose(trajectory.states[-1], [0.6, 0.0, 0.7])
     (event,) = trajectory.events
@@ -110,12 +105,20 @@ def test_reset_passes_a_fraction_of_the_relaxed_state_to_the_neighbours():
 
 
 def test_random_mode_passes_parcels_to_random_neighbours():
-    """Test that in the mode random a relaxing site sends each parcel to a random neighbour, keeping them inside."""
+    """Test that with the relaxation random a relaxing site sends each parcel to a random neighbour inside."""
     heights = np.zeros((9, 9))
     heights[4, 4] = 2.0
     single = 0
     for seed in range(RUNS):
-        trajectory = _run(LatticeSpace((9, 9), boundary='fixed'), heights.ravel(), 2, 1, seed, share=1, mode='random')
+        trajectory = _run(
+            LatticeSpace((9, 9), boundary='fixed'),
+            heights.ravel(),
+            2,
+            1,
+            seed,
+            share=1,
+            relaxation='random',
+        )
         following = trajectory.states[-1].reshape(9, 9)
         (event,) = trajectory.events
         assert following.sum() == 2.0
@@ -129,21 +132,45 @@ def test_random_mode_passes_parcels_to_random_neighbours():
 def test_random_mode_drives_a_stochastic_sandpile_to_a_stationary_density():
     """Test that random parcels of two grains on a bounded lattice settle at a mean height below the threshold."""
     space = LatticeSpace((20, 20), boundary='fixed')
-    trajectory = _run(space, np.zeros(400), 2, 3000, share=1, mode='random', drive=_drop)
+    trajectory = _run(space, np.zeros(400), 2, 3000, share=1, relaxation='random', drive=_drop)
     heights = trajectory.get_values('sites.height')
     assert heights.max() < 2
     assert 0.5 < heights[-1].mean() < 1.0
     assert max(event.size for event in trajectory.events) > 50
 
 
+def test_random_neighbors_keep_each_grain_with_the_conservation():
+    """Test that a toppling site sends its grains to random sites, which keep each grain with the conservation."""
+    heights = np.zeros(81)
+    heights[40] = 4.0
+    kept = []
+    for seed in range(RUNS):
+        space = LatticeSpace((9, 9), boundary='fixed')
+        trajectory = _run(space, heights, 4, 1, seed, share=1, neighbors='random', conservation=0.5)
+        assert len(trajectory.events) == 1
+        assert trajectory.states[-1].max() < 4
+        kept.append(trajectory.states[-1].sum())
+    assert np.mean(kept) == pytest.approx(2, abs=3 * np.sqrt(1 / RUNS))
+    for conservation, total in ((1.0, 4.0), (0.0, 0.0)):
+        space = LatticeSpace((9, 9), boundary='fixed')
+        final = _run(space, heights, 4, 1, share=1, neighbors='random', conservation=conservation).states[-1]
+        assert final.sum() == total
+
+
 @pytest.mark.parametrize(
     ('arguments', 'match'),
     [
-        ({'mode': 'flip'}, 'Unknown mode'),
+        ({'relaxation': 'flip'}, 'relaxation'),
         ({'drive': 1.0}, 'callable'),
-        ({'neighborhood': RadiusNeighborhood(1, metric='manhattan')}, 'center=True'),
-        ({'mode': 'random', 'neighborhood': AdjacencyNeighborhood(center=True)}, 'lattice neighbourhood'),
-        ({'mode': 'random', 'threshold': 3.0, 'share': 2.0}, 'divides the threshold'),
+        ({'neighborhood': Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})}, 'leaves out the member'),
+        (
+            {'relaxation': 'random', 'neighborhood': Neighborhood('adjacency', {'center': True})},
+            'lattice neighbourhood',
+        ),
+        ({'relaxation': 'random', 'threshold': 3.0, 'share': 2.0}, 'divides the threshold'),
+        ({'neighbors': 'ring'}, 'Unknown neighbors'),
+        ({'neighbors': 'random', 'relaxation': 'reset', 'share': 0.5}, "relaxation 'reset'"),
+        ({'neighbors': 'random', 'threshold': 4.0, 'share': 1.0, 'conservation': 1.5}, r'in \[0, 1\]'),
     ],
 )
 def test_check_rejects_unknown_modes_drives_and_neighbourhoods(arguments, match):
@@ -162,7 +189,7 @@ def test_get_laws_reads_a_renamed_target():
         TopplingInteraction('cascade', target='sites', state='height', threshold=4, share=1),
         PileInteraction('cascade', pile='sites', state='height', threshold=4, share=1),
     ):
-        system = System(elements=elements, interactions=[cascade])
-        finals.append(system.prepare().simulate(until=1, dt=1, random_state=0).states[-1])
+        system = System(elements=elements, interactions=[cascade], random_state=0)
+        finals.append(system.prepare().simulate(until=1, dt=1).states[-1])
     np.testing.assert_array_equal(finals[1], finals[0])
     assert finals[0].max() < 4.0

@@ -22,7 +22,7 @@ SYSTEM = 'trafficking'
 
 system = TraffickingSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=360, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=360, dt=1, observers=[observer])
 
 # %%
 # Traces in the bills

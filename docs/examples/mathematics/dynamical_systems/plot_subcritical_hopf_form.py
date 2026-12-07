@@ -30,7 +30,7 @@ def alpha_at(time):
 system = SubcriticalHopfFormSystem(x=1.0, alpha=-0.1)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 schedule = {'subcritical_hopf_form.alpha': alpha_at}
-trajectory = system.prepare().simulate(290, dt=1.0, observers=[observer], schedule=schedule)
+trajectory = system.prepare().simulate(until=290, dt=1.0, observers=[observer], schedule=schedule)
 
 # %%
 # Amplitude along the sweep and the two attractors
@@ -44,7 +44,7 @@ alphas = np.linspace(-0.4, 0.2, 25)
 finals = {
     start: [
         np.hypot(
-            *SubcriticalHopfFormSystem(x=start, alpha=alpha).prepare().simulate(150, dt=1.0).states[-1],
+            *SubcriticalHopfFormSystem(x=start, alpha=alpha).prepare().simulate(until=150, dt=1.0).states[-1],
         )
         for alpha in alphas
     ]

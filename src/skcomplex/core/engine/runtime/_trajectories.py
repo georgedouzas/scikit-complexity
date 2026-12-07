@@ -5,17 +5,31 @@
 
 import numbers
 from collections.abc import Mapping, Sequence
+from dataclasses import KW_ONLY, dataclass
 
 import numpy as np
 import numpy.typing as npt
+from scipy.spatial import cKDTree
 
-from ...types import AnyArray
-from ..problems import AgentSnapshotSpec, BaseProblemSpec, BaseRecordSpec, LayoutSpec, NetworkSnapshotSpec
-from ..problems._draw_log_spec import _DrawLogSpec
+from ...components.spaces import LatticeSpace
+from ...types import AnyArray, Indices
+from ..problems import (
+    AgentSnapshotResult,
+    BaseProblem,
+    BaseRecord,
+    Layout,
+    NetworkSnapshotResult,
+    Problem,
+)
+from ..problems._draw_recorder import _DrawLog
+from ..problems._monte_carlo_kernel import MonteCarloKernel
+from ..problems._rule_kernel import RuleKernel
+from .types import SimulatorProtocol
 
 
-class Trajectory:
-    """A record of the values of a run over time, which `simulate` returns.
+@dataclass(frozen=True)
+class TrajectoryResult:
+    """A result of a run, the values over time, which `simulate` returns.
 
     It holds the time of every frame and the values of the states and parameters at each, read by name with
     `get_values`, such as `trajectory.get_values('population.x')` for the size of a population at every frame. It also
@@ -66,37 +80,23 @@ class Trajectory:
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem().prepare().simulate(until=2, dt=1)
+        >>> trajectory = LogisticGrowthSystem(until=2, dt=1).prepare().simulate()
         >>> trajectory.times.tolist(), trajectory.get_values('population.x').round(2).tolist()
         ([0.0, 1.0, 2.0], [10.0, 23.2, 45.09])
     """
 
-    def __init__(
-        self,
-        problem: BaseProblemSpec,
-        times: npt.NDArray[np.float64],
-        states: npt.NDArray[np.float64],
-        parameters: npt.NDArray[np.float64],
-        *,
-        agents: Sequence[Mapping[str, AgentSnapshotSpec]] = (),
-        reporters: Sequence[Mapping[str, float]] = (),
-        observables: Sequence[Mapping[str, object]] = (),
-        events: Sequence[BaseRecordSpec] = (),
-        structures: Sequence[Mapping[str, object]] = (),
-        draws: _DrawLogSpec | None = None,
-        log_probability: float | None = None,
-    ) -> None:
-        self.problem = problem
-        self.times = times
-        self.states = states
-        self.parameters = parameters
-        self.agents_by_frame = agents
-        self.reporters = reporters
-        self.observables = observables
-        self.events = list(events)
-        self.structures = structures
-        self.draws = draws
-        self.log_probability = log_probability
+    problem: BaseProblem
+    times: npt.NDArray[np.float64]
+    states: npt.NDArray[np.float64]
+    parameters: npt.NDArray[np.float64]
+    _: KW_ONLY
+    agents: Sequence[Mapping[str, AgentSnapshotResult]] = ()
+    reporters: Sequence[Mapping[str, float]] = ()
+    observables: Sequence[Mapping[str, object]] = ()
+    events: Sequence[BaseRecord] = ()
+    structures: Sequence[Mapping[str, object]] = ()
+    draws: _DrawLog | None = None
+    log_probability: float | None = None
 
     def _get_present(self, name: str, values: AnyArray) -> AnyArray:
         """Return the values of a variable with NaN where a group holds no member.
@@ -110,23 +110,52 @@ class Trajectory:
         shaped = present.reshape(present.shape + (1,) * (np.ndim(values) - present.ndim))
         return np.where(shaped, np.asarray(values, dtype=float), np.nan)
 
-    def get_values(self, name: str) -> AnyArray:
+    def _get_agent_names(self) -> list[str]:
+        """Return the dotted names of the states of the agent groups."""
+        groups = self.agents[0] if self.agents else {}
+        return [f'{group}.{state}' for group, snapshot in groups.items() for state in snapshot.values]
+
+    def _get_agent_values(self, name: str) -> AnyArray | list[AnyArray]:
+        """Return the values of a state of an agent group at every frame.
+
+        They are one row per frame when the group keeps the same members, and one array per frame otherwise.
+        """
+        group, _, state = name.rpartition('.')
+        snapshots = [frame[group] for frame in self.agents]
+        values = [np.asarray(snapshot.values[state]) for snapshot in snapshots]
+        if all(np.array_equal(snapshot.ids, snapshots[0].ids) for snapshot in snapshots):
+            return np.stack(values)
+        return values
+
+    def get_values(self, name: str) -> AnyArray | list[AnyArray]:
         """Return the values of a state or a parameter over time by dotted name.
 
         Args:
             name:
-                The dotted name, such as `rabbits.n` or `growth.r`.
+                The dotted name, such as `rabbits.n`, `growth.r`, or `words.count` for the count of every word.
 
         Returns:
             values:
                 One value per frame for a scalar, or one row per frame for a vector, NaN in the rows of a variable
-                group on a network that hold no member at a frame.
+                group on a network that hold no member at a frame. A state of agents is one row per frame when the
+                group keeps the same members, and else a list of one array per frame, in the order of the members
+                at that frame, as `get_agents` gives them.
 
         Raises:
             KeyError:
                 The name is neither a state nor a parameter.
+
+        Examples:
+            A text of words grows its vocabulary, so the counts of the words are one array per frame.
+
+            >>> from skcomplex.systems.social.spreading import SimonYuleSystem
+            >>> trajectory = SimonYuleSystem(words_per_step=10, random_state=0, until=2).prepare().simulate()
+            >>> [counts.tolist() for counts in trajectory.get_values('words.count')]
+            [[1.0], [10.0, 1.0], [18.0, 2.0, 1.0]]
         """
-        name = LayoutSpec._get_internal_name(name)
+        if name in self._get_agent_names():
+            return self._get_agent_values(name)
+        name = Layout.get_internal_name(name)
         if self.problem.states.has(name):
             entry = self.problem.states.get_entry(name)
             return self._get_present(name, entry.read(np.asarray(self.problem.states.read(self.states, name))))
@@ -144,23 +173,24 @@ class Trajectory:
         reporter_names = list(self.reporters[0]) if self.reporters else []
         observable_names = list(self.observables[0]) if self.observables else []
         names = [
-            LayoutSpec._get_display_name(item)
+            Layout.get_display_name(item)
             for item in [*self.problem.states.names, *self.problem.parameters.names, *reporter_names, *observable_names]
         ]
+        names = list(dict.fromkeys([*names, *self._get_agent_names()]))
         error_msg = f'No state or parameter named {name!r}. Available names are: {", ".join(names)}.'
         raise KeyError(error_msg)
 
-    def get_member(self, index: int, problem: BaseProblemSpec) -> 'Trajectory':
+    def get_member(self, index: int, system: SimulatorProtocol) -> 'TrajectoryResult':
         """Return the trajectory of one member of a replicated system.
 
-        It is a trajectory of the original system.
+        It is a trajectory of the original system, whose layout a run of no length reads.
 
         Args:
             index:
                 The member index, the same in every group of the replicated system.
 
-            problem:
-                The compiled original system, whose single elements the replicated groups hold.
+            system:
+                The prepared original system, whose single elements the replicated groups hold.
 
         Returns:
             trajectory:
@@ -173,13 +203,13 @@ class Trajectory:
             >>> from skcomplex.core.systems import System
             >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapInteraction
             >>> logistic = LogisticMapInteraction('logistic', target='map')
-            >>> single = System(elements=[Element('map', values={'x': 0.2, 'r': 3.7})], interactions=[logistic])
-            >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3], 'r': 3.7}, size=3)
-            >>> trajectory = System(elements=[maps], interactions=[logistic]).prepare().simulate(2, dt=1)
-            >>> original = single.prepare().simulate(0).problem
-            >>> trajectory.get_member(1, original).get_values('map.x').round(3).tolist()
+            >>> single = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
+            >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3]}, n_members=3)
+            >>> trajectory = System(elements=[maps], interactions=[logistic], until=2, dt=1).prepare().simulate()
+            >>> trajectory.get_member(1, single.prepare()).get_values('map.x').round(3).tolist()
             [0.2, 0.592, 0.894]
         """
+        problem = system.simulate(until=0.0).problem
         frames = len(self.times)
         states = np.zeros((frames, problem.states.size))
         parameters = np.zeros((frames, problem.parameters.size))
@@ -201,18 +231,18 @@ class Trajectory:
                     entry.size,
                 )
                 target[:, entry.start : entry.start + entry.size] = columns[:, index]
-        return Trajectory(problem, self.times, states, parameters)
+        return TrajectoryResult(problem, self.times, states, parameters)
 
     @property
     def names(self) -> list[str]:
-        """Names that `values` reads.
+        """Names that `get_values` reads.
 
-        They are the names of the states, parameters, reporters, and observables.
+        They are the names of the states, parameters, reporters, observables, and states of agents.
         """
         reporters = list(self.reporters[0]) if self.reporters else []
         observables = list(self.observables[0]) if self.observables else []
         names = [*self.problem.states.names, *self.problem.parameters.names, *reporters, *observables]
-        return [LayoutSpec._get_display_name(name) for name in names]
+        return list(dict.fromkeys([*(Layout.get_display_name(name) for name in names), *self._get_agent_names()]))
 
     def get_agent_locations(self, group: str) -> list[AnyArray]:
         """Return the locations of the agents of a group.
@@ -229,7 +259,7 @@ class Trajectory:
 
         Examples:
             >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-            >>> trajectory = (BoidsSystem().prepare().system_).prepare().simulate(until=2, random_state=0)
+            >>> trajectory = (BoidsSystem().prepare().system_.set_params(random_state=0, until=2)).prepare().simulate()
             >>> [locations.shape[1] for locations in trajectory.get_agent_locations('flock')]
             [2, 2, 2]
         """
@@ -259,9 +289,10 @@ class Trajectory:
         if shape is None:
             error_msg = f'{name!r} is not a state of a lattice group.'
             raise KeyError(error_msg)
-        return self.get_values(name).reshape(len(self.times), *shape, *self.problem.states.get_entry(name).member_shape)
+        values = np.asarray(self.get_values(name))
+        return values.reshape(len(self.times), *shape, *self.problem.states.get_entry(name).member_shape)
 
-    def get_agents(self, group: str, frame: int) -> AgentSnapshotSpec:
+    def get_agents(self, group: str, frame: int) -> AgentSnapshotResult:
         """Return the agents of a group alive at a frame.
 
         They come with their ids, states, and locations.
@@ -281,26 +312,84 @@ class Trajectory:
             KeyError:
                 The trajectory has no agent group of that path.
         """
-        groups = self.agents_by_frame[frame] if self.agents_by_frame else {}
+        groups = self.agents[frame] if self.agents else {}
         if group not in groups:
             error_msg = f'No agent group {group!r}. Available groups are: {", ".join(groups)}.'
             raise KeyError(error_msg)
         return groups[group]
 
-    def get_network(self, frame: int, nodes: str | None = None, layer: str | None = None) -> NetworkSnapshotSpec:
-        """Return the nodes and edges of a changing network at a frame.
+    def _get_lattice_pairs(self, nodes: str | None) -> tuple[int, Indices, Indices] | None:
+        """Return the size and the neighbour pairs that the laws of a lattice group read.
 
-        The network is one whose topology changes.
+        They come from the neighbour tables of the lattice steps and the neighbourhood reductions, or `None` without
+        them.
+        """
+        if not isinstance(self.problem, Problem):
+            return None
+        for step in self.problem.lattice:
+            if isinstance(step, MonteCarloKernel):
+                state = step.target
+            elif isinstance(step, RuleKernel):
+                state = step.targets[0]
+            else:
+                continue
+            group = state.name.rpartition('.')[0]
+            if not isinstance(state.space, LatticeSpace) or state.part != 'sites' or nodes not in (None, group):
+                continue
+            size, width = step.table.shape
+            return size, np.repeat(np.arange(size), width), step.table.ravel()
+        spaces = {element.path: element.element.space for element in self.problem.elements}
+        for kernel in self.problem.neighbourhoods:
+            search = kernel.search
+            if search.method != 'static' or not isinstance(spaces.get(kernel.group), LatticeSpace):
+                continue
+            if nodes not in (None, kernel.group):
+                continue
+            assert search.indptr is not None
+            assert search.indices is not None
+            return kernel.size, np.repeat(np.arange(kernel.size), np.diff(search.indptr)), search.indices
+        return None
+
+    def _get_radius_pairs(self, frame: int, nodes: str | None) -> tuple[int, Indices, Indices] | None:
+        """Return the size and the pairs of members within the radius at a frame.
+
+        The members live in a continuous space, whose periodic edges the distances cross. It is `None` without a
+        reduction over a radius.
+        """
+        if not isinstance(self.problem, Problem):
+            return None
+        for kernel in self.problem.neighbourhoods:
+            search = kernel.search
+            if search.method != 'metric' or search.neighbourhood is None or search.neighbourhood.kind != 'radius':
+                continue
+            if search.neighbourhood._is_cone() or nodes not in (None, kernel.group):
+                continue
+            positions = search.get_wrapped(self.states[frame])
+            box = None if search.periods is None else np.asarray(search.periods)
+            pairs = cKDTree(positions, boxsize=box).query_pairs(
+                search.neighbourhood._get_number('radius'),
+                output_type='ndarray',
+            )
+            return positions.shape[0], pairs[:, 0], pairs[:, 1]
+        return None
+
+    def get_network(self, frame: int, nodes: str | None = None, layer: str | None = None) -> NetworkSnapshotResult:
+        """Return the nodes and edges of the network the interactions read at a frame.
+
+        It is the network whose topology changes, or else the neighbourhood the interactions of a fixed space read.
+        That is the neighbour pairs of a lattice, such as the four sites around a spin of an Ising lattice or the eight
+        cells around a cell of Life, or the pairs of agents within the interaction radius of a continuous space at that
+        frame, such as the birds of a Vicsek flock.
 
         Args:
             frame:
                 The index of the frame.
 
             nodes:
-                The path of a variable group on the nodes of the network, or `None` for the first such network.
+                The path of the group on the nodes of the network, or `None` for the first one.
 
             layer:
-                The layer, or `None` for the graph of the network.
+                The layer of a network whose topology changes, or `None` for its graph.
 
         Returns:
             snapshot:
@@ -308,13 +397,36 @@ class Trajectory:
 
         Raises:
             KeyError:
-                The system has no network whose topology changes.
+                The system has neither a network whose topology changes nor a fixed space whose neighbours its
+                interactions read.
+
+        Examples:
+            >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
+            >>> trajectory = IsingSystem(shape=5, random_state=0, until=1).prepare().simulate()
+            >>> network = trajectory.get_network(0)
+            >>> network.nodes.size, network.sources.size
+            (25, 50)
         """
         topology = self.problem.topology
-        if topology is None:
-            error_msg = 'The system has no network whose topology changes. Give its groups `variable=True`.'
+        if topology is not None:
+            return topology.read_network(self.parameters[frame], nodes, layer)
+        found = self._get_lattice_pairs(nodes) or self._get_radius_pairs(frame, nodes)
+        if found is None:
+            error_msg = (
+                'The system has no network whose topology changes and no lattice or continuous space whose neighbours '
+                'its interactions read. Give its groups `variable=True`, or let its interactions read the neighbours '
+                'of a lattice or the agents within a radius.'
+            )
             raise KeyError(error_msg)
-        return topology.read_network(self.parameters[frame], nodes, layer)
+        size, readers, others = found
+        keep = (others < size) & (others != readers)
+        ends = np.unique(np.sort(np.column_stack([readers[keep], others[keep]]), axis=1), axis=0).reshape(-1, 2)
+        return NetworkSnapshotResult(
+            nodes=np.arange(size, dtype=np.intp),
+            sources=ends[:, 0].astype(np.intp),
+            targets=ends[:, 1].astype(np.intp),
+            edges=np.arange(ends.shape[0], dtype=np.intp),
+        )
 
     def get_structure(self, path: str, frame: int) -> object:
         """Return the word or patch of a rewritten element at a frame.
@@ -336,7 +448,7 @@ class Trajectory:
 
         Examples:
             >>> from skcomplex.systems.mathematics.fractals import CantorSetSystem
-            >>> trajectory = CantorSetSystem().prepare().simulate(until=4, random_state=0)
+            >>> trajectory = CantorSetSystem().set_params(random_state=0, until=4).prepare().simulate()
             >>> trajectory.get_structure('cantor', 2).parts
             4
         """

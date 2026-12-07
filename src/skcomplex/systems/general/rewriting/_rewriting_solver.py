@@ -5,24 +5,19 @@
 
 import numpy as np
 
-from ....core.components.laws import UpdateLaw
-from ....core.components.spaces import BaseSpace
-from ....core.engine.backends import SupportSpec
-from ....core.engine.problems import RunStateSpec
-from ....core.engine.solvers import BaseSolver, StructureStateSpec
-from ....core.enums import FormKind, OrderKind
+from ....core import SolverTags, Tags
+from ....core.engine.problems import RunState
+from ....core.engine.solvers import BaseSolver
 from ....core.errors import SolverError
-from ....core.types import Array
+from ....core.types import Array, StructureState
 from ._patch_kernel import PatchKernel
-from ._patch_structure_spec import PatchStructureSpec
-from ._production import ProductionLaw
-from ._rewriting_problem_spec import RewritingProblemSpec
-from ._substitution import SubstitutionLaw
+from ._patch_structure import PatchStructure
+from ._rewriting_problem import RewritingProblem
 from ._word_kernel import WordKernel
-from ._word_structure_spec import WordStructureSpec
+from ._word_structure import WordStructure
 
 
-class RewritingSolver(BaseSolver[RewritingProblemSpec]):
+class RewritingSolver(BaseSolver[RewritingProblem]):
     """A solver of rewriting systems, one generation per unit of time.
 
     It rewrites every structure in parallel once per generation. The structures live next to the state vector, whose
@@ -42,33 +37,28 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
         ... )
         >>> laws = [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]
         >>> growth = RewritingInteraction('growth', target='algae', laws=laws)
-        >>> system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], solver=RewritingSolver())
-        >>> trajectory = system.prepare().simulate(until=5)
+        >>> system = System(
+        ...     elements=[WordElement('algae', axiom='A')], interactions=[growth], solver=RewritingSolver(), until=5
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> trajectory.get_values('algae.size').tolist()
         [1.0, 2.0, 3.0, 5.0, 8.0, 13.0]
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time=frozenset(UpdateLaw.get_requirements().time),
-            space={None, BaseSpace},
-            laws={ProductionLaw, SubstitutionLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'rewriting system',
+                time=frozenset({'discrete'}),
+                law_forms=frozenset({'rewriting'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
         )
 
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.REWRITING
-
-    @classmethod
-    def _is_stepwise(cls) -> bool:
-        """Return that the solver rewrites once per whole generation."""
-        return True
-
-    def _prepare(self, problem: RewritingProblemSpec | None) -> None:
+    def _prepare(self, problem: RewritingProblem | None) -> None:
         """Prepare the structures at generation 0.
 
         Args:
@@ -84,8 +74,8 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
             raise SolverError(error_msg)
         super()._prepare(problem)
         self.systems_ = problem.rewriting
-        self.structures_: dict[str, WordStructureSpec | PatchStructureSpec] = {
-            item.path: item.prepare(problem).values_ for item in self.systems_
+        self.structures_: dict[str, WordStructure | PatchStructure] = {
+            item.path: item.prepare(problem.initial_parameters).values_ for item in self.systems_
         }
         self._collect()
 
@@ -94,9 +84,9 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
         counts: list[float] = []
         for item in self.systems_:
             structure = self.structures_[item.path]
-            if isinstance(item, WordKernel) and isinstance(structure, WordStructureSpec):
+            if isinstance(item, WordKernel) and isinstance(structure, WordStructure):
                 counts += item.get_counts(structure)
-            if isinstance(item, PatchKernel) and isinstance(structure, PatchStructureSpec):
+            if isinstance(item, PatchKernel) and isinstance(structure, PatchStructure):
                 counts += item.get_counts(structure)
         return np.asarray(counts, dtype=float)
 
@@ -121,8 +111,8 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
                 The counts and sizes at generation `until`.
         """
         for generation in range(round(until - t)):
-            state = RunStateSpec(t + generation, x, p, self.rng_)
-            self.structures_ = {item.path: item.run(state).values_ for item in self.systems_}
+            state = RunState(t + generation, x, p, self.random_state_)
+            self.structures_ = {item.path: item.apply(state).values_ for item in self.systems_}
         return self._get_state()
 
     def _collect(self) -> None:
@@ -136,4 +126,4 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
                 reporters[f'{path}.length'] = structure.get_length()
                 reporters[f'{path}.area'] = structure.get_area()
         self.events_ = []
-        self.snapshot_ = StructureStateSpec(dict(self.structures_), reporters)
+        self.snapshot_ = StructureState(dict(self.structures_), reporters)

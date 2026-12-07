@@ -41,7 +41,7 @@ initial = np.zeros(400)
 initial[200] = 20.0
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
 rod = Element('rod', values={'u': initial}, space=space)
-trajectory = System(elements=[rod], interactions=[Conduction('conduction')]).prepare().simulate(until=0.5, dt=0.1)
+trajectory = System(elements=[rod], interactions=[Conduction('conduction')], until=0.5, dt=0.1).prepare().simulate()
 heat = trajectory.get_values('rod.u')
 round(float(heat[-1].max()), 3), heat.sum(axis=1)[[0, -1]].round(6).tolist()
 ```
@@ -89,7 +89,7 @@ as `from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem`.
 This section runs the same laws on another discretization and takes long steps through stiff equations. The
 Kuramoto-Sivashinsky equation `u_t = -u u_x - u_xx - u_xxxx` grows waves at long wavelengths and damps them at short
 ones, and its fourth derivative makes it stiff. Below it runs spectrally on a periodic line of 128 sites,
-`LatticeSpace(128, discretization='spectral')`, and `ETDRK4Solver` steps it by 0.25, far beyond the explicit limit.
+`LatticeSpace(128, discretization='spectral')`, and `SplitSolver(method='etdrk4')` steps it by 0.25, far beyond the explicit limit.
 
 ```python
 import numpy as np
@@ -99,7 +99,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence, laplacian
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import ETDRK4Solver
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -118,8 +118,10 @@ class Front(Interaction):
 positions = np.arange(1, 129) * 32 * np.pi / 128
 space = LatticeSpace(128, spacing=32 * np.pi / 128, discretization='spectral')
 line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
-system = System(elements=[line], interactions=[Front('front')], solver=ETDRK4Solver(dt=0.25))
-trajectory = system.prepare().simulate(until=100, dt=10)
+system = System(
+    elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25), until=100, dt=10
+)
+trajectory = system.prepare().simulate()
 round(float(np.abs(trajectory.get_values('line.u')[-1]).max()), 1)
 ```
 
@@ -135,9 +137,9 @@ follows it.
   lattice, as `RayleighBenardSystem` does. `LatticeSpace(spacing=(dx, dy))` sets a spacing per axis.
 - `'finite-volume'` fields read a rate `RateLaw(u, -divergence(flux))` of a state as the conservation law
   `du/dt + divergence(flux) = 0`, and its other terms as sources. They update with MUSCL reconstruction, minmod or van
-  Leer limiters, and Rusanov or exact Godunov fluxes, which the lattice argument `scheme`, a `FiniteVolumeSpec`, chooses,
-  such as `LatticeSpace(200, discretization='finite-volume', scheme=FiniteVolumeSpec(riemann='godunov'))`.
-  `SSPRKSolver` steps them by the CFL condition and by the stability limit of their Laplacian rates at the current
+  Leer limiters, and Rusanov or exact Godunov fluxes, which the lattice arguments `scheme` and `scheme_params` choose,
+  such as `LatticeSpace(200, discretization='finite-volume', scheme='godunov')`.
+  `RungeKuttaSolver(method='ssprk')` steps them by the CFL condition and by the stability limit of their Laplacian rates at the current
   parameters, and it conserves their totals. A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes the
   discretization of its position lattice.
 - Finite-element fields live on a [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of the points and
@@ -150,9 +152,9 @@ A stiff equation has rates that decay on very different time scales, so explicit
 Implicit and exponential steps do not. The compiler splits the rate of every field into a linear part with constant
 coefficients, such as `D * laplacian(u)` or `-laplacian(laplacian(u))`, and a nonlinear remainder.
 
-- `IMEXEulerSolver`, `IMEX2Solver`, and `CrankNicolsonSolver` treat the linear part implicitly. They solve sparse
+- `SplitSolver`, `SplitSolver(method='imex2')`, and `SplitSolver(method='crank-nicolson')` treat the linear part implicitly. They solve sparse
   systems for finite differences and finite elements, and one equation per Fourier mode for spectral fields.
-- `ETDRK4Solver` integrates the linear part exactly per mode, coupled states included, which is why the run above took
+- `SplitSolver(method='etdrk4')` integrates the linear part exactly per mode, coupled states included, which is why the run above took
   steps far beyond the explicit limit.
 
 For finite-difference and finite-element fields, the implicit methods of `ScipyODESolver` are the stiff path. Unlike
@@ -163,7 +165,12 @@ a spreading population on 400 sites.
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.systems.biology.ecology import FisherKPPSystem
 
-stiff = FisherKPPSystem(length=400, D=1.0, spacing=0.05).set_params(solver=ScipyODESolver(method='BDF')).prepare().simulate(until=5, dt=1.0)
+stiff = (
+    FisherKPPSystem(length=400, D=1.0, spacing=0.05)
+    .set_params(solver=ScipyODESolver(method='BDF'), until=5, dt=1.0)
+    .prepare()
+    .simulate()
+)
 pattern = ScipyODESolver(method='BDF').prepare(stiff.problem).jacobian_pattern_
 pattern.nnz, stiff.get_values('line.u')[-1].max().round(3)
 ```
@@ -187,8 +194,8 @@ operators, and callables.
 
 The pattern decides the cost of a stiff run. On Fisher-KPP with 4000 points, whose largest eigenvalue is about 1600,
 run to `t = 10`, BDF with the dense estimate took 35 to 50 s. With the pattern it took about 0.2 s, with the exact
-Jacobian 0.3 s, Radau with the pattern 0.7 s, and `CrankNicolsonSolver(dt=0.01)` 0.8 s. These times come from one
-machine and change with it. Spectral fields keep `ETDRK4Solver` and the IMEX steppers, because their linear part is
+Jacobian 0.3 s, Radau with the pattern 0.7 s, and `SplitSolver(method='crank-nicolson', dt=0.01)` 0.8 s. These times come from one
+machine and change with it. Spectral fields keep `SplitSolver(method='etdrk4')` and the IMEX steppers, because their linear part is
 diagonal in Fourier space while its pattern is dense.
 
 The catalog holds `DecayingTurbulenceSystem`, two-dimensional incompressible flow in the form of vorticity and
@@ -220,8 +227,8 @@ def rate_of(rate):
     values = {'u': np.exp(-((centers - 6.4) ** 2)), 'k': 2.0}
     line = Element('line', values=values, space=LatticeSpace(128, spacing=0.1))
     interaction = Interaction('rate', roles={'target': 'line'}, laws=lambda s: [RateLaw(s.target.u, rate(s))])
-    system = System(elements=[line], interactions=[interaction])
-    return system.prepare().simulate(until=0.2, dt=0.05).get_values('line.u')
+    system = System(elements=[line], interactions=[interaction], until=0.2, dt=0.05)
+    return system.prepare().simulate().get_values('line.u')
 
 
 def smoothing(s):
@@ -306,7 +313,7 @@ def exchange_laws(s):
 
 cells = Element('cells', values={'u': np.eye(32)[16]}, space=LatticeSpace(32))
 exchange = Interaction('exchange', roles={'target': 'cells'}, laws=exchange_laws)
-trajectory = System(elements=[cells], interactions=[exchange]).prepare().simulate(until=2.0, dt=0.5)
+trajectory = System(elements=[cells], interactions=[exchange], until=2.0, dt=0.5).prepare().simulate()
 trajectory.get_values('cells.u')[-1].sum().round(6)
 ```
 

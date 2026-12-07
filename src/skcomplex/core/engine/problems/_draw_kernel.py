@@ -4,20 +4,48 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
-from ...components.laws import DrawSpec
 from ...errors import ValidationError
 from ...types import Array, Indices
 from ._base import BaseKernel
-from ._draw_recorder import DrawRecorder
-from ._named_draw_spec import _NamedDrawSpec
-from ._run_state_spec import RunStateSpec
-from ._sampled_draw_spec import _SampledDrawSpec
+from ._draw_recorder import DrawRecorder, _Draw
+from ._run_state import RunState
+
+
+@dataclass(frozen=True)
+class _NamedDraw:
+    """A record of a named draw of a stochastic map, as runs record and replay it.
+
+    Args:
+        label:
+            The path of the component and the name of the draw, such as `walker.kick`.
+
+        draw:
+            The draw, with its kind and distribution.
+
+        start:
+            The index of its first value in the extended parameter vector.
+
+        rows:
+            The number of values, one per member.
+
+        arguments:
+            The function `arguments(t, x, q)` that returns the values of the arguments of the distribution, given
+            the extended parameter vector `q`, or `None` when they read more than the states and parameters of the
+            member, so runs cannot record the draw.
+    """
+
+    label: str
+    draw: _Draw
+    start: int
+    rows: int
+    arguments: Callable[[float, Array, Array], list[npt.ArrayLike]] | None
 
 
 class DrawKernel(BaseKernel):
@@ -39,7 +67,9 @@ class DrawKernel(BaseKernel):
             `[0, 1)`, in the order the draws are taken, by component path, draw name, and member index.
 
         sampled:
-            The draws from `scipy.stats` distributions, stored after the uniform and normal values and taken after them.
+            The draws from `scipy.stats` distributions, stored after the uniform and normal values and taken after them,
+            each as the index of its first value in the extended parameter vector, its number of values, one per
+            member, and the function `sample(t, x, q, rng)` that returns them.
 
         orders:
             The orders of the members that gather tables read through, each drawn again in place as a random permutation
@@ -54,7 +84,7 @@ class DrawKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> kernel = VicsekSystem().prepare().simulate(until=0).problem.draws
+        >>> kernel = VicsekSystem(until=0).prepare().simulate().problem.draws
         >>> type(kernel).__name__, kernel.sampled
         ('DrawKernel', ())
     """
@@ -65,9 +95,9 @@ class DrawKernel(BaseKernel):
         self,
         offset: int,
         normal: npt.NDArray[np.bool_],
-        sampled: tuple[_SampledDrawSpec, ...] = (),
+        sampled: tuple[tuple[int, int, Callable[[float, Array, Array, np.random.Generator], Array]], ...] = (),
         orders: tuple[Indices, ...] = (),
-        named: tuple[_NamedDrawSpec, ...] = (),
+        named: tuple[_NamedDraw, ...] = (),
     ) -> None:
         self.offset = offset
         self.normal = normal
@@ -78,7 +108,7 @@ class DrawKernel(BaseKernel):
     @property
     def size(self) -> int:
         """Number of values drawn at every step."""
-        return int(self.normal.size) + sum(item.rows for item in self.sampled)
+        return int(self.normal.size) + sum(rows for _, rows, _ in self.sampled)
 
     def extend(self, p: Array) -> Array:
         """Return a parameter vector extended with room for the draws.
@@ -95,7 +125,7 @@ class DrawKernel(BaseKernel):
         extended[: self.offset] = p[: self.offset]
         return extended
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Draw fresh values into the extended parameter vector of the state.
 
         Uniform and normal runs are drawn as they come. The arguments of draws from `scipy.stats` distributions read the
@@ -111,12 +141,12 @@ class DrawKernel(BaseKernel):
             count = end - start
             values = rng.standard_normal(count) if self.normal[start] else rng.random(count)
             q[self.offset + start : self.offset + end] = values
-        for item in self.sampled:
-            q[item.start : item.start + item.rows] = item.sample(t, x, q, rng)
+        for start, rows, sample in self.sampled:
+            q[start : start + rows] = sample(t, x, q, rng)
         for order in self.orders:
             order[:] = rng.permutation(order.size)
 
-    def record(self, state: RunStateSpec, recorder: DrawRecorder) -> None:
+    def record(self, state: RunState, recorder: DrawRecorder) -> None:
         """Draw values into the extended parameter vector through a recorder.
 
         Every named draw samples from the distribution its arguments give at the state, and the recorder keeps the
@@ -150,7 +180,7 @@ class DrawKernel(BaseKernel):
             order[:] = rng.permutation(order.size)
 
     @staticmethod
-    def _get_slot_values(draw: DrawSpec, arguments: Sequence[npt.ArrayLike], values: Array) -> Array:
+    def _get_slot_values(draw: _Draw, arguments: Sequence[npt.ArrayLike], values: Array) -> Array:
         """Return the uniform or normal values the lowered law turns into values of a draw.
 
         A draw from `scipy.stats` keeps its values.
@@ -158,15 +188,12 @@ class DrawKernel(BaseKernel):
         size = values.size
         columns = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
         with np.errstate(divide='ignore', invalid='ignore'):
-            if draw.kind == 'uniform':
-                low, high = columns
-                return np.where(high != low, (values - low) / (high - low), 0.0)
-            if draw.kind == 'normal':
-                mean, deviation = columns
-                return np.where(deviation != 0, (values - mean) / deviation, 0.0)
-        if draw.kind == 'bernoulli':
+            if draw.distribution in {'uniform', 'norm'}:
+                loc, scale = columns
+                return np.where(scale != 0, (values - loc) / scale, 0.0)
+        if draw.distribution == 'bernoulli':
             return np.where(values != 0, 0.0, 1.0)
-        if draw.kind == 'categorical':
+        if draw.distribution == 'categorical':
             cumulative = np.cumsum(np.stack(columns, axis=-1), axis=-1)
             chosen = values.astype(int)
             rows = np.arange(size)
@@ -175,7 +202,7 @@ class DrawKernel(BaseKernel):
         return values
 
     @staticmethod
-    def _sample_draw(draw: DrawSpec, arguments: Sequence[npt.ArrayLike], size: int, rng: np.random.Generator) -> Array:
+    def _sample_draw(draw: _Draw, arguments: Sequence[npt.ArrayLike], size: int, rng: np.random.Generator) -> Array:
         """Return values of a draw for a number of members.
 
         The arguments of the draw hold one value or one per member.
@@ -198,17 +225,17 @@ class DrawKernel(BaseKernel):
                 One value per member.
         """
         values = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
-        if draw.kind == 'uniform':
-            return values[0] + (values[1] - values[0]) * rng.random(size)
-        if draw.kind == 'normal':
+        if draw.distribution == 'uniform':
+            return values[0] + values[1] * rng.random(size)
+        if draw.distribution == 'norm':
             return values[0] + values[1] * rng.standard_normal(size)
-        if draw.kind == 'bernoulli':
+        if draw.distribution == 'bernoulli':
             return (rng.random(size) < values[0]).astype(float)
-        if draw.kind == 'categorical':
+        if draw.distribution == 'categorical':
             weights = np.stack(values, axis=-1)
             cumulative = np.cumsum(weights, axis=-1)
             chosen = rng.random(size)[:, np.newaxis] * cumulative[:, -1:]
             return np.sum(chosen >= cumulative[:, :-1], axis=-1).astype(float)
-        distribution = getattr(stats, str(draw.distribution))
+        distribution = getattr(stats, draw.distribution)
         sampled = distribution.rvs(**dict(zip(draw.keywords, values, strict=True)), size=size, random_state=rng)
         return np.asarray(sampled, dtype=float)

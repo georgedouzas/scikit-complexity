@@ -1,21 +1,22 @@
 """Test the measures of operator systems: spectra, ground states, purity, and entanglement."""
 
+from collections.abc import Mapping
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError, ParameterError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.populations import PopulationElement
-from skcomplex.systems.physics.common.quantum import HilbertSpec, SectorSpec, operator_measures
+from skcomplex.systems.physics.common.quantum import SubsystemElement, operator_measures
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem, total_magnetization
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SPIN_HALF
 
 
-class SpinsElement(Element):
+class SpinsElement(SubsystemElement):
     """Spins one half, one per member."""
 
     def __init__(
@@ -23,12 +24,18 @@ class SpinsElement(Element):
         label: str,
         psi: Annotated[object, CC] = 'up',
         *,
-        hilbert: HilbertSpec = SPIN_HALF,
-        size: int | None = None,
+        dimension: int | None = SPIN_HALF['dimension'],
+        operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = SPIN_HALF['operators'],
+        basis: Mapping[str, int] | None = SPIN_HALF['basis'],
+        display: str | None = SPIN_HALF['display'],
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.psi = psi
-        self.hilbert = hilbert
+        self.dimension = dimension
+        self.operators = operators
+        self.basis = basis
+        self.display = display
 
 
 def _operator(kind, source, **settings):
@@ -51,13 +58,13 @@ def test_spectrum_uses_parameters_and_sectors():
     system = QuantumHeisenbergSystem(n_sites=4).prepare().system_
     ferro = _operator('spectrum', system, n_states=1, parameters={'exchange.J': -1.0})
     assert ferro.energies[0] == pytest.approx(-1.0)
-    sector = _operator('spectrum', system, n_states=1, sector=SectorSpec(total_magnetization, 2.0))
+    sector = _operator('spectrum', system, n_states=1, sector=(total_magnetization, 2.0))
     assert sector.energies[0] == pytest.approx(1.0)
     large = _operator(
         'spectrum',
         QuantumHeisenbergSystem(n_sites=12).prepare().system_,
         n_states=1,
-        sector=SectorSpec(total_magnetization, 0.0),
+        sector=(total_magnetization, 0.0),
     )
     assert large.energies[0] / 12 == pytest.approx(0.25 - np.log(2), abs=0.02)
 
@@ -68,7 +75,11 @@ def test_spectrum_rejects_bad_requests():
     with pytest.raises(ParameterError):
         _operator('spectrum', system, parameters={'exchange.K': 1.0})
     with pytest.raises(AnalysisError, match='eigenvalue'):
-        _operator('spectrum', system, sector=SectorSpec(total_magnetization, 7.0))
+        _operator('spectrum', system, sector=(total_magnetization, 7.0))
+    with pytest.raises(AnalysisError, match='Give a pair'):
+        _operator('spectrum', system, sector=(total_magnetization,))
+    with pytest.raises(AnalysisError, match='Give a pair'):
+        _operator('spectrum', system, sector=(2.0, total_magnetization))
     with pytest.raises(ValidationError, match='no operator element'):
         _operator('spectrum', System(elements=[PopulationElement('rabbits')]))
 
@@ -89,7 +100,7 @@ def test_ground_state_is_stationary():
 def test_entanglement_entropy_of_a_singlet_is_log_two():
     """Test that one spin of the singlet has the entropy ln 2, and the pair has none."""
     singlet = np.array([0, 1, -1, 0]) / np.sqrt(2)
-    system = System(elements=[SpinsElement('pair', size=2)]).prepare()
+    system = System(elements=[SpinsElement('pair', n_members=2)]).prepare()
     trajectory = system.simulate(until=1.0, dt=1.0, initial_state={'system.state': singlet})
     assert np.allclose(_operator('entanglement', trajectory, subsystems=['pair[0]']).entropy, np.log(2), atol=1e-12)
     assert np.allclose(_operator('entanglement', trajectory, subsystems=['pair']).entropy, 0, atol=1e-10)

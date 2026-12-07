@@ -7,7 +7,7 @@ The subshifts are the S-gap, even, context-free, and Morse subshifts.
 # License: MIT
 
 import itertools
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,16 +16,15 @@ import numpy.typing as npt
 import scipy.optimize
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 from ._binary_cell import BinaryCellElement
 
@@ -117,12 +116,12 @@ class GapShiftInteraction(Interaction):
         hazards:
             The probability that a gap ends at every length, from 0.
 
-        size:
+        n_cells:
             The number of cells of the window.
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GapShiftInteraction
-        >>> GapShiftInteraction('shift', target='cells', hazards=(0.5, 1.0), size=10).size
+        >>> GapShiftInteraction('shift', target='cells', hazards=(0.5, 1.0), n_cells=10).n_cells
         10
     """
 
@@ -132,12 +131,12 @@ class GapShiftInteraction(Interaction):
         *,
         target: Role = 'cells',
         hazards: Sequence[float] = (1.0,),
-        size: int = 120,
+        n_cells: int = 120,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.hazards = hazards
-        self.size = size
+        self.n_cells = n_cells
 
     def _get_function(self) -> Callable[..., Array]:
         """Return the shift that reads the cell to the right, or draws a new cell at the right end."""
@@ -161,7 +160,7 @@ class GapShiftInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        window = LatticeNeighborhood(tuple((offset,) for offset in range(1 - self.size, 2)))
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, 2))})
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [
             UpdateLaw(alive, self._get_function(), neighborhood=window, label=self.label, stochastic=True),
@@ -181,19 +180,19 @@ class ContextFreeMoveInteraction(Interaction):
         target:
             The cells of the ring, whose state `symbol` the moves change.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ContextFreeMoveInteraction
-        >>> ContextFreeMoveInteraction('moves', target='cells', size=12).size
+        >>> ContextFreeMoveInteraction('moves', target='cells', n_cells=12).n_cells
         12
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', size: int = 60) -> None:
+    def __init__(self, label: str, *, target: Role = 'cells', n_cells: int = 60) -> None:
         super().__init__(label)
         self.target = target
-        self.size = size
+        self.n_cells = n_cells
 
     @staticmethod
     def _is_balanced(word: Array) -> bool:
@@ -239,7 +238,10 @@ class ContextFreeMoveInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        ring = LatticeNeighborhood(tuple((offset,) for offset in range(1 - self.size, self.size)))
+        ring = Neighborhood(
+            'lattice',
+            {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, self.n_cells))},
+        )
         symbol = context.target.symbol
         self.laws_: list[BaseLaw] = [
             UpdateLaw(
@@ -269,7 +271,7 @@ class CarryInteraction(Interaction):
         base:
             The base `q`.
 
-        digits:
+        n_digits:
             The number of digits.
 
     Examples:
@@ -278,11 +280,11 @@ class CarryInteraction(Interaction):
         3
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', base: int = 2, digits: int = 6) -> None:
+    def __init__(self, label: str, *, target: Role = 'cells', base: int = 2, n_digits: int = 6) -> None:
         super().__init__(label)
         self.target = target
         self.base = base
-        self.digits = digits
+        self.n_digits = n_digits
 
     def _get_function(self) -> Callable[..., Array]:
         """Return the digit plus 1 modulo the base when every lower digit is `base - 1`, and the digit otherwise."""
@@ -303,7 +305,7 @@ class CarryInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        lower = LatticeNeighborhood(tuple((offset,) for offset in range(1 - self.digits, 1)))
+        lower = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_digits, 1))})
         digit = context.target.digit
         self.laws_: list[BaseLaw] = [
             UpdateLaw(digit, self._get_function(), neighborhood=lower, label=self.label),
@@ -320,61 +322,95 @@ class GapSubshiftSystem(BaseSystem):
     maximal entropy, whose gaps are independent with the probability `λ^-(h + 1)` of the gap `h`, where `λ` solves
     `sum_(h in S) λ^-(h + 1) = 1` and `log λ` is the entropy. Every step shifts the window one cell to the left, and the
     cell entering on the right is a one with the probability that the gap since the last one ends there. A gap longer
-    than the window counts as the window. Gaps are taken below ten times the size. The system has the cells
+    than the window counts as the window. Gaps are taken below ten times `n_cells`. The system has the cells
     `cells.alive`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the window.
 
         gaps:
             The allowed numbers of zeros between consecutive ones, the set `S`, or `None` for the even numbers.
 
-        random_state:
-            The seed or generator of the initial window.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
-            No allowed gap lies below ten times the size.
+            No allowed gap lies below ten times `n_cells`.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GapSubshiftSystem
-        >>> cells = GapSubshiftSystem(40).prepare().system_.elements[0].alive
+        >>> cells = GapSubshiftSystem(n_cells=40, random_state=0).prepare().system_.elements[0].alive
         >>> runs = [len(run) for run in ''.join(str(int(cell)) for cell in cells).strip('0').split('1') if run]
         >>> all(run % 2 == 0 for run in runs)
         True
     """
 
-    field = 'computer_science/automata'
-    topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 100
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
 
     def __init__(
         self,
-        size: int = 120,
         *,
+        n_cells: int = 120,
         gaps: Sequence[int] | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.gaps = gaps
-        self.random_state = random_state
 
     @staticmethod
     def _get_gap_lengths(size: int, gaps: Sequence[int] | None) -> npt.NDArray[np.bool_]:
@@ -417,20 +453,19 @@ class GapSubshiftSystem(BaseSystem):
 
         The gaps are drawn independently, after a burn-in.
         """
-        generator = np.random.default_rng(random_state)
+        generator = check_random_state(random_state)
         cells: list[float] = []
         while len(cells) < BURN_IN * size:
             cells += [1.0] + [0.0] * int(generator.choice(probabilities.size, p=probabilities))
         return np.asarray(cells[-size:])
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a window drawn from the maximal entropy measure and its shift."""
-        super()._prepare(context)
-        _, probabilities, hazards = self._get_gap_law(self._get_gap_lengths(self.size, self.gaps))
-        cells = self._get_renewal_cells(self.size, probabilities, self.random_state)
-        space = LatticeSpace(self.size, boundary='fixed', fill=OUTSIDE)
-        shift = GapShiftInteraction('shift', target='cells', hazards=tuple(hazards.tolist()), size=self.size)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a window drawn from the maximal entropy measure and its shift."""
+        _, probabilities, hazards = self._get_gap_law(self._get_gap_lengths(self.n_cells, self.gaps))
+        cells = self._get_renewal_cells(self.n_cells, probabilities, self.random_state)
+        space = LatticeSpace(self.n_cells, boundary='fixed', fill=OUTSIDE)
+        shift = GapShiftInteraction('shift', target='cells', hazards=tuple(hazards.tolist()), n_cells=self.n_cells)
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=space)],
             interactions=[shift],
@@ -449,76 +484,110 @@ class ContextFreeSubshiftSystem(BaseSystem):
     `cells.symbol`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring.
 
         initial:
             The initial symbols, an admissible ring, or `None` for random balanced blocks.
 
-        random_state:
-            The seed or generator of the initial blocks.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The initial ring is not admissible.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ContextFreeSubshiftSystem
-        >>> ContextFreeSubshiftSystem(12).prepare().system_.elements[0].symbol.tolist()
+        >>> ContextFreeSubshiftSystem(n_cells=12, random_state=0).prepare().system_.elements[0].symbol.tolist()
         [0.0, 1.0, 1.0, 2.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0]
     """
 
-    field = 'computer_science/automata'
-    topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 50
-    dt = 1
+    _topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
 
     def __init__(
         self,
-        size: int = 60,
         *,
+        n_cells: int = 60,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.initial = initial
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring of balanced blocks and its random moves."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of balanced blocks and its random moves."""
         if self.initial is None:
-            generator = np.random.default_rng(self.random_state)
+            generator = check_random_state(self.random_state)
             blocks: list[float] = []
-            while len(blocks) < self.size:
+            while len(blocks) < self.n_cells:
                 height = int(generator.geometric(BALANCED_BLOCK))
                 blocks += [0.0] + [1.0] * height + [2.0] * height
-            symbols = np.zeros(self.size)
-            cut = max(index for index in range(self.size + 1) if index == len(blocks) or blocks[index] == 0)
+            symbols = np.zeros(self.n_cells)
+            cut = max(index for index in range(self.n_cells + 1) if index == len(blocks) or blocks[index] == 0)
             symbols[:cut] = blocks[:cut]
         else:
             symbols = np.asarray(self.initial, dtype=float)
         if not ContextFreeMoveInteraction._is_context_free(symbols):
             error_msg = f'The initial ring {symbols.tolist()} holds a block 0 1^h 2^k 0 with h != k.'
             raise ParameterError(error_msg)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.size))],
-            interactions=[ContextFreeMoveInteraction('moves', target='cells', size=self.size)],
+            elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.n_cells))],
+            interactions=[ContextFreeMoveInteraction('moves', target='cells', n_cells=self.n_cells)],
         )
 
 
@@ -539,39 +608,78 @@ class MorseSubshiftSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MorseSubshiftSystem
-        >>> MorseSubshiftSystem().prepare().simulate(until=3).get_values('morse.size').tolist()
+        >>> MorseSubshiftSystem(until=3).prepare().simulate().get_values('morse.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
 
-    field = 'computer_science/automata'
-    topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 10
-    dt = 1
+    _topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
 
     def __init__(
         self,
-        axiom: str = '0',
         *,
+        axiom: str = '0',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.axiom = axiom
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the word and its substitution."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the word and its substitution."""
+        return System(
             self.label,
             elements=[WordElement('morse', axiom=self.axiom, alphabet='01')],
             interactions=[
@@ -589,15 +697,15 @@ class AddingMachineSystem(BaseSystem):
 
     It is the odometer acting on the q-ary tree.
 
-    The cells hold the digits of `r`, the lowest first, the first `digits` letters of its infinite word, a vertex of the
-    q-ary tree. Every step adds 1: the lowest digit turns by the cycle `0 → 1 → ... → q - 1 → 0`, and a digit turns when
-    every lower digit is `q - 1`, the carry (Ceccherini-Silberstein and Coornaert 2023, Exercise 6.59). The machine is
-    an automorphism of the tree of infinite order whose orbits are dense, and on the first `digits` levels it visits all
-    `q^digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`. The system has
-    the digits `cells.digit`.
+    The cells hold the digits of `r`, the lowest first, the first `n_digits` letters of its infinite word, a vertex of
+    the q-ary tree. Every step adds 1: the lowest digit turns by the cycle `0 → 1 → ... → q - 1 → 0`, and a digit turns
+    when every lower digit is `q - 1`, the carry (Ceccherini-Silberstein and Coornaert 2023, Exercise 6.59). The
+    machine is an automorphism of the tree of infinite order whose orbits are dense, and on the first `n_digits` levels
+    it visits all `q^n_digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`.
+    The system has the digits `cells.digit`.
 
     Args:
-        digits:
+        n_digits:
             The number of digits kept, the depth of the tree.
 
         base:
@@ -609,53 +717,92 @@ class AddingMachineSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The base is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import AddingMachineSystem
-        >>> AddingMachineSystem(3).prepare().simulate(until=5).get_values('cells.digit')[-1].tolist()
+        >>> AddingMachineSystem(n_digits=3, until=5).prepare().simulate().get_values('cells.digit')[-1].tolist()
         [1.0, 0.0, 1.0]
     """
 
-    field = 'computer_science/automata'
-    topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 64
-    dt = 1
+    _topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
 
     def __init__(
         self,
-        digits: int = 6,
         *,
+        n_digits: int = 6,
         base: int = 2,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 64,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.digits = digits
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_digits = n_digits
         self.base = base
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the digits and the addition of 1."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the digits and the addition of 1."""
         if self.base < MIN_BASE:
             error_msg = f'The base of the adding machine is at least 2, but it is {self.base}.'
             raise ParameterError(error_msg)
-        values = np.zeros(self.digits) if self.initial is None else np.asarray(self.initial, dtype=float)
-        space = LatticeSpace(self.digits, boundary='fixed', fill=self.base - 1)
-        self.system_ = System(
+        values = np.zeros(self.n_digits) if self.initial is None else np.asarray(self.initial, dtype=float)
+        space = LatticeSpace(self.n_digits, boundary='fixed', fill=self.base - 1)
+        return System(
             self.label,
             elements=[DigitCellElement('cells', digit=values, space=space)],
-            interactions=[CarryInteraction('carry', target='cells', base=self.base, digits=self.digits)],
+            interactions=[CarryInteraction('carry', target='cells', base=self.base, n_digits=self.n_digits)],
         )

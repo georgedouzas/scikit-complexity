@@ -6,17 +6,18 @@ A finite set of observables makes a quadratic flow with a slow manifold linear.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class KoopmanSlowManifoldInteraction(Interaction):
@@ -41,7 +42,7 @@ class KoopmanSlowManifoldInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -99,11 +100,39 @@ class KoopmanSlowManifoldSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Brunton, Budišić, Kaiser, and Kutz 2022
+        - Tu et al. 2014
+        - Brunton et al. 2016
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import KoopmanSlowManifoldSystem
@@ -111,33 +140,46 @@ class KoopmanSlowManifoldSystem(BaseSystem):
         -2.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('Koopman operator', 'slow manifold', 'eigenfunctions', 'ode')
-    references = ('Brunton, Budišić, Kaiser, and Kutz 2022', 'Tu et al. 2014', 'Brunton et al. 2016')
-    until = 40.0
-    dt = 0.1
+    _topics = ('Koopman operator', 'slow manifold', 'eigenfunctions', 'ode')
 
     def __init__(
         self,
+        *,
         x1: float = 1.0,
         x2: float = -1.0,
-        *,
         mu: float = -0.05,
         lam: float = -1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x1 = x1
         self.x2 = x2
         self.mu = mu
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('flow', values={'x1': self.x1, 'x2': self.x2})],
             interactions=[

@@ -6,20 +6,19 @@ The coalitions share their best predictor of the attendance.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 
@@ -50,16 +49,16 @@ class CoalitionPatronElement(Element):
             The exponentially smoothed share of good nights, a night at the bar that was not overcrowded or a night
             away from an overcrowded bar.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import CoalitionPatronElement
-        >>> CoalitionPatronElement('patrons', size=3).size
+        >>> CoalitionPatronElement('patrons', n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'coalition'})
+    _visual = ('agents', {'color_by': 'coalition'})
 
     def __init__(
         self,
@@ -68,9 +67,9 @@ class CoalitionPatronElement(Element):
         coalition: Annotated[object, NN] = 0.0,
         attends: Annotated[object, RealSet.closed(0, 1)] = 0.0,
         score: Annotated[object, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.coalition = coalition
         self.attends = attends
         self.score = score
@@ -94,9 +93,6 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the bar.
 
-        rule:
-            Unused, since the bar overrides `act`.
-
         phase:
             The phase the bar acts in, or `None` for the default phase.
 
@@ -117,19 +113,18 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import CoalitionBarInteraction
-        >>> CoalitionBarInteraction('bar', patrons='patrons').reports[:2]
-        ('attendance', 'coalitions')
+        >>> CoalitionBarInteraction('bar', patrons='patrons').label
+        'bar'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('attendance', 'coalitions', 'mean_score', 'splits', 'joins')
+    _reports: ClassVar[tuple[str, ...]] = ('attendance', 'coalitions', 'mean_score', 'splits', 'joins')
 
     def __init__(
         self,
         label: str,
         *,
-        rule: None = None,
         phase: str | None = None,
         patrons: Role,
         strategies: tuple[tuple[tuple[float, ...], ...], ...] = (),
@@ -137,7 +132,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         smoothing: Annotated[float, RealSet.closed(0, 1)] = 0.1,
         coalitions: bool = True,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.patrons = patrons
         self.strategies = strategies
         self.capacity = capacity
@@ -167,7 +162,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
 
         It returns the number of splits.
         """
-        rng, capacity, splits = system.rng, system.get_parameter('capacity'), 0
+        rng, capacity, splits = system.random_state, system.get_parameter('capacity'), 0
         for label in rng.permutation(np.unique(labels)):
             members = np.flatnonzero(labels == label)
             excesses = [attendance - capacity for attendance, _ in records.get(int(label), []) if attendance > capacity]
@@ -194,7 +189,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         Safely means without risking crowding, and it returns the joins.
         """
         capacity, joins = system.get_parameter('capacity'), 0
-        present = [int(label) for label in system.rng.permutation(np.unique(labels[attended]))]
+        present = [int(label) for label in system.random_state.permutation(np.unique(labels[attended]))]
         merged: set[int] = set()
         for first in present:
             for second in present:
@@ -214,7 +209,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
                     joins += 1
         return joins
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Decide the night, score the patrons, and let the coalitions split and merge.
 
         Args:
@@ -225,7 +220,11 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         strategies = np.asarray(self.strategies, dtype=float)
         memory, size, capacity = strategies.shape[-1] - 1, len(patrons), system.get_parameter('capacity')
         stored = system.storage.get('history')
-        history = np.asarray(stored) if isinstance(stored, np.ndarray) else system.rng.integers(0, size + 1, 2 * memory)
+        history = (
+            np.asarray(stored)
+            if isinstance(stored, np.ndarray)
+            else system.random_state.integers(0, size + 1, 2 * memory)
+        )
         records = system.storage.get('records')
         records = records if isinstance(records, dict) else {}
         labels = np.array([int(patron.coalition) for patron in patrons])
@@ -298,58 +297,97 @@ class ElFarolCoalitionsSystem(BaseSystem):
         coalitions:
             Whether patrons form coalitions.
 
-        random_state:
-            The seed or generator of the strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Carmichael et al. 2019 ch. 9
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolCoalitionsSystem
-        >>> ElFarolCoalitionsSystem(10).prepare().system_.elements[0].size
+        >>> ElFarolCoalitionsSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'economics/econophysics'
-    topics = ('el farol', 'agents', 'coalitions', 'group formation', 'cooperative game theory', 'bounded rationality')
-    references = ('Carmichael et al. 2019 ch. 9',)
-    until = 500
+    _topics = ('el farol', 'agents', 'coalitions', 'group formation', 'cooperative game theory', 'bounded rationality')
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         capacity: float = 60.0,
         memory: int = 5,
         n_strategies: int = 10,
         smoothing: float = 0.1,
         coalitions: bool = True,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.capacity = capacity
         self.memory = memory
         self.n_strategies = n_strategies
         self.smoothing = smoothing
         self.coalitions = coalitions
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         strategies = rng.uniform(-1.0, 1.0, (self.n_agents, self.n_strategies, self.memory + 1))
-        patrons = CoalitionPatronElement('patrons', coalition=np.arange(self.n_agents, dtype=float), size=self.n_agents)
+        patrons = CoalitionPatronElement(
+            'patrons',
+            coalition=np.arange(self.n_agents, dtype=float),
+            n_members=self.n_agents,
+        )
         bar = CoalitionBarInteraction(
             'bar',
             patrons='patrons',
@@ -358,4 +396,4 @@ class ElFarolCoalitionsSystem(BaseSystem):
             smoothing=self.smoothing,
             coalitions=self.coalitions,
         )
-        self.system_ = System(self.label, elements=[patrons], interactions=[bar])
+        return System(self.label, elements=[patrons], interactions=[bar])

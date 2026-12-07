@@ -4,7 +4,7 @@
 # License: MIT
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -13,10 +13,9 @@ from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 from scipy.special import expit, softmax
 
-from ....core.base import BaseSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, uniform, where
+from ....core.components.laws.utils import draw, where
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.enums import ScheduleKind
 from ....core.errors import ValidationError
@@ -24,6 +23,13 @@ from ....core.types import Role
 
 RULES = ('logit', 'metropolis', 'fermi', 'best')
 PROPOSALS = ('others', 'all')
+SCHEDULES = (
+    None,
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
+)
 TIES = ('random', 'first')
 MIN_OPTIONS = 2
 
@@ -92,6 +98,15 @@ class ChoiceInteraction(Interaction):
             The option the rule `'best'` takes among options of equal largest utility, `'random'` for one drawn
             uniformly or `'first'` for the first in the order of the options.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
+            `system.get_parameter(name, agent)`.
+
     Raises:
         ValidationError:
             The rule, the schedule, the proposal, or the ties are unknown, there are fewer than two options, or the
@@ -99,10 +114,10 @@ class ChoiceInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.general.agents import ChoiceInteraction
-        >>> from skcomplex.core.components.laws.utils import mean
-        >>> choice = ChoiceInteraction(
-        ...     'choice', target='spins', state='spin', options=(-1, 1), utility=lambda s, o: o * mean(s.target.spin)
-        ... )
+        >>> from skcomplex.core.components.laws.utils import reduction
+        >>> def utility(s, option):
+        ...     return option * reduction(s.target.spin, kind='mean')
+        >>> choice = ChoiceInteraction('choice', target='spins', state='spin', options=(-1, 1), utility=utility)
         >>> choice.rule
         'logit'
         >>> agents = ChoiceInteraction(
@@ -118,7 +133,7 @@ class ChoiceInteraction(Interaction):
         'all'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the choice draws.
@@ -143,8 +158,10 @@ class ChoiceInteraction(Interaction):
         phase: str | None = None,
         proposal: str = 'others',
         ties: str = 'random',
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.state = state
         self.options = options
@@ -159,9 +176,9 @@ class ChoiceInteraction(Interaction):
 
     def _check_variants(self) -> None:
         """Raise an error for an unknown variant."""
-        self._check_variant('rule', self.rule, RULES, (BaseSpec,))
+        self._check_variant('rule', self.rule, RULES, custom=True)
         for name, value, variants in (
-            ('schedule', self.schedule, (None, *ScheduleKind)),
+            ('schedule', self.schedule, SCHEDULES),
             ('proposal', self.proposal, PROPOSALS),
             ('ties', self.ties, TIES),
         ):
@@ -169,7 +186,7 @@ class ChoiceInteraction(Interaction):
                 error_msg = f'Unknown {name} {value!r} of {self.label!r}. Use one of {variants}.'
                 raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown variant, fewer than two options, or a bad utility.
 
         Raises:
@@ -177,7 +194,7 @@ class ChoiceInteraction(Interaction):
                 The type declares states, the rule, the schedule, the proposal, or the ties are unknown, there are fewer
                 than two options, or the utility is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variants()
         if len(self.options) < MIN_OPTIONS:
             error_msg = f'{self.label!r} chooses among {list(self.options)}. Give at least {MIN_OPTIONS} options.'
@@ -211,7 +228,11 @@ class ChoiceInteraction(Interaction):
 
     def _draw_softmax(self, state: Expression, utilities: Sequence[Expression], intensity: Expression) -> Expression:
         """Return the option drawn with probabilities proportional to `exp(beta u_k)`."""
-        index = categorical(self._get_draw_name(state, 'option'), [exp(intensity * utility) for utility in utilities])
+        index = draw(
+            self._get_draw_name(state, 'option'),
+            'categorical',
+            weights=[exp(intensity * utility) for utility in utilities],
+        )
         return self._select(index, [SR(option) for option in self.options])
 
     def _draw_best(self, state: Expression, utilities: Sequence[Expression]) -> Expression:
@@ -224,7 +245,7 @@ class ChoiceInteraction(Interaction):
             weights = [
                 weight * where(sum(weights[:position], SR(0)) > 0, 0, 1) for position, weight in enumerate(weights)
             ]
-        index = categorical(self._get_draw_name(state, 'best'), weights)
+        index = draw(self._get_draw_name(state, 'best'), 'categorical', weights=weights)
         return self._select(index, [SR(option) for option in self.options])
 
     def _draw_proposal(self, state: Expression, utilities: Sequence[Expression], intensity: Expression) -> Expression:
@@ -233,7 +254,7 @@ class ChoiceInteraction(Interaction):
         The proposal is accepted by the Metropolis or the Fermi probability.
         """
         weights = [SR(1) if self.proposal == 'all' else where(state == option, 0, 1) for option in self.options]
-        index = categorical(self._get_draw_name(state, 'proposal'), weights)
+        index = draw(self._get_draw_name(state, 'proposal'), 'categorical', weights=weights)
         proposal = self._select(index, [SR(option) for option in self.options])
         gain = self._select(index, utilities) - sum(
             (where(state == option, utility, 0) for option, utility in zip(self.options, utilities, strict=True)),
@@ -243,7 +264,7 @@ class ChoiceInteraction(Interaction):
             acceptance = where(gain >= 0, 1, exp(intensity * gain))
         else:
             acceptance = 1 / (1 + exp(-intensity * gain))
-        return where(uniform(self._get_draw_name(state, 'acceptance')) < acceptance, proposal, state)
+        return where(draw(self._get_draw_name(state, 'acceptance'), 'uniform') < acceptance, proposal, state)
 
     def _draw_symbolic(self, namespace: SimpleNamespace) -> Expression:
         """Return the option a member draws, as a symbolic expression of the namespace."""
@@ -268,14 +289,14 @@ class ChoiceInteraction(Interaction):
         """
         current = float(getattr(agent, self.state))
         others = [option for option in self.options if self.proposal == 'all' or option != current]
-        proposal = float(others[int(system.rng.integers(len(others)))])
+        proposal = float(others[int(system.random_state.integers(len(others)))])
         before = float(self.utility(agent, system, current)) if current in self.options else 0.0
         gain = float(self.utility(agent, system, proposal)) - before
         if self.rule == 'metropolis':
             acceptance = 1.0 if gain >= 0 else math.exp(intensity * gain)
         else:
             acceptance = float(expit(intensity * gain))
-        return proposal if system.rng.random() < acceptance else current
+        return proposal if system.random_state.random() < acceptance else current
 
     def _draw_agent(self, agent: AgentViewProtocol, system: SystemViewProtocol, intensity: float) -> float:
         """Return the option an agent draws by the rule."""
@@ -288,11 +309,11 @@ class ChoiceInteraction(Interaction):
             raise self._get_variant_error(self.rule, 'rule', '_draw_agent')
         scaled = np.where(np.isneginf(utilities), -np.inf, intensity * utilities)
         probabilities = softmax(scaled)
-        return float(self.options[int(system.rng.choice(len(self.options), p=probabilities))])
+        return float(self.options[int(system.random_state.choice(len(self.options), p=probabilities))])
 
     def _is_active(self, system: SystemViewProtocol, activity: float) -> bool:
         """Return whether a member revises its choice in this step."""
-        return activity >= 1 or bool(system.rng.random() < activity)
+        return activity >= 1 or bool(system.random_state.random() < activity)
 
     def _get_choice(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> float | None:
         """Return the option an agent draws if it revises in this step.
@@ -316,7 +337,7 @@ class ChoiceInteraction(Interaction):
         if agent.alive:
             self._set_choice(agent, self._get_choice(agent, system))
 
-    def choose(self, system: SystemViewProtocol) -> None:
+    def _choose(self, system: SystemViewProtocol) -> None:
         """Set the state of every revising agent to the option it draws, by the schedule.
 
         An agent revises in this step. Without a schedule every agent draws at once.
@@ -344,10 +365,10 @@ class ChoiceInteraction(Interaction):
         if self.schedule == 'member':
             return [UpdateLaw(self._get_member(namespace, 'target'), self._choose_member, phase=self.phase)]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self.choose, phase=self.phase)]
+            return [UpdateLaw(namespace, self._choose, phase=self.phase)]
         state = getattr(self._get_member(namespace, 'target'), self.state)
         revised = where(
-            uniform(self._get_draw_name(state, 'activity')) < self._get_parameter_symbol('activity', namespace),
+            draw(self._get_draw_name(state, 'activity'), 'uniform') < self._get_parameter_symbol('activity', namespace),
             self._draw_symbolic(namespace),
             state,
         )

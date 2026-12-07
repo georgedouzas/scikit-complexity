@@ -6,7 +6,7 @@ They are a self-indexed shift, power series, naturals, reals, and group values.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,22 +16,21 @@ from sage.all__sagemath_gap import SymmetricGroup
 from sage.all__sagemath_symbolics import RR, ZZ
 from sage.groups.perm_gps.permgroup import PermutationGroup_generic
 
-from ....core.components import Observable, PowerSeriesSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PowerSeries, Role, check_random_state
 from ..common.automata import CayleySpace, StateTranslationNeighborhood
 from ._groups import free_group
 from ._pascal_cell import PascalCellElement
 
-RATIONAL_SERIES = PowerSeriesSpec()
-FORWARD = LatticeNeighborhood(((0,), (1,)))
+RATIONAL_SERIES = PowerSeries()
+FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 NO_ELEMENT = -1
 
 
@@ -89,9 +88,9 @@ class PowerSeriesCellElement(Element):
             The space with one cell on every site, such as a lattice, or `None` for one cell.
 
     Examples:
-        >>> from skcomplex.core.components import PowerSeriesSpec
+        >>> from skcomplex.core.types import PowerSeries
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesCellElement
-        >>> PowerSeriesCellElement('cell', ring=PowerSeriesSpec(3)).ring.order
+        >>> PowerSeriesCellElement('cell', ring=PowerSeries(3)).ring.order
         3
     """
 
@@ -99,7 +98,7 @@ class PowerSeriesCellElement(Element):
         self,
         label: str,
         *,
-        ring: PowerSeriesSpec = RATIONAL_SERIES,
+        ring: PowerSeries = RATIONAL_SERIES,
         value: npt.ArrayLike = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
@@ -206,13 +205,13 @@ class PowerSeriesDifferenceInteraction(Interaction):
             The truncated power series ring of the values.
 
     Examples:
-        >>> from skcomplex.core.components import PowerSeriesSpec
+        >>> from skcomplex.core.types import PowerSeries
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesDifferenceInteraction
-        >>> PowerSeriesDifferenceInteraction('difference', target='cells', ring=PowerSeriesSpec(3)).ring.order
+        >>> PowerSeriesDifferenceInteraction('difference', target='cells', ring=PowerSeries(3)).ring.order
         3
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', ring: PowerSeriesSpec = RATIONAL_SERIES) -> None:
+    def __init__(self, label: str, *, target: Role = 'cells', ring: PowerSeries = RATIONAL_SERIES) -> None:
         super().__init__(label)
         self.target = target
         self.ring = ring
@@ -388,57 +387,93 @@ class SelfIndexedShiftSystem(BaseSystem):
         initial:
             The numbers of the initial elements, one per site, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial elements, drawn uniformly among the sites.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
-        >>> SelfIndexedShiftSystem(radius=2).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> SelfIndexedShiftSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values(
+        ...     'cells.value'
+        ... ).shape
         (2, 17)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 6
-    dt = 1
+    _topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
 
     def __init__(
         self,
-        group: object | None = None,
         *,
+        group: object | None = None,
         radius: int | None = 4,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.group = group
         self.radius = radius
         self.initial = initial
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the cells on a ball of the group and the self-indexed shift."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells on a ball of the group and the self-indexed shift."""
         space = CayleySpace(free_group(2) if self.group is None else self.group, ball=self.radius, fill=NO_ELEMENT)
         size = space.prepare().size_
         if self.initial is None:
-            values = np.random.default_rng(self.random_state).integers(0, size, size).astype(float)
+            values = check_random_state(self.random_state).integers(0, size, size).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[GroupCellElement('cells', value=values, space=space)],
             interactions=[SelfIndexedShiftInteraction('translation', target='cells')],
@@ -456,67 +491,107 @@ class PowerSeriesAutomatonSystem(BaseSystem):
     cell to the left, as long as `k` stays below the order. The system has the coefficients `cells.value`.
 
     Args:
-        size:
-            The number of cells of the ring.
+        n_cells:
+            The number of cells of the periodic lattice.
 
         order:
             The number of coefficients kept.
 
-        field:
-            The field `K`, `'QQ'`, `'RR'`, or `'GF(p)'`.
+        ring:
+            The ring of the coefficients, the field `K`, `'QQ'`, `'RR'`, or `'GF(p)'`.
 
         initial:
-            The initial coefficients, an array of shape `(size, order)`, or `None` for the series 1 in the middle cell.
+            The initial coefficients, an array of shape `(n_cells, order)`, or `None` for the series 1 in the middle
+            cell.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesAutomatonSystem
-        >>> PowerSeriesAutomatonSystem(5, order=3).prepare().system_.elements[0].value.shape
+        >>> PowerSeriesAutomatonSystem(n_cells=5, order=3).prepare().system_.elements[0].value.shape
         (5, 3)
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 12
-    dt = 1
+    _topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
 
     def __init__(
         self,
-        size: int = 31,
         *,
+        n_cells: int = 31,
         order: int = 8,
-        field: str = 'QQ',
+        ring: str = 'QQ',
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 12,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.order = order
-        self.field = field
+        self.ring = ring
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the cells of truncated series and their difference."""
-        super()._prepare(context)
-        ring = PowerSeriesSpec(self.order, self.field)
+    def _build_system(self) -> System:
+        """Return the system of the cells of truncated series and their difference."""
+        ring = PowerSeries(self.order, self.ring)
         if self.initial is None:
-            values = np.zeros((self.size, self.order))
-            values[self.size // 2, 0] = 1.0
+            values = np.zeros((self.n_cells, self.order))
+            values[self.n_cells // 2, 0] = 1.0
         else:
             values = np.asarray(self.initial, dtype=float)
-        cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(self.size))
-        self.system_ = System(
+        cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(self.n_cells))
+        return System(
             self.label,
             elements=[cells],
             interactions=[PowerSeriesDifferenceInteraction('difference', target='cells', ring=ring)],
@@ -533,7 +608,7 @@ class SubtractionAutomatonSystem(BaseSystem):
     and start at `x_M` with `M = height`, its origin a quarter of the way along. The system has the cells `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells.
 
         height:
@@ -545,58 +620,97 @@ class SubtractionAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The height is negative.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubtractionAutomatonSystem
-        >>> SubtractionAutomatonSystem(12, height=3).prepare().system_.elements[0].value.tolist()
+        >>> SubtractionAutomatonSystem(n_cells=12, height=3).prepare().system_.elements[0].value.tolist()
         [3.0, 3.0, 3.0, 3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 10
-    dt = 1
+    _topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
 
     def __init__(
         self,
-        size: int = 41,
         *,
+        n_cells: int = 41,
         height: int = 10,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.height = height
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the staircase on a segment and the truncated difference."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the staircase on a segment and the truncated difference."""
         if self.height < 0:
             error_msg = f'The height of the staircase is a natural number, but it is {self.height}.'
             raise ParameterError(error_msg)
         if self.initial is None:
-            origin = self.size // 4
-            steps = np.arange(self.size) - origin
+            origin = self.n_cells // 4
+            steps = np.arange(self.n_cells) - origin
             values = np.where(steps < 0, self.height, np.maximum(0, self.height - steps)).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[PascalCellElement('cells', value=values, space=LatticeSpace(self.size, boundary='fixed'))],
+            elements=[PascalCellElement('cells', value=values, space=LatticeSpace(self.n_cells, boundary='fixed'))],
             interactions=[SubtractionRuleInteraction('subtraction', target='cells')],
         )
 
@@ -610,7 +724,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring.
 
         amplitude:
@@ -619,57 +733,93 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         initial:
             The initial values, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial values.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import RealQuadraticAutomatonSystem
-        >>> RealQuadraticAutomatonSystem(8).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> RealQuadraticAutomatonSystem(
+        ...     n_cells=8, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.value').shape
         (2, 8)
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 6
-    dt = 1
+    _topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
 
     def __init__(
         self,
-        size: int = 64,
         *,
+        n_cells: int = 64,
         amplitude: float = 0.25,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.amplitude = amplitude
         self.initial = initial
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring of real cells and the quadratic rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of real cells and the quadratic rule."""
         if self.initial is None:
-            values = np.random.default_rng(self.random_state).uniform(-self.amplitude, self.amplitude, self.size)
+            values = check_random_state(self.random_state).uniform(-self.amplitude, self.amplitude, self.n_cells)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[RealCellElement('cells', value=values, space=LatticeSpace(self.size))],
+            elements=[RealCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[QuadraticRuleInteraction('quadratic', target='cells')],
         )
 
@@ -679,12 +829,12 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
 
     It runs on a ring. Over the integers, with the generator `s0 = 1` of infinite order and a nontrivial group alphabet,
     the automaton is surjective but not injective (Ceccherini-Silberstein and Coornaert 2023, Exercise 3.24): every
-    constant configuration maps to the identity. The ring is the finite quotient of order `size`, where the product of
-    the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
+    constant configuration maps to the identity. The ring is the finite quotient of order `n_cells`, where the product
+    of the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
     the identity first. The system has the group elements `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring.
 
         group:
@@ -693,57 +843,93 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         initial:
             The initial numbers of the elements, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial elements.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GroupDifferenceAutomatonSystem
-        >>> GroupDifferenceAutomatonSystem(10).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> GroupDifferenceAutomatonSystem(
+        ...     n_cells=10, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.value').shape
         (2, 10)
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 30
-    dt = 1
+    _topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
 
     def __init__(
         self,
-        size: int = 60,
         *,
+        n_cells: int = 60,
         group: PermutationGroup_generic | None = None,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.group = group
         self.initial = initial
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring of group elements and their difference."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of group elements and their difference."""
         order = int((SymmetricGroup(3) if self.group is None else self.group).order())
         if self.initial is None:
-            values = np.random.default_rng(self.random_state).integers(0, order, self.size).astype(float)
+            values = check_random_state(self.random_state).integers(0, order, self.n_cells).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[GroupCellElement('cells', value=values, space=LatticeSpace(self.size))],
+            elements=[GroupCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[GroupDifferenceInteraction('difference', target='cells', group=self.group)],
         )

@@ -10,10 +10,10 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import codifferential, exterior_derivative, hodge_star, neighbors
 from skcomplex.core.components.laws.utils._cells import cell_operations_in
-from skcomplex.core.components.spaces import CellComplexSpace, CofaceNeighborhood, LatticeSpace, NetworkSpace
+from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RK4Solver, VelocityVerletSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.core.systems import System
 
 BACKENDS = [NumpyBackend, NumbaBackend]
@@ -76,7 +76,7 @@ def _rate(label, target, state, rate, source=None):
 
 def _rates(system, backend, name):
     """Return the rates of a dotted state of a system at its initial state."""
-    problem = PassCompiler(backend=backend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend()).prepare(system).apply().problem_
     rates = np.asarray(problem.drift(0.0, problem.initial_state, problem.initial_parameters))
     entry = next(item for item in problem.states.entries if item.name == name)
     return rates[entry.start : entry.start + entry.size]
@@ -240,7 +240,7 @@ def test_coface_reduction_reads_the_oriented_sum_of_the_one_face(backend):
         'c',
         'links',
         'c',
-        lambda n: neighbors(cos(exterior_derivative(n.target.a)), over=CofaceNeighborhood()),
+        lambda n: neighbors(cos(exterior_derivative(n.target.a)), neighborhood=Neighborhood('coface')),
     )
     rates = _rates(System(elements=_groups(space, links=links), interactions=[rate]), backend, 'links.c')
     d1 = space.incidences_[1]
@@ -258,7 +258,7 @@ def test_abelian_plaquette_is_the_exterior_derivative_at_the_faces(backend):
             'sum',
             'links',
             'c',
-            lambda n: neighbors(exterior_derivative(n.target.a), over=CofaceNeighborhood()),
+            lambda n: neighbors(exterior_derivative(n.target.a), neighborhood=Neighborhood('coface')),
         ),
         _rate(
             'plaquette',
@@ -285,7 +285,7 @@ def test_coface_reduction_of_a_site_runs_over_its_edges():
         'sum',
         'sites',
         'v',
-        lambda n: neighbors(exterior_derivative(n.target.u), over=CofaceNeighborhood()),
+        lambda n: neighbors(exterior_derivative(n.target.u), neighborhood=Neighborhood('coface')),
     )
     groups = [SiteElement('sites', space=space, **sites)]
     rates = _rates(System(elements=groups, interactions=[rate]), NumpyBackend, 'sites.v')
@@ -326,7 +326,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
             lambda n: codifferential(exterior_derivative(n.target.a)),
         ),
     ]
-    system = System(elements=[links], interactions=interactions, solver=RK4Solver(dt=0.02))
+    system = System(elements=[links], interactions=interactions, solver=RungeKuttaSolver(dt=0.02))
     trajectory = system.prepare().simulate(until=2.0)
     residual = -space.incidences_[0].T @ trajectory.get_values('links.e').T - density[:, None]
     assert np.abs(residual).max() < GAUSS_LIMIT
@@ -337,7 +337,7 @@ def test_gauss_law_holds_for_velocity_verlet():
     space, field, density = _maxwell(32, {0: 1.0, 500: -1.0})
     links = Element('links', values={'a': 0.0, "a'": -field}, space=space, on='edges')
     rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
-    system = System(elements=[links], interactions=[rate], solver=VelocityVerletSolver(dt=0.05))
+    system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=0.05))
     trajectory = system.prepare().simulate(until=50.0)
     electric = -trajectory.get_values("links.a'")
     residual = -space.incidences_[0].T @ electric.T - density[:, None]
@@ -360,7 +360,7 @@ def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     period = 2 * np.pi / expected
     until = 4 * period
     step = period / 200
-    system = System(elements=[links], interactions=[rate], solver=VelocityVerletSolver(dt=step / 4))
+    system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=step / 4))
     trajectory = system.prepare().simulate(until=until, dt=step)
     series = trajectory.get_values('links.a')[:, size * size]
     crossings = np.flatnonzero(np.diff(np.sign(series)) != 0)

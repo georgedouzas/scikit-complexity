@@ -7,16 +7,16 @@ Networks of interacting tipping elements can push one another past their tipping
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -25,16 +25,16 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 
 FOLD = math.sqrt(4 / 27)
 
 
 class TippingElementElement(Element):
-    """Tipping elements in the normal form of a fold, their states and controls.
+    """Tipping elements in the normal form of a fold, with their states.
 
     Alone, an element has a lower and an upper stable state for `|c| < 1` and only the upper one beyond the critical
-    value `c = 1`. `TippingCascadeInteraction` gives the fold and the pushes of the neighbours.
+    value `c = 1`. `TippingCascadeInteraction` gives the fold, with the controls `c`, and the pushes of the neighbours.
 
     Args:
         label:
@@ -42,9 +42,6 @@ class TippingElementElement(Element):
 
         x:
             The initial state, near `-1` for an element in its lower state, one value or one per element.
-
-        c:
-            The control parameter, critical at 1, one value or one per element.
 
         space:
             The network of the elements, or `None` for one element.
@@ -60,12 +57,10 @@ class TippingElementElement(Element):
         label: str,
         *,
         x: object = -1.0,
-        c: object = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
-        self.c = c
 
 
 class TippingCascadeInteraction(Interaction):
@@ -84,13 +79,16 @@ class TippingCascadeInteraction(Interaction):
         d:
             The coupling strength of every link.
 
+        c:
+            The control parameter, critical at 1, one value or one per element.
+
     Examples:
         >>> from skcomplex.systems.physics.climate import TippingCascadeInteraction
         >>> TippingCascadeInteraction('cascade', target='elements', d=0.1).d
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -98,10 +96,12 @@ class TippingCascadeInteraction(Interaction):
         *,
         target: Role,
         d: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        c: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.d = d
+        self.c = c
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fold of every element and the pushes of its neighbours.
@@ -111,7 +111,7 @@ class TippingCascadeInteraction(Interaction):
                 The namespace of the elements, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        x, c = context.target.x, context.target.c
+        x, c = context.target.x, context.c
         push = neighbors(context.d * (context.target.other.x + 1))
         self.laws_ = [RateLaw(x.diff(context.t), -(x**3) + x + FOLD * c + push)]
 
@@ -142,58 +142,93 @@ class TippingCascadeNetworkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Wunderling et al. 2021
+        - Klose et al. 2020
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
-        >>> system = TippingCascadeNetworkSystem(nx.cycle_graph(5), c=[1.2, 0, 0, 0, 0]).prepare()
-        >>> system.simulate(until=1.0).get_values('elements.x').shape
+        >>> system = TippingCascadeNetworkSystem(graph=nx.cycle_graph(5), c=[1.2, 0, 0, 0, 0], until=1.0).prepare()
+        >>> system.simulate().get_values('elements.x').shape
         (11, 5)
     """
 
-    field = 'physics/climate'
-    topics = ('tipping points', 'cascades', 'network', 'bistability', 'ode')
-    references = ('Wunderling et al. 2021', 'Klose et al. 2020')
-    until = 40.0
-    dt = 0.1
+    _topics = ('tipping points', 'cascades', 'network', 'bistability', 'ode')
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         c: float | Sequence[float] = 0.0,
         d: float = 0.2,
         x: float | Sequence[float] = -1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
         self.c = c
         self.d = d
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the tipping elements on the network and their cascade.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the tipping elements on the network and their cascade."""
         graph = nx.path_graph(4) if self.graph is None else self.graph
         size = graph.number_of_nodes()
         elements = TippingElementElement(
             'elements',
             x=np.broadcast_to(np.asarray(self.x, dtype=float), size).copy(),
-            c=np.broadcast_to(np.asarray(self.c, dtype=float), size).copy(),
             space=NetworkSpace(graph),
         )
-        cascade = TippingCascadeInteraction('coupling', target='elements', d=self.d)
-        self.system_ = System(self.label, elements=[elements], interactions=[cascade])
+        controls = np.broadcast_to(np.asarray(self.c, dtype=float), size).copy()
+        cascade = TippingCascadeInteraction('coupling', target='elements', d=self.d, c=controls)
+        return System(self.label, elements=[elements], interactions=[cascade])

@@ -6,43 +6,28 @@
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, Protocol, cast
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, exp, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 from ...general.elements import PointElement
-from ._zones import ClampSpec, RadiusSpec, ZoneCouplingInteraction
+from ._zones import ZoneCouplingInteraction
 
-
-class BoidView(AgentViewProtocol, Protocol):
-    """View of a boid, with its states and parameters as attributes.
-
-    The rules of `BoidElement` read them with checked types.
-    """
-
-    radius: float
-    separation_radius: float
-    cohesion: float
-    separation: float
-    alignment: float
-    min_speed: float
-    max_speed: float
-    width: float
-    height: float
+DIMENSIONS = (2, 3)
 
 
 class BoidElement(Element):
@@ -65,6 +50,168 @@ class BoidElement(Element):
 
         y:
             The initial vertical position.
+
+        values:
+            Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0}`.
+
+        n_members:
+            The number of boids, or `None` for one.
+
+        space:
+            The space of the boids, or `None` for none.
+
+    Examples:
+        >>> from skcomplex.systems.biology.collective_behaviour import BoidElement
+        >>> BoidElement('flock', x=5.0, y=5.0, values={"x'": 1.0, "y'": 0.0}, n_members=10).n_members
+        10
+    """
+
+    _visual = ('agents', {'color_by': "x'"})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: float | Array = 0.0,
+        y: float | Array = 0.0,
+        values: Mapping[str, object] | None = None,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, values=values, n_members=n_members, space=space)
+        self.x = x
+        self.y = y
+
+
+class SpatialBoidElement(Element):
+    """Boid in three dimensions, a bird that steers by the boids it sees.
+
+    It steers by the velocity and the position of those boids.
+
+    Every step `HeadingInteraction` steers a boid by cohesion, separation, and alignment with the boids within `radius`,
+    with its speed between `min_speed` and `max_speed`, and `SpatialFlightInteraction` moves it along its velocity. Its
+    position is `x`, `y`, and `z`, and its velocity `"x'"`, `"y'"`, and `"z'"`, which its rules read and
+    change as `agent.get_value("x'")` and `agent.set_value("x'", value)`.
+
+    Args:
+        label:
+            The label of the agent or group.
+
+        x:
+            The initial position along the first axis.
+
+        y:
+            The initial position along the second axis.
+
+        z:
+            The initial position along the third axis.
+
+        values:
+            Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0, "z'": 0.0}`.
+
+        n_members:
+            The number of boids, or `None` for one.
+
+        space:
+            The space of the boids, or `None` for none.
+
+    Examples:
+        >>> from skcomplex.systems.biology.collective_behaviour import SpatialBoidElement
+        >>> SpatialBoidElement('flock', n_members=10).n_members
+        10
+    """
+
+    _visual = ('agents', {})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: float | Array = 0.0,
+        y: float | Array = 0.0,
+        z: float | Array = 0.0,
+        values: Mapping[str, object] | None = None,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, values=values, n_members=n_members, space=space)
+        self.x = x
+        self.y = y
+        self.z = z
+
+
+class FlightInteraction(MovementInteraction):
+    """Flight of every boid by its velocity `("x'", "y'")` in one step.
+
+    The boids fly on the torus of side `width` by `height`.
+
+    Every boid moves in its own activation, after the rules and member interactions listed before it.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the group of boids.
+
+        width:
+            The width of the torus.
+
+        height:
+            The height of the torus.
+
+        probability:
+            The probability that a boid moves in a step.
+
+    Examples:
+        >>> from skcomplex.systems.biology.collective_behaviour import FlightInteraction
+        >>> FlightInteraction('flight', target='flock').schedule
+        'member'
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        width: Annotated[float, RealSet.open(0, oo)] = 30.0,
+        height: Annotated[float, RealSet.open(0, oo)] = 30.0,
+        probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
+    ) -> None:
+        super().__init__(label, target=target, step=self._fly, probability=probability, schedule='member')
+        self.width = width
+        self.height = height
+
+    @staticmethod
+    def _get_velocity(boid: AgentViewProtocol) -> Array:
+        """Return the velocity of a boid as a vector."""
+        return np.array([boid.get_value("x'"), boid.get_value("y'")], dtype=float)
+
+    @staticmethod
+    def _fly(agent: AgentViewProtocol, system: SystemViewProtocol) -> tuple[float, ...]:
+        """Return the position of a boid after one step along its velocity."""
+        size = np.array([system.get_parameter('width'), system.get_parameter('height')])
+        position = np.asarray(agent.location, dtype=float) + FlightInteraction._get_velocity(agent)
+        return tuple(float(item) for item in np.mod(position, size))
+
+
+class FlockingInteraction(ZoneCouplingInteraction):
+    """Reynolds' steering of every boid by the boids it sees, with a bounded speed.
+
+    It steers a boid toward, away from, and along those boids.
+
+    The velocity of a boid gains the mean offset to the boids within `radius` weighted by `cohesion`, loses the summed
+    offset to the boids within `separation_radius` weighted by `separation`, and gains the mean difference of their
+    velocities from its own weighted by `alignment`. Its speed is then clipped between `min_speed` and `max_speed`.
+    Offsets are the shortest ones on the torus of side `width` by `height`. It is the agent form of coupling over two
+    radii of one priority, with a clamp of the norm.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the group of boids.
 
         radius:
             The distance within which a boid sees others.
@@ -93,29 +240,20 @@ class BoidElement(Element):
         height:
             The height of the torus.
 
-        values:
-            Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0}`.
-
-        size:
-            The number of boids, or `None` for one.
-
-        space:
-            The space of the boids, or `None` for none.
+        phase:
+            The phase of the step the steering runs in, or `None` for the default phase.
 
     Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import BoidElement
-        >>> BoidElement('flock', x=5.0, y=5.0, values={"x'": 1.0, "y'": 0.0}, size=10).size
-        10
+        >>> from skcomplex.systems.biology.collective_behaviour import FlockingInteraction
+        >>> [radius[0] for radius in FlockingInteraction('flocking', target='flock').radii]
+        ['radius', 'separation_radius', 'radius']
     """
-
-    visual = VisualSpec('agents', {'color_by': "x'"})
 
     def __init__(
         self,
         label: str,
         *,
-        x: float | Array = 0.0,
-        y: float | Array = 0.0,
+        target: Role,
         radius: Annotated[float, RealSet.open(0, oo)] = 5.0,
         separation_radius: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         cohesion: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
@@ -125,13 +263,21 @@ class BoidElement(Element):
         max_speed: Annotated[float, RealSet.open(0, oo)] = 1.0,
         width: Annotated[float, RealSet.open(0, oo)] = 30.0,
         height: Annotated[float, RealSet.open(0, oo)] = 30.0,
-        values: Mapping[str, object] | None = None,
-        size: int | None = None,
-        space: BaseSpace | None = None,
+        phase: str | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.x = x
-        self.y = y
+        super().__init__(
+            label,
+            target=target,
+            write=("x'", "y'"),
+            radii=(
+                ('radius', self._get_cohesion, 'mean', 0),
+                ('separation_radius', self._get_separation, 'sum', 0),
+                ('radius', self._get_alignment, 'mean', 0),
+            ),
+            min_norm='min_speed',
+            max_norm='max_speed',
+            phase=phase,
+        )
         self.radius = radius
         self.separation_radius = separation_radius
         self.cohesion = cohesion
@@ -142,46 +288,44 @@ class BoidElement(Element):
         self.width = width
         self.height = height
 
+    @staticmethod
+    def _get_offset(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
+        """Return the shortest offset from a boid to another on the torus."""
+        size = np.array([system.get_parameter('width'), system.get_parameter('height')])
+        offset = np.asarray(other.location, dtype=float) - np.asarray(agent.location, dtype=float)
+        return (offset + size / 2) % size - size / 2
 
-class SpatialBoidView(AgentViewProtocol, Protocol):
-    """View of a boid in three dimensions.
+    def _get_cohesion(self, agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
+        """Return the pull of a boid toward another."""
+        return system.get_parameter('cohesion') * self._get_offset(agent, other, system)
 
-    The view has the states and parameters of the boid as attributes.
+    def _get_separation(self, agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
+        """Return the push of a boid away from a close one."""
+        return -system.get_parameter('separation') * self._get_offset(agent, other, system)
 
-    The rules of `SpatialBoidElement` read them with checked types.
-    """
-
-    radius: float
-    separation_radius: float
-    cohesion: float
-    separation: float
-    alignment: float
-    min_speed: float
-    max_speed: float
+    @staticmethod
+    def _get_alignment(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
+        """Return the turn of a boid toward the velocity of another."""
+        velocities = FlightInteraction._get_velocity(other) - FlightInteraction._get_velocity(agent)
+        return system.get_parameter('alignment') * velocities
 
 
-class SpatialBoidElement(Element):
-    """Boid in three dimensions, a bird that steers by the boids it sees.
+class HeadingInteraction(Interaction):
+    """Steering of the velocity of every boid by cohesion, separation, and alignment.
 
-    It steers by the velocity and the position of those boids.
+    The speed stays bounded.
 
-    Every step `HeadingInteraction` steers a boid by cohesion, separation, and alignment with the boids within `radius`,
-    with its speed between `min_speed` and `max_speed`, and `SpatialFlightInteraction` moves it along its velocity. Its
-    position is `x`, `y`, and `z`, and its velocity `"x'"`, `"y'"`, and `"z'"`, which its rules read and
-    change as `agent.get_value("x'")` and `agent.set_value("x'", value)`.
+    The velocity of a boid gains the mean offset to the boids within `radius` weighted by `cohesion`, loses the summed
+    offset to the boids within `separation_radius` weighted by `separation`, and gains the mean difference of their
+    velocities from its own weighted by `alignment`. Its speed is then clipped between `min_speed` and `max_speed`.
+    Offsets are the shortest ones of the space. Every boid steers in its own activation.
 
     Args:
         label:
-            The label of the agent or group.
+            The label of the interaction, unique among the components of its system.
 
-        x:
-            The initial position along the first axis.
-
-        y:
-            The initial position along the second axis.
-
-        z:
-            The initial position along the third axis.
+        target:
+            The path of the group of boids.
 
         radius:
             The distance within which a boid sees others.
@@ -204,178 +348,6 @@ class SpatialBoidElement(Element):
         max_speed:
             The largest speed.
 
-        values:
-            Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0, "z'": 0.0}`.
-
-        size:
-            The number of boids, or `None` for one.
-
-        space:
-            The space of the boids, or `None` for none.
-
-    Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import SpatialBoidElement
-        >>> SpatialBoidElement('flock', size=10).size
-        10
-    """
-
-    visual = VisualSpec('agents')
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: float | Array = 0.0,
-        y: float | Array = 0.0,
-        z: float | Array = 0.0,
-        radius: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        separation_radius: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        cohesion: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
-        separation: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        alignment: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        min_speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        max_speed: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
-        size: int | None = None,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.x = x
-        self.y = y
-        self.z = z
-        self.radius = radius
-        self.separation_radius = separation_radius
-        self.cohesion = cohesion
-        self.separation = separation
-        self.alignment = alignment
-        self.min_speed = min_speed
-        self.max_speed = max_speed
-
-
-class FlightInteraction(MovementInteraction):
-    """Flight of every boid by its velocity `("x'", "y'")` in one step.
-
-    The boids fly on the torus of side `width` by `height`.
-
-    Every boid moves in its own activation, after the rules and member interactions listed before it.
-
-    Args:
-        label:
-            The label of the interaction, unique among the components of its system.
-
-        target:
-            The path of the group of boids.
-
-        probability:
-            The probability that a boid moves in a step.
-
-    Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import FlightInteraction
-        >>> FlightInteraction('flight', target='flock').schedule
-        'member'
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
-    ) -> None:
-        super().__init__(label, target=target, step=self._fly, probability=probability, schedule='member')
-
-    @staticmethod
-    def _get_velocity(boid: AgentViewProtocol) -> Array:
-        """Return the velocity of a boid as a vector."""
-        return np.array([boid.get_value("x'"), boid.get_value("y'")], dtype=float)
-
-    @staticmethod
-    def _fly(agent: AgentViewProtocol, system: SystemViewProtocol) -> tuple[float, ...]:
-        """Return the position of a boid after one step along its velocity."""
-        boid = cast(BoidView, agent)
-        position = np.asarray(boid.location, dtype=float) + FlightInteraction._get_velocity(boid)
-        return tuple(float(item) for item in np.mod(position, np.array([boid.width, boid.height])))
-
-
-class FlockingInteraction(ZoneCouplingInteraction):
-    """Reynolds' steering of every boid by the boids it sees, with a bounded speed.
-
-    It steers a boid toward, away from, and along those boids.
-
-    The velocity of a boid gains the mean offset to the boids within `radius` weighted by `cohesion`, loses the summed
-    offset to the boids within `separation_radius` weighted by `separation`, and gains the mean difference of their
-    velocities from its own weighted by `alignment`. Its speed is then clipped between `min_speed` and `max_speed`.
-    Offsets are the shortest ones on the torus of side `width` by `height`. It is the agent form of coupling over two
-    radii of one priority, with a clamp of the norm.
-
-    Args:
-        label:
-            The label of the interaction, unique among the components of its system.
-
-        target:
-            The path of the group of boids.
-
-        phase:
-            The phase of the step the steering runs in, or `None` for the default phase.
-
-    Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import FlockingInteraction
-        >>> [spec.reduce for spec in FlockingInteraction('flocking', target='flock').radii]
-        ['mean', 'sum', 'mean']
-    """
-
-    def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
-        super().__init__(
-            label,
-            target=target,
-            write=("x'", "y'"),
-            radii=(
-                RadiusSpec('radius', self._get_cohesion, reduce='mean'),
-                RadiusSpec('separation_radius', self._get_separation),
-                RadiusSpec('radius', self._get_alignment, reduce='mean'),
-            ),
-            clamp=ClampSpec(min_norm='min_speed', max_norm='max_speed'),
-            phase=phase,
-        )
-
-    @staticmethod
-    def _get_offset(agent: BoidView, other: BoidView) -> Array:
-        """Return the shortest offset from a boid to another on the torus."""
-        size = np.array([agent.width, agent.height])
-        offset = np.asarray(other.location, dtype=float) - np.asarray(agent.location, dtype=float)
-        return (offset + size / 2) % size - size / 2
-
-    def _get_cohesion(self, agent: BoidView, other: BoidView, system: SystemView) -> Array:
-        """Return the pull of a boid toward another."""
-        return agent.cohesion * self._get_offset(agent, other)
-
-    def _get_separation(self, agent: BoidView, other: BoidView, system: SystemView) -> Array:
-        """Return the push of a boid away from a close one."""
-        return -agent.separation * self._get_offset(agent, other)
-
-    @staticmethod
-    def _get_alignment(agent: BoidView, other: BoidView, system: SystemView) -> Array:
-        """Return the turn of a boid toward the velocity of another."""
-        return agent.alignment * (FlightInteraction._get_velocity(other) - FlightInteraction._get_velocity(agent))
-
-
-class HeadingInteraction(Interaction):
-    """Steering of the velocity of every boid by cohesion, separation, and alignment.
-
-    The speed stays bounded.
-
-    The velocity of a boid gains the mean offset to the boids within `radius` weighted by `cohesion`, loses the summed
-    offset to the boids within `separation_radius` weighted by `separation`, and gains the mean difference of their
-    velocities from its own weighted by `alignment`. Its speed is then clipped between `min_speed` and `max_speed`.
-    Offsets are the shortest ones of the space. Every boid steers in its own activation.
-
-    Args:
-        label:
-            The label of the interaction, unique among the components of its system.
-
-        target:
-            The path of the group of boids.
-
         phase:
             The phase of the step the steering runs in, or `None` for the default phase.
 
@@ -385,11 +357,31 @@ class HeadingInteraction(Interaction):
         'flock'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        radius: Annotated[float, RealSet.open(0, oo)] = 5.0,
+        separation_radius: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        cohesion: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        separation: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        alignment: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        min_speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        max_speed: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        phase: str | None = None,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.radius = radius
+        self.separation_radius = separation_radius
+        self.cohesion = cohesion
+        self.separation = separation
+        self.alignment = alignment
+        self.min_speed = min_speed
+        self.max_speed = max_speed
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -400,26 +392,26 @@ class HeadingInteraction(Interaction):
                 The namespace of the boids.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.steer, phase=self.phase)]
+        self.laws_ = [UpdateLaw(context.target, self._steer, phase=self.phase)]
 
     @staticmethod
-    def _get_velocity(boid: SpatialBoidView) -> Array:
+    def _get_velocity(boid: AgentViewProtocol) -> Array:
         """Return the velocity of a boid as a vector."""
         return np.array([boid.get_value(name) for name in ("x'", "y'", "z'")], dtype=float)
 
     @staticmethod
-    def _get_steering(boid: SpatialBoidView, others: list[SpatialBoidView]) -> Array:
+    def _get_steering(boid: AgentViewProtocol, others: list[AgentViewProtocol], system: SystemView) -> Array:
         """Return the change of the velocity of a boid from the boids it sees."""
         offsets = np.array([boid.get_displacement_to(other) for other in others])
         velocities = np.array([HeadingInteraction._get_velocity(other) for other in others])
-        close = np.linalg.norm(offsets, axis=1) < boid.separation_radius
+        close = np.linalg.norm(offsets, axis=1) < system.get_parameter('separation_radius')
         return (
-            boid.cohesion * offsets.mean(axis=0)
-            - boid.separation * offsets[close].sum(axis=0)
-            + boid.alignment * (velocities.mean(axis=0) - HeadingInteraction._get_velocity(boid))
+            system.get_parameter('cohesion') * offsets.mean(axis=0)
+            - system.get_parameter('separation') * offsets[close].sum(axis=0)
+            + system.get_parameter('alignment') * (velocities.mean(axis=0) - HeadingInteraction._get_velocity(boid))
         )
 
-    def steer(self, agent: SpatialBoidView, system: SystemView) -> None:
+    def _steer(self, agent: AgentViewProtocol, system: SystemView) -> None:
         """Steer a boid by the boids it sees, with its speed clipped.
 
         Args:
@@ -429,15 +421,15 @@ class HeadingInteraction(Interaction):
             system:
                 The system.
         """
-        del system
         if not agent.alive:
             return
-        others = [cast(SpatialBoidView, other) for other in agent.get_neighbors(agent.radius)]
+        others = list(agent.get_neighbors(system.get_parameter('radius')))
         velocity = self._get_velocity(agent)
         if others:
-            velocity = velocity + self._get_steering(agent, others)
+            velocity = velocity + self._get_steering(agent, others, system)
         speed = float(np.linalg.norm(velocity))
-        velocity = velocity * np.clip(speed, agent.min_speed, agent.max_speed) / speed if speed else velocity
+        bounds = system.get_parameter('min_speed'), system.get_parameter('max_speed')
+        velocity = velocity * np.clip(speed, *bounds) / speed if speed else velocity
         for name, item in zip(("x'", "y'", "z'"), velocity, strict=True):
             agent.set_value(name, float(item))
 
@@ -510,7 +502,7 @@ class MorsePotentialInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = s.C_r * exp(-distance / s.l_r) - s.C_a * exp(-distance / s.l_a)
         slope = energy.diff(distance).subs({distance: r})
-        force = neighbors(-slope * separation / r, RadiusNeighborhood(self.cutoff))
+        force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
 
 
@@ -536,7 +528,7 @@ class SelfPropulsionInteraction(Interaction):
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -600,25 +592,29 @@ class SpatialFlightInteraction(MovementInteraction):
     @staticmethod
     def _fly(agent: AgentViewProtocol, system: SystemViewProtocol) -> Array:
         """Return the position of a boid after one step along its velocity."""
-        boid = cast(SpatialBoidView, agent)
-        return np.asarray(boid.location, dtype=float) + HeadingInteraction._get_velocity(boid)
+        return np.asarray(agent.location, dtype=float) + HeadingInteraction._get_velocity(agent)
 
 
 class BoidsSystem(BaseSystem):
-    """Reynolds' boids in two dimensions.
+    """Reynolds' boids in two or three dimensions.
 
     They are birds that flock by local rules without a leader.
 
-    The boids start at random positions with random headings on a torus. Alignment makes neighbours fly in the same
-    direction and cohesion pulls them together, so the flock becomes polarized while separation keeps the birds apart.
-    The system has the group `flock` and the velocities `"x'"` and `"y'"` of its boids.
+    The boids start at random positions with random headings on a torus, the square of side `size` in two dimensions
+    or the cube of side `size` in three. Alignment makes neighbours fly in the same direction and cohesion pulls them
+    together, so the flock becomes polarized while separation keeps the birds apart. In three dimensions a flock with
+    alignment alone turns to one heading and keeps its spread in depth. The system has the group `flock` and the
+    velocities `"x'"` and `"y'"` of its boids, and `"z'"` in three dimensions.
 
     Args:
+        n_dim:
+            The number of dimensions of the torus, 2 or 3.
+
         n_boids:
             The number of boids.
 
         size:
-            The side of the square torus.
+            The side of the torus.
 
         radius:
             The distance within which a boid sees others.
@@ -632,192 +628,167 @@ class BoidsSystem(BaseSystem):
         alignment:
             The weight of alignment.
 
-        random_state:
-            The seed or generator of the initial positions and headings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Reynolds 1987
+        - Downey 2018
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-        >>> BoidsSystem(10).prepare().system_.elements[0].size
+        >>> BoidsSystem(n_boids=10, random_state=0).prepare().system_.elements[0].n_members
         10
+        >>> BoidsSystem(n_dim=3, n_boids=10, size=20.0, random_state=0).prepare().system_.space.extent
+        (20.0, 20.0, 20.0)
     """
 
-    field = 'biology/collective_behaviour'
-    topics = ('agents', 'flocking', 'self-organization', 'continuous space')
-    references = ('Reynolds 1987', 'Downey 2018')
-    until = 100
-    dt = 1
+    _topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
 
     def __init__(
         self,
-        n_boids: int = 40,
         *,
+        n_dim: int = 2,
+        n_boids: int = 40,
         size: float = 30.0,
         radius: float = 5.0,
         cohesion: float = 0.01,
         separation: float = 0.1,
         alignment: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_dim = n_dim
         self.n_boids = n_boids
         self.size = size
         self.radius = radius
         self.cohesion = cohesion
         self.separation = separation
         self.alignment = alignment
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Reynolds' boids in two dimensions.
+    def _check(self) -> None:
+        """Raise an error for a number of dimensions other than 2 or 3.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The number of dimensions is not 2 or 3.
         """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        super()._check()
+        if self.n_dim not in DIMENSIONS:
+            error_msg = f'The n_dim of BoidsSystem {self.label!r} is {self.n_dim!r}. Use one of 2, 3.'
+            raise ValidationError(error_msg)
+
+    def _get_flat_flock(self, rng: np.random.Generator, space: ContinuousSpace) -> BoidElement:
+        """Return the flock of boids on a square torus, with random positions and headings."""
         headings = rng.uniform(0.0, 2 * math.pi, self.n_boids)
         positions = rng.uniform(0.0, self.size, (self.n_boids, 2))
-        space = ContinuousSpace(extent=(self.size, self.size), boundary='periodic')
-        flock = BoidElement(
+        return BoidElement(
             'flock',
             x=positions[:, 0],
             y=positions[:, 1],
-            radius=self.radius,
-            cohesion=self.cohesion,
-            separation=self.separation,
-            alignment=self.alignment,
-            width=self.size,
-            height=self.size,
             values={"x'": np.cos(headings), "y'": np.sin(headings)},
-            size=self.n_boids,
-            space=space,
-        )
-        interactions = [FlockingInteraction('flocking', target='flock'), FlightInteraction('flight', target='flock')]
-        self.system_ = System(
-            self.label,
-            elements=[flock],
-            interactions=interactions,
+            n_members=self.n_boids,
             space=space,
         )
 
-
-class Boids3dSystem(BaseSystem):
-    """Boids in three dimensions, birds that flock by local rules in a periodic cube.
-
-    The boids start at random positions with random headings. Every step a boid steers by the boids within `radius` and
-    then flies along its velocity, so with alignment alone the flock turns to one heading and keeps its spread in depth.
-    The system has the group `flock` and the velocities `"x'"`, `"y'"`, and `"z'"` of its boids.
-
-    Args:
-        n_boids:
-            The number of boids.
-
-        size:
-            The side of the periodic cube.
-
-        radius:
-            The distance within which a boid sees others.
-
-        cohesion:
-            The weight of cohesion.
-
-        separation:
-            The weight of separation.
-
-        alignment:
-            The weight of alignment.
-
-        random_state:
-            The seed or generator of the initial positions and headings.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import Boids3dSystem
-        >>> Boids3dSystem(10).prepare().system_.space.extent
-        (20.0, 20.0, 20.0)
-    """
-
-    field = 'biology/collective_behaviour'
-    topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
-    references = ('Reynolds 1987', 'Downey 2018')
-    until = 100
-    dt = 1
-
-    def __init__(
-        self,
-        n_boids: int = 50,
-        *,
-        size: float = 20.0,
-        radius: float = 6.0,
-        cohesion: float = 0.01,
-        separation: float = 0.1,
-        alignment: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n_boids = n_boids
-        self.size = size
-        self.radius = radius
-        self.cohesion = cohesion
-        self.separation = separation
-        self.alignment = alignment
-        self.random_state = random_state
-
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Boids in three dimensions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _get_spatial_flock(self, rng: np.random.Generator, space: ContinuousSpace) -> SpatialBoidElement:
+        """Return the flock of boids in a periodic cube, with random positions and unit velocities."""
         headings = rng.normal(size=(self.n_boids, 3))
         velocities = headings / np.linalg.norm(headings, axis=1, keepdims=True)
         positions = rng.uniform(0.0, self.size, (self.n_boids, 3))
-        space = ContinuousSpace(extent=(self.size, self.size, self.size), boundary='periodic')
-        flock = SpatialBoidElement(
+        return SpatialBoidElement(
             'flock',
             x=positions[:, 0],
             y=positions[:, 1],
             z=positions[:, 2],
-            radius=self.radius,
-            cohesion=self.cohesion,
-            separation=self.separation,
-            alignment=self.alignment,
             values={"x'": velocities[:, 0], "y'": velocities[:, 1], "z'": velocities[:, 2]},
-            size=self.n_boids,
+            n_members=self.n_boids,
             space=space,
         )
-        interactions = [
-            HeadingInteraction('heading', target='flock'),
-            SpatialFlightInteraction('flight', target='flock'),
-        ]
-        self.system_ = System(
+
+    def _build_system(self) -> System:
+        """Return the system of Reynolds' boids."""
+        rng = check_random_state(self.random_state)
+        space = ContinuousSpace(extent=(float(self.size),) * self.n_dim, boundary='periodic')
+        size = float(self.size)
+        if self.n_dim == DIMENSIONS[0]:
+            flock: Element = self._get_flat_flock(rng, space)
+            interactions: list[Interaction] = [
+                FlockingInteraction(
+                    'flocking',
+                    target='flock',
+                    radius=self.radius,
+                    cohesion=self.cohesion,
+                    separation=self.separation,
+                    alignment=self.alignment,
+                    width=size,
+                    height=size,
+                ),
+                FlightInteraction('flight', target='flock', width=size, height=size),
+            ]
+        else:
+            flock = self._get_spatial_flock(rng, space)
+            interactions = [
+                HeadingInteraction(
+                    'heading',
+                    target='flock',
+                    radius=self.radius,
+                    cohesion=self.cohesion,
+                    separation=self.separation,
+                    alignment=self.alignment,
+                ),
+                SpatialFlightInteraction('flight', target='flock'),
+            ]
+        return System(
             self.label,
             elements=[flock],
             interactions=interactions,
@@ -856,46 +827,83 @@ class BirdSwarmSystem(BaseSystem):
         l_r:
             The range of the repulsion.
 
-        random_state:
-            The seed or generator of the initial positions and velocities.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and velocities.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - D'Orsogna et al. 2006
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BirdSwarmSystem
-        >>> BirdSwarmSystem(5).prepare().system_.elements[0].size
+        >>> BirdSwarmSystem(n_birds=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'biology/collective_behaviour'
-    topics = ('swarms', 'particles', 'active matter', 'self-propulsion')
-    references = ("D'Orsogna et al. 2006", 'Gros 2015')
-    until = 50.0
-    dt = 0.5
+    _topics = ('swarms', 'particles', 'active matter', 'self-propulsion')
 
     def __init__(
         self,
-        n_birds: int = 30,
         *,
+        n_birds: int = 30,
         alpha: float = 1.0,
         beta: float = 0.5,
         C_a: float = 1.0,
         l_a: float = 2.0,
         C_r: float = 2.0,
         l_r: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_birds = n_birds
         self.alpha = alpha
         self.beta = beta
@@ -903,20 +911,13 @@ class BirdSwarmSystem(BaseSystem):
         self.l_a = l_a
         self.C_r = C_r
         self.l_r = l_r
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the birds at random places and velocities held together by a pair potential.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the birds at random places and velocities held together by a pair potential."""
+        rng = check_random_state(self.random_state)
         positions, velocities = rng.uniform(-3.0, 3.0, (self.n_birds, 2)), rng.normal(0.0, 1.0, (self.n_birds, 2))
         plane = ContinuousSpace(n_dim=2)
-        birds = PointElement('birds', x=positions, values={"x'": velocities}, size=self.n_birds, space=plane)
+        birds = PointElement('birds', x=positions, values={"x'": velocities}, n_members=self.n_birds, space=plane)
         potential = MorsePotentialInteraction(
             'flocking',
             target='birds',
@@ -927,4 +928,4 @@ class BirdSwarmSystem(BaseSystem):
             l_r=self.l_r,
         )
         flight = SelfPropulsionInteraction('flight', target='birds', alpha=self.alpha, beta=self.beta)
-        self.system_ = System(self.label, elements=[birds], interactions=[potential, flight], space=plane)
+        return System(self.label, elements=[birds], interactions=[potential, flight], space=plane)

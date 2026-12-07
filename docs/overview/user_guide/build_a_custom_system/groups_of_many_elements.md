@@ -4,7 +4,7 @@ This page builds systems of many identical elements, such as the molecules of a 
 neurons of a network. A group writes the laws once for one member and runs them over all members with array
 operations.
 
-Here one [`Element`](../core_components/elements.md#element) with `size=1000` holds 1000 atoms, each with a position
+Here one [`Element`](../core_components/elements.md#element) with `n_members=1000` holds 1000 atoms, each with a position
 `x` in the plane. The law `x.diff(t, 2) = 0` lets every atom coast, so the position has a velocity `"x'"`, given with
 the starting values. The atoms start at random places with random velocities inside a unit box, a
 [`ContinuousSpace`](../core_components/spaces.md#continuousspace) with reflecting walls, and a
@@ -23,8 +23,10 @@ rng = np.random.default_rng(0)
 values = {'x': rng.uniform(0, 1, (1_000, 2)), "x'": rng.normal(0, 1, (1_000, 2))}
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
 coast = Interaction('coast', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
-gas = System(elements=[Element('gas', values=values, size=1_000, space=box)], interactions=[coast]).prepare()
-trajectory = gas.simulate(until=0.5, dt=0.01)
+gas = System(
+    elements=[Element('gas', values=values, n_members=1_000, space=box)], interactions=[coast], until=0.5, dt=0.01
+).prepare()
+trajectory = gas.simulate()
 trajectory.get_values('gas.x').shape
 ```
 
@@ -32,8 +34,8 @@ The positions hold 51 frames of 1000 atoms in two dimensions. A group holds N me
 one row per member. It compiles once, whatever its size, and every law written for one member runs over all members
 with array operations. A group follows these rules.
 
-- A group is `Element(label, values={...}, size=...)`, with per-member values by name, or an element class of your own
-  given `size=`. The values of agents cannot take the names of the agent view, such as `location` or `alive`.
+- A group is `Element(label, values={...}, n_members=...)`, with per-member values by name, or an element class of your own
+  given `n_members=`. The values of agents cannot take the names of the agent view, such as `location` or `alive`.
 - A value is an array whose first dimension is the size of the group, or one value shared by every member.
 - An interaction whose [role](../glossary.md#role) binds to a group applies to every member. A single element bound
   next to the group receives the sum over the members, unless its law reads the group only through reductions.
@@ -46,7 +48,7 @@ parameters `n_molecules`, `kT`, and `size`. `prepare` builds its components in `
 ```python
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
-IdealGasSystem(n_molecules=200, kT=2.0, size=1.0).prepare().system_.elements[0].size
+IdealGasSystem(n_molecules=200, kT=2.0, size=1.0).prepare().system_.elements[0].n_members
 ```
 
 The first element of the built system is a group of 200 molecules.
@@ -64,27 +66,29 @@ from sage.all__sagemath_symbolics import tanh
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 
 
 def relax(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + tanh(total(x)))]
+    return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
 
 
-units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)
-system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
-system.simulate(until=2, dt=0.5).get_values('units.x')[-1, :3].round(3).tolist()
+units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
+system = System(
+    elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)], until=2, dt=0.5
+).prepare()
+system.simulate().get_values('units.x')[-1, :3].round(3).tolist()
 ```
 
 The first three units end at -0.861, -0.855, and -0.85 at time 2. The initial values sum to zero up to a rounding
 error of about `4e-15`, but this balance is unstable. Each unit feeds the total back to all 50, so the error grows, the
 total turns strongly negative, and every unit is pulled toward -1.
 
-`total`, `mean`, `maximum`, `minimum`, `variance`, and `count` of `skcomplex.core.components.laws.utils` reduce an
+`reduction` of `skcomplex.core.components.laws.utils`, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, and `'count'`, reduces an
 expression over the members of a group inside any law. Inside the reduction, the symbols of a member stand for the
-reduced member. Outside it, they stand for the reading member. So `RateLaw(x.diff(t), -x + tanh(total(x)))` reads
+reduced member. Outside it, they stand for the reading member. So `RateLaw(x.diff(t), -x + tanh(reduction(x)))` reads
 the group total in every member's own law, and `system.equations_` shows it as
 `{'units.x[i]': '-units.x[i] + tanh(sum(units.x))'}`.
 
@@ -109,31 +113,33 @@ class Replication(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.population.x
-        self.laws_ = [RateLaw(x.diff(s.t), x * (total(x, weights=payoff) - total(x * total(x, weights=payoff))))]
+        self.laws_ = [
+            RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))
+        ]
 
 
-population = Element('population', values={'x': [0.1, 0.9]}, size=2)
-game = System(elements=[population], interactions=[Replication('replication')]).prepare()
-game.simulate(until=40, dt=1.0).get_values('population.x')[-1].round(3).tolist()
+population = Element('population', values={'x': [0.1, 0.9]}, n_members=2)
+game = System(elements=[population], interactions=[Replication('replication')], until=40, dt=1.0).prepare()
+game.simulate().get_values('population.x')[-1].round(3).tolist()
 ```
 
 The shares settle at 0.667 and 0.333, where the two payoffs `-0.5 x_1 + 2 x_2` and `x_2` are equal. A reduction takes
 these arguments.
 
-- `where` selects the members with a condition on the reduced member, such as `count(where=s.x > 0.5)`. A reduction
+- `where` selects the members with a condition on the reduced member, such as `reduction(1, kind='count', where=s.x > 0.5)`. A reduction
   that selects no member is 0.
-- `weights` gives `total` and `mean` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row per
+- `weights` gives the kinds `'sum'` and `'mean'` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row per
   reading member and one column per reduced member. Member `i` then reads `sum_j W_ij a_j`, such as a payoff matrix.
   A vector with one weight per reduced member is a row that every reading member shares, such as the activities of a
   moment. A parameter of a matrix shape, such as `weights=s.W`, gives weights that a schedule, an experiment, or a
-  training interaction changes, as [Shaped parameters](learning_by_gradient_steps.md#shaped-parameters) and
+  training changes, as [Shaped parameters](learning_by_gradient_steps.md#shaped-parameters) and
   [Coupling tensors](learning_by_gradient_steps.md#coupling-tensors) show.
 - `over` names the group by its namespace, such as `over=s.neurons`, when the expression reads no symbol of it.
 
 Reductions follow these rules.
 
 - A reduction reads one group, and an argument that reads two groups raises an error.
-- Reductions nest, so the mean fitness `total(s.x * total(s.x, weights=A))` of replicator dynamics evaluates the inner
+- Reductions nest, so the mean fitness `reduction(s.x * reduction(s.x, weights=A))` of replicator dynamics evaluates the inner
   reduction first.
 - An interaction reads groups member by member outside reductions, which needs groups of one size. It reads other
   groups through reductions.
@@ -149,7 +155,7 @@ named units grow logistically and inhibit each other with the strength `beta = 2
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -163,14 +169,16 @@ class Inhibition(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.units.x
-        self.laws_ = [RateLaw(x.diff(s.t), x * (1 - x) - s.beta * x * (total(x) - x))]
+        self.laws_ = [RateLaw(x.diff(s.t), x * (1 - x) - s.beta * x * (reduction(x) - x))]
 
 
 network = System(
     elements=[Element(f'unit_{index}', values={'x': 0.1 * (index + 1)}) for index in range(3)],
     interactions=[Inhibition('inhibition', units=['unit_0', 'unit_1', 'unit_2'])],
+    until=30,
+    dt=1.0,
 ).prepare()
-(network.simulate(until=30, dt=1.0).states[-1].round(3) + 0.0).tolist()
+(network.simulate().states[-1].round(3) + 0.0).tolist()
 ```
 
 The unit that starts highest, `unit_2`, ends at 1.0 and the other two at 0.0. Strong mutual inhibition lets one winner
@@ -209,11 +217,13 @@ summed = System(
         Element('a', values={'x': 1.0}),
         Element('b', values={'x': 2.0}),
         Element('out', values={'x': 0.0}),
-        Element('nodes', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, size=5),
+        Element('nodes', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5),
     ],
     interactions=[WeightedSum('sum', target='out', inputs=('a', 'b', 'nodes[3]'), weights=[1.0, 1.0, 10.0])],
+    until=2,
+    dt=1,
 ).prepare()
-trajectory = summed.simulate(until=2, dt=1, schedule={'sum.weights[2]': lambda t: 10.0 if t < 1 else 0.0})
+trajectory = summed.simulate(schedule={'sum.weights[2]': lambda t: 10.0 if t < 1 else 0.0})
 trajectory.get_values('out.x').tolist(), trajectory.get_values('sum.weights')[-1].tolist()
 ```
 
@@ -227,11 +237,10 @@ The node `out` reads 0.0, then `1 + 2 + 10 * 3 = 33.0`, then 3.0 once the third 
   sets like any parameter.
 
 An element set and a variadic role both bind a list. An element set applies the laws once per element, each element
-read like a single element. A variadic role gives one law the whole sequence. `RandomBooleanNetworkSystem` and
-`YeastCellCycleSystem` of `skcomplex.systems.biology.systems_biology` read the inputs of every node through one variadic
-role.
+read like a single element. A variadic role gives one law the whole sequence. `YeastCellCycleSystem` of
+`skcomplex.systems.biology.systems_biology` reads the inputs of every node through one variadic role.
 
-An argument typed `WienerProcessSpec` binds a shared noise process instead of a path, as the shared and correlated
+An argument typed `WienerProcess` binds a shared noise process instead of a path, as the shared and correlated
 noise of [Delays, events, drivers, and noise](delays_events_drivers_and_noise.md) shows.
 
 ## Several groups and member offsets
@@ -267,9 +276,9 @@ class Following(Interaction):
 
 
 positions = np.arange(20) * 2.0 + np.eye(20)[0] * 0.1
-cars = Element('cars', values={'x': positions, 'v': 1.0}, size=20)
-ring = System(elements=[cars], interactions=[Following('following', length=40.0)]).prepare()
-bool(ring.simulate(until=50, dt=1.0).get_values('cars.v')[-1].std() > 0.1)
+cars = Element('cars', values={'x': positions, 'v': 1.0}, n_members=20)
+ring = System(elements=[cars], interactions=[Following('following', length=40.0)], until=50, dt=1.0).prepare()
+bool(ring.simulate().get_values('cars.v')[-1].std() > 0.1)
 ```
 
 At time 50 the velocities of the cars differ with a standard deviation above 0.1, so the small push has grown into a
@@ -303,21 +312,23 @@ from sage.all__sagemath_symbolics import tanh
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.components.laws.utils import reduction
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.systems import System
 
 
 def relax(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + tanh(total(x)))]
+    return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
 
 
-units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)
-system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
-problem = system.simulate(until=1).problem
-state = RunStateSpec(0.0, problem.initial_state, problem.initial_parameters)
-jacobian = problem.jacobian.prepare(problem).run(state).values_
+units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
+system = System(
+    elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)], until=1
+).prepare()
+problem = system.simulate().problem
+state = RunState(0.0, problem.initial_state, problem.initial_parameters)
+jacobian = problem.jacobian.prepare(problem).apply(state).values_
 jacobian.shape, problem.jacobian.get_pattern().nnz
 ```
 
@@ -325,7 +336,7 @@ The Jacobian is a 50 by 50 matrix, and all of its 2500 entries can be nonzero. A
 depend on every reduced member. The Jacobian of a drift with reductions therefore has the rank-one block
 `dF_i/dR dR/dx_j` of every reduction `R`.
 
-- `problem.jacobian` of an ODE problem is a kernel. Prepared with the problem and run at a `RunStateSpec`, it sets in
+- `problem.jacobian` of an ODE problem is a kernel. Prepared with the problem and run at a `RunState`, it sets in
   `values_` the exact Jacobian, by the chain rule through every reduction, as a SciPy sparse matrix.
 - `problem.jacobian.get_pattern()` states its structure, which the implicit methods of `ScipyODESolver` receive (see
   [Discretizations and stiff solvers](fields.md#discretizations-and-stiff-solvers)).
@@ -342,10 +353,11 @@ replicator dynamics are therefore derived symbolically. A larger group raises an
 ## Pair interactions
 
 This section adds forces between members that depend on their distance, such as the forces between the atoms of a
-liquid. An [`Interaction`](../core_components/interactions.md#interaction) with `within=RadiusNeighborhood(r)` gives
-them. Here 100 atoms on a square grid of spacing 1.2 interact through the Lennard-Jones potential `4 (r^-12 - r^-6)`,
-cut off at the distance 2.5. Its force on the first atom of a pair is minus its derivative times the unit vector from
-the second atom, `24 (2 r^-12 - r^-6) d / r^2` for the gap `d`, and the second atom feels the opposite force.
+liquid. An [`Interaction`](../core_components/interactions.md#interaction) with
+`within=Neighborhood('radius', {'radius': r})` gives them. Here 100 atoms on a square grid of spacing 1.2 interact
+through the Lennard-Jones potential `4 (r^-12 - r^-6)`, cut off at the distance 2.5. Its force on the first atom of a
+pair is minus its derivative times the unit vector from the second atom, `24 (2 r^-12 - r^-6) d / r^2` for the gap `d`,
+and the second atom feels the opposite force.
 
 ```python
 import numpy as np
@@ -354,7 +366,7 @@ from sage.all__sagemath_symbolics import sqrt
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -368,12 +380,15 @@ def lennard_jones(s):
 side = np.arange(10) * 1.2
 positions = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 plane = ContinuousSpace(n_dim=2)
-atoms = Element('atoms', values={'x': positions}, size=100, space=plane)
+atoms = Element('atoms', values={'x': positions}, n_members=100, space=plane)
 pairs = Interaction(
-    'lj', roles={'first': 'atoms', 'second': 'atoms'}, within=RadiusNeighborhood(2.5), laws=lennard_jones
+    'lj',
+    roles={'first': 'atoms', 'second': 'atoms'},
+    within=Neighborhood('radius', {'radius': 2.5}),
+    laws=lennard_jones,
 )
-liquid = System(elements=[atoms], interactions=[pairs], space=plane).prepare()
-liquid.simulate(until=1, dt=0.05).get_values('atoms.x').shape
+liquid = System(elements=[atoms], interactions=[pairs], space=plane, until=1, dt=0.05).prepare()
+liquid.simulate().get_values('atoms.x').shape
 ```
 
 The positions hold 21 frames of 100 atoms in two dimensions. The laws are written once for a pair of members and run
@@ -400,9 +415,9 @@ def reflected(s):
     return [RateLaw(x.diff(s.t), -0.5), NoiseLaw(x, 1.0), UpdateLaw(x, abs(x))]
 
 
-walkers = Element('walkers', values={'x': 0.1}, size=1000)
+walkers = Element('walkers', values={'x': 0.1}, n_members=1000)
 wall = Interaction('wall', roles={'target': 'walkers'}, laws=reflected)
-trajectory = System(elements=[walkers], interactions=[wall]).prepare().simulate(until=10, dt=0.01, random_state=0)
+trajectory = System(elements=[walkers], interactions=[wall], random_state=0, until=10, dt=0.01).prepare().simulate()
 x = trajectory.get_values('walkers.x')
 bool(x.min() >= 0), round(float(x[-1].mean()), 2)
 ```

@@ -9,10 +9,11 @@ The particle has a position `x` and an orientation `theta`.
 import math
 from typing import Annotated
 
-from .....core.components.elements import Element, Period, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.spaces import BaseSpace
+from .....core.types import Period
 
-POINTS = VisualSpec('points', {'position': 'x', 'radius': 0.2})
+POINTS = ('points', {'position': 'x', 'radius': 0.2})
 
 
 class ActiveParticleElement(Element):
@@ -31,7 +32,7 @@ class ActiveParticleElement(Element):
         theta:
             The initial orientation, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -43,7 +44,7 @@ class ActiveParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -51,9 +52,9 @@ class ActiveParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from math import prod
 from types import SimpleNamespace
 from typing import ClassVar
@@ -26,7 +26,8 @@ class GradientInteraction(Interaction):
 
     Every state `x` that the interaction moves follows the gradient flow `x' = -dU/dx`, where `U` is the potential. A
     vector state gets the gradient of every component. With `inertia` the force moves the second derivative instead,
-    Newton's law `RateLaw(x.diff(t, 2), -dU/dx / m)`, divided by the mass `m` of the member when it has one.
+    Newton's law `RateLaw(x.diff(t, 2), -dU/dx / m)`, divided by the mass of the interaction `inertia` names or by
+    the mass `m` of the member when it has one.
 
     On a field, the potential is the density `f` of a functional `F`, the integral of `f` over space, and may read the
     field, its derivatives, and its Laplacian. With `variational` the field moves by the functional derivative of `F`,
@@ -63,8 +64,19 @@ class GradientInteraction(Interaction):
             Whether the rate is the Laplacian of the derivative of the potential, which conserves the total of a field.
 
         inertia:
-            Whether the force moves the second derivative of every state, divided by the mass `m` of the member when it
-            has one.
+            Whether the force moves the second derivative of every state. With `True` the force is divided by the mass
+            `m` of the member when it has one. A label, such as `'inertia'`, names the interaction that holds the
+            masses of the members, such as an `InertiaInteraction`, and a pair of labels names one for every other role
+            and one for the role `second`.
+
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
+            `s.<name>`.
 
     Raises:
         ValidationError:
@@ -75,13 +87,13 @@ class GradientInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.gradients import GradientInteraction
         >>> well = GradientInteraction('well', target='walker', states='x', potential=lambda s: s.target.x**2 / 2)
-        >>> system = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well])
-        >>> trajectory = system.prepare().simulate(until=1.0, dt=0.01)
+        >>> system = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well], until=1.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('walker.x')[-1]), 4)
         0.3679
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -93,9 +105,11 @@ class GradientInteraction(Interaction):
         sources: tuple[Role, ...] = (),
         variational: bool = False,
         conserved: bool = False,
-        inertia: bool = False,
+        inertia: bool | str | tuple[str, str] = False,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.states = states
         self.potential = potential
@@ -108,14 +122,14 @@ class GradientInteraction(Interaction):
         """Return the names of the states the interaction moves."""
         return (self.states,) if isinstance(self.states, str) else tuple(self.states)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state that is not a name, or a bad potential.
 
         Raises:
             ValidationError:
                 A state is not a name, or the potential is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} moves the states {self.states!r}. Give names of states.'
@@ -276,8 +290,9 @@ class GradientInteraction(Interaction):
         """
         potential = SR(self._get_potential(namespace))
         laws: list[BaseLaw] = []
-        members = zip(self._get_members(namespace), self._get_members(context), strict=True)
-        for member, functional in members:
+        roles = self._get_roles(single=True)
+        members = zip(roles, self._get_members(namespace), self._get_members(context), strict=True)
+        for role, member, functional in members:
             for name in self._get_names():
                 state = getattr(member, name)
                 derivative = self._get_derivative(potential, state)
@@ -286,6 +301,17 @@ class GradientInteraction(Interaction):
                 if not self.inertia:
                     laws.append(RateLaw(target, rate))
                     continue
-                mass = getattr(member, 'm', None)
+                mass = self._get_mass(namespace, role)
                 laws.append(RateLaw(target.diff(time, 2), rate if mass is None else rate / mass))
         return laws
+
+    def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression | None:
+        """Return the mass of the member a role binds, or `None` for a unit mass.
+
+        It is the mass of the interaction `inertia` names, or else the value `m` of the member when it has one.
+        """
+        if isinstance(self.inertia, str):
+            return getattr(namespace, self.inertia).mass
+        if isinstance(self.inertia, tuple):
+            return getattr(namespace, self.inertia[1] if role == 'second' else self.inertia[0]).mass
+        return getattr(getattr(namespace, role), 'm', None)

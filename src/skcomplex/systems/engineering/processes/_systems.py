@@ -7,22 +7,23 @@ Engineered systems move the stocks between holders.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import clip, distributed_delay, minimum, series, step
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Quantity, Role
 
 MONTHS_PER_YEAR = 12.0
 HUSK_SHARE = 0.2
@@ -45,6 +46,61 @@ class ReliefPipelineElement(Element):
         *,
         in_transit: Annotated[object, RealSet.closed_open(0, oo), Quantity('food')] = 0.0,
         warehouse: Annotated[object, RealSet.closed_open(0, oo), Quantity('food')] = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.in_transit = in_transit
+        self.warehouse = warehouse
+
+
+class ReliefPipelineInteraction(Interaction):
+    """Shipments, arrivals, and distribution of the food of a relief supply line.
+
+    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the element that holds the stocks.
+
+        affected:
+            The number of people in need after the disaster.
+
+        ration:
+            The daily ration in tonnes per person.
+
+        onset:
+            The day of the disaster.
+
+        shipping_delay:
+            The average time from shipping to arrival, in days.
+
+        cover:
+            The desired warehouse stock in days of need.
+
+        stock_time:
+            The time to correct the warehouse stock, in days.
+
+        pipeline_time:
+            The time to correct the food in transit, in days.
+
+        distribution_time:
+            The time to distribute the food of the warehouse, in days.
+
+    Examples:
+        >>> from skcomplex.systems.engineering.processes import ReliefPipelineInteraction
+        >>> ReliefPipelineInteraction('flows', target='relief').target
+        'relief'
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
         affected: Annotated[object, RealSet.closed_open(0, oo)] = 100000.0,
         ration: Annotated[object, RealSet.closed_open(0, oo)] = 0.0005,
         onset: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
@@ -55,8 +111,7 @@ class ReliefPipelineElement(Element):
         distribution_time: Annotated[object, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
-        self.in_transit = in_transit
-        self.warehouse = warehouse
+        self.target = target
         self.affected = affected
         self.ration = ration
         self.onset = onset
@@ -66,31 +121,6 @@ class ReliefPipelineElement(Element):
         self.pipeline_time = pipeline_time
         self.distribution_time = distribution_time
 
-
-class ReliefPipelineInteraction(Interaction):
-    """Shipments, arrivals, and distribution of the food of a relief supply line.
-
-    The flows read the stocks and the parameters of the element the role `target` binds.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the element that holds the stocks and the parameters.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.processes import ReliefPipelineInteraction
-        >>> ReliefPipelineInteraction('flows', target='relief').target
-        'relief'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flows of the stocks of the target.
 
@@ -99,7 +129,7 @@ class ReliefPipelineInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = SimpleNamespace(t=context.t, **vars(context.target))
+        s = SimpleNamespace(**vars(context), **vars(context.target))
         self.laws_: list[BaseLaw] = ReliefPipelineInteraction._get_relief_laws(s)
 
     @staticmethod
@@ -158,6 +188,73 @@ class RiceMillElement(Element):
         husk: Annotated[object, RealSet.closed_open(0, oo), Quantity('grain')] = 400.0,
         bran: Annotated[object, RealSet.closed_open(0, oo), Quantity('grain')] = 160.0,
         capacity: Annotated[object, RealSet.closed_open(0, oo)] = 2000.0,
+    ) -> None:
+        super().__init__(label)
+        self.paddy = paddy
+        self.rice = rice
+        self.husk = husk
+        self.bran = bran
+        self.capacity = capacity
+
+
+class RiceMillInteraction(Interaction):
+    """Procurement, milling, and sales of a rice mill, and the adjustment of its capacity.
+
+    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the element that holds the stocks.
+
+        harvest:
+            The mean paddy procurement in tonnes per month.
+
+        seasonality:
+            The relative amplitude of the yearly harvest cycle.
+
+        procurement_delay:
+            The average time for purchased paddy to reach the mill, in months.
+
+        milling_time:
+            The time to mill the paddy stock, in months, which gives the indicated milling.
+
+        outturn:
+            The fraction of the milled paddy that becomes rice.
+
+        husk_share:
+            The fraction of the milled paddy that becomes husk.
+
+        bran_share:
+            The fraction of the milled paddy that becomes bran.
+
+        dispatch_time:
+            The time the rice stays in the inventory before it is sold, in months.
+
+        by_product_time:
+            The time the husk and the bran stay in their inventories before they are sold, in months.
+
+        perception_time:
+            The time over which the mill smooths the indicated milling, in months.
+
+        expansion_time:
+            The time for the capacity to adjust to the perceived milling rate, in months.
+
+    Examples:
+        >>> from skcomplex.systems.engineering.processes import RiceMillInteraction
+        >>> RiceMillInteraction('flows', target='mill').target
+        'mill'
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
         harvest: Annotated[object, RealSet.closed_open(0, oo)] = 2000.0,
         seasonality: Annotated[object, RealSet.closed_open(0, oo)] = 0.8,
         procurement_delay: Annotated[object, RealSet.open(0, oo)] = 1.0,
@@ -171,11 +268,7 @@ class RiceMillElement(Element):
         expansion_time: Annotated[object, RealSet.open(0, oo)] = 12.0,
     ) -> None:
         super().__init__(label)
-        self.paddy = paddy
-        self.rice = rice
-        self.husk = husk
-        self.bran = bran
-        self.capacity = capacity
+        self.target = target
         self.harvest = harvest
         self.seasonality = seasonality
         self.procurement_delay = procurement_delay
@@ -188,31 +281,6 @@ class RiceMillElement(Element):
         self.perception_time = perception_time
         self.expansion_time = expansion_time
 
-
-class RiceMillInteraction(Interaction):
-    """Procurement, milling, and sales of a rice mill, and the adjustment of its capacity.
-
-    The flows read the stocks and the parameters of the element the role `target` binds.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the element that holds the stocks and the parameters.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.processes import RiceMillInteraction
-        >>> RiceMillInteraction('flows', target='mill').target
-        'mill'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flows of the stocks of the target.
 
@@ -221,7 +289,7 @@ class RiceMillInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = SimpleNamespace(t=context.t, **vars(context.target))
+        s = SimpleNamespace(**vars(context), **vars(context.target))
         self.laws_: list[BaseLaw] = RiceMillInteraction._get_rice_mill_laws(s)
 
     @staticmethod
@@ -289,6 +357,83 @@ class IrrigationSchemeElement(Element):
         reservoir: Annotated[object, RealSet.closed_open(0, oo), Quantity('water')] = 50.0,
         soil: Annotated[object, RealSet.closed_open(0, oo), Quantity('water')] = 12.0,
         groundwater: Annotated[object, RealSet.closed_open(0, oo), Quantity('water')] = 100.0,
+    ) -> None:
+        super().__init__(label)
+        self.reservoir = reservoir
+        self.soil = soil
+        self.groundwater = groundwater
+
+
+class IrrigationSchemeInteraction(Interaction):
+    """Flows of water between the reservoir, the soil, and the groundwater of an irrigation scheme.
+
+    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the element that holds the stocks.
+
+        river_inflow:
+            The mean river inflow to the reservoir, per day.
+
+        seasonality:
+            The relative amplitude of the yearly inflow cycle.
+
+        reservoir_capacity:
+            The capacity of the reservoir, above which it spills.
+
+        evaporation:
+            The fraction of the reservoir that evaporates per day.
+
+        spill_time:
+            The time over which the water above the capacity spills, in days.
+
+        release_time:
+            The time over which the reservoir can be emptied, which limits the release, in days.
+
+        canal_loss:
+            The fraction of the release lost from the canals to the aquifer.
+
+        potential_et:
+            The crop water requirement, the potential evapotranspiration of the irrigated area per day.
+
+        field_capacity:
+            The water the root zone holds at field capacity.
+
+        moisture_target:
+            The share of the field capacity the irrigation aims to keep in the root zone.
+
+        refill_time:
+            The time over which the irrigation refills the root zone to its target, in days.
+
+        percolation:
+            The fraction of the soil water that percolates to the aquifer per day.
+
+        pump_capacity:
+            The largest groundwater pumping per day.
+
+        pump_time:
+            The time over which the pumps can empty the aquifer, which limits the pumping, in days.
+
+        baseflow_time:
+            The average time the groundwater takes to leave the aquifer as baseflow, in days.
+
+    Examples:
+        >>> from skcomplex.systems.engineering.processes import IrrigationSchemeInteraction
+        >>> IrrigationSchemeInteraction('flows', target='scheme').target
+        'scheme'
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
         river_inflow: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         seasonality: Annotated[object, RealSet.closed_open(0, oo)] = 0.9,
         reservoir_capacity: Annotated[object, RealSet.open(0, oo)] = 80.0,
@@ -298,7 +443,7 @@ class IrrigationSchemeElement(Element):
         canal_loss: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         potential_et: Annotated[object, RealSet.closed_open(0, oo)] = 0.4,
         field_capacity: Annotated[object, RealSet.open(0, oo)] = 20.0,
-        target: Annotated[object, RealSet.closed_open(0, oo)] = 0.7,
+        moisture_target: Annotated[object, RealSet.closed_open(0, oo)] = 0.7,
         refill_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
         percolation: Annotated[object, RealSet.closed_open(0, oo)] = 0.005,
         pump_capacity: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
@@ -306,9 +451,7 @@ class IrrigationSchemeElement(Element):
         baseflow_time: Annotated[object, RealSet.open(0, oo)] = 500.0,
     ) -> None:
         super().__init__(label)
-        self.reservoir = reservoir
-        self.soil = soil
-        self.groundwater = groundwater
+        self.target = target
         self.river_inflow = river_inflow
         self.seasonality = seasonality
         self.reservoir_capacity = reservoir_capacity
@@ -318,37 +461,12 @@ class IrrigationSchemeElement(Element):
         self.canal_loss = canal_loss
         self.potential_et = potential_et
         self.field_capacity = field_capacity
-        self.target = target
+        self.moisture_target = moisture_target
         self.refill_time = refill_time
         self.percolation = percolation
         self.pump_capacity = pump_capacity
         self.pump_time = pump_time
         self.baseflow_time = baseflow_time
-
-
-class IrrigationSchemeInteraction(Interaction):
-    """Flows of water between the reservoir, the soil, and the groundwater of an irrigation scheme.
-
-    The flows read the stocks and the parameters of the element the role `target` binds.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the element that holds the stocks and the parameters.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.processes import IrrigationSchemeInteraction
-        >>> IrrigationSchemeInteraction('flows', target='scheme').target
-        'scheme'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flows of the stocks of the target.
@@ -358,7 +476,7 @@ class IrrigationSchemeInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = SimpleNamespace(t=context.t, **vars(context.target))
+        s = SimpleNamespace(**vars(context), **vars(context.target))
         self.laws_: list[BaseLaw] = IrrigationSchemeInteraction._get_irrigation_laws(s)
 
     @staticmethod
@@ -367,7 +485,7 @@ class IrrigationSchemeInteraction(Interaction):
 
         It is their evapotranspiration and the refill of the root zone.
         """
-        return clip(s.potential_et + (s.target * s.field_capacity - s.soil) / s.refill_time, 0)
+        return clip(s.potential_et + (s.moisture_target * s.field_capacity - s.soil) / s.refill_time, 0)
 
     @staticmethod
     def _get_reservoir_release(s: SimpleNamespace) -> Expression:
@@ -435,6 +553,70 @@ class WasteSystemElement(Element):
         landfill: Annotated[object, RealSet.closed_open(0, oo), Quantity('waste')] = 0.0,
         dumped: Annotated[object, RealSet.closed_open(0, oo), Quantity('waste')] = 0.0,
         collection_capacity: Annotated[object, RealSet.closed_open(0, oo)] = 150000.0,
+    ) -> None:
+        super().__init__(label)
+        self.population = population
+        self.uncollected = uncollected
+        self.recycled = recycled
+        self.composted = composted
+        self.landfill = landfill
+        self.dumped = dumped
+        self.collection_capacity = collection_capacity
+
+
+class WasteSystemInteraction(Interaction):
+    """Generation, collection, treatment, and sales of the solid waste of a city.
+
+    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the element that holds the stocks.
+
+        growth_rate:
+            The yearly growth rate of the population.
+
+        per_capita:
+            The waste generated per person, in tonnes per year.
+
+        collection_time:
+            The time to collect the uncollected waste, in years, which the collection capacity limits.
+
+        recycling_share:
+            The share of the collected waste that is recycled.
+
+        composting_share:
+            The share of the collected waste that is composted.
+
+        landfill_capacity:
+            The capacity of the landfill in tonnes.
+
+        recycling_time:
+            The time the recycled waste stays before it is sold, in years.
+
+        composting_time:
+            The time the compost stays before it is sold, in years.
+
+        capacity_time:
+            The time for the collection capacity to adjust to the generation, in years.
+
+    Examples:
+        >>> from skcomplex.systems.engineering.processes import WasteSystemInteraction
+
+        >>> WasteSystemInteraction('flows', target='city').target
+        'city'
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
         growth_rate: object = 0.02,
         per_capita: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         collection_time: Annotated[object, RealSet.open(0, oo)] = 0.05,
@@ -446,13 +628,7 @@ class WasteSystemElement(Element):
         capacity_time: Annotated[object, RealSet.open(0, oo)] = 3.0,
     ) -> None:
         super().__init__(label)
-        self.population = population
-        self.uncollected = uncollected
-        self.recycled = recycled
-        self.composted = composted
-        self.landfill = landfill
-        self.dumped = dumped
-        self.collection_capacity = collection_capacity
+        self.target = target
         self.growth_rate = growth_rate
         self.per_capita = per_capita
         self.collection_time = collection_time
@@ -463,31 +639,6 @@ class WasteSystemElement(Element):
         self.composting_time = composting_time
         self.capacity_time = capacity_time
 
-
-class WasteSystemInteraction(Interaction):
-    """Generation, collection, treatment, and sales of the solid waste of a city.
-
-    The flows read the stocks and the parameters of the element the role `target` binds.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the element that holds the stocks and the parameters.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.processes import WasteSystemInteraction
-        >>> WasteSystemInteraction('flows', target='city').target
-        'city'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flows of the stocks of the target.
 
@@ -496,7 +647,7 @@ class WasteSystemInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = SimpleNamespace(t=context.t, **vars(context.target))
+        s = SimpleNamespace(**vars(context), **vars(context.target))
         self.laws_: list[BaseLaw] = WasteSystemInteraction._get_waste_laws(s)
 
     @staticmethod
@@ -537,6 +688,13 @@ class WasteSystemInteraction(Interaction):
             RateLaw({s.composted: -1}, s.composted / s.composting_time, label='compost_sales'),
             RateLaw(s.collection_capacity, (generation - s.collection_capacity) / s.capacity_time),
         ]
+
+
+def _observe(function: Callable[[SimpleNamespace], Expression], holder: str, s: SimpleNamespace) -> Expression:
+    """Return a function of the stocks of a holder of the namespace of the system and of the parameters of its
+    flows.
+    """
+    return function(SimpleNamespace(**vars(s.flows), **vars(vars(s)[holder]), t=s.t))
 
 
 class RiceMillingSystem(BaseSystem):
@@ -580,11 +738,37 @@ class RiceMillingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import RiceMillingSystem
@@ -592,16 +776,7 @@ class RiceMillingSystem(BaseSystem):
         1500.0
     """
 
-    field = 'engineering/processes'
-    topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
-    until = 120.0
-    dt = 0.25
-    observables = (
-        Observable('procurement', RiceMillInteraction._get_procurement, element='mill'),
-        Observable('indicated_milling', RiceMillInteraction._get_indicated_milling, element='mill'),
-        Observable('milling', RiceMillInteraction._get_milling, element='mill'),
-    )
+    _topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
         self,
@@ -613,10 +788,32 @@ class RiceMillingSystem(BaseSystem):
         capacity: float = 2000.0,
         expansion_time: float = 12.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (
+            Observable('mill.procurement', partial(_observe, RiceMillInteraction._get_procurement, 'mill')),
+            Observable('mill.indicated_milling', partial(_observe, RiceMillInteraction._get_indicated_milling, 'mill')),
+            Observable('mill.milling', partial(_observe, RiceMillInteraction._get_milling, 'mill')),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.harvest = harvest
         self.seasonality = seasonality
         self.procurement_delay = procurement_delay
@@ -624,9 +821,8 @@ class RiceMillingSystem(BaseSystem):
         self.capacity = capacity
         self.expansion_time = expansion_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         mill = RiceMillElement(
             'mill',
             paddy=self.harvest,
@@ -634,13 +830,17 @@ class RiceMillingSystem(BaseSystem):
             husk=HUSK_SHARE * self.harvest,
             bran=BRAN_SHARE * self.harvest,
             capacity=self.capacity,
+        )
+        flows = RiceMillInteraction(
+            'flows',
+            target='mill',
             harvest=self.harvest,
             seasonality=self.seasonality,
             procurement_delay=self.procurement_delay,
             outturn=self.outturn,
             expansion_time=self.expansion_time,
         )
-        self.system_ = System(self.label, elements=[mill], interactions=[RiceMillInteraction('flows', target='mill')])
+        return System(self.label, elements=[mill], interactions=[flows])
 
 
 class SolidWasteSystem(BaseSystem):
@@ -683,43 +883,82 @@ class SolidWasteSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import SolidWasteSystem
-        >>> SolidWasteSystem(landfill_capacity=1e6).prepare().system_.elements[0].landfill_capacity
+        >>> SolidWasteSystem(landfill_capacity=1e6).prepare().system_.get_params()['flows__landfill_capacity']
         1000000.0
     """
 
-    field = 'engineering/processes'
-    topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
-    until = 40.0
-    dt = 0.1
-    observables = (
-        Observable('generation', WasteSystemInteraction._get_generation, element='city'),
-        Observable('collection', WasteSystemInteraction._get_collection, element='city'),
-        Observable('acceptance', WasteSystemInteraction._get_acceptance, element='city'),
-    )
+    _topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
         self,
-        population: float = 1e6,
         *,
+        population: float = 1e6,
         growth_rate: float = 0.02,
         per_capita: float = 0.2,
         recycling_share: float = 0.2,
         composting_share: float = 0.3,
         landfill_capacity: float = 2e6,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (
+            Observable('city.generation', partial(_observe, WasteSystemInteraction._get_generation, 'city')),
+            Observable('city.collection', partial(_observe, WasteSystemInteraction._get_collection, 'city')),
+            Observable('city.acceptance', partial(_observe, WasteSystemInteraction._get_acceptance, 'city')),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.population = population
         self.growth_rate = growth_rate
         self.per_capita = per_capita
@@ -727,24 +966,23 @@ class SolidWasteSystem(BaseSystem):
         self.composting_share = composting_share
         self.landfill_capacity = landfill_capacity
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         city = WasteSystemElement(
             'city',
             population=self.population,
             collection_capacity=INITIAL_COLLECTION_SHARE * self.per_capita * self.population,
+        )
+        flows = WasteSystemInteraction(
+            'flows',
+            target='city',
             growth_rate=self.growth_rate,
             per_capita=self.per_capita,
             recycling_share=self.recycling_share,
             composting_share=self.composting_share,
             landfill_capacity=self.landfill_capacity,
         )
-        self.system_ = System(
-            self.label,
-            elements=[city],
-            interactions=[WasteSystemInteraction('flows', target='city')],
-        )
+        return System(self.label, elements=[city], interactions=[flows])
 
 
 class FoodReliefSystem(BaseSystem):
@@ -784,42 +1022,81 @@ class FoodReliefSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import FoodReliefSystem
-        >>> FoodReliefSystem(shipping_delay=7.0).prepare().system_.elements[0].shipping_delay
+        >>> FoodReliefSystem(shipping_delay=7.0).prepare().system_.get_params()['flows__shipping_delay']
         7.0
     """
 
-    field = 'engineering/processes'
-    topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
-    until = 120.0
-    dt = 0.5
-    observables = (
-        Observable('need', ReliefPipelineInteraction._need, element='relief'),
-        Observable('shipments', ReliefPipelineInteraction._get_shipments, element='relief'),
-    )
+    _topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
         self,
-        affected: float = 1e5,
         *,
+        affected: float = 1e5,
         ration: float = 5e-4,
         onset: float = 10.0,
         shipping_delay: float = 14.0,
         cover: float = 7.0,
         stock_time: float = 7.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (
+            Observable('relief.need', partial(_observe, ReliefPipelineInteraction._need, 'relief')),
+            Observable('relief.shipments', partial(_observe, ReliefPipelineInteraction._get_shipments, 'relief')),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.affected = affected
         self.ration = ration
         self.onset = onset
@@ -827,11 +1104,11 @@ class FoodReliefSystem(BaseSystem):
         self.cover = cover
         self.stock_time = stock_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        relief = ReliefPipelineElement(
-            'relief',
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        flows = ReliefPipelineInteraction(
+            'flows',
+            target='relief',
             affected=self.affected,
             ration=self.ration,
             onset=self.onset,
@@ -839,11 +1116,7 @@ class FoodReliefSystem(BaseSystem):
             cover=self.cover,
             stock_time=self.stock_time,
         )
-        self.system_ = System(
-            self.label,
-            elements=[relief],
-            interactions=[ReliefPipelineInteraction('flows', target='relief')],
-        )
+        return System(self.label, elements=[ReliefPipelineElement('relief')], interactions=[flows])
 
 
 class IrrigationSystem(BaseSystem):
@@ -886,28 +1159,45 @@ class IrrigationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import IrrigationSystem
-        >>> IrrigationSystem(pump_capacity=0.0).prepare().system_.elements[0].pump_capacity
+        >>> IrrigationSystem(pump_capacity=0.0).prepare().system_.get_params()['flows__pump_capacity']
         0.0
     """
 
-    field = 'engineering/processes'
-    topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
-    until = 730.0
-    dt = 1.0
-    observables = (
-        Observable('demand', IrrigationSchemeInteraction._get_demand, element='scheme'),
-        Observable('release', IrrigationSchemeInteraction._get_reservoir_release, element='scheme'),
-        Observable('pumping', IrrigationSchemeInteraction._get_pumping, element='scheme'),
-    )
+    _topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
         self,
@@ -919,10 +1209,35 @@ class IrrigationSystem(BaseSystem):
         canal_loss: float = 0.2,
         pump_capacity: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 730.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (
+            Observable('scheme.demand', partial(_observe, IrrigationSchemeInteraction._get_demand, 'scheme')),
+            Observable(
+                'scheme.release',
+                partial(_observe, IrrigationSchemeInteraction._get_reservoir_release, 'scheme'),
+            ),
+            Observable('scheme.pumping', partial(_observe, IrrigationSchemeInteraction._get_pumping, 'scheme')),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.river_inflow = river_inflow
         self.seasonality = seasonality
         self.reservoir_capacity = reservoir_capacity
@@ -930,11 +1245,11 @@ class IrrigationSystem(BaseSystem):
         self.canal_loss = canal_loss
         self.pump_capacity = pump_capacity
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        scheme = IrrigationSchemeElement(
-            'scheme',
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        flows = IrrigationSchemeInteraction(
+            'flows',
+            target='scheme',
             river_inflow=self.river_inflow,
             seasonality=self.seasonality,
             reservoir_capacity=self.reservoir_capacity,
@@ -942,8 +1257,4 @@ class IrrigationSystem(BaseSystem):
             canal_loss=self.canal_loss,
             pump_capacity=self.pump_capacity,
         )
-        self.system_ = System(
-            self.label,
-            elements=[scheme],
-            interactions=[IrrigationSchemeInteraction('flows', target='scheme')],
-        )
+        return System(self.label, elements=[IrrigationSchemeElement('scheme')], interactions=[flows])

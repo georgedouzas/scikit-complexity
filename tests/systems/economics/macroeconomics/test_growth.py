@@ -28,3 +28,10 @@ def test_solow_reaches_steady_state():
     )
     capital = system.prepare().simulate(until=300, dt=10.0).get_values('country.k')[-1]
     assert capital == pytest.approx((s / delta) ** (1 / (1 - alpha)), rel=1e-3)
+
+
+def test_multiplier_accelerator_starts_from_the_previous_income():
+    """Test that the first step reads the income of the previous period, `c (1 + v) Y_0 - c v Y_{-1} + G`."""
+    system = MultiplierAcceleratorSystem(income=110.0, previous=90.0, c=0.8, v=1.5, G=20.0)
+    income = system.prepare().simulate(until=1).get_values('economy.Y')
+    assert income[1] == pytest.approx(0.8 * 2.5 * 110.0 - 0.8 * 1.5 * 90.0 + 20.0)

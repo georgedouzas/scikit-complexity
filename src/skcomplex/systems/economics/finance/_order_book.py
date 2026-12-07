@@ -15,31 +15,35 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
-from ....core.components.types import AgentViewProtocol
+from ....core.components.types import AgentViewProtocol, Pairing
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import ImitationInteraction
-from ...general.matching import ContinuousMatchingSpec, MatchingInteraction, MatchSpec, RandomSearchSpec
-from ...general.matching.types import MatchingRule
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 from ..common.forecasting import heuristics
 
 LOWEST_PRICE = 0.01
 HOLDINGS = ('money', 'shares')
+OBSERVABLES = (
+    Observable('chartists', group='traders', variable='strategy', kind='mean'),
+    Observable('mean_wealth', group='traders', variable='wealth', kind='mean'),
+    *(Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
+)
+INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 
 
 class StockTraderView(AgentViewProtocol, Protocol):
     """Stock trader as the rules see it.
 
-    It holds its strategy, holdings, order, wealth, gain, and the parameters of its forecast. The order is the limit
-    prices `bid` and `ask` and the quantities `demand` and `supply`.
+    It holds its strategy, holdings, order, wealth, and gain. The order is the limit prices `bid` and `ask` and the
+    quantities `demand` and `supply`.
     """
 
     strategy: float
@@ -51,20 +55,17 @@ class StockTraderView(AgentViewProtocol, Protocol):
     supply: float
     wealth: float
     gain: float
-    fundamental: float
-    reversion: float
-    extrapolation: float
-    noise: float
 
 
 class StockTraderElement(Element):
     """Trader who forecasts the price, quotes a limit order, and imitates.
 
-    It forecasts as a fundamentalist or a chartist. A fundamentalist expects the price `p` to revert to the fundamental
-    value `F`, `p + reversion (F - p)`, and a chartist expects the last change to go on, `p + extrapolation (p - p')`,
-    both with a relative noise. The trader bids its expectation for one share when it is above the price and it can pay,
-    and asks its expectation for one share when it is below and it holds one. After trading, an `ImitationInteraction`
-    of rule `'better'` lets a trader whose wealth grew less than that of a random neighbour copy the neighbour's
+    It forecasts as a fundamentalist or a chartist, with the parameters of the forecast that the limit orders hold. A
+    fundamentalist expects the price `p` to revert to the fundamental value `F`, `p + reversion (F - p)`, and a chartist
+    expects the last change to go on, `p + extrapolation (p - p')`, both with a relative noise. The trader bids its
+    expectation for one share when it is above the price and it can pay, and asks its expectation for one share when it
+    is below and it holds one. After trading, an `ImitationInteraction` of rule `'better'` lets a trader whose wealth
+    grew less than that of a random neighbour copy the neighbour's
     strategy.
 
     Args:
@@ -98,22 +99,10 @@ class StockTraderElement(Element):
         gain:
             The change of the wealth in the last step.
 
-        fundamental:
-            The fundamental value of the share.
-
-        reversion:
-            The share of the gap to the fundamental value a fundamentalist expects to close.
-
-        extrapolation:
-            The share of the last change of the price a chartist expects to repeat.
-
-        noise:
-            The standard deviation of the relative noise of a forecast.
-
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -121,11 +110,11 @@ class StockTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import StockTraderElement
-        >>> StockTraderElement('traders', strategy=1.0, size=4).size
+        >>> StockTraderElement('traders', strategy=1.0, n_members=4).n_members
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -140,15 +129,11 @@ class StockTraderElement(Element):
         supply: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         wealth: object = 0.0,
         gain: object = 0.0,
-        fundamental: Annotated[object, RealSet.open(0, oo)] = 100.0,
-        reversion: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
-        extrapolation: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        noise: Annotated[object, RealSet.closed_open(0, oo)] = 0.02,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.strategy = strategy
         self.money = money
         self.shares = shares
@@ -158,10 +143,6 @@ class StockTraderElement(Element):
         self.supply = supply
         self.wealth = wealth
         self.gain = gain
-        self.fundamental = fundamental
-        self.reversion = reversion
-        self.extrapolation = extrapolation
-        self.noise = noise
 
 
 class LimitOrderInteraction(Interaction):
@@ -178,21 +159,47 @@ class LimitOrderInteraction(Interaction):
         target:
             The path of the group of traders.
 
+        fundamental:
+            The fundamental value of the share.
+
+        reversion:
+            The share of the gap to the fundamental value a fundamentalist expects to close.
+
+        extrapolation:
+            The share of the last change of the price a chartist expects to repeat.
+
+        noise:
+            The standard deviation of the relative noise of a forecast.
+
         phase:
             The phase the traders quote in.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import LimitOrderInteraction
-        >>> LimitOrderInteraction('quotes', target='traders').phase
-        'quote'
+        >>> LimitOrderInteraction('quotes', target='traders', reversion=0.5).reversion
+        0.5
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = 'quote') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        fundamental: Annotated[float, RealSet.open(0, oo)] = 100.0,
+        reversion: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        extrapolation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
+        phase: str | None = 'quote',
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.fundamental = fundamental
+        self.reversion = reversion
+        self.extrapolation = extrapolation
+        self.noise = noise
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -203,28 +210,28 @@ class LimitOrderInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.quote, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._quote, phase=self.phase)]
 
     @staticmethod
-    def get_prices(agent: StockTraderView, system: SystemView) -> tuple[float, float]:
+    def _get_prices(system: SystemView, fundamental: float) -> tuple[float, float]:
         """Return the last two prices of the book, the fundamental value before the first.
 
         Args:
-            agent:
-                The trader.
-
             system:
                 The system view of the rule.
+
+            fundamental:
+                The fundamental value of the share.
 
         Returns:
             prices:
                 The last price and the one before it.
         """
         history = system.get_history('book.price', 2)
-        prices = [value for value in history if math.isfinite(value)] or [agent.fundamental]
+        prices = [value for value in history if math.isfinite(value)] or [fundamental]
         return prices[-1], prices[0]
 
-    def quote(self, agent: StockTraderView, system: SystemView) -> None:
+    def _quote(self, agent: StockTraderView, system: SystemView) -> None:
         """Forecast the price and quote a limit order for one share.
 
         Args:
@@ -234,17 +241,18 @@ class LimitOrderInteraction(Interaction):
             system:
                 The system.
         """
-        price, previous = self.get_prices(agent, system)
+        fundamental = system.get_parameter('fundamental')
+        price, previous = self._get_prices(system, fundamental)
         if agent.strategy:
-            expected = heuristics.trend([previous, price], strength=agent.extrapolation)
+            expected = heuristics.trend([previous, price], strength=system.get_parameter('extrapolation'))
         else:
-            reversion = 1 - agent.reversion
             expected = heuristics.fundamental(
                 [price],
-                fundamental=agent.fundamental,
-                reversion=reversion,
+                fundamental=fundamental,
+                reversion=1 - system.get_parameter('reversion'),
             )
-        expected = max(LOWEST_PRICE, expected * (1 + agent.noise * system.rng.normal()))
+        noise = system.get_parameter('noise')
+        expected = max(LOWEST_PRICE, expected * (1 + noise * system.random_state.normal()))
         buying = expected > price
         new_bid, new_ask = (expected, 0.0) if buying else (0.0, expected)
         agent.bid = new_bid
@@ -257,6 +265,8 @@ class AccountingInteraction(Interaction):
     """Accounts of the traders of the order book after every step of trade.
 
     Every trader values its money and shares at the last price, and its gain is the change of this wealth in the step.
+    Before the first trade the price is the fundamental value, the parameter `fundamental` of the limit orders labelled
+    `quotes`, which the accounts read as `quotes.fundamental`.
 
     Args:
         label:
@@ -274,9 +284,15 @@ class AccountingInteraction(Interaction):
         'account'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = 'account') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        phase: str | None = 'account',
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
@@ -289,9 +305,9 @@ class AccountingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.account, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._account, phase=self.phase)]
 
-    def account(self, system: SystemView) -> None:
+    def _account(self, system: SystemView) -> None:
         """Set the gain of every trader, and then its wealth at the last price.
 
         Args:
@@ -300,12 +316,12 @@ class AccountingInteraction(Interaction):
         """
         traders = cast(list[StockTraderView], system.get_agents('target'))
         for trader in traders:
-            trader.gain = self.get_gain(trader, system)
+            trader.gain = self._get_gain(trader, system)
         for trader in traders:
-            trader.wealth = self.get_wealth(trader, system)
+            trader.wealth = self._get_wealth(trader, system)
 
     @staticmethod
-    def get_gain(agent: StockTraderView, system: SystemView) -> float:
+    def _get_gain(agent: StockTraderView, system: SystemView) -> float:
         """Return the change of the wealth valued at the last price.
 
         It is zero before the first valuation.
@@ -321,10 +337,10 @@ class AccountingInteraction(Interaction):
             gain:
                 The change of the wealth in the step.
         """
-        return AccountingInteraction.get_wealth(agent, system) - agent.wealth if agent.wealth else 0.0
+        return AccountingInteraction._get_wealth(agent, system) - agent.wealth if agent.wealth else 0.0
 
     @staticmethod
-    def get_wealth(agent: StockTraderView, system: SystemView) -> float:
+    def _get_wealth(agent: StockTraderView, system: SystemView) -> float:
         """Return the money plus the shares valued at the last price.
 
         Args:
@@ -338,7 +354,7 @@ class AccountingInteraction(Interaction):
             wealth:
                 The wealth of the trader.
         """
-        price, _ = LimitOrderInteraction.get_prices(agent, system)
+        price, _ = LimitOrderInteraction._get_prices(system, system.get_parameter('quotes.fundamental'))
         return agent.money + agent.shares * price
 
 
@@ -362,7 +378,10 @@ class BookInteraction(MatchingInteraction[SystemView]):
             The path of the group of selling traders.
 
         rule:
-            The spec of the algorithm that matches the orders, such as `ContinuousMatchingSpec()`.
+            The name of the algorithm that matches the orders, such as `'continuous'`, as in `MatchingInteraction`.
+
+        rule_params:
+            The settings of the rule, or `None` for its defaults.
 
         reserve:
             The states with the limit prices of the buyers and of the sellers.
@@ -380,18 +399,19 @@ class BookInteraction(MatchingInteraction[SystemView]):
             The phase the book clears in.
 
         on_match:
-            A function of every trade and the system view, run after the transfers, or `None`.
+            A function of every trade, run after the transfers with the keyword arguments of `MatchingInteraction`, or
+            `None`.
 
         opening:
             The price before the first trade.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import BookInteraction
-        >>> BookInteraction('book', requesters='traders', providers='traders').reports
-        ('price', 'volume')
+        >>> BookInteraction('book', requesters='traders', providers='traders').label
+        'book'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('price', 'volume')
+    _reports: ClassVar[tuple[str, ...]] = ('price', 'volume')
 
     def __init__(
         self,
@@ -399,13 +419,14 @@ class BookInteraction(MatchingInteraction[SystemView]):
         *,
         requesters: Role,
         providers: Role,
-        rule: MatchingRule = RandomSearchSpec(),
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = ('bid', 'ask'),
         quantity: str | tuple[str, str] = ('demand', 'supply'),
         cap: str = 'money',
         transfers: Sequence[tuple[str, int]] = (('money', -1), ('shares', 1)),
         phase: str | None = 'trade',
-        on_match: Callable[[MatchSpec, SystemView], None] | None = None,
+        on_match: Callable[..., None] | None = None,
         opening: float = 100.0,
     ) -> None:
         super().__init__(
@@ -413,6 +434,7 @@ class BookInteraction(MatchingInteraction[SystemView]):
             requesters=requesters,
             providers=providers,
             rule=rule,
+            rule_params=rule_params,
             reserve=reserve,
             quantity=quantity,
             cap=cap,
@@ -422,7 +444,7 @@ class BookInteraction(MatchingInteraction[SystemView]):
         )
         self.opening = opening
 
-    def _report_matches(self, matches: list[MatchSpec], unmatched: float, system: SystemView) -> None:
+    def _report_matches(self, matches: list[Match], unmatched: float, system: SystemView) -> None:
         """Report the last traded price and the traded volume.
 
         When nothing trades, it reports the previous price.
@@ -439,9 +461,9 @@ class BookInteraction(MatchingInteraction[SystemView]):
         """
         del unmatched
         last = system.get_history('price', 1)
-        price = matches[-1].value if matches else (float(last[-1]) if len(last) else self.opening)
+        price = matches[-1][3] if matches else (float(last[-1]) if len(last) else self.opening)
         system.report('price', price)
-        system.report('volume', sum(match.quantity for match in matches))
+        system.report('volume', sum(quantity for _, _, quantity, _ in matches))
 
 
 class OrderBookSystem(BaseSystem):
@@ -461,11 +483,8 @@ class OrderBookSystem(BaseSystem):
     `book.price` and `book.volume`, and the imitation `imitation` of the strategies of more successful neighbours.
 
     Args:
-        width:
-            The number of columns of the grid, with one trader per cell.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid, with one trader per cell.
 
         chartists:
             The initial share of chartists.
@@ -485,68 +504,96 @@ class OrderBookSystem(BaseSystem):
         imitation:
             The probability that a trader looks at a neighbour in a step.
 
-        random_state:
-            The seed or generator of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lux and Marchesi 1999
+        - Caiani et al. 2016 §3.2.1
 
     Examples:
         >>> from skcomplex.systems.economics.finance import OrderBookSystem
-        >>> OrderBookSystem(5, 5).prepare().system_.elements[0].size
+        >>> OrderBookSystem(shape=(5, 5)).prepare().system_.elements[0].n_members
         25
     """
 
-    field = 'economics/finance'
-    topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
-    references = ('Lux and Marchesi 1999', 'Caiani et al. 2016 §3.2.1')
-    until = 200
-    invariants: ClassVar[Mapping[str, float]] = {f'total_{name}': 1e-6 for name in HOLDINGS}
-    observables = (
-        Observable('chartists', group='traders', variable='strategy', reduce='mean'),
-        Observable('mean_wealth', group='traders', variable='wealth', reduce='mean'),
-        *(Observable(f'total_{name}', group='traders', variable=name, reduce='sum') for name in HOLDINGS),
-    )
+    _topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: Sequence[int] = (20, 20),
         chartists: float = 0.3,
         fundamental: float = 100.0,
         reversion: float = 0.2,
         extrapolation: float = 1.0,
         noise: float = 0.02,
         imitation: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = INVARIANTS,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.chartists = chartists
         self.fundamental = fundamental
         self.reversion = reversion
         self.extrapolation = extrapolation
         self.noise = noise
         self.imitation = imitation
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
-        space = LatticeSpace((self.width, self.height), boundary='periodic', metric='manhattan')
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
+        space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='manhattan')
         x, y = np.array(cells).T
         traders = StockTraderElement(
             'traders',
@@ -554,24 +601,27 @@ class OrderBookSystem(BaseSystem):
             money=10 * self.fundamental,
             shares=10.0,
             wealth=20 * self.fundamental,
-            fundamental=self.fundamental,
-            reversion=self.reversion,
-            extrapolation=self.extrapolation,
-            noise=self.noise,
             values={'x': x, 'y': y},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[traders],
             interactions=[
-                LimitOrderInteraction('quotes', target='traders'),
+                LimitOrderInteraction(
+                    'quotes',
+                    target='traders',
+                    fundamental=self.fundamental,
+                    reversion=self.reversion,
+                    extrapolation=self.extrapolation,
+                    noise=self.noise,
+                ),
                 BookInteraction(
                     'book',
                     requesters='traders',
                     providers='traders',
-                    rule=ContinuousMatchingSpec(),
+                    rule='continuous',
                     opening=self.fundamental,
                 ),
                 AccountingInteraction('accounts', target='traders'),
@@ -588,11 +638,6 @@ class OrderBookSystem(BaseSystem):
             ],
             space=space,
             solver=MesaSolver(
-                phases=[
-                    PhaseSpec('quote'),
-                    PhaseSpec('trade'),
-                    PhaseSpec('account'),
-                    PhaseSpec('imitation', activation='simultaneous'),
-                ],
+                phases={'quote': {}, 'trade': {}, 'account': {}, 'imitation': {'activation': 'synchronous'}},
             ),
         )

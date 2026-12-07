@@ -6,7 +6,7 @@ They redesign their components or combine logic circuits.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -15,7 +15,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -23,11 +22,12 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 NAND = (2, 0b0111)
 FALSE = (0, 0)
 TRUE = (0, 1)
+OBSERVABLES = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
 
 class TechnologyView(AgentViewProtocol, Protocol):
@@ -57,12 +57,12 @@ class PartElement(Element):
         cost:
             The initial unit cost.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import PartElement
-        >>> PartElement('components', cost=0.5, size=5).size
+        >>> PartElement('components', cost=0.5, n_members=5).n_members
         5
     """
 
@@ -71,9 +71,9 @@ class PartElement(Element):
         label: str,
         *,
         cost: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.cost = cost
 
 
@@ -131,7 +131,7 @@ class InventionInteraction(Interaction):
         6
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -151,7 +151,7 @@ class InventionInteraction(Interaction):
 
         The circuit wires technologies of the pool.
         """
-        rng = system.rng
+        rng = system.random_state
         n_inputs = int(rng.integers(1, int(system.get_parameter('max_inputs')) + 1))
         n_parts = int(rng.integers(2, int(system.get_parameter('max_components')) + 1))
         signals, cost = InventionInteraction._get_input_signals(n_inputs), 0
@@ -170,9 +170,9 @@ class InventionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.invent)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._invent)]
 
-    def invent(self, system: SystemView) -> None:
+    def _invent(self, system: SystemView) -> None:
         """Wire a random circuit and add it to the pool if it is better.
 
         It is better when it computes a wanted function better.
@@ -233,9 +233,9 @@ class RedesignInteraction(Interaction):
         [[1.0]]
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -256,9 +256,9 @@ class RedesignInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.redesign)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._redesign)]
 
-    def redesign(self, system: SystemView) -> None:
+    def _redesign(self, system: SystemView) -> None:
         """Propose new costs for a random component and its dependents.
 
         They are kept if the total cost falls.
@@ -272,7 +272,7 @@ class RedesignInteraction(Interaction):
         proposal, changed = RedesignInteraction._get_components(
             cost,
             np.asarray(self.dependencies, dtype=float),
-            system.rng,
+            system.random_state,
         )
         if proposal.sum() >= cost.sum():
             return
@@ -314,12 +314,12 @@ class TechnologyElement(Element):
         cost:
             The number of NAND gates in the circuit.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import TechnologyElement
-        >>> TechnologyElement('technologies', arity=[2, 0, 0], table=[7, 0, 1], size=3).size
+        >>> TechnologyElement('technologies', arity=[2, 0, 0], table=[7, 0, 1], n_members=3).n_members
         3
     """
 
@@ -330,9 +330,9 @@ class TechnologyElement(Element):
         arity: Annotated[object, NN] = 2,
         table: Annotated[object, NN] = NAND[1],
         cost: Annotated[object, NN] = 1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.arity = arity
         self.table = table
         self.cost = cost
@@ -353,44 +353,80 @@ class NkTechnologySystem(BaseSystem):
         d:
             The number of components that a redesign of one component changes, itself included.
 
-        random_state:
-            The seed or generator of the design structure matrix and the initial costs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thurner et al. 2018
+        - McNerney et al. 2011
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import NkTechnologySystem
-        >>> NkTechnologySystem(5, 1).prepare().system_.interactions[0].dependencies[0]
+        >>> NkTechnologySystem(n_components=5, d=1).prepare().system_.interactions[0].dependencies[0]
         (1.0, 0.0, 0.0, 0.0, 0.0)
     """
 
-    field = 'economics/innovation'
-    topics = ('innovation', 'technology', 'learning curve', 'agents')
-    references = ('Thurner et al. 2018', 'McNerney et al. 2011')
-    until = 200
-    observables = (Observable('total_cost', group='components', reduce='sum', variable='cost'),)
+    _topics = ('innovation', 'technology', 'learning curve', 'agents')
 
     def __init__(
         self,
+        *,
         n_components: int = 10,
         d: int = 2,
-        *,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_components = n_components
         self.d = d
-        self.random_state = random_state
 
     @staticmethod
     def _get_design_structure(n_components: int, d: int, rng: np.random.Generator) -> Array:
@@ -404,13 +440,12 @@ class NkTechnologySystem(BaseSystem):
             matrix[others, column] = 1.0
         return matrix
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         dependencies = self._get_design_structure(self.n_components, self.d, rng)
-        components = PartElement('components', cost=rng.random(self.n_components), size=self.n_components)
-        self.system_ = System(
+        components = PartElement('components', cost=rng.random(self.n_components), n_members=self.n_components)
+        return System(
             self.label,
             elements=[components],
             interactions=[
@@ -442,22 +477,46 @@ class ArthurPolakSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thurner et al. 2018
+        - Arthur and Polak 2006
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import ArthurPolakSystem
-        >>> ArthurPolakSystem().prepare().system_.elements[0].size
+        >>> ArthurPolakSystem().prepare().system_.elements[0].n_members
         3
     """
 
-    field = 'economics/innovation'
-    topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
-    references = ('Thurner et al. 2018', 'Arthur and Polak 2006')
-    until = 200
+    _topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
 
     def __init__(
         self,
@@ -465,23 +524,40 @@ class ArthurPolakSystem(BaseSystem):
         max_components: int = 12,
         max_inputs: int = 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.max_components = max_components
         self.max_inputs = max_inputs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         primitives = (NAND, FALSE, TRUE)
         technologies = TechnologyElement(
             'technologies',
             arity=[float(arity) for arity, _ in primitives],
             table=[float(table) for _, table in primitives],
             cost=[1.0, 0.0, 0.0],
-            size=len(primitives),
+            n_members=len(primitives),
         )
         invention = InventionInteraction(
             'invention',
@@ -489,4 +565,4 @@ class ArthurPolakSystem(BaseSystem):
             max_components=float(self.max_components),
             max_inputs=float(self.max_inputs),
         )
-        self.system_ = System(self.label, elements=[technologies], interactions=[invention])
+        return System(self.label, elements=[technologies], interactions=[invention])

@@ -31,7 +31,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 run = SaltzmanGlaciationSystem().prepare().simulate(until=400)
 settled = run.times > 20
 ice, carbon = run.get_values('climate.x')[settled], run.get_values('climate.y')[settled]
-power = spectrum(ice, dt=0.05)
+power = spectrum(ice, kind_params={'dt': 0.05})
 frequencies, density = power.frequencies, power.power[0]
 peak = frequencies[1:][np.argmax(density[1:])]
 fig, (loop, spectrum_axes) = plt.subplots(1, 2, figsize=(10, 4))

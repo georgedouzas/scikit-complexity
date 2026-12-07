@@ -15,7 +15,7 @@ SWEEP_STEPS = 3_000
 
 def test_evolutionary_sk_game_rules():
     """Test the symmetric couplings of variance 1/N, the uniform initial temperatures, and the fixed game."""
-    system = EvolutionarySKGameSystem(400, random_state=0).prepare().system_
+    system = EvolutionarySKGameSystem(n_agents=400, random_state=0).prepare().system_
     couplings = system.interactions[0].couplings
     assert np.array_equal(couplings, couplings.T)
     assert np.all(np.diag(couplings) == 0)
@@ -23,14 +23,14 @@ def test_evolutionary_sk_game_rules():
     temperatures = np.asarray(system.elements[0].temperature)
     assert temperatures.min() >= 0
     assert temperatures.max() <= 2
-    fixed = EvolutionarySKGameSystem(10, temperature=0.3).prepare().system_
+    fixed = EvolutionarySKGameSystem(n_agents=10, temperature=0.3).prepare().system_
     assert not fixed.interactions[0].evolving
     assert np.all(np.asarray(fixed.elements[0].temperature) == 0.3)
 
 
 def test_evolutionary_sk_game_replaces_the_least_fit():
     """Test that the least fit agent at a replacement step gets a new temperature and no other agent does."""
-    trajectory = EvolutionarySKGameSystem(n_agents=32).prepare().simulate(until=10, random_state=0)
+    trajectory = EvolutionarySKGameSystem(n_agents=32, random_state=0).prepare().simulate(until=10)
     temperatures, fitness = np.asarray(trajectory.get_values('agents.temperature')), np.asarray(
         trajectory.get_values('agents.fitness'),
     )
@@ -44,16 +44,16 @@ def test_evolutionary_sk_game_replaces_the_least_fit():
 def test_evolutionary_sk_game_self_organisation():
     """Test the evolved low temperatures, cascades of exponent 3/2, and a reward above every fixed temperature."""
     system = EvolutionarySKGameSystem(memory=0.75, random_state=SEED).prepare()
-    evolved = system.simulate(until=STEPS, dt=1, random_state=SEED)
+    evolved = system.simulate(until=STEPS, dt=1)
     temperatures = np.asarray(evolved.get_values('agents.temperature'))
     assert np.median(temperatures[-1]) < 0.5 < np.median(temperatures[0])
     fitness = np.asarray(evolved.get_values('agents.fitness'))[::3][TRANSIENT // 3 :]
     threshold = np.quantile(fitness.min(axis=1), 0.97)
     sizes = events((fitness < threshold).sum(axis=1), kind='excursions').sizes
-    fit = fit_law(sizes, minimum=5, discrete=True)
+    fit = fit_law(sizes, kind_params={'minimum': 5, 'discrete': True}, random_state=0)
     assert fit.exponent == pytest.approx(1.5, abs=0.15)
     reward = np.asarray(evolved.get_values('agents.reward'))[STEPS // 2 :].mean()
     for temperature in SWEEP:
         system = EvolutionarySKGameSystem(temperature=temperature, random_state=SEED).prepare()
-        fixed = system.simulate(until=SWEEP_STEPS, dt=1, random_state=SEED)
+        fixed = system.simulate(until=SWEEP_STEPS, dt=1)
         assert reward > np.asarray(fixed.get_values('agents.reward'))[SWEEP_STEPS // 2 :].mean(), temperature

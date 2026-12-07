@@ -6,7 +6,7 @@ Shaken chains of frictional blocks relax to blocked configurations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,16 +14,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import both, laplacian, pulse_train, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+
+SHAKEN_SPRING_BLOCK_SOLVER = SDESolver(dt=0.01)
 
 
 class FrictionalBlockElement(Element):
@@ -39,15 +40,12 @@ class FrictionalBlockElement(Element):
         v:
             The initial velocity, one per block or shared.
 
-        m:
-            The mass.
-
         space:
             The lattice of the chain, or `None` for one block.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FrictionalBlockElement
-        >>> FrictionalBlockElement('block', m=2.0).m
+        >>> FrictionalBlockElement('block', v=2.0).v
         2.0
     """
 
@@ -57,13 +55,11 @@ class FrictionalBlockElement(Element):
         *,
         x: object = 0.0,
         v: object = 0.0,
-        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
         self.v = v
-        self.m = m
 
 
 class ShakenFrictionInteraction(Interaction):
@@ -79,7 +75,7 @@ class ShakenFrictionInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the blocks, whose positions are `x`, velocities `v`, and mass `m`.
+            The path of the blocks, whose positions are `x` and velocities `v`.
 
         k:
             The stiffness of the springs between neighbours.
@@ -105,13 +101,16 @@ class ShakenFrictionInteraction(Interaction):
         v_stick:
             The speed below which a block can stick.
 
+        m:
+            The mass of every block.
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ShakenFrictionInteraction
         >>> ShakenFrictionInteraction('friction', target='chain', mu_s=2.0).mu_s
         2.0
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,
@@ -126,6 +125,7 @@ class ShakenFrictionInteraction(Interaction):
         shake_time: Annotated[float, RealSet.open(0, oo)] = 2.0,
         relax_time: Annotated[float, RealSet.open(0, oo)] = 8.0,
         v_stick: Annotated[float, RealSet.open(0, oo)] = 0.02,
+        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -137,6 +137,7 @@ class ShakenFrictionInteraction(Interaction):
         self.shake_time = shake_time
         self.relax_time = relax_time
         self.v_stick = v_stick
+        self.m = m
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the positions and the velocities of the blocks, and the shaking of the velocities.
@@ -147,7 +148,7 @@ class ShakenFrictionInteraction(Interaction):
         """
         super()._prepare(context)
         s, t = context, context.t
-        x, v, m = s.target.x, s.target.v, s.target.m
+        x, v, m = s.target.x, s.target.v, s.m
         force = s.k * laplacian(x) - s.anchor * x
         moving = abs(v) > s.v_stick
         direction = where(moving, where(v > 0, 1, -1), where(force > 0, 1, -1))
@@ -208,28 +209,52 @@ class ShakenSpringBlockSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Edwards and Oakeshott 1989
+        - Bertin, Dauchot, and Droz 2004
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ShakenSpringBlockSystem
-        >>> ShakenSpringBlockSystem(5).prepare().simulate(until=10.0).get_values('chain.x').shape
+        >>> ShakenSpringBlockSystem(n_blocks=5, until=10.0).prepare().simulate().get_values('chain.x').shape
         (2, 5)
     """
 
-    field = 'physics/soft_matter'
-    topics = ('field', 'sde', 'friction', 'granular matter', 'blocked states')
-    references = ('Bertin 2021', 'Edwards and Oakeshott 1989', 'Bertin, Dauchot, and Droz 2004')
-    until = 200.0
-    dt = 10.0
+    _topics = ('field', 'sde', 'friction', 'granular matter', 'blocked states')
 
     def __init__(
         self,
-        n_blocks: int = 50,
         *,
+        n_blocks: int = 50,
         k: float = 1.0,
         anchor: float = 0.0,
         mu_s: float = 1.0,
@@ -239,10 +264,28 @@ class ShakenSpringBlockSystem(BaseSystem):
         relax_time: float = 8.0,
         v_stick: float = 0.02,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SHAKEN_SPRING_BLOCK_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_blocks = n_blocks
         self.k = k
         self.anchor = anchor
@@ -253,14 +296,8 @@ class ShakenSpringBlockSystem(BaseSystem):
         self.relax_time = relax_time
         self.v_stick = v_stick
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a chain of blocks joined by springs on a frictional substrate.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a chain of blocks joined by springs on a frictional substrate."""
         space = LatticeSpace(self.n_blocks, boundary='reflecting')
         friction = ShakenFrictionInteraction(
             'friction',
@@ -274,9 +311,8 @@ class ShakenSpringBlockSystem(BaseSystem):
             relax_time=self.relax_time,
             v_stick=self.v_stick,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[FrictionalBlockElement('chain', x=np.zeros(self.n_blocks), space=space)],
             interactions=[friction],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )

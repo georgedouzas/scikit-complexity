@@ -66,7 +66,7 @@ def test_derivative_at_order_is_rejected_in_rates():
 
 def test_residence_counts_the_steps_a_state_holds_its_value():
     """Test that the residence is 0 in the step a state takes a value and grows by 1 every step it keeps it."""
-    toggles = Element('toggles', values={'x': 0.0, 'held': [2.0, 1.0]}, size=2)
+    toggles = Element('toggles', values={'x': 0.0, 'held': [2.0, 1.0]}, n_members=2)
 
     def switch(s):
         """Return the switch of the value after it has held it for `held` steps."""

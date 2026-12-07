@@ -8,7 +8,7 @@ The surrogates are fitted by mode decomposition with control.
 
 import functools
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Annotated
@@ -20,17 +20,16 @@ from scipy.optimize import lsq_linear
 from sklearn.base import TransformerMixin
 from sklearn.preprocessing import PolynomialFeatures
 
-from ....core.analysis import ModeDecompositionResult, mode_decomposition
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, CallSpec, RateLaw, UpdateLaw
+from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.runtime import Trajectory
+from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
+from ....core.experiments import identify
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Call, Observable, Role, check_random_state
 
 DUFFING_A, DUFFING_B, DUFFING_D = 1.0, -1.0, -0.3
 DUFFING_FORCE, DUFFING_FREQUENCY = 0.5, 1.2
@@ -220,14 +219,14 @@ class PlantInteraction(Interaction):
         self.control = control
         self.kind = kind
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The kind of plant is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.kind not in PLANTS:
             error_msg = f'The plant {self.kind!r} is unknown. Use one of {", ".join(PLANTS)}.'
             raise ValidationError(error_msg)
@@ -253,7 +252,9 @@ class _PredictiveProblem:
 
     def __init__(
         self,
-        surrogate: ModeDecompositionResult,
+        operator: Array,
+        input_matrix: Array,
+        dictionary: TransformerMixin | None,
         *,
         output: int,
         horizon: int,
@@ -261,7 +262,9 @@ class _PredictiveProblem:
         step: float,
         reference: Callable[[float], float],
     ) -> None:
-        self.surrogate = surrogate
+        self.operator = operator
+        self.input_matrix = input_matrix
+        self.dictionary = dictionary
         self.output = output
         self.horizon = horizon
         self.weight = weight
@@ -277,7 +280,7 @@ class _PredictiveProblem:
             problem:
                 The problem.
         """
-        operator, input_matrix = self.surrogate.operator, self.surrogate.input_matrix
+        operator, input_matrix = self.operator, self.input_matrix
         readout = np.eye(len(operator))[self.output]
         free = np.zeros((self.horizon, len(operator)))
         forced = np.zeros((self.horizon, self.horizon))
@@ -307,7 +310,7 @@ class _PredictiveProblem:
                 The first input, between -1 and 1.
         """
         lifted = np.asarray(states, dtype=float)[None, :]
-        dictionary = self.surrogate.dictionary
+        dictionary = self.dictionary
         current = lifted[0] if dictionary is None else np.asarray(dictionary.transform(lifted), dtype=float)[0]
         goals = np.asarray([self.reference((t + index + 1) * self.step) for index in range(self.horizon)])
         problem = np.vstack([self.forced_, math.sqrt(self.weight) * np.eye(self.horizon)])
@@ -367,7 +370,7 @@ class PredictiveControlInteraction(Interaction):
         """
         super()._prepare(context)
         plant = context.plant
-        value = 0.0 if self.policy is None else CallSpec(self.policy, (plant.x, plant.y))
+        value = 0.0 if self.policy is None else Call(self.policy, (plant.x, plant.y))
         self.laws_: list[BaseLaw] = [UpdateLaw(context.control.u, value)]
 
 
@@ -375,12 +378,12 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
     """A plant that a discrete-time controller steers with model predictive control.
 
     The control runs on a fitted surrogate. The system runs the plant under a random binary input at the limits of its
-    range, drawn every sample, and fits `mode_decomposition` with the input to the runs. The controller lifts the states
-    with the dictionary, condenses the quadratic tracking cost over the horizon with the matrices of the surrogate,
-    solves the bounded least squares problem with `scipy.optimize.lsq_linear`, and sets the input to the first value of
-    the solution. The controller updates the input, so the nested system `controller` steps once per unit of time,
-    and the rates of the nested system `plant` run in continuous time between the steps, holding the input. The
-    plants are those of figure 6.6 of the review of Brunton et al.: the forced Duffing oscillator
+    range, drawn every sample, and identifies a linear system with the input from the runs by `identify(method='dmd')`.
+    The controller lifts the states with the dictionary, condenses the quadratic tracking cost over the horizon with the
+    matrices of the surrogate, solves the bounded least squares problem with `scipy.optimize.lsq_linear`, and sets the
+    input to the first value of the solution. The controller updates the input, so the nested system `controller` steps
+    once per unit of time, and the rates of the nested system `plant` run in continuous time between the steps, holding
+    the input. The plants are those of figure 6.6 of the review of Brunton et al.: the forced Duffing oscillator
     `x'' = a x + b x^3 + d x' + f cos(w t) + (3 + cos(x)) u`, the Van der Pol oscillator
     `x'' = -x - mu (x^2 - 1) x' + u`, and the bilinear DC motor, whose second variable is the output that tracks the
     reference. The motor reads four times the input, as Korda and Mezić scale it. One time unit of the system is one
@@ -412,51 +415,88 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         duration:
             The number of samples of every training run.
 
-        random_state:
-            The seed or generator of the training runs.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The plant is unknown.
 
+    References:
+        - Korda and Mezić 2018
+        - Brunton et al. 2022
+
     Examples:
         >>> from skcomplex.systems.engineering.control import KoopmanModelPredictiveControlSystem
-        >>> system = KoopmanModelPredictiveControlSystem('motor', controlled=False).prepare()
+        >>> system = KoopmanModelPredictiveControlSystem(plant='motor', controlled=False, random_state=0).prepare()
         >>> [subsystem.label for subsystem in system.system_.systems], system.form_
         (['controller', 'plant'], 'co-simulation')
     """
 
-    field = 'engineering/control'
-    topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
-    references = ('Korda and Mezić 2018', 'Brunton et al. 2022')
-    until = 100.0
-    dt = 1.0
+    _topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
 
     def __init__(
         self,
-        plant: str = 'duffing',
         *,
+        plant: str = 'duffing',
         controlled: bool = True,
         dictionary: TransformerMixin | None = None,
         x: float = 0.5,
         y: float = 0.0,
         n_runs: int = 100,
         duration: int = 1000,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.plant = plant
         self.controlled = controlled
         self.dictionary = dictionary
@@ -464,9 +504,8 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         self.y = y
         self.n_runs = n_runs
         self.duration = duration
-        self.random_state = random_state
 
-    def _run_training(self, case: _PlantCase, rng: np.random.Generator) -> Trajectory:
+    def _run_training(self, case: _PlantCase, rng: np.random.Generator) -> TrajectoryResult:
         """Return a run of the plant under a random binary input, drawn every sample."""
         system = System(
             elements=[
@@ -491,44 +530,40 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
 
     def _fit_problem(self, case: _PlantCase) -> _PredictiveProblem:
         """Return the tracking problem of the plant on the surrogate fitted to its training runs."""
-        rng = np.random.default_rng(self.random_state)
-        surrogate = mode_decomposition(
+        rng = check_random_state(self.random_state)
+        dictionary = PolynomialFeatures(3, include_bias=False) if self.dictionary is None else self.dictionary
+        surrogate = identify(
             [self._run_training(case, rng) for _ in range(self.n_runs)],
+            method='dmd',
+            method_params={'dictionary': dictionary, 'inputs': ['input.u']},
             variables=['plant.x', 'plant.y'],
-            inputs=['input.u'],
-            dictionary=PolynomialFeatures(3, include_bias=False) if self.dictionary is None else self.dictionary,
             validation=0.0,
         )
-        output = surrogate.labels.index('plant.y')
         return _PredictiveProblem(
-            surrogate,
-            output=output,
+            surrogate['operator'],
+            surrogate['input_matrix'],
+            surrogate['dictionary'],
+            output=surrogate['labels'].index('plant.y'),
             horizon=case.horizon,
             weight=case.weight * case.limit**2,
             step=case.step,
             reference=case.reference,
         ).prepare()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the controller and the plant built from the model parameters.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _build_system(self) -> System:
+        """Return the controller and the plant built from the model parameters.
 
         Raises:
             ValidationError:
                 The plant is unknown.
         """
-        super()._prepare(context)
         if self.plant not in PLANTS:
             error_msg = f'The plant {self.plant!r} is unknown. Use one of {", ".join(PLANTS)}.'
             raise ValidationError(error_msg)
         case = PLANTS[self.plant]
         policy = self._fit_problem(case).get_control if self.controlled else None
         reference = functools.partial(self._get_reference, step=case.step, symbolic=case.symbolic_reference)
-        self.observables_ = (*self.observables_, Observable('reference', reference))
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('controller', elements=[ControlInputElement('input')]),
@@ -543,4 +578,5 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
                 ),
                 PlantInteraction('rates', plant='plant/state', control='controller/input', kind=self.plant),
             ],
+            observables=[Observable('reference', reference)],
         )

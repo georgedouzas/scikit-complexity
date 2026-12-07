@@ -3,20 +3,15 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 
 import numpy as np
 import scipy.fft
 from scipy.ndimage import map_coordinates
 
-from ...components.laws import RateLaw
-from ...components.spaces import LatticeSpace, PhaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ..problems._finite_volume_kernel import FiniteVolumeKernel
 from ..problems._steps import step_count
 from ._solver import Solver
@@ -41,59 +36,39 @@ class SemiLagrangianSolver(Solver):
         dt:
             The largest internal time step.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     See Also:
         StrangSplittingSolver: Splits transport and collisions.
 
     Examples:
         >>> from skcomplex.core.engine.solvers import SemiLagrangianSolver
         >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
-        >>> system = VlasovEquationSystem(positions=16, velocities=8, solver=SemiLagrangianSolver(dt=0.5)).prepare()
-        >>> f = system.simulate(until=1, dt=1).get_values('gas.x')
-        >>> round(float(f[-1].sum() / f[0].sum()), 4)
+        >>> solver = SemiLagrangianSolver(dt=0.5)
+        >>> run = VlasovEquationSystem(positions=16, velocities=8, solver=solver, until=1, dt=1).prepare().simulate()
+        >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)
         1.0
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_ContinuousTime},
-            space={PhaseSpace, LatticeSpace},
-            laws={RateLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'lattice', 'phase space'}),
+                law_forms=frozenset({'rate'}),
+                orders=frozenset({'integer'}),
+                implicit=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
-
-    @classmethod
-    def _is_implicit(cls) -> bool:
-        """Return whether explicit stability limits do not apply.
-
-        They do not apply to shifts along characteristics.
-        """
-        return True
 
     def __init__(
         self,
         dt: float = 0.01,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver, raising a named error for a flux that is not a linear drift.
 
         Args:
@@ -113,13 +88,14 @@ class SemiLagrangianSolver(Solver):
             if volume.volumes is not None:
                 error_msg = (
                     f'SemiLagrangianSolver shifts whole slices, but {volume.owner} lives on a domain with partial '
-                    'cells, such as a simplex. Use RK4Solver or SSPRKSolver.'
+                    'cells, such as a simplex. Use RungeKuttaSolver.'
                 )
                 raise SolverError(error_msg)
             if not volume.drifts:
                 error_msg = (
                     f'SemiLagrangianSolver shifts along linear drifts, but the flux of {volume.owner} is not a linear '
-                    'drift, with a coefficient free of the state and constant along its own axis. Use SSPRKSolver.'
+                    'drift, with a coefficient free of the state and constant along its own axis. Use '
+                    "RungeKuttaSolver(method='ssprk')."
                 )
                 raise SolverError(error_msg)
 

@@ -11,8 +11,8 @@ import rerun.blueprint as rrb
 from ...components.spaces import CellComplexSpace, LatticeSpace
 from ...errors import ValidationError
 from ...types import Array, Indices
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 FACES = 'faces'
@@ -59,7 +59,7 @@ class CellVisual(BaseVisual):
         (0, 2)
     """
 
-    numeric_options = ('plane', 'section')
+    _numeric_options = ('plane', 'section')
 
     def __init__(
         self,
@@ -76,19 +76,19 @@ class CellVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _get_complex_of(self, element: CompiledElementSpec) -> CellComplexSpace:
+    def _get_complex_of(self, element: CompiledElement) -> CellComplexSpace:
         """Return the cell complex of a group.
 
         It raises an error for a group on another space or part.
         """
-        space = getattr(element.element, 'space', None)
-        if not isinstance(space, CellComplexSpace) or getattr(element.element, 'on', None) not in {
+        space = element.element.space
+        if not isinstance(space, CellComplexSpace) or element.element.on not in {
             'edges',
             'hyperedges',
         }:
             error_msg = f'CellVisual logs a group on the edges or hyperedges of a CellComplexSpace, not {element.path}.'
             raise ValidationError(error_msg)
-        lattice = space.space
+        lattice = space.space_
         if isinstance(lattice, LatticeSpace) and (
             len(set(self.plane)) != PLANE_AXES or not all(0 <= axis < lattice.n_dim_ for axis in self.plane)
         ):
@@ -153,7 +153,7 @@ class CellVisual(BaseVisual):
         period: float | None,
     ) -> None:
         """Log the values of the edges as colored segments."""
-        lattice = space.space
+        lattice = space.space_
         found = self._get_lattice_segments(space, lattice) if isinstance(lattice, LatticeSpace) else None
         links, segments = found if found is not None else self._get_network_segments(space)
         colors = self._get_colors_for(values[links], period)
@@ -216,12 +216,12 @@ class CellVisual(BaseVisual):
 
         They are an image on a lattice and polygons on a network.
         """
-        if isinstance(space.space, LatticeSpace):
-            self._log_image(recording, path, space, space.space, (values, period))
+        if isinstance(space.space_, LatticeSpace):
+            self._log_image(recording, path, space, space.space_, (values, period))
             return
         self._log_polygons(recording, path, space, (values, period))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the state of the group, and the face sums of a state on edges.
 
         The face sums are the oriented sums around the faces.
@@ -243,7 +243,7 @@ class CellVisual(BaseVisual):
         period = frame.problem.states.get_entry(name).period
         cycle = None if period is None else float(period)
         path = BaseVisual._get_state_path(element.path, state)
-        if getattr(element.element, 'on', None) == 'hyperedges':
+        if element.element.on == 'hyperedges':
             self._log_faces(recording, path, space, values, cycle)
             return
         self._log_segments(recording, path, space, values, cycle)
@@ -251,8 +251,8 @@ class CellVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return one 2D spatial view of the state of the group.
 
@@ -267,7 +267,7 @@ class CellVisual(BaseVisual):
             views:
                 The view, with `<path>/<state>` as origin.
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         self._get_complex_of(element)
         state = self.state if self.state is not None else next(iter(element.states))

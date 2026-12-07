@@ -52,7 +52,8 @@ step that produces frame `k`.
 
 #### Scenario: No agent-specific system class
 - **WHEN** a user builds an agent system
-- **THEN** they use `CompositeSystem` with `DiscreteTime`, and no `MesaSystem` or `AgentType` exists in the core
+- **THEN** they use `System` with update laws, which step in discrete time, and the core has no class of a Mesa
+  system or of an agent type
 
 ### Requirement: Agents are the members that run or receive rules
 The agents SHALL be the members of variable groups and of the elements and groups whose own laws include rules. In a
@@ -147,7 +148,7 @@ attribute that Mesa or the Mesa backend reads from agents, which are `position`,
   with a `TypeError`
 
 ### Requirement: Steps run ordered phases
-A discrete time with a phases schedule SHALL run its named phases in order in every step. Each phase SHALL have its
+The named phases of the agent solver SHALL run in order in every step. Each phase SHALL have its
 own rules, an activation policy (random, sequential, simultaneous, or by type), and an optional number of repeated
 rounds. Rules without a phase SHALL run in the phase `'default'`, first unless a phase of that name is listed.
 
@@ -160,7 +161,7 @@ rounds. Rules without a phase SHALL run in the phase `'default'`, first unless a
 - **THEN** every agent reads its neighbours' strategies from the start of the phase
 
 #### Scenario: Phases as a time schedule
-- **WHEN** a system declares `DiscreteTime(schedule=Phases([produce, trade, consume]))`
+- **WHEN** a system runs on `MesaSolver(phases={'produce': {}, 'trade': {}, 'consume': {}})`
 - **THEN** every step runs the rules of `produce`, then `trade`, then `consume`
 
 ### Requirement: Agent states take object values

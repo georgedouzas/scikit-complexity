@@ -21,7 +21,7 @@ SYSTEM = 'social_impact'
 
 system = SocialImpactSystem(random_state=2)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.set_params(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Consensus or a surviving minority
@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(observers=[observer], random_state=0)
 fig, ax = plt.subplots(figsize=(7, 4.5))
 for exponent, style in [(2.0, '-'), (3.0, '--')]:
     for seed in range(6):
-        run = SocialImpactSystem(exponent=exponent, random_state=seed).prepare().simulate(random_state=0)
+        run = SocialImpactSystem(exponent=exponent, random_state=seed).prepare().simulate()
         trajectory = run
         shares = [
             np.mean(np.asarray(trajectory.get_agents('people', frame).values['opinion']) > 0)

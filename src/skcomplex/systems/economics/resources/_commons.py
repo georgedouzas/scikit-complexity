@@ -6,46 +6,45 @@ Herders' cows graze a shared meadow.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Member, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import transfer
 from ....core.components.spaces import BaseSpace, LatticeSpace
-from ....core.components.types import AgentViewProtocol, SystemViewProtocol
+from ....core.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from ....core.errors import SimulationError
+from ....core.errors import SimulationError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Member, Observable, PerMember, Role, check_random_state
 from ...general.agents import BirthDeathInteraction
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerMatchingSpec, RandomSearchSpec
-from ...general.matching.types import MatchingRule
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 from ..common.policy import PolicyRuleInteraction
 
 UNLIMITED = 1e9
+OBSERVABLES = (
+    Observable('grass', group='meadow', variable='grass', kind='sum'),
+    Observable('herd', group='cows', variable='energy', kind='count'),
+    Observable('quota', group='herders', variable='quota', kind='mean'),
+)
 
 
 @runtime_checkable
 class HerderView(AgentViewProtocol, Protocol):
-    """Herder as the rules see it, with its income, herd, and quota.
-
-    It reads its `income` and `herd` of the step, the `upkeep` and the `newborn` energy of a cow, and its `quota`.
-    """
+    """Herder as the rules see it, with its `income` and `herd` of the step and its `quota`."""
 
     income: float
     herd: float
-    upkeep: float
-    newborn: float
     quota: float
 
 
@@ -66,19 +65,13 @@ class HerderElement(Element):
         herd:
             The number of cows of the herder in the last step.
 
-        upkeep:
-            The cost of keeping a cow for a step.
-
-        newborn:
-            The energy of a new cow.
-
         quota:
             The largest herd of a herder, which a regulator may change.
 
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
-        size:
+        n_members:
             The number of herders, or `None` for one.
 
         space:
@@ -86,7 +79,7 @@ class HerderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import HerderElement
-        >>> HerderElement('herders', size=5).size
+        >>> HerderElement('herders', n_members=5).n_members
         5
     """
 
@@ -96,18 +89,14 @@ class HerderElement(Element):
         *,
         income: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         herd: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        upkeep: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        newborn: Annotated[object, RealSet.open(0, oo)] = 4.0,
         quota: Annotated[object, RealSet.open(0, oo)] = UNLIMITED,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.income = income
         self.herd = herd
-        self.upkeep = upkeep
-        self.newborn = newborn
         self.quota = quota
 
 
@@ -137,7 +126,7 @@ class CowElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
-        size:
+        n_members:
             The number of cows, or `None` for one.
 
         space:
@@ -145,11 +134,11 @@ class CowElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import CowElement
-        >>> CowElement('cows', energy=4.0, size=3).size
+        >>> CowElement('cows', energy=4.0, n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'energy'})
+    _visual = ('agents', {'color_by': 'energy'})
 
     def __init__(
         self,
@@ -158,10 +147,10 @@ class CowElement(Element):
         owner: Annotated[object, Member('herders')] = -1.0,
         energy: object = 4.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.owner = owner
         self.energy = energy
 
@@ -170,19 +159,16 @@ class CowElement(Element):
 class PastureView(AgentViewProtocol, Protocol):
     """Pasture as the rules see it.
 
-    It holds its `grass`, its `capacity`, and the `regrowth` and `seed` of its grass.
+    It holds its `grass`.
     """
 
     grass: float
-    capacity: float
-    regrowth: float
-    seed: float
 
 
 class PastureElement(Element):
     """Cell of the meadow whose grass grows back logistically by `RegrassingInteraction`.
 
-    When it is grazed bare, the grass grows from a seed bank.
+    When it is grazed bare, the grass grows from a seed bank. The regrowth holds the capacity of every cell.
 
     Args:
         label:
@@ -191,19 +177,10 @@ class PastureElement(Element):
         grass:
             The grass on the cell.
 
-        capacity:
-            The most grass the cell holds.
-
-        regrowth:
-            The logistic growth rate of the grass.
-
-        seed:
-            The share of the capacity that grows back as if it stood on a bare cell.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
-        size:
+        n_members:
             The number of pastures, or `None` for one.
 
         space:
@@ -211,37 +188,31 @@ class PastureElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import PastureElement
-        >>> PastureElement('meadow', capacity=2.0, size=4).size
+        >>> PastureElement('meadow', grass=2.0, n_members=4).n_members
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'grass', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'grass', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
         label: str,
         *,
         grass: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        capacity: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
-        seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.grass = grass
-        self.capacity = capacity
-        self.regrowth = regrowth
-        self.seed = seed
 
 
 class RegrassingInteraction(Interaction):
     """Logistic regrowth of the grass of every pasture, from a seed bank when it is bare.
 
     The grass `G` of a pasture of capacity `K` grows by `r S (1 - S / K)` up to `K`, with the stand `S` the larger of
-    `G` and the seed share of the capacity, so a bare cell grows back. The rates `r` and the seed share are the values
-    `regrowth` and `seed` of each pasture.
+    `G` and the seed share of the capacity, so a bare cell grows back. The rate `r` is `regrowth` and the seed share
+    is `seed`.
 
     Args:
         label:
@@ -249,6 +220,15 @@ class RegrassingInteraction(Interaction):
 
         target:
             The pastures whose grass grows.
+
+        regrowth:
+            The logistic growth rate of the grass.
+
+        seed:
+            The share of the capacity that grows back as if it stood on a bare cell.
+
+        capacity:
+            The most grass every pasture holds.
 
         phase:
             The phase the grass grows in, or `None` for the default phase.
@@ -259,12 +239,24 @@ class RegrassingInteraction(Interaction):
         'growth'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'meadow', phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'meadow',
+        phase: str | None = None,
+        regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
+        seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
+        capacity: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 2.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
+        self.regrowth = regrowth
+        self.seed = seed
+        self.capacity = capacity
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the regrowth rule of every pasture.
@@ -274,9 +266,9 @@ class RegrassingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.grow, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._grow, phase=self.phase)]
 
-    def grow(self, agent: PastureView, system: SystemView) -> None:
+    def _grow(self, agent: PastureView, system: SystemView) -> None:
         """Grow the grass logistically up to the capacity.
 
         Args:
@@ -286,16 +278,18 @@ class RegrassingInteraction(Interaction):
             system:
                 The system.
         """
-        stand = max(agent.grass, agent.seed * agent.capacity)
-        growth = agent.regrowth * stand * (1 - stand / agent.capacity)
-        agent.grass = min(agent.capacity, agent.grass + growth)
+        capacity = system.get_parameter('capacity', agent)
+        stand = max(agent.grass, system.get_parameter('seed') * capacity)
+        growth = system.get_parameter('regrowth') * stand * (1 - stand / capacity)
+        agent.grass = min(capacity, agent.grass + growth)
 
 
 class GrazingInteraction(MatchingInteraction[SystemView]):
     """Grazing of the meadow, a matching of the cows with the pastures.
 
     After the matching every cow eats and burns energy. The rule of the matching pairs the cows with the pastures, such
-    as `PartnerMatchingSpec('local', 'score', score=GrazingInteraction.score, value='provider')`, which pairs every cow,
+    as `rule='partner'` with `rule_params={'candidates': 'local', 'choice': 'score', 'score': GrazingInteraction.score,
+    'value': 'provider'}`, which pairs every cow,
     in random order, with the free pasture of most grass in its cell or the cells around it, ties broken at random. A
     pasture takes one cow, its default quantity of one unit. Every matched cow moves to its pasture and eats up to its
     appetite as a transfer of grass to its energy, and its herder earns milk for what it ate. Then every cow burns its
@@ -312,7 +306,10 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             The path of the group of pastures.
 
         rule:
-            The spec of the algorithm that pairs the cows with the pastures.
+            The name of the algorithm that pairs the cows with the pastures, as in `MatchingInteraction`.
+
+        rule_params:
+            The settings of the rule, or `None` for its defaults.
 
         phase:
             The phase the grazing runs in.
@@ -341,14 +338,22 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         *,
         requesters: Role,
         providers: Role,
-        rule: MatchingRule = RandomSearchSpec(),
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
         phase: str | None = 'grazing',
         herders: Role,
         appetite: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         metabolism: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         milk: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, requesters=requesters, providers=providers, rule=rule, phase=phase)
+        super().__init__(
+            label,
+            requesters=requesters,
+            providers=providers,
+            rule=rule,
+            rule_params=rule_params,
+            phase=phase,
+        )
         self.herders = herders
         self.appetite = appetite
         self.metabolism = metabolism
@@ -381,7 +386,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             raise SimulationError(error_msg)
         return herder
 
-    def _settle(self, match: MatchSpec, system: SystemView) -> None:
+    def _settle(self, match: Match, system: SystemView) -> None:
         """Move the cow of a match to its pasture and feed it.
 
         Its herder is paid for what it ate.
@@ -393,7 +398,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             system:
                 The system view of the grazing.
         """
-        cow, pasture = match.requester, match.provider
+        cow, pasture, _, _ = match
         if not isinstance(cow, CowView) or not isinstance(pasture, PastureView):
             return
         cow.move_to(pasture.location)
@@ -401,7 +406,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         transfer(pasture, cow, eaten, 'grass', 'energy')
         self._get_herder(cow).income += system.get_parameter('milk') * eaten
 
-    def match(self, system: SystemView) -> None:
+    def _match(self, system: SystemView) -> None:
         """Pair and feed the cows, then let every cow burn its metabolism.
 
         Every cow is counted in its herd, and it starves.
@@ -410,7 +415,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             system:
                 The system view of the grazing.
         """
-        super().match(system)
+        super()._match(system)
         for cow in cast(list[CowView], system.get_agents('requesters')):
             cow.energy -= system.get_parameter('metabolism')
             self._get_herder(cow).herd += 1
@@ -429,9 +434,6 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the regulator.
 
-        rule:
-            Unused, since the regulator overrides `act`.
-
         phase:
             The phase the regulator acts in.
 
@@ -444,6 +446,10 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         high:
             The share of the capacity of the meadow above which the quota rises by one cow.
 
+        capacity:
+            The parameter of another interaction that holds the capacity of every pasture, as `'<interaction>.<name>'`,
+            such as `'regrowth.capacity'`.
+
     Examples:
         >>> from skcomplex.systems.economics.resources import QuotaRegulatorInteraction
         >>> QuotaRegulatorInteraction('regulator', regulated=1.0).regulated
@@ -454,18 +460,19 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        rule: Callable[[SystemView], None] | None = None,
         phase: str | None = None,
         regulated: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         low: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         high: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
+        capacity: str = 'regrowth.capacity',
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.regulated = regulated
         self.low = low
         self.high = high
+        self.capacity = capacity
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Change the quota with the share of grass left on the meadow.
 
         Args:
@@ -475,7 +482,8 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         if not system.get_parameter('regulated'):
             return
         pastures = cast(list[PastureView], system.get_agents('meadow'))
-        share = sum(pasture.grass for pasture in pastures) / sum(pasture.capacity for pasture in pastures)
+        capacity = sum(system.get_parameter(self.capacity, pasture) for pasture in pastures)
+        share = sum(pasture.grass for pasture in pastures) / capacity
         for herder in cast(list[HerderView], system.get_agents('herders')):
             if share < system.get_parameter('low'):
                 herder.quota = max(1.0, float(np.floor(herder.quota / 2)))
@@ -501,13 +509,10 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         n_herders:
             The number of herders.
 
-        width:
-            The number of columns of the meadow.
+        shape:
+            The number of columns and rows of the meadow.
 
-        height:
-            The number of rows of the meadow.
-
-        cows:
+        n_cows:
             The initial number of cows of every herder.
 
         quota:
@@ -522,33 +527,53 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         upkeep:
             The cost of keeping a cow for a step.
 
-        random_state:
-            The seed or generator of the cells of the cows.
+        newborn:
+            The energy of a new cow.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hamill and Gilbert 2016 sec. 10.2
+        - Hardin 1968
 
     Examples:
         >>> from skcomplex.systems.economics.resources import TragedyOfTheCommonsSystem
-        >>> [group.size for group in TragedyOfTheCommonsSystem(4, width=5, height=5).prepare().system_.elements]
+        >>> system = TragedyOfTheCommonsSystem(n_herders=4, shape=(5, 5)).prepare().system_
+        >>> [group.n_members for group in system.elements]
         [25, 4, 4]
     """
 
-    field = 'economics/resources'
-    topics = ('commons', 'agents', 'overgrazing', 'regulation', 'grid')
-    references = ('Hamill and Gilbert 2016 sec. 10.2', 'Hardin 1968')
-    until = 100
-    observables = (
-        Observable('grass', group='meadow', variable='grass', reduce='sum'),
-        Observable('herd', group='cows', variable='energy', reduce='count'),
-        Observable('quota', group='herders', variable='quota', reduce='mean'),
-    )
+    _topics = ('commons', 'agents', 'overgrazing', 'regulation', 'grid')
 
     @staticmethod
     def _get_pays(herder: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -556,11 +581,11 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
         The herd must also be below quota.
         """
-        del system
         if not isinstance(herder, HerderView):
             return False
-        earning = herder.income / herder.herd if herder.herd else herder.upkeep + 1
-        return earning > herder.upkeep and herder.herd < herder.quota
+        upkeep = system.get_parameter('upkeep')
+        earning = herder.income / herder.herd if herder.herd else upkeep + 1
+        return earning > upkeep and herder.herd < herder.quota
 
     @staticmethod
     def _get_exceeds(herder: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -581,17 +606,16 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
     @staticmethod
     def _get_calf(herder: AgentViewProtocol | None, system: SystemViewProtocol) -> dict[str, object]:
-        """Return the owner and the energy of a new cow of a herder."""
-        del system
+        """Return the owner and the energy `newborn` of a new cow of a herder."""
         if not isinstance(herder, HerderView):
             return {}
-        return {'owner': float(herder.id), 'energy': herder.newborn}
+        return {'owner': float(herder.id), 'energy': system.get_parameter('newborn')}
 
     @staticmethod
     def _get_cell(herder: AgentViewProtocol | None, system: SystemViewProtocol) -> tuple[int, ...]:
         """Return a random cell of the meadow, where a new cow starts."""
         del herder
-        return tuple(int(system.rng.integers(int(size))) for size in system.dimensions or ())
+        return tuple(int(system.random_state.integers(int(size))) for size in system.dimensions or ())
 
     @staticmethod
     def _clear(herder: HerderView, system: SystemView) -> None:
@@ -602,36 +626,67 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
     def __init__(
         self,
-        n_herders: int = 20,
         *,
-        width: int = 20,
-        height: int = 20,
-        cows: int = 1,
+        n_herders: int = 20,
+        shape: Sequence[int] = (20, 20),
+        n_cows: int = 1,
         quota: float | None = None,
         regrowth: float = 0.2,
         capacity: float = 2.0,
         upkeep: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
+        newborn: float = 4.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_herders = n_herders
-        self.width = width
-        self.height = height
-        self.cows = cows
+        self.shape = shape
+        self.n_cows = n_cows
         self.quota = quota
         self.regrowth = regrowth
         self.capacity = capacity
         self.upkeep = upkeep
-        self.random_state = random_state
+        self.newborn = newborn
 
-    @staticmethod
-    def _get_investment() -> list[BirthDeathInteraction | Interaction]:
+    def _check(self) -> None:
+        """Raise an error for a negative upkeep or a newborn energy that is not positive.
+
+        Raises:
+            ValidationError:
+                The upkeep is negative or the newborn energy is not positive, named in the message.
+        """
+        super()._check()
+        if self.upkeep < 0:
+            error_msg = f'The upkeep of the system {self.label!r} must not be negative, not {self.upkeep!r}.'
+            raise ValidationError(error_msg)
+        if self.newborn <= 0:
+            error_msg = f'The newborn energy of the system {self.label!r} must be positive, not {self.newborn!r}.'
+            raise ValidationError(error_msg)
+
+    def _get_investment(self) -> list[BirthDeathInteraction | Interaction]:
         """Return the member interactions of a herder.
 
-        They buy or sell a cow, then clear its income and herd, one herder after the other.
+        They buy or sell a cow, then clear its income and herd, one herder after the other. The purchase holds the
+        `upkeep` of a cow and the `newborn` energy of a new one.
         """
         return [
             BirthDeathInteraction(
@@ -645,6 +700,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
                 kin=TragedyOfTheCommonsSystem._get_owns,
                 schedule='member',
                 phase='herding',
+                params={'upkeep': self.upkeep, 'newborn': self.newborn},
             ),
             Interaction(
                 'clearing',
@@ -653,37 +709,33 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
-        space = LatticeSpace((self.width, self.height), boundary='periodic', metric='chebyshev')
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
+        space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='chebyshev')
         xs, ys = np.array(cells).T
         meadow = PastureElement(
             'meadow',
             grass=self.capacity,
-            capacity=self.capacity,
-            regrowth=self.regrowth,
             values={'x': xs, 'y': ys},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
         herders = HerderElement(
             'herders',
-            upkeep=self.upkeep,
             quota=UNLIMITED if self.quota is None else self.quota,
             values={'x': 0, 'y': 0},
-            size=self.n_herders,
+            n_members=self.n_herders,
             space=space,
         )
-        n_cows = self.n_herders * self.cows
+        n_cows = self.n_herders * self.n_cows
         places = rng.integers(len(cells), size=n_cows)
         herd = CowElement(
             'cows',
-            owner=np.repeat(np.arange(self.n_herders), self.cows),
+            owner=np.repeat(np.arange(self.n_herders), self.n_cows),
             values={'x': xs[places], 'y': ys[places]},
-            size=n_cows,
+            n_members=n_cows,
             space=space,
         )
         regulator = QuotaRegulatorInteraction('regulator', phase='herding', regulated=float(self.quota is not None))
@@ -691,18 +743,24 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             'grazing',
             requesters='cows',
             providers='meadow',
-            rule=PartnerMatchingSpec('local', 'score', score=GrazingInteraction.score, value='provider'),
+            rule='partner',
+            rule_params={
+                'candidates': 'local',
+                'choice': 'score',
+                'score': GrazingInteraction.score,
+                'value': 'provider',
+            },
             herders='herders',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[meadow, herd, herders],
             interactions=[
                 grazing,
-                RegrassingInteraction('regrowth', phase='growth'),
+                RegrassingInteraction('regrowth', phase='growth', regrowth=self.regrowth, capacity=self.capacity),
                 *self._get_investment(),
                 regulator,
             ],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec('grazing'), PhaseSpec('growth'), PhaseSpec('herding')]),
+            solver=MesaSolver(phases={'grazing': {}, 'growth': {}, 'herding': {}}),
         )

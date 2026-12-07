@@ -12,17 +12,15 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.base import BaseSpec
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import IntArray, Role
+from ....core.types import IntArray, Observable, Role, check_random_state
 from ...general.agents import ChoiceInteraction, EvolutionInteraction
 from ..common.learning import PayoffLearningInteraction
 
@@ -30,7 +28,7 @@ MAX_SEED = 2**31
 
 
 @dataclass(frozen=True)
-class _GameStateSpec(BaseSpec):
+class _GameState:
     """History and strategy tables of a run.
 
     The game keeps them in the storage of the system.
@@ -91,12 +89,12 @@ class MinorityPlayerElement(Element):
         wealth:
             The net number of times the agent was in the minority.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import MinorityPlayerElement
-        >>> MinorityPlayerElement('players', first=3, second=5, size=11).size
+        >>> MinorityPlayerElement('players', first=3, second=5, n_members=11).n_members
         11
     """
 
@@ -111,9 +109,9 @@ class MinorityPlayerElement(Element):
         strategy: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         action: Annotated[object, ZZ] = 0.0,
         wealth: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.first = first
         self.second = second
         self.first_score = first_score
@@ -178,9 +176,9 @@ class MinorityGameInteraction(Interaction):
         4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('attendance', 'history')
+    _reports: ClassVar[tuple[str, ...]] = ('attendance', 'history')
 
     def __init__(
         self,
@@ -203,7 +201,7 @@ class MinorityGameInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.play, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._play, phase=self.phase)]
 
     def _get_table(self, code: float, system: SystemView) -> IntArray:
         """Return the table of a strategy, cached for the run in the state of the game."""
@@ -213,18 +211,18 @@ class MinorityGameInteraction(Interaction):
             system.storage['game'] = state
         return state.tables[code]
 
-    def _get_state(self, system: SystemView) -> _GameStateSpec:
+    def _get_state(self, system: SystemView) -> _GameState:
         """Return the state of the game in the storage of the system.
 
         The first round starts a random history.
         """
         state = system.storage.get('game')
-        if not isinstance(state, _GameStateSpec):
-            state = _GameStateSpec(int(system.rng.integers(2**self.memory)))
+        if not isinstance(state, _GameState):
+            state = _GameState(int(system.random_state.integers(2**self.memory)))
             system.storage['game'] = state
         return state
 
-    def play(self, system: SystemView) -> None:
+    def _play(self, system: SystemView) -> None:
         """Play one round, pay the agents, and update and report the history.
 
         Args:
@@ -245,7 +243,7 @@ class MinorityGameInteraction(Interaction):
         system.report('attendance', attendance)
         system.report('history', float(history))
 
-    def get_payoff(self, agent: MinorityPlayerView, system: SystemView, option: int) -> float:
+    def _get_payoff(self, agent: MinorityPlayerView, system: SystemView, option: int) -> float:
         """Return the virtual payoff of a strategy of an agent in the last round.
 
         It is `+1` if it played the winning side.
@@ -294,62 +292,108 @@ class MinorityGameSystem(BaseSystem):
         fraction:
             The fraction of poorest agents that take new strategies at an evolution.
 
-        random_state:
-            The seed or generator of the strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValueError:
             The number of agents is even.
 
+    References:
+        - Challet and Zhang 1997
+        - Yakovenko and Rosser 2009
+        - Carmichael and Hadzikadic 2019 ch. 9
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import MinorityGameSystem
-        >>> MinorityGameSystem(11, memory=2).prepare().system_.interactions[1].memory
+        >>> MinorityGameSystem(n_agents=11, memory=2).prepare().system_.interactions[1].memory
         2
     """
 
-    field = 'economics/econophysics'
-    topics = ('minority game', 'agents', 'inductive reasoning', 'evolution')
-    references = ('Challet and Zhang 1997', 'Yakovenko and Rosser 2009', 'Carmichael and Hadzikadic 2019 ch. 9')
-    until = 500
+    _topics = ('minority game', 'agents', 'inductive reasoning', 'evolution')
 
     def __init__(
         self,
-        n_agents: int = 101,
         *,
+        n_agents: int = 101,
         memory: int = 3,
         evolutionary: bool = False,
         period: int = 50,
         fraction: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.memory = memory
         self.evolutionary = evolutionary
         self.period = period
         self.fraction = fraction
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error for a number of agents the system cannot take.
+
+        Raises:
+            ValidationError:
+                The number of agents is even, named in the message.
+        """
+        super()._check()
         if self.n_agents % 2 == 0:
-            error_msg = f'The minority game needs an odd number of agents, got {self.n_agents}.'
-            raise ValueError(error_msg)
-        codes = np.random.default_rng(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
-        players = MinorityPlayerElement('players', first=codes[0], second=codes[1], size=self.n_agents)
+            error_msg = f'The n_agents of the system {self.label!r} must be odd, not {self.n_agents!r}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        codes = check_random_state(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
+        players = MinorityPlayerElement('players', first=codes[0], second=codes[1], n_members=self.n_agents)
         choice = ChoiceInteraction(
             'choice',
             target='players',
@@ -365,7 +409,7 @@ class MinorityGameSystem(BaseSystem):
             'scoring',
             target='players',
             scores=('first_score', 'second_score'),
-            payoff=game.get_payoff,
+            payoff=game._get_payoff,
             rule='cumulative',
             schedule='synchronous',
             phase='score',
@@ -384,9 +428,9 @@ class MinorityGameSystem(BaseSystem):
             reset={'first_score': 0.0, 'second_score': 0.0, 'wealth': 0.0},
             phase='score',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[players],
             interactions=[choice, game, scoring, *([evolution] if self.evolutionary else [])],
-            solver=MesaSolver(phases=[PhaseSpec('choose'), PhaseSpec('play'), PhaseSpec('score')]),
+            solver=MesaSolver(phases={'choose': {}, 'play': {}, 'score': {}}),
         )

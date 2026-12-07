@@ -5,10 +5,13 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import VisualSpec
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.runtime import BaseObserver
 from skcomplex.core.engine.viz import BodiesVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.systems import System
 from skcomplex.systems.physics.celestial_mechanics import StormerProblemSystem
 from skcomplex.systems.physics.mechanics import CircularBilliardSystem, DoublePendulumSystem
 
@@ -38,7 +41,7 @@ def _frames(system, steps, dt):
     class KeepObserver(BaseObserver):
         """Observer that keeps every frame."""
 
-        def _run(self, inputs):
+        def _apply(self, inputs):
             """Keep a frame."""
             if inputs is not None:
                 frames.append(inputs)
@@ -65,11 +68,8 @@ def test_bodies_visual_draws_double_pendulum():
     visual = BodiesVisual(bobs, pivot=(0.0, 0.0), rods=True, traced=[1], path=problem.elements[0].path, recording=logs)
     visual.prepare(problem)
     for frame in frames:
-        visual.run(frame)
-    element = problem.elements[0]
-    last = bobs(
-        **{name: frames[-1].get_value(dotted) for name, dotted in {**element.parameters, **element.states}.items()},
-    )
+        visual.apply(frame)
+    last = bobs(**{name: frames[-1].get_value(dotted) for name, dotted in visual.value_names_.items()})
     bodies = _points(logs.of('pendulum/bodies')[-1], 'positions')
     np.testing.assert_allclose(bodies, last * [1, -1])
     rods = _points(logs.of('pendulum/rods')[-1], 'strips')
@@ -90,7 +90,7 @@ def test_bodies_visual_logs_outline_once():
     logs = Logs()
     visual = BodiesVisual(('x', 'y'), outline=[circle], path=problem.elements[0].path, recording=logs).prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     assert len(logs.of('particle/outline')) == 1
     assert logs.static.count('particle/outline') == 1
 
@@ -103,9 +103,9 @@ def test_bodies_visual_bounds_cover_rods_at_full_length():
 
 
 def test_bodies_visual_is_registered():
-    """Test that a Rerun observer draws an element whose visual spec names `bodies` with the bodies visual."""
+    """Test that a Rerun observer draws an element whose visual names `bodies` with the bodies visual."""
     problem = CircularBilliardSystem().prepare().simulate(until=0).problem
-    element = replace(problem.elements[0], visual=VisualSpec('bodies', {'positions': ('x', 'y')}))
+    element = replace(problem.elements[0], visual=('bodies', {'positions': ('x', 'y')}))
     problem = replace(problem, elements=(element, *problem.elements[1:]))
     assert isinstance(RerunObserver().prepare(problem).visuals_[0], BodiesVisual)
 
@@ -115,7 +115,7 @@ def test_bodies_visual_rejects_positions_of_wrong_shape():
     problem, frames = _frames(CircularBilliardSystem().prepare(), steps=1, dt=0.05)
     visual = BodiesVisual(lambda x, **_: np.array([x, x, x, x]), path=problem.elements[0].path, recording=Logs())
     with pytest.raises(ValidationError, match='pairs of coordinates'):
-        visual.prepare(problem).run(frames[0])
+        visual.prepare(problem).apply(frames[0])
 
 
 def test_bodies_visual_draws_a_path_in_three_dimensions():
@@ -124,7 +124,30 @@ def test_bodies_visual_draws_a_path_in_three_dimensions():
     logs = Logs()
     visual = BodiesVisual(('x', 'y', 'z'), path=problem.elements[0].path, recording=logs).prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     assert type(logs.of('charge/bodies')[-1]).__name__ == 'Points3D'
     assert type(logs.of('charge/trail')[-1]).__name__ == 'LineStrips3D'
     assert type(visual.views_[0]).__name__ == 'Spatial3DView'
+
+
+def _bob(theta, l, **_):
+    """Return the bob of a pendulum of length `l` hanging from the origin."""
+    return np.array([[l * np.sin(theta), -l * np.cos(theta)]])
+
+
+def test_bodies_visual_reads_the_parameters_of_the_interactions_that_bind_its_element():
+    """Test that the positions read the length `l` of the swing that binds the bob, after `set_params` too."""
+    swing = Interaction(
+        'swing',
+        roles={'target': 'bob'},
+        params={'l': 2.0},
+        laws=lambda s: [RateLaw(s.target.theta, 0 * s.l)],
+    )
+    system = System(elements=[Element('bob', values={'theta': np.pi / 2})], interactions=[swing])
+    for length in (2.0, 3.0):
+        problem, frames = _frames(system.set_params(swing__l=length).prepare(), steps=1, dt=0.1)
+        logs = Logs()
+        visual = BodiesVisual(_bob, path='bob', recording=logs).prepare(problem)
+        visual.apply(frames[-1])
+        assert visual.value_names_['l'] == 'swing.l'
+        np.testing.assert_allclose(_points(logs.of('bob/bodies')[-1], 'positions'), [[length, 0.0]], atol=1e-12)

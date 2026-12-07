@@ -8,19 +8,16 @@ from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
 
-from ...components.laws import ObjectiveLaw
-from ...components.spaces import BaseNeighborhood, ContinuousSpace, LatticeSpace, NetworkSpace
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
+from ...components.spaces import BaseNeighborhood
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
-from ._monte_carlo import MonteCarloSolver
-from ._objective import BaseObjectiveSolver
+from ..problems import Problem
+from ._lattice import LatticeSolver
+from ._solver import Solver
 
 
-class MetropolisSolver(BaseObjectiveSolver):
+class MetropolisSolver(Solver):
     """A solver that samples states by the Boltzmann weight of an objective.
 
     Every unit of time is one sweep in which each target state takes a proposal `x + step * N(0, 1)`, kept with the
@@ -41,8 +38,8 @@ class MetropolisSolver(BaseObjectiveSolver):
         >>> from skcomplex.core.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
-        >>> system = IsingSystem(size=8, temperature=1.0, solver=solver).prepare()
-        >>> abs(float(system.simulate(until=50).get_values('spins.spin')[-1].mean()))
+        >>> system = IsingSystem(shape=8, temperature=1.0, solver=solver, until=50).prepare()
+        >>> abs(float(system.simulate().get_values('spins.spin')[-1].mean()))
         1.0
     """
 
@@ -53,12 +50,10 @@ class MetropolisSolver(BaseObjectiveSolver):
         step: float = 0.1,
         moves: Mapping[str, str | Callable[..., object]] | None = None,
         rule: str = 'metropolis',
-        schedule: str = 'checkerboard',
+        schedule: str = 'auto',
         neighborhood: BaseNeighborhood | None = None,
         values: Mapping[str, Sequence[float]] | None = None,
         width: float = 1.0,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
         """Store the settings of the solver.
 
@@ -77,7 +72,8 @@ class MetropolisSolver(BaseObjectiveSolver):
                 The acceptance of the moves of members, `'metropolis'`, `'glauber'`, or `'heat-bath'`.
 
             schedule:
-                The order of the moves of members, `'checkerboard'`, `'colored'`, or `'random-sequential'`.
+                The order of the moves of members, `'checkerboard'`, `'colored'`, `'random-sequential'`, or `'auto'`
+                for the checkerboard when the lattice allows it and the random sequential order otherwise.
 
             neighborhood:
                 The neighbourhood the local objective of a member reduces over, or `None` for the von Neumann
@@ -88,14 +84,8 @@ class MetropolisSolver(BaseObjectiveSolver):
 
             width:
                 The largest change of a rotation, or the deviation of a Gaussian move.
-
-            random_state:
-                The seed or generator of the proposals and acceptances.
-
-            until:
-                The end time of the run the solver prepares for.
         """
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.temperature = temperature
         self.step = step
         self.moves = moves
@@ -105,40 +95,45 @@ class MetropolisSolver(BaseObjectiveSolver):
         self.values = values
         self.width = width
 
-    def _get_member_solver(self) -> MonteCarloSolver:
+    def _get_member_solver(self) -> LatticeSolver:
         """Return the solver of the sweeps of members, which carries the moves."""
-        return _MemberMetropolisSolver(metropolis=self, random_state=self.random_state, until=self.until)
+        return _MemberMetropolisSolver(metropolis=self)
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_StaticTime},
-            space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
-            laws={ObjectiveLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'static solution',
+                time=frozenset({'static'}),
+                space=frozenset(
+                    {'cell complex', 'continuous', 'hypergraph', 'lattice', 'network', 'none', 'phase space'},
+                ),
+                law_forms=frozenset({'objective'}),
+                orders=frozenset({'integer'}),
+            ),
         )
 
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.STATIC
-
-    def _prepare(self, context: ProblemSpec | None) -> None:
-        """Prepare the solver for a problem, reading the objective.
-
-        Args:
-            context:
-                The compiled problem.
+    def _check(self) -> None:
+        """Raise an error for a temperature or a step that is not positive.
 
         Raises:
             ValidationError:
                 The temperature or the step is not positive.
         """
-        for name in ('temperature', 'step'):
-            if not getattr(self, name) > 0:
-                error_msg = f'The {name} of MetropolisSolver must be positive, but it is {getattr(self, name)!r}.'
+        super()._check()
+        for name, value in {'temperature': self.temperature, 'step': self.step}.items():
+            if not value > 0:
+                error_msg = f'The {name} of MetropolisSolver must be positive, but it is {value!r}.'
                 raise ValidationError(error_msg)
+
+    def _prepare(self, context: Problem | None) -> None:
+        """Prepare the solver for a problem, reading the objective.
+
+        Args:
+            context:
+                The compiled problem.
+        """
         super()._prepare(context)
         self.evaluate_ = self._get_objective_function(self.problem_)
 
@@ -167,14 +162,14 @@ class MetropolisSolver(BaseObjectiveSolver):
         for _ in range(max(1, math.ceil(until - t - 1e-9))):
             for index in self.problem_.objective_targets:
                 proposal = state.copy()
-                proposal[index] += self.step * self.rng_.standard_normal()
+                proposal[index] += self.step * self.random_state_.standard_normal()
                 proposed, _ = self.evaluate_(proposal, p)
-                if self.rng_.random() < math.exp(min(0.0, -(proposed - energy) / self.temperature)):
+                if self.random_state_.random() < math.exp(min(0.0, -(proposed - energy) / self.temperature)):
                     state, energy = proposal, proposed
         return state
 
 
-class _MemberMetropolisSolver(MonteCarloSolver):
+class _MemberMetropolisSolver(LatticeSolver):
     """A solver of the sweeps of members by the moves of a Metropolis solver.
 
     The compiler reads the moves of `metropolis` to turn the objective of every member into a Monte Carlo sweep.
@@ -182,20 +177,12 @@ class _MemberMetropolisSolver(MonteCarloSolver):
     Args:
         metropolis:
             The Metropolis solver whose moves the sweeps follow.
-
-        random_state:
-            The seed or generator of the proposals and acceptances.
-
-        until:
-            The end time of the run the solver prepares for.
     """
 
     def __init__(
         self,
         *,
         metropolis: MetropolisSolver,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.metropolis = metropolis

@@ -6,21 +6,26 @@ The traders switch between fundamentalism and chartism.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
-from ....core.components.laws.utils import normal, uniform, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
 
 def _get_share(s: SimpleNamespace) -> Expression:
-    """Return the share of fundamentalists `n = k / N` of the market."""
-    return s.k / s.n_traders
+    """Return the share of fundamentalists `n = k / N` of the market, with the number of traders of the equations."""
+    return s.market.k / s.equations.n_traders
+
+
+OBSERVABLES = (Observable('fundamentalists', _get_share),)
 
 
 class KirmanExchangeRateSystem(DynamicalSystem):
@@ -40,7 +45,7 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     switch within a few thousand steps.
 
     The system has the deviation `market.x` and the number of fundamentalists `market.k`. The observable of the system
-    is the share of fundamentalists `market.fundamentalists`.
+    is the share of fundamentalists `fundamentalists`.
 
     Args:
         x:
@@ -73,30 +78,53 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Caiani et al. 2016 §1.3.2
+        - Kirman 1993
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KirmanExchangeRateSystem
-        >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.elements[0].values['g']
+        >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.get_params()['equations__g']
         1.2
     """
 
-    field = 'economics/finance'
-    topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
-    references = ('Caiani et al. 2016 §1.3.2', 'Kirman 1993')
-    until = 20000
-    draws = True
-    observables = (Observable('fundamentalists', _get_share, element='market'),)
+    _topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
+    _draws = True
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         k: int = 15,
-        *,
         n_traders: int = 30,
         r: float = 0.01,
         v: float = 0.5,
@@ -105,10 +133,30 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         epsilon: float = 0.005,
         delta: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20000.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='market',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.k = k
         self.n_traders = n_traders
@@ -118,14 +166,6 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         self.sigma = sigma
         self.epsilon = epsilon
         self.delta = delta
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'market'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -154,20 +194,18 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     def _get_deviation(s: SimpleNamespace) -> Expression:
         """Return the next deviation, which clears the market, with a shock of the supply."""
         market = s.target
-        n = _get_share(market)
+        n = market.k / s.n_traders
         chartists = 1 - n
-        deviation = (
-            (1 - market.v * n + market.g * chartists) * market.x - market.g * chartists * market.x(t=s.t - 1)
-        ) / (1 + market.r)
-        return deviation + market.sigma * normal('supply', 0, 1)
+        deviation = ((1 - s.v * n + s.g * chartists) * market.x - s.g * chartists * market.x(t=s.t - 1)) / (1 + s.r)
+        return deviation + s.sigma * draw('supply', 'norm', loc=0, scale=1)
 
     @staticmethod
     def _get_recruitment(s: SimpleNamespace) -> Expression:
         """Return the next number of fundamentalists after one trader meets another."""
         market = s.target
-        n = _get_share(market)
-        recruit = (1 - market.delta) / (market.n_traders - 1)
-        up = (1 - n) * (market.epsilon + recruit * market.k)
-        down = n * (market.epsilon + recruit * (market.n_traders - market.k))
-        draw = uniform('meeting', 0, 1)
-        return market.k + where(draw < up, 1, where(draw < up + down, -1, 0))
+        n = market.k / s.n_traders
+        recruit = (1 - s.delta) / (s.n_traders - 1)
+        up = (1 - n) * (s.epsilon + recruit * market.k)
+        down = n * (s.epsilon + recruit * (s.n_traders - market.k))
+        meeting = draw('meeting', 'uniform')
+        return market.k + where(meeting < up, 1, where(meeting < up + down, -1, 0))

@@ -8,14 +8,12 @@ from ._hamiltonian import HamiltonianInteraction
 from ._invariants import NoetherResult, noether, poisson_brackets
 from ._lagrangian import LagrangianInteraction
 from ._pendulum_swing import PendulumSwingInteraction
-from ._symmetry_spec import SymmetrySpec
 
 __all__: list[str] = [
     'HamiltonianInteraction',
     'LagrangianInteraction',
     'NoetherResult',
     'PendulumSwingInteraction',
-    'SymmetrySpec',
     'noether',
     'poisson_brackets',
 ]

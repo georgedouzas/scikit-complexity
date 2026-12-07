@@ -6,26 +6,28 @@ The frequencies are in the diffusion limit.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+
+KIMURA_DIFFUSION_SOLVER = SDESolver(dt=0.001)
 
 
 class AlleleFrequencyElement(Element):
-    """Frequency `x` of an allele in a population, with the scaled selection `Ns` of the allele.
+    """Frequency `x` of an allele in a population, which `KimuraDriftInteraction` moves by selection and drift.
 
     Args:
         label:
@@ -34,16 +36,13 @@ class AlleleFrequencyElement(Element):
         x:
             The initial frequency.
 
-        Ns:
-            The scaled selection, the population size times the excess fitness.
-
-        size:
+        n_members:
             The number of replicate populations, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AlleleFrequencyElement
-        >>> AlleleFrequencyElement('allele', Ns=2.0).Ns
-        2.0
+        >>> AlleleFrequencyElement('allele', x=0.2).x
+        0.2
     """
 
     def __init__(
@@ -51,19 +50,17 @@ class AlleleFrequencyElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed(0, 1)] = 0.5,
-        Ns: float = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
-        self.Ns = Ns
 
 
 class KimuraDriftInteraction(Interaction):
     """Selection and genetic drift of an allele frequency, Kimura's diffusion.
 
     The population is large. The frequency follows the Itô equation `dx = N s x (1 - x) dt + sqrt(2 x (1 - x)) dW`,
-    the continuum limit of the Moran process with the scaled selection `N s` of the target, in units of `N`
+    the continuum limit of the Moran process with the scaled selection `Ns`, in units of `N`
     generations. The frequencies 0 and 1, loss and fixation, are absorbing, and a boundary keeps the frequency between
     them.
 
@@ -72,7 +69,10 @@ class KimuraDriftInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the alleles, whose values are `x` and `Ns`.
+            The path of the alleles, whose value is `x`.
+
+        Ns:
+            The scaled selection, the population size times the excess fitness.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import KimuraDriftInteraction
@@ -80,15 +80,16 @@ class KimuraDriftInteraction(Interaction):
         'alleles'
     """
 
-    law_classes = (
+    _law_classes = (
         UpdateLaw,
         NoiseLaw,
         RateLaw,
     )
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, Ns: float = 0.0) -> None:
         super().__init__(label)
         self.target = target
+        self.Ns = Ns
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the selection, the drift, and the absorbing boundaries of the frequency.
@@ -98,7 +99,7 @@ class KimuraDriftInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        x, Ns = context.target.x, context.target.Ns
+        x, Ns = context.target.x, context.Ns
         variance = clip(x * (1 - x), low=0)
         self.laws_ = [
             RateLaw(x, Ns * variance),
@@ -130,51 +131,85 @@ class KimuraDiffusionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kimura 1955
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import KimuraDiffusionSystem
-        >>> KimuraDiffusionSystem(replicates=10).prepare().system_.elements[0].size
+        >>> KimuraDiffusionSystem(replicates=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'biology/evolution'
-    topics = ('population genetics', 'genetic drift', 'fixation', 'sde', 'diffusion')
-    references = ('Kimura 1955', 'Bertin 2021')
-    until = 10.0
-    dt = 0.05
+    _topics = ('population genetics', 'genetic drift', 'fixation', 'sde', 'diffusion')
 
     def __init__(
         self,
-        x: float = 0.1,
         *,
+        x: float = 0.1,
         Ns: float = 2.0,
         replicates: int = 500,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = KIMURA_DIFFUSION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.Ns = Ns
         self.replicates = replicates
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of replicate populations.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        alleles = AlleleFrequencyElement('alleles', x=self.x, Ns=self.Ns, size=self.replicates)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of replicate populations."""
+        alleles = AlleleFrequencyElement('alleles', x=self.x, n_members=self.replicates)
+        return System(
             self.label,
             elements=[alleles],
-            interactions=[KimuraDriftInteraction('drift', target='alleles')],
-            solver=EulerMaruyamaSolver(dt=0.001),
+            interactions=[KimuraDriftInteraction('drift', target='alleles', Ns=self.Ns)],
         )

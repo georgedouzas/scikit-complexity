@@ -6,13 +6,13 @@ Birth-death processes give the number of customers waiting at a desk.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
@@ -20,7 +20,7 @@ from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class QueueElement(Element):
@@ -33,7 +33,7 @@ class QueueElement(Element):
         n:
             The initial number of customers, one per queue or shared.
 
-        size:
+        n_members:
             The number of queues, or `None` for one.
 
     Examples:
@@ -42,8 +42,8 @@ class QueueElement(Element):
         3.0
     """
 
-    def __init__(self, label: str, *, n: Annotated[float, NN] = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, n: Annotated[float, NN] = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.n = n
 
 
@@ -71,7 +71,7 @@ class ServiceInteraction(Interaction):
         0.8
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -127,52 +127,93 @@ class BirthDeathQueueSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Kendall 1953
+        - Feller 1968
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BirthDeathQueueSystem
-        >>> BirthDeathQueueSystem(5).prepare().system_.elements[0].size
+        >>> BirthDeathQueueSystem(n_queues=5).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('jump process', 'birth-death process', 'queueing')
-    references = ('Bertin 2021', 'Kendall 1953', 'Feller 1968')
-    until = 200.0
-    dt = 0.5
+    _topics = ('jump process', 'birth-death process', 'queueing')
 
     def __init__(
         self,
-        n_queues: int = 100,
         *,
+        n_queues: int = 100,
         arrival_rate: float = 0.5,
         service_rate: float = 1.0,
         n: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_queues = n_queues
         self.arrival_rate = arrival_rate
         self.service_rate = service_rate
         self.n = n
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the queues and their service."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the queues and their service."""
         service = ServiceInteraction(
             'service',
             target='queues',
             arrival_rate=self.arrival_rate,
             service_rate=self.service_rate,
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[QueueElement('queues', n=self.n, size=self.n_queues)],
+            elements=[QueueElement('queues', n=self.n, n_members=self.n_queues)],
             interactions=[service],
         )

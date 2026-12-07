@@ -4,7 +4,7 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
@@ -16,7 +16,6 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 from scipy.spatial import Delaunay
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -24,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 CUTS = 2
 
@@ -54,7 +53,7 @@ class TrailSegmentElement(Element):
         passable:
             1 while the segment can be walked and 0 once it is cut.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -69,9 +68,9 @@ class TrailSegmentElement(Element):
         *,
         tau: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         passable: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.tau = tau
         self.passable = passable
 
@@ -136,11 +135,11 @@ class ColonySearchInteraction(Interaction):
         20
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('shortest',)
+    _reports: ClassVar[tuple[str, ...]] = ('shortest',)
 
     def __init__(
         self,
@@ -181,9 +180,9 @@ class ColonySearchInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.search)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._search)]
 
-    def search(self, system: SystemView) -> None:
+    def _search(self, system: SystemView) -> None:
         """Run one round of ants and update the pheromone.
 
         At the round `cut`, the round also cuts the best path.
@@ -205,28 +204,37 @@ class ColonySearchInteraction(Interaction):
             is_open = self._disrupt(is_open, best)
             tau[~is_open] = 0.0
             system.storage['cut'] = True
-        paths = [self._walk(tau, is_open, system.rng) for _ in range(self.ants)]
+        weights = system.get_parameter('alpha'), system.get_parameter('beta')
+        paths = [self._walk(tau, is_open, system.random_state, weights) for _ in range(self.ants)]
         found = [path for path in paths if path]
         lengths = np.asarray(self.lengths, dtype=float)
         deposit = np.zeros_like(tau)
         shortest = np.inf
         for path in found:
             total = float(lengths[path].sum())
-            deposit[path] += self.Q / total
+            deposit[path] += system.get_parameter('Q') / total
             if total < shortest:
                 shortest = total
                 system.storage['best'] = path
-        tau = ((1 - self.rho) * tau + deposit) * is_open
+        tau = ((1 - system.get_parameter('rho')) * tau + deposit) * is_open
         for item, level, state in zip(segments, tau, is_open, strict=True):
             item.tau = float(level)
             item.passable = float(state)
         system.report('shortest', shortest if np.isfinite(shortest) else float('nan'))
 
-    def _walk(self, tau: Array, is_open: npt.NDArray[np.bool_], rng: np.random.Generator) -> list[int]:
+    def _walk(
+        self,
+        tau: Array,
+        is_open: npt.NDArray[np.bool_],
+        rng: np.random.Generator,
+        weights: tuple[float, float],
+    ) -> list[int]:
         """Return the segments of the loop-free path of one ant to the target.
 
-        The path has no segment if the ant does not arrive.
+        The weights are the exponents `alpha` of the pheromone and `beta` of the inverse length. The path has no segment
+        if the ant does not arrive.
         """
+        alpha, beta = weights
         neighbours = self._get_neighbours()
         lengths = np.asarray(self.lengths, dtype=float)
         vertex, visited = self.start, [self.start]
@@ -235,7 +243,7 @@ class ColonySearchInteraction(Interaction):
             if not options:
                 return []
             edges = np.array([edge for _, edge in options])
-            scores = tau[edges] ** self.alpha * (1 / lengths[edges]) ** self.beta + 1e-12
+            scores = tau[edges] ** alpha * (1 / lengths[edges]) ** beta + 1e-12
             vertex = options[int(rng.choice(len(options), p=scores / scores.sum()))][0]
             if vertex in visited:
                 visited = visited[: visited.index(vertex) + 1]
@@ -320,33 +328,54 @@ class AntColonyOptimizationSystem(BaseSystem):
         cut:
             The round at which the best path is cut, or `None` for none.
 
-        seed:
-            The seed of the points.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the points.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dorigo 1992
+        - Argun et al. 2021
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import AntColonyOptimizationSystem
-        >>> AntColonyOptimizationSystem(10).prepare().system_.interactions[0].ants
+        >>> AntColonyOptimizationSystem(n_points=10, random_state=0).prepare().system_.interactions[0].ants
         20
     """
 
-    field = 'biology/collective_behaviour'
-    topics = ('ant colony optimization', 'stigmergy', 'shortest path', 'agents')
-    references = ('Dorigo 1992', 'Argun et al. 2021')
-    until = 100
+    _topics = ('ant colony optimization', 'stigmergy', 'shortest path', 'agents')
 
     def __init__(
         self,
-        n_points: int = 40,
         *,
+        n_points: int = 40,
         ants: int = 20,
         steps: int = 80,
         alpha: float = 0.8,
@@ -354,12 +383,29 @@ class AntColonyOptimizationSystem(BaseSystem):
         rho: float = 0.5,
         Q: float = 1.0,
         cut: int | None = None,
-        seed: int | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_points = n_points
         self.ants = ants
         self.steps = steps
@@ -368,17 +414,10 @@ class AntColonyOptimizationSystem(BaseSystem):
         self.rho = rho
         self.Q = Q
         self.cut = cut
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of ants that find the shortest path on a Delaunay road network.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        points = np.random.default_rng(self.seed).random((self.n_points, 2))
+    def _build_system(self) -> System:
+        """Return the system of ants that find the shortest path on a Delaunay road network."""
+        points = check_random_state(self.random_state).random((self.n_points, 2))
         triangles = Delaunay(points).simplices
         pairs = {
             (int(min(a, b)), int(max(a, b))) for triangle in triangles for a, b in itertools.combinations(triangle, 2)
@@ -387,7 +426,7 @@ class AntColonyOptimizationSystem(BaseSystem):
         lengths = [float(np.linalg.norm(points[a] - points[b])) for a, b in edges]
         start = int(np.argmin(np.linalg.norm(points, axis=1)))
         target = int(np.argmin(np.linalg.norm(points - 1.0, axis=1)))
-        roads = TrailSegmentElement('roads', size=len(edges))
+        roads = TrailSegmentElement('roads', n_members=len(edges))
         search = ColonySearchInteraction(
             'search',
             segments='roads',
@@ -403,4 +442,4 @@ class AntColonyOptimizationSystem(BaseSystem):
             Q=self.Q,
             cut=self.cut,
         )
-        self.system_ = System(self.label, elements=[roads], interactions=[search])
+        return System(self.label, elements=[roads], interactions=[search])

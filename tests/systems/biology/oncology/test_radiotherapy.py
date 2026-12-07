@@ -10,7 +10,7 @@ PRECISE = ScipyODESolver(rtol=1e-10, atol=1e-12)
 
 def _run(system, until, dt):
     """Return the trajectory of a system integrated tightly."""
-    return system.set_params(solver=PRECISE).prepare().simulate(dt=dt, random_state=0, until=until)
+    return system.set_params(solver=PRECISE).prepare().simulate(dt=dt, until=until)
 
 
 def test_lq_radiosensitizer_fraction_survival():

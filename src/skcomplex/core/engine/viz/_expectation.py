@@ -14,12 +14,12 @@ from sage.all__sagemath_symbolics import SR
 from ...components.spaces import LatticeSpace
 from ...errors import ValidationError
 from ...types import Array
-from ..compile.passes._operator_compiler import OperatorCompiler
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..compile._operator_compiler import OperatorCompiler
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ..problems._operator_kernel import OperatorKernel
-from ..problems._operator_problem_spec import OperatorProblemSpec
-from ..problems._operator_view_spec import _OperatorViewSpec
+from ..problems._operator_lowering import _OperatorView
+from ..problems._operator_problem import OperatorProblem
 from ._base import BaseVisual
 from ._images import SPACE_TIME, ImageVisual
 
@@ -57,7 +57,7 @@ class ExpectationVisual(ImageVisual):
         ExpectationVisual(high=1.0, low=-1.0)
     """
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the local expectations of an operator element or group at one frame.
 
         Args:
@@ -71,7 +71,7 @@ class ExpectationVisual(ImageVisual):
                 The frame.
         """
         problem = frame.problem
-        if not isinstance(problem, OperatorProblemSpec):
+        if not isinstance(problem, OperatorProblem):
             return
         values = self._get_local_values(problem, element.path, frame.state)
         shape = self._get_shape_of(element)
@@ -87,8 +87,8 @@ class ExpectationVisual(ImageVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the views of an operator element, group, or particle.
 
@@ -105,7 +105,7 @@ class ExpectationVisual(ImageVisual):
             views:
                 The space-time view first in one dimension, then the image view, or one time series view.
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         shape = self._get_shape_of(element)
         if shape is None:
@@ -118,7 +118,7 @@ class ExpectationVisual(ImageVisual):
         return views
 
     @staticmethod
-    def _get_profile_name(element: CompiledElementSpec) -> str:
+    def _get_profile_name(element: CompiledElement) -> str:
         """Return the name of the local values of a group.
 
         It is its displayed operator, or `probability` for a particle.
@@ -128,7 +128,7 @@ class ExpectationVisual(ImageVisual):
         return str(ExpectationVisual._get_view_of(element).display)
 
     @staticmethod
-    def _get_view_of(element: CompiledElementSpec) -> _OperatorViewSpec:
+    def _get_view_of(element: CompiledElement) -> _OperatorView:
         """Return the operator view of a compiled element, of its first member for a group.
 
         Args:
@@ -150,24 +150,24 @@ class ExpectationVisual(ImageVisual):
         return OperatorCompiler._get_view_of(member)
 
     @staticmethod
-    def _get_shape_of(element: CompiledElementSpec) -> tuple[int, ...] | None:
+    def _get_shape_of(element: CompiledElement) -> tuple[int, ...] | None:
         """Return the lattice shape of the local values of an operator group or particle.
 
         It returns `None` for scalars.
         """
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if element.members is None and ExpectationVisual._get_view_of(element).display is not None:
             return None
         return space.shape_ if isinstance(space, LatticeSpace) else (int(element.members or 0) or -1,)
 
     @staticmethod
-    def _get_probabilities(problem: OperatorProblemSpec, x: Array) -> npt.NDArray[np.float64]:
+    def _get_probabilities(problem: OperatorProblem, x: Array) -> npt.NDArray[np.float64]:
         """Return the probability of every basis state of the whole space."""
         state = problem._get_state_of(x)
         return np.abs(state) ** 2 if problem.pure else np.real(np.diagonal(state))
 
     @staticmethod
-    def _get_local_matrices(problem: OperatorProblemSpec, path: str, name: str) -> list[sp.csr_array]:
+    def _get_local_matrices(problem: OperatorProblem, path: str, name: str) -> list[sp.csr_array]:
         """Return the matrices on the whole space of one local operator.
 
         There is one per member of an element or group.
@@ -187,7 +187,7 @@ class ExpectationVisual(ImageVisual):
 
     @staticmethod
     def _get_local_values(
-        problem: OperatorProblemSpec,
+        problem: OperatorProblem,
         path: str,
         x: Array,
     ) -> dict[str, npt.NDArray[np.float64] | float]:

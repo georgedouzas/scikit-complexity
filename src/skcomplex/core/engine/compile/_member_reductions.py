@@ -10,21 +10,19 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import RR, SR, Expression, I
 
 from ...base import BaseConfig
-from ...components import EntrySpec
-from ...components.laws._reduction_spec import _ReductionSpec
-from ...components.laws.utils._reductions import reductions_in
 from ...errors import RoleError, ValidationError
 from .._utils import symbol, symbols_of
-from ..problems._read_spec import _ReadSpec
-from ..problems._reduction_kernel import ReductionKernel
+from ..problems import Entry
+from ..problems._reduction_kernel import ReductionKernel, _Read
+from ._compilation import _Reduction
 
 
 class _MemberReductions(BaseConfig[None, object]):
     """Reductions in the member expression of an observable.
 
     They are compiled with the reduction lowering of laws. `prepare()` starts with the reads given and no reduction
-    found, and `run(expression)` sets `expression_`, the expression with every reduction replaced by the placeholder of
-    its value, compiling every reduction once.
+    found, and `apply(expression)` sets `expression_`, the expression with every reduction replaced by the placeholder
+    of its value, compiling every reduction once.
 
     Args:
         path:
@@ -56,7 +54,7 @@ class _MemberReductions(BaseConfig[None, object]):
             The expression the last run lowered, with placeholders, or the value it ran on when not an expression.
     """
 
-    reads_: dict[Expression, _ReadSpec]
+    reads_: dict[Expression, _Read]
     found_: dict[str, ReductionKernel]
     expression_: object
 
@@ -66,7 +64,7 @@ class _MemberReductions(BaseConfig[None, object]):
         path: str,
         group: str,
         size: int,
-        reads: Mapping[Expression, _ReadSpec],
+        reads: Mapping[Expression, _Read],
         time: Expression,
         parameters: int,
     ) -> None:
@@ -86,7 +84,7 @@ class _MemberReductions(BaseConfig[None, object]):
         """
         self.reads_, self.found_ = dict(self.reads), {}
 
-    def _run(self, inputs: object | None) -> None:
+    def _apply(self, inputs: object | None) -> None:
         """Set an expression with every reduction replaced by the placeholder of its value.
 
         Args:
@@ -108,7 +106,7 @@ class _MemberReductions(BaseConfig[None, object]):
         """
         if not isinstance(expression, Expression):
             return expression
-        placeholders = {item.call: self._get_placeholder(item) for item in reductions_in(expression)}
+        placeholders = {item.call: self._get_placeholder(item) for item in _Reduction._get_all_in(expression)}
         lowered = expression
         for call in sorted(placeholders, key=lambda item: -len(str(item))):
             lowered = lowered.subs({call: placeholders[call]})
@@ -119,7 +117,7 @@ class _MemberReductions(BaseConfig[None, object]):
         """Size of the parameter vector extended by the values of the reductions."""
         return max((item.entry.start + item.entry.size for item in self.found_.values()), default=self.parameters)
 
-    def _check_over(self, reduction: _ReductionSpec) -> None:
+    def _check_over(self, reduction: _Reduction) -> None:
         """Raise an error for a reduction over another group than the observable's."""
         read = self.reads_.get(reduction.over) if reduction.over is not None else None
         if reduction.over is None or (read is not None and read.per_member):
@@ -131,7 +129,7 @@ class _MemberReductions(BaseConfig[None, object]):
         )
         raise RoleError(error_msg)
 
-    def _read(self, item: Expression) -> _ReadSpec:
+    def _read(self, item: Expression) -> _Read:
         """Return how the reduction pass reads one symbol of a reduction."""
         if item not in self.reads_:
             error_msg = (
@@ -142,7 +140,7 @@ class _MemberReductions(BaseConfig[None, object]):
             raise ValidationError(error_msg)
         return self.reads_[item]
 
-    def _get_weights(self, reduction: _ReductionSpec) -> scipy.sparse.csr_array | None:
+    def _get_weights(self, reduction: _Reduction) -> scipy.sparse.csr_array | None:
         """Return the weights of a reduction as a CSR array after checking their shape."""
         if reduction.weights is None:
             return None
@@ -163,7 +161,7 @@ class _MemberReductions(BaseConfig[None, object]):
             raise ValidationError(error_msg)
         return scipy.sparse.csr_array(source, dtype=float)
 
-    def _get_placeholder(self, reduction: _ReductionSpec) -> Expression:
+    def _get_placeholder(self, reduction: _Reduction) -> Expression:
         """Return the placeholder of a reduction, compiling it the first time it is found."""
         key = str(reduction.call)
         if key in self.found_:
@@ -182,7 +180,7 @@ class _MemberReductions(BaseConfig[None, object]):
         index = len(self.found_)
         shape = (self.size,) if weights is not None else ()
         members = self.size if weights is not None else None
-        entry = EntrySpec(f'__observed_{index}', self.extent, shape, RR, members)
+        entry = Entry(f'__observed_{index}', self.extent, shape, RR, members)
         placeholder = symbol(f'_observed_{index}')
         reads = {item: self._read(item) for item in sorted(symbols, key=str)}
         self.found_[key] = ReductionKernel(
@@ -198,5 +196,5 @@ class _MemberReductions(BaseConfig[None, object]):
             time=self.time,
         ).prepare()
         indices = entry.start + np.arange(self.size) if weights is not None else entry.start
-        self.reads_[placeholder] = _ReadSpec(False, indices, entry)
+        self.reads_[placeholder] = _Read(False, indices, entry)
         return placeholder

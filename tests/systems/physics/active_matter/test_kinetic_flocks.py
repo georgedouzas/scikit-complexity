@@ -12,7 +12,13 @@ from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
 def polarization_change(density: float, transition: float) -> float:
     """Return the ratio of the final and initial polarization moments of a homogeneous flock."""
     angles = 32
-    system = BertinDrozGregoireSystem(1, angles, density=density * transition, interaction_range=0.5, noise=0.5)
+    system = BertinDrozGregoireSystem(
+        positions=1,
+        angles=angles,
+        density=density * transition,
+        interaction_range=0.5,
+        noise=0.5,
+    )
     trajectory = system.prepare().simulate(until=2.0, dt=2.0)
     values = np.asarray(trajectory.get_values('flock.x'))
     theta = 2 * np.pi * (np.arange(angles) + 0.5) / angles

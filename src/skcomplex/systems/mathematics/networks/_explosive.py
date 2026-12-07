@@ -6,25 +6,26 @@ Edges chosen by the Achlioptas product rule delay and sharpen the giant componen
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import components
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 
-SIZE_VISUAL = VisualSpec('sites', {'states': ['cluster_size']})
+SIZE_VISUAL = ('sites', {'states': ['cluster_size']})
 
 
 class ClusterNodeElement(Element):
@@ -49,7 +50,7 @@ class ClusterNodeElement(Element):
         1.0
     """
 
-    visual = SIZE_VISUAL
+    _visual = SIZE_VISUAL
 
     def __init__(
         self,
@@ -85,35 +86,78 @@ class ExplosivePercolationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Achlioptas, D'Souza, and Spencer 2009
+        - Artime et al. 2025
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
-        >>> trajectory = ExplosivePercolationSystem(100).prepare().simulate(until=50, random_state=0)
+        >>> trajectory = ExplosivePercolationSystem(n_nodes=100, random_state=0, until=50).prepare().simulate()
         >>> len(trajectory.get_network(-1).sources)
         50
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
-    references = ("Achlioptas, D'Souza, and Spencer 2009", 'Artime et al. 2025')
-    until = 1000
-    observables = (Observable('largest', group='nodes', variable='cluster_size', reduce='max'),)
+    _topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
 
     def __init__(
         self,
-        n_nodes: int = 1000,
         *,
+        n_nodes: int = 1000,
         candidates: int = 2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('largest', group='nodes', variable='cluster_size', kind='max'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.candidates = candidates
 
@@ -125,9 +169,8 @@ class ExplosivePercolationSystem(BaseSystem):
         """
         return node.cluster_size * node.source.cluster_size
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to explosive percolation, whose product rule delays and sharpens the giant component."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return explosive percolation, whose product rule delays and sharpens the giant component."""
         space = NetworkSpace(nx.empty_graph(self.n_nodes))
         nodes = ClusterNodeElement('nodes', space=space)
         links = Element('links', space=space, on='edges')
@@ -135,13 +178,18 @@ class ExplosivePercolationSystem(BaseSystem):
             Interaction(
                 'size',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, reduce='size'))],
+                laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, kind='size'))],
             ),
             Interaction(
                 'linking',
                 laws=[
-                    UpdateLaw(TopologyRequestSpec('add-edge', candidates=self.candidates, score=self._get_product), 1),
+                    UpdateLaw(
+                        None,
+                        1,
+                        request='add-edge',
+                        request_params={'candidates': self.candidates, 'score': self._get_product},
+                    ),
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[nodes, links], interactions=interactions, space=space)
+        return System(self.label, elements=[nodes, links], interactions=interactions, space=space)

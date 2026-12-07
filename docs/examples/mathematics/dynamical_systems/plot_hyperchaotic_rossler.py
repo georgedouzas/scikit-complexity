@@ -48,7 +48,7 @@ observer.recording_.flush()
 
 times = np.array([250, 500, 1000, 2000, 4000])
 spectra = np.array(
-    [lyapunov(HyperchaoticRosslerSystem(), until=until).exponents[:3] for until in times],
+    [lyapunov(HyperchaoticRosslerSystem(), kind_params={'until': until}).exponents[:3] for until in times],
 )
 fig, (orbit, spectrum) = plt.subplots(1, 2, figsize=(10, 4))
 orbit.plot(points[:, 0], points[:, 2], linewidth=0.3)

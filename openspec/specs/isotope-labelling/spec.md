@@ -9,8 +9,8 @@ labelling patterns and fluxes, with confidence intervals and a goodness-of-fit t
 ## Requirements
 
 ### Requirement: Reactions declare atom transitions
-`AtomMapSpec` of `skcomplex.systems.biology.systems_biology` SHALL pair each reactant and product occurrence of a
-reaction with a string of atom letters, so that every traced atom of a product names the reactant atom it comes from.
+An atom map of `labelling(atoms=...)` in `skcomplex.systems.biology.systems_biology`, a tuple `(reaction,
+reactants, products)`, SHALL pair each reactant and product occurrence of a reaction with a string of atom letters, so that every traced atom of a product names the reactant atom it comes from.
 Invalid maps SHALL raise a named error that names the reaction and the offending metabolite or letter.
 
 #### Scenario: Valid map

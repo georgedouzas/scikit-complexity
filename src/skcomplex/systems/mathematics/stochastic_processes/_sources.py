@@ -3,21 +3,21 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from .types import Matrix
 
 CHAIN = ((0.9, 0.1), (0.4, 0.6))
@@ -101,8 +101,8 @@ class MarkovChainInteraction(Interaction):
         'symbol'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -128,7 +128,7 @@ class MarkovChainInteraction(Interaction):
             sum(where(value == row, matrix[row][column], 0) for row in range(len(matrix)))
             for column in range(len(matrix[0]))
         ]
-        return categorical(name, weights)
+        return draw(name, 'categorical', weights=weights)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the draw of the next value and, with an emission matrix, of the symbol as the laws.
@@ -166,41 +166,80 @@ class MarkovSourceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lindgren 2024
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import MarkovSourceSystem
-        >>> MarkovSourceSystem().prepare().simulate(5, random_state=0).get_values('source.symbol').tolist()
+        >>> MarkovSourceSystem(random_state=0, until=5).prepare().simulate().get_values('source.symbol').tolist()
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
-    references = ('Lindgren 2024',)
-    until = 300
-    dt = 1
+    _topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
 
     def __init__(
         self,
-        transition: Matrix = CHAIN,
         *,
+        transition: Matrix = CHAIN,
         symbol: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.transition = transition
         self.symbol = symbol
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the source and its chain."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the source and its chain."""
+        return System(
             self.label,
             elements=[MarkovSourceElement('source', symbol=self.symbol)],
             interactions=[MarkovChainInteraction('chain', target='source', transition=self.transition)],
@@ -227,11 +266,37 @@ class HiddenMarkovSourceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lindgren 2024
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import HiddenMarkovSourceSystem
@@ -239,28 +304,41 @@ class HiddenMarkovSourceSystem(BaseSystem):
         ('source.hidden', 'source.symbol')
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
-    references = ('Lindgren 2024',)
-    until = 300
-    dt = 1
+    _topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
 
     def __init__(
         self,
+        *,
         transition: Matrix = CHAIN,
         emission: Matrix = EMISSION,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.transition = transition
         self.emission = emission
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the source and its hidden chain."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the source and its hidden chain."""
         chain = MarkovChainInteraction(
             'chain',
             target='source',
@@ -269,4 +347,4 @@ class HiddenMarkovSourceSystem(BaseSystem):
             state='hidden',
             observed='symbol',
         )
-        self.system_ = System(self.label, elements=[HiddenMarkovSourceElement('source')], interactions=[chain])
+        return System(self.label, elements=[HiddenMarkovSourceElement('source')], interactions=[chain])

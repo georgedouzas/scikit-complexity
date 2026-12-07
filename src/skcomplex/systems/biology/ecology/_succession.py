@@ -4,14 +4,14 @@
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -19,7 +19,7 @@ from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class StandElement(Element):
@@ -32,13 +32,10 @@ class StandElement(Element):
         volume:
             The initial stem volume.
 
-        mature:
-            The stem volume of the group in a mature forest.
-
     Examples:
         >>> from skcomplex.systems.biology.ecology import StandElement
-        >>> StandElement('keora', mature=196.11).mature
-        196.11
+        >>> StandElement('keora', volume=1.5).volume
+        1.5
     """
 
     def __init__(
@@ -46,11 +43,9 @@ class StandElement(Element):
         label: str,
         *,
         volume: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        mature: Annotated[float, RealSet.open(0, oo)] = 100.0,
     ) -> None:
         super().__init__(label)
         self.volume = volume
-        self.mature = mature
 
 
 class PioneerGrowthInteraction(Interaction):
@@ -84,13 +79,22 @@ class PioneerGrowthInteraction(Interaction):
         w_climax:
             The weight of the climax group in the competition.
 
+        mature:
+            The stem volume `V_mat` of the pioneers in a mature forest.
+
+        mature_intermediate:
+            The stem volume `V_mat,I` of the intermediate group in a mature forest.
+
+        mature_climax:
+            The stem volume `V_mat,C` of the climax group in a mature forest.
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import PioneerGrowthInteraction
         >>> PioneerGrowthInteraction('growth', target='keora', intermediate='gewa', climax='sundari').half_time
         3.65
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -102,6 +106,9 @@ class PioneerGrowthInteraction(Interaction):
         half_time: Annotated[float, RealSet.open(0, oo)] = 3.65,
         w_intermediate: Annotated[float, RealSet.closed_open(0, oo)] = 0.32,
         w_climax: Annotated[float, RealSet.closed_open(0, oo)] = 0.68,
+        mature: Annotated[float, RealSet.open(0, oo)] = 196.11,
+        mature_intermediate: Annotated[float, RealSet.open(0, oo)] = 80.0,
+        mature_climax: Annotated[float, RealSet.open(0, oo)] = 320.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -110,6 +117,9 @@ class PioneerGrowthInteraction(Interaction):
         self.half_time = half_time
         self.w_intermediate = w_intermediate
         self.w_climax = w_climax
+        self.mature = mature
+        self.mature_intermediate = mature_intermediate
+        self.mature_climax = mature_climax
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the `volume` of the target.
@@ -133,26 +143,27 @@ class PioneerGrowthInteraction(Interaction):
                 The rate of the volume of the pioneers.
         """
         s = namespace
-        volume, mature = s.target.volume, s.target.mature
-        suppression = clip(
-            1 - PioneerGrowthInteraction._get_crowding(s.intermediate, s.climax, s.w_intermediate, s.w_climax),
-            low=0,
+        volume, mature = s.target.volume, s.mature
+        crowding = PioneerGrowthInteraction._get_crowding(
+            s.intermediate.volume / s.mature_intermediate,
+            s.climax.volume / s.mature_climax,
+            s.w_intermediate,
+            s.w_climax,
         )
+        suppression = clip(1 - crowding, low=0)
         rate: Expression = (volume * (volume / mature - 2) + suppression * mature) / s.half_time
         return rate
 
     @staticmethod
     def _get_crowding(
-        first: SimpleNamespace,
-        second: SimpleNamespace,
+        first: Expression,
+        second: Expression,
         weight_first: Expression,
         weight_second: Expression,
     ) -> Expression:
-        """Return the weighted share of the mature volumes that two stands fill."""
+        """Return the weighted share of the mature volumes that two stands fill, given the share each fills."""
         total = weight_first + weight_second
-        return (
-            weight_first / total * first.volume / first.mature + weight_second / total * second.volume / second.mature
-        )
+        return weight_first / total * first + weight_second / total * second
 
 
 class SuccessionalGrowthInteraction(Interaction):
@@ -188,13 +199,19 @@ class SuccessionalGrowthInteraction(Interaction):
         seedlings:
             The constant input `a` of seedlings that averts extinction.
 
+        mature_first:
+            The stem volume `V_mat,1` of the first crowding stand in a mature forest.
+
+        mature_second:
+            The stem volume `V_mat,2` of the second crowding stand in a mature forest.
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import SuccessionalGrowthInteraction
         >>> SuccessionalGrowthInteraction('growth', target='gewa', first='gewa', second='sundari', g=0.1).g
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -207,6 +224,8 @@ class SuccessionalGrowthInteraction(Interaction):
         w_first: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         w_second: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         seedlings: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        mature_first: Annotated[float, RealSet.open(0, oo)] = 80.0,
+        mature_second: Annotated[float, RealSet.open(0, oo)] = 320.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -216,6 +235,8 @@ class SuccessionalGrowthInteraction(Interaction):
         self.w_first = w_first
         self.w_second = w_second
         self.seedlings = seedlings
+        self.mature_first = mature_first
+        self.mature_second = mature_second
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the `volume` of the target.
@@ -239,7 +260,12 @@ class SuccessionalGrowthInteraction(Interaction):
                 The rate of the volume of the target.
         """
         s = namespace
-        crowding = PioneerGrowthInteraction._get_crowding(s.first, s.second, s.w_first, s.w_second)
+        crowding = PioneerGrowthInteraction._get_crowding(
+            s.first.volume / s.mature_first,
+            s.second.volume / s.mature_second,
+            s.w_first,
+            s.w_second,
+        )
         rate: Expression = s.seedlings + s.g * s.target.volume * (1 - crowding)
         return rate
 
@@ -273,67 +299,126 @@ class MangroveSuccessionSystem(BaseSystem):
         seedlings:
             The constant input of Gewa and Sundari seedlings.
 
+        mature_keora:
+            The stem volume of Keora in a mature forest.
+
+        mature_gewa:
+            The stem volume of Gewa in a mature forest.
+
+        mature_sundari:
+            The stem volume of Sundari in a mature forest.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
+        - Tietjen and Huth 2006
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import MangroveSuccessionSystem
-        >>> [element.mature for element in MangroveSuccessionSystem().prepare().system_.elements]
-        [196.11, 80.0, 320.0]
+        >>> MangroveSuccessionSystem().prepare().system_.get_params()['keora_growth__mature']
+        196.11
     """
 
-    field = 'biology/ecology'
-    topics = ('succession', 'forest', 'ode', 'system dynamics', 'competition')
-    references = ('Bala et al. 2017', 'Tietjen and Huth 2006')
-    until = 300.0
-    dt = 1.0
+    _topics = ('succession', 'forest', 'ode', 'system dynamics', 'competition')
 
     def __init__(
         self,
+        *,
         keora: float = 0.0,
         gewa: float = 0.0,
         sundari: float = 0.0,
-        *,
         g_gewa: float = 0.05,
         g_sundari: float = 0.03,
         seedlings: float = 0.01,
+        mature_keora: Annotated[float, RealSet.open(0, oo)] = 196.11,
+        mature_gewa: Annotated[float, RealSet.open(0, oo)] = 80.0,
+        mature_sundari: Annotated[float, RealSet.open(0, oo)] = 320.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.keora = keora
         self.gewa = gewa
         self.sundari = sundari
         self.g_gewa = g_gewa
         self.g_sundari = g_sundari
         self.seedlings = seedlings
+        self.mature_keora = mature_keora
+        self.mature_gewa = mature_gewa
+        self.mature_sundari = mature_sundari
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the regrowth of a mangrove forest after a clear cut.
+    def _build_system(self) -> System:
+        """Return the system of the regrowth of a mangrove forest after a clear cut.
 
         The forest is of the Sundarbans.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
-                StandElement('keora', volume=self.keora, mature=196.11),
-                StandElement('gewa', volume=self.gewa, mature=80.0),
-                StandElement('sundari', volume=self.sundari, mature=320.0),
+                StandElement('keora', volume=self.keora),
+                StandElement('gewa', volume=self.gewa),
+                StandElement('sundari', volume=self.sundari),
             ],
             interactions=[
-                PioneerGrowthInteraction('keora_growth', target='keora', intermediate='gewa', climax='sundari'),
+                PioneerGrowthInteraction(
+                    'keora_growth',
+                    target='keora',
+                    intermediate='gewa',
+                    climax='sundari',
+                    mature=self.mature_keora,
+                    mature_intermediate=self.mature_gewa,
+                    mature_climax=self.mature_sundari,
+                ),
                 SuccessionalGrowthInteraction(
                     'gewa_growth',
                     target='gewa',
@@ -343,6 +428,8 @@ class MangroveSuccessionSystem(BaseSystem):
                     w_first=0.32,
                     w_second=0.68,
                     seedlings=self.seedlings,
+                    mature_first=self.mature_gewa,
+                    mature_second=self.mature_sundari,
                 ),
                 SuccessionalGrowthInteraction(
                     'sundari_growth',
@@ -353,6 +440,8 @@ class MangroveSuccessionSystem(BaseSystem):
                     w_first=0.01,
                     w_second=0.99,
                     seedlings=self.seedlings,
+                    mature_first=self.mature_gewa,
+                    mature_second=self.mature_sundari,
                 ),
             ],
         )

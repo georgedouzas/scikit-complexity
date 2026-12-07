@@ -22,9 +22,9 @@ from skcomplex.systems.economics.finance import MultiplicativeProcessSystem
 SYSTEM = 'multiplicative_process'
 N_FIRMS, MU, SIGMA, FLOOR, STEPS = 2000, 1.0, 0.2, 0.3, 250
 
-system = MultiplicativeProcessSystem(n_firms=N_FIRMS, mu=MU, sigma=SIGMA, c=FLOOR)
+system = MultiplicativeProcessSystem(n_firms=N_FIRMS, mu=MU, sigma=SIGMA, c=FLOOR, random_state=0, until=STEPS)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Pareto tail of the relative sizes

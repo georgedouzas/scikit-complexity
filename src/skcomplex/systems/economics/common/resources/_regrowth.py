@@ -7,20 +7,25 @@ It grows back up to its capacity.
 # License: MIT
 
 from types import SimpleNamespace
+from typing import Annotated, cast
+
+import numpy.typing as npt
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
 
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, UpdateLaw
 from .....core.components.types import SystemViewProtocol
-from .....core.types import Role
+from .....core.types import PerMember, Role
 
 
 class RegrowthInteraction(Interaction):
     """Linear regrowth of a resource held by the agents of a group.
 
     It grows by a fixed amount a step up to their capacity. Every step the resource `x` of an agent grows by the amount
-    `g` its parameter `growth` names, `x = min(K, x + g)`, or by that share of its capacity `K` when the regrowth is
-    relative, `x = min(K, x + g K)`. It is a rule of the system that grows every agent, such as the sugar of a patch of
-    Sugarscape or the food of a plot of land.
+    `growth`, `x = min(K, x + growth)`, or by that share of its capacity `K` when the regrowth is relative,
+    `x = min(K, x + growth K)`. It holds the capacity of every agent. It is a rule of the system that grows every agent,
+    such as the sugar of a patch of Sugarscape or the food of a plot of land.
 
     Args:
         label:
@@ -33,10 +38,10 @@ class RegrowthInteraction(Interaction):
             The name of the state that holds the resource.
 
         capacity:
-            The name of the state or parameter of an agent that holds its capacity.
+            The capacity of every agent, the most of the resource it holds.
 
         growth:
-            The name of the parameter of an agent that holds its regrowth in a step.
+            The regrowth in a step, an amount or a share of the capacity.
 
         relative:
             Whether the regrowth is a share of the capacity rather than an amount.
@@ -46,12 +51,12 @@ class RegrowthInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.economics.common.resources import RegrowthInteraction
-        >>> regrowth = RegrowthInteraction('regrowth', target='patches', state='sugar', growth='growback')
-        >>> regrowth.growth
-        'growback'
+        >>> regrowth = RegrowthInteraction('regrowth', target='patches', state='sugar', capacity=[4.0, 2.0])
+        >>> regrowth.capacity
+        [4.0, 2.0]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -59,8 +64,8 @@ class RegrowthInteraction(Interaction):
         *,
         target: Role,
         state: str,
-        capacity: str = 'capacity',
-        growth: str = 'growth',
+        capacity: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+        growth: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         relative: bool = False,
         phase: str | None = None,
     ) -> None:
@@ -85,6 +90,6 @@ class RegrowthInteraction(Interaction):
     def _regrow(self, system: SystemViewProtocol) -> None:
         """Grow the resource of every agent back, at most to its capacity."""
         for agent in system.get_agents('target'):
-            capacity = float(getattr(agent, self.capacity))
-            growth = float(getattr(agent, self.growth)) * (capacity if self.relative else 1.0)
-            setattr(agent, self.state, min(capacity, float(getattr(agent, self.state)) + growth))
+            capacity = system.get_parameter('capacity', agent)
+            growth = system.get_parameter('growth') * (capacity if self.relative else 1.0)
+            agent.set_value(self.state, min(capacity, cast(float, agent.get_value(self.state)) + growth))

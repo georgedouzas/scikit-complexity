@@ -11,7 +11,7 @@ from ..conftest import _run, _series
 @pytest.mark.parametrize(('v', 'bounded'), [(0.5, True), (1.5, False)])
 def test_particle_in_a_well_is_bound_below_the_barrier(v, bounded):
     """Test that the particle stays in the well below the barrier energy `4 k e^-2` and escapes above it."""
-    trajectory = _run(ParticleInAWellSystem(1.0, v), 20.0, 0.05)
+    trajectory = _run(ParticleInAWellSystem(x=1.0, v=v), 20.0, 0.05)
     x, velocity = _series(trajectory, 'particle.x', "particle.x'")
     energy = 0.5 * velocity**2 + 2 * x**2 * np.exp(-x)
     assert np.ptp(energy) < 1e-8

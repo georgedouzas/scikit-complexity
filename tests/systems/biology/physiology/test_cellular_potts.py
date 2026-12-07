@@ -5,14 +5,13 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.physiology import (
     CellAdhesionInteraction,
     CellularPottsSystem,
     RegionSamplingInteraction,
-    RegionScoreSpec,
 )
 
 SHAPE = (30, 32)
@@ -24,7 +23,7 @@ TARGET = 30.0
 def _series(lattice, until, **parameters):
     """Return the trajectory of a cellular Potts tissue on a lattice."""
     return (
-        CellularPottsSystem(shape=SHAPE, lattice=lattice, **parameters).prepare().simulate(until=until, random_state=0)
+        CellularPottsSystem(shape=SHAPE, geometry=lattice, **parameters, random_state=0).prepare().simulate(until=until)
     )
 
 
@@ -45,19 +44,19 @@ def _region_volume(labels):
 
 
 def _run(space, regions, score, *, until=200, intensity=1.0, neighborhood=None, seed=0):
-    """Return the recorded labels of a sampling of regions on a space."""
+    """Return the recorded labels of a sampling of regions on a space, scored by a dict of the score keywords."""
     copies = RegionSamplingInteraction(
         'copies',
         target='sites',
         state='cell',
-        objective=score,
+        **score,
         move='copy',
         intensity=intensity,
         neighborhood=neighborhood,
     )
     sites = Element('sites', values={'cell': regions}, space=space)
-    system = System(elements=[sites], interactions=[copies]).prepare()
-    values = system.simulate(until=until, random_state=seed).get_values('sites.cell')
+    system = System(elements=[sites], interactions=[copies], random_state=seed).prepare()
+    values = system.simulate(until=until).get_values('sites.cell')
     return np.rint(values.reshape(values.shape[0], -1)).astype(int)
 
 
@@ -109,7 +108,12 @@ def test_equal_adhesion_does_not_sort_the_kinds_of_cells():
 
 def test_disordered_lattice_tiles_the_box_with_weighted_contacts():
     """Test that the Voronoi sites tile the periodic box and that the contact weights have mean 1."""
-    graph = CellularPottsSystem(SHAPE, lattice='disordered').prepare().system_.elements[0].space.graph
+    graph = (
+        CellularPottsSystem(shape=SHAPE, geometry='disordered', random_state=0)
+        .prepare()
+        .system_.elements[0]
+        .space.graph
+    )
     areas = [area for _, area in graph.nodes(data='volume')]
     weights = [weight for *_, weight in graph.edges(data='weight')]
     assert abs(sum(areas) - SHAPE[0] * SHAPE[1]) < 1e-6
@@ -120,8 +124,8 @@ def test_disordered_lattice_tiles_the_box_with_weighted_contacts():
 @pytest.mark.parametrize(
     ('parameters', 'match'),
     [
-        ({'lattice': 'hexagonal'}, 'lattice'),
-        ({'shape': (31, 32)}, 'multiple of the cell shape'),
+        ({'geometry': 'hexagonal'}, 'lattice'),
+        ({'shape': (31, 32)}, 'multiple of the cell_shape'),
     ],
 )
 def test_cellular_potts_rejects_lattices_and_shapes_it_cannot_tile(parameters, match):
@@ -143,31 +147,30 @@ def test_cell_adhesion_rejects_adhesions_and_kinds_it_cannot_read(arguments, mat
         CellAdhesionInteraction('adhesion', target='tissue', **arguments).prepare()
 
 
-def test_region_score_keeps_its_constraints_and_hits():
-    """Test that a valid score keeps its constraints and its number of hits."""
-    area = _area
-    score = RegionScoreSpec(np.maximum, volume=area, hits=3)
-    assert (score.volume, score.surface, score.hits) == (area, None, 3)
+def test_region_sampling_keeps_its_constraints_and_hits():
+    """Test that a valid sampling keeps its constraints and its number of hits."""
+    copies = RegionSamplingInteraction('copies', target='sites', state='cell', contact=np.maximum, volume=_area, hits=3)
+    assert (copies.prepare().volume, copies.surface, copies.hits) == (_area, None, 3)
 
 
 @pytest.mark.parametrize(
     ('arguments', 'match'),
     [
-        ({'contact': 1.0}, 'contact of a region score'),
-        ({'contact': np.maximum, 'volume': 40.0}, 'volume of a region score'),
-        ({'contact': np.maximum, 'surface': 'perimeter'}, 'surface of a region score'),
-        ({'contact': np.maximum, 'hits': 0}, 'at least one copy'),
+        ({'contact': 1.0}, "contact of region sampling 'copies' must be callable"),
+        ({'contact': np.maximum, 'volume': 40.0}, "volume of region sampling 'copies' must be callable"),
+        ({'contact': np.maximum, 'surface': 'perimeter'}, "surface of region sampling 'copies' must be callable"),
+        ({'contact': np.maximum, 'hits': 0}, "hits of region sampling 'copies' are 0"),
     ],
 )
-def test_region_score_rejects_what_it_cannot_run(arguments, match):
-    """Test that a contact or a constraint that is not callable, or no hits, raise an error."""
+def test_region_sampling_rejects_what_it_cannot_run(arguments, match):
+    """Test that a contact or a constraint that is not callable, or no hits, raise an error naming the sampling."""
     with pytest.raises(ValidationError, match=match):
-        RegionScoreSpec(**arguments)._check()
+        RegionSamplingInteraction('copies', target='sites', state='region', **arguments).prepare()
 
 
 def test_volume_constraint_holds_the_volume_of_a_region_near_its_target_on_average():
     """Test that a region of 9 sites in a medium grows to a volume of 30 on average and stays a region."""
-    labels = _run(LatticeSpace((SIDE, SIDE)), _single_region(), RegionScoreSpec(_unit_contact, _region_volume))
+    labels = _run(LatticeSpace((SIDE, SIDE)), _single_region(), {'contact': _unit_contact, 'volume': _region_volume})
     volumes = (labels[50:] == 1).sum(axis=1)
     assert abs(volumes.mean() - TARGET) < 2.0
     assert volumes.std() < 5.0
@@ -177,9 +180,9 @@ def test_zero_temperature_copies_never_raise_the_objective():
     """Test that copies at infinite intensity keep the objective recomputed from the labels from growing."""
     space = LatticeSpace((SIDE, SIDE)).prepare()
     regions = np.kron(np.arange(4).reshape(2, 2), np.ones((SIDE // 2, SIDE // 2)))
-    score = RegionScoreSpec(_unit_contact, _region_volume)
+    score = {'contact': _unit_contact, 'volume': _region_volume}
     labels = _run(space, regions, score, until=30, intensity=INFINITE)
-    table = space._get_index_table(RadiusNeighborhood(1, metric='chebyshev'))
+    table = space._get_index_table(Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}))
     energies = [_energy(frame, table, _unit_contact, _region_volume) for frame in labels]
     assert np.all(np.diff(energies) <= 1e-9)
 
@@ -192,22 +195,28 @@ def test_contact_energy_between_labels_sorts_them():
     def contact(first, second):
         return np.where(np.asarray(first) == np.asarray(second), 0.0, 1.0)
 
-    labels = _run(LatticeSpace((SIDE, SIDE)), regions, RegionScoreSpec(contact), until=100, intensity=2.0)
-    table = LatticeSpace((SIDE, SIDE)).prepare()._get_index_table(RadiusNeighborhood(1, metric='chebyshev'))
+    labels = _run(LatticeSpace((SIDE, SIDE)), regions, {'contact': contact}, until=100, intensity=2.0)
+    table = (
+        LatticeSpace((SIDE, SIDE))
+        .prepare()
+        ._get_index_table(Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}))
+    )
     boundary = [(frame[:, None] != frame[table]).sum() for frame in labels]
     assert boundary[-1] < boundary[0] / 3
 
 
 def test_surface_constraint_holds_the_surface_of_a_region():
-    """Test that a strong surface constraint holds the weighted number of outer contacts of a region near its target."""
+    """Test that a strong surface constraint holds the weighted number of outer contacts of a region near its
+    target.
+    """
 
     def surface(labels):
         return np.where(labels == 0, 0.0, 1.0), np.full(labels.shape, 40.0)
 
     space = LatticeSpace((SIDE, SIDE)).prepare()
-    score = RegionScoreSpec(lambda first, second: np.zeros(np.broadcast(first, second).shape), surface=surface)
+    score = {'contact': lambda first, second: np.zeros(np.broadcast(first, second).shape), 'surface': surface}
     labels = _run(space, _single_region(), score)
-    table = space._get_index_table(RadiusNeighborhood(1, metric='chebyshev'))
+    table = space._get_index_table(Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}))
     surfaces = [((frame[:, None] != frame[table]) & (frame[:, None] == 1)).sum() for frame in labels[50:]]
     assert abs(np.mean(surfaces) - 40.0) < 4.0
 
@@ -217,14 +226,14 @@ def test_network_contacts_read_edge_weights_and_node_volumes():
     graph = nx.grid_2d_graph(SIDE, SIDE, periodic=True)
     nx.set_node_attributes(graph, 0.5, 'volume')
     nx.set_edge_attributes(graph, 2.0, 'weight')
-    labels = _run(NetworkSpace(graph), _single_region().ravel(), RegionScoreSpec(_unit_contact, _region_volume))
+    labels = _run(NetworkSpace(graph), _single_region().ravel(), {'contact': _unit_contact, 'volume': _region_volume})
     volumes = 0.5 * (labels[50:] == 1).sum(axis=1)
     assert abs(volumes.mean() - TARGET) < 2.0
 
 
 def test_label_copies_are_reproducible_with_a_seed():
     """Test that two runs with one seed copy the same labels."""
-    score = RegionScoreSpec(_unit_contact, _region_volume)
+    score = {'contact': _unit_contact, 'volume': _region_volume}
     first = _run(LatticeSpace((SIDE, SIDE)), _single_region(), score, until=10)
     second = _run(LatticeSpace((SIDE, SIDE)), _single_region(), score, until=10)
     assert np.array_equal(first, second)
@@ -233,9 +242,9 @@ def test_label_copies_are_reproducible_with_a_seed():
 @pytest.mark.parametrize(
     ('arguments', 'match'),
     [
-        ({'objective': RegionScoreSpec(_unit_contact), 'move': 'flip'}, "move 'copy'"),
-        ({'objective': RegionScoreSpec(_unit_contact), 'move': 'copy', 'rule': 'heat-bath'}, 'metropolis'),
-        ({'objective': RegionScoreSpec(_unit_contact, hits=0), 'move': 'copy'}, 'at least one copy'),
+        ({'contact': _unit_contact, 'move': 'flip'}, "move 'copy'"),
+        ({'contact': _unit_contact, 'move': 'copy', 'rule': 'heat-bath'}, 'metropolis'),
+        ({'contact': _unit_contact, 'hits': 0, 'move': 'copy'}, 'at least one copy'),
     ],
 )
 def test_region_score_rejects_moves_and_rules_it_cannot_take(arguments, match):
@@ -248,4 +257,4 @@ def test_region_score_rejects_negative_labels():
     """Test that a state with a negative label raises an error."""
     regions = -_single_region()
     with pytest.raises(ValidationError, match='labels from 0'):
-        _run(LatticeSpace((SIDE, SIDE)), regions, RegionScoreSpec(_unit_contact), until=1)
+        _run(LatticeSpace((SIDE, SIDE)), regions, {'contact': _unit_contact}, until=1)

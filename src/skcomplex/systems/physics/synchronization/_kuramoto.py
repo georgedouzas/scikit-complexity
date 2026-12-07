@@ -1,31 +1,34 @@
 """Kuramoto systems.
 
-The module covers phase oscillators coupled all to all, in populations, on rings, delayed, and as a mean field.
+The module covers phase oscillators coupled all to all, on networks, delayed, in populations, on rings, and as a mean
+field.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
+import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import count, neighbors, total
-from ....core.components.spaces import BaseNeighborhood, ContinuousSpace, RadiusNeighborhood
+from ....core.components.laws.utils import neighbors, reduction
+from ....core.components.spaces import BaseNeighborhood, ContinuousSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import (
     PhaseOscillatorElement,
     PhaseRotationInteraction,
@@ -35,15 +38,18 @@ from ..common.oscillators import (
 )
 
 REDUCTIONS = ('sum', 'mean')
+GRAPHS = ('watts_strogatz', 'erdos_renyi', 'barabasi_albert')
+MIN_OSCILLATORS = 2
 
 
 class KuramotoCouplingInteraction(Interaction):
     """Kuramoto coupling `theta_i' += K sum_j sin(theta_j - theta_i - alpha)` of the phases of a group.
 
-    The sum, or the mean, runs over every other member of the group, or over the members within a neighbourhood such
-    as `RadiusNeighborhood(r)`. With `include_self` it also runs over `j = i`, whose term `-K sin(alpha)` slows every
-    phase. Over the whole group, the coupling reads the group sums of `sin theta` and `cos theta` once, so it costs time
-    linear in the size of the group, as for fireflies that all see each other or the generators of one grid.
+    The sum, or the mean, runs over every other member of the group, or over the members within a neighbourhood such as
+    `Neighborhood('radius', {'radius': r})`. With `include_self` it also runs over `j = i`, whose term `-K sin(alpha)`
+    slows every phase. Over the whole group, the coupling reads the group sums of `sin theta` and `cos theta` once, so
+    it costs time linear in the size of the group, as for fireflies that all see each other or the generators of one
+    grid.
 
     Args:
         label:
@@ -76,15 +82,15 @@ class KuramotoCouplingInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement
         >>> from skcomplex.systems.physics.synchronization import KuramotoCouplingInteraction
-        >>> phases = PhaseOscillatorElement('phases', theta=[0.0, 1.0, 2.0, 3.0], size=4)
+        >>> phases = PhaseOscillatorElement('phases', theta=[0.0, 1.0, 2.0, 3.0], n_members=4)
         >>> coupling = KuramotoCouplingInteraction('coupling', target='phases', K=2.0, reduce='mean')
-        >>> system = System(elements=[phases], interactions=[coupling]).prepare()
-        >>> theta = system.simulate(until=20.0, dt=1.0).get_values('phases.theta')
+        >>> system = System(elements=[phases], interactions=[coupling], until=20.0, dt=1.0).prepare()
+        >>> theta = system.simulate().get_values('phases.theta')
         >>> round(float(np.ptp(theta[-1])), 6)
         0.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -109,29 +115,29 @@ class KuramotoCouplingInteraction(Interaction):
         """Return the sum of the sines over the whole group and the number of terms, from the group sums."""
         theta = context.target.theta
         shifted = theta + context.alpha
-        sines, cosines = total(sin(theta)), total(cos(theta))
+        sines, cosines = reduction(sin(theta)), reduction(cos(theta))
         summed = sines * cos(shifted) - cosines * sin(shifted)
         if self.include_self:
-            return summed, count()
-        return summed + sin(context.alpha), count() - 1
+            return summed, reduction(1, kind='count')
+        return summed + sin(context.alpha), reduction(1, kind='count') - 1
 
     def _get_neighbour_sum(self, context: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the sum of the sines over the neighbourhood and the number of terms."""
         theta, other = context.target.theta, context.target.other.theta
-        summed = neighbors(sin(other - theta - context.alpha), over=self.neighborhood)
-        terms = neighbors(SR(1), over=self.neighborhood)
+        summed = neighbors(sin(other - theta - context.alpha), neighborhood=self.neighborhood)
+        terms = neighbors(SR(1), neighborhood=self.neighborhood)
         if self.include_self:
             return summed - sin(context.alpha), terms + 1
         return summed, terms
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The reduction is neither `'sum'` nor `'mean'`.
         """
-        super()._check_arguments()
+        super()._check()
         if self.reduce not in REDUCTIONS:
             error_msg = f'Unknown reduction {self.reduce!r}. Use one of {", ".join(REDUCTIONS)}.'
             raise ValidationError(error_msg)
@@ -180,7 +186,7 @@ class DelayedCouplingInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -210,119 +216,94 @@ class DelayedCouplingInteraction(Interaction):
         self.laws_ = [RateLaw(theta.diff(t), context.K * sin(delayed - theta))]
 
 
-class DelayedKuramotoSystem(BaseSystem):
-    """Kuramoto phase oscillators coupled all to all through delayed signals.
+class EdgeCouplingInteraction(Interaction):
+    """Kuramoto coupling along the edges of a network.
 
-    The signals arrive after a delay.
+    The coupling is `theta_i' += K sin(theta_j - theta_i - alpha)` at both ends of every edge.
 
-    Oscillator `i` follows `theta_i' = omega_i + (K / N) sum_j sin(theta_j(t - tau) - theta_i)`, with natural
-    frequencies spread evenly around 1 and initial phases spread around the circle. The system has the phases
-    `oscillator_<i>.theta`.
+    The coupling runs once per edge of the network of its oscillators, as the lines of a power grid or the gap
+    junctions of neurons.
 
     Args:
-        n_oscillators:
-            The number of oscillators.
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        among:
+            The path of the group of oscillators on the nodes.
+
+        along:
+            `'edges'` for the edges of the network of the oscillators, of the layer of `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         K:
             The coupling strength.
 
-        tau:
-            The delay of the coupling.
-
-        spread:
-            The width of the interval of natural frequencies around 1.
-
-        seed:
-            The seed of the initial phases.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+        alpha:
+            The phase lag.
 
     Examples:
-        >>> from skcomplex.systems.physics.synchronization import DelayedKuramotoSystem
-        >>> len(DelayedKuramotoSystem(n_oscillators=3).prepare().system_.interactions)
-        9
+        >>> from skcomplex.systems.physics.synchronization import EdgeCouplingInteraction
+        >>> EdgeCouplingInteraction('coupling', among='nodes', K=0.5).K
+        0.5
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'delay', 'oscillators')
-    references = ('Yeung and Strogatz 1999', 'Kuramoto 1984')
-    until = 50.0
-    dt = 0.1
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
-        n_oscillators: int = 5,
+        label: str,
         *,
-        K: float = 2.0,
-        tau: float = 1.0,
-        spread: float = 0.2,
-        seed: int = 0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
+        among: Role,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+        K: float = 1.0,
+        alpha: float = 0.0,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n_oscillators = n_oscillators
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.K = K
-        self.tau = tau
-        self.spread = spread
-        self.seed = seed
+        self.alpha = alpha
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Kuramoto phase oscillators coupled all to all through delayed signals.
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the turn of the phases at both ends of an edge towards each other.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                The namespace of the ends `source` and `target`, the edge `edge`, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        phases = [
-            2 * math.pi * ((self.seed * 0.618 + index / self.n_oscillators) % 1.0)
-            for index in range(self.n_oscillators)
+        s = context
+        first, second = s.source.theta, s.target.theta
+        weight = s.K
+        self.laws_ = [
+            RateLaw(second.diff(s.t), weight * sin(first - second - s.alpha)),
+            RateLaw(first.diff(s.t), weight * sin(second - first - s.alpha)),
         ]
-        omegas = [
-            1.0 + self.spread * (index / max(self.n_oscillators - 1, 1) - 0.5) for index in range(self.n_oscillators)
-        ]
-        elements = [
-            Element(f'oscillator_{index}', values={'theta': phases[index], 'omega': omegas[index]})
-            for index in range(self.n_oscillators)
-        ]
-        interactions: list[Interaction] = [
-            PhaseRotationInteraction(f'rotation_{index}', target=f'oscillator_{index}')
-            for index in range(self.n_oscillators)
-        ]
-        interactions += [
-            DelayedCouplingInteraction(
-                f'coupling_{source}_{target}',
-                source=f'oscillator_{source}',
-                target=f'oscillator_{target}',
-                K=self.K / self.n_oscillators,
-                tau=self.tau,
-            )
-            for source in range(self.n_oscillators)
-            for target in range(self.n_oscillators)
-            if source != target
-        ]
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+
+
+class NodeOscillatorElement(PhaseOscillatorElement):
+    """Phase oscillator on a node, drawn with its phase."""
+
+    _visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
 
 
 class KuramotoSystem(BaseSystem):
-    """Kuramoto oscillators coupled all to all.
+    """Kuramoto oscillators coupled all to all or along a network, at once or through delayed signals.
 
-    The oscillators follow `theta_i' = omega_i + (K / N) sum_j sin(theta_j - theta_i)`.
+    Oscillator `i` follows `theta_i' = omega_i + (K / N) sum_j sin(theta_j(t - tau) - theta_i)` over every other
+    oscillator `j`, or `theta_i' = omega_i + (K / <k>) sum_j A_ij sin(theta_j(t - tau) - theta_i)` over its
+    neighbours on a network of mean degree `<k>`. The natural frequencies are drawn from a normal distribution of mean
+    `omega` and width `sigma`, and the phases uniformly from the circle. Without delay and network, every oscillator
+    reads the group means of `cos theta` and `sin theta`, so the coupling costs time linear in the number of
+    oscillators. Above the critical coupling `K_c = 2 sigma sqrt(2 / pi)` a synchronized cluster forms, and the order
+    parameter `r`, the modulus of the mean of `exp(i theta)`, grows from about `1 / sqrt(N)` towards 1. Small-world
+    shortcuts of a network lower the coupling it needs. A delay shifts the frequency of the locked state, which solves
+    `Omega = omega - K' sin(Omega tau)` near the in-phase state.
 
-    Every oscillator reads the group means of `cos theta` and `sin theta`, so the coupling costs time linear in the
-    number of oscillators. The natural frequencies are drawn from a normal distribution of width `sigma`, and the phases
-    uniformly from the circle. Above the critical coupling `K_c = 2 sigma sqrt(2 / pi)` a synchronized cluster forms,
-    and the order parameter `r`, the modulus of the mean of `exp(i theta)`, grows from about `1 / sqrt(N)` towards 1.
-    The system has the phases `oscillators.theta` and the order parameter `order`.
+    Without delay the system has the phases `oscillators.theta`, and with a delay the phases `oscillator_<i>.theta`.
+    The rotation holds the natural frequencies, `rotation.omega`, or `rotation_<i>.omega` with a delay. It records
+    the order parameter `order`.
 
     Args:
         n_oscillators:
@@ -334,74 +315,241 @@ class KuramotoSystem(BaseSystem):
         sigma:
             The standard deviation of the natural frequencies.
 
-        seed:
-            The seed of the natural frequencies and the initial phases.
+        omega:
+            The mean natural frequency.
+
+        graph:
+            The generator of the network, `'watts_strogatz'`, `'erdos_renyi'`, or `'barabasi_albert'`, or `None` for
+            coupling all to all.
+
+        degree:
+            The mean degree of the network, even for the Watts-Strogatz ring.
+
+        rewiring:
+            The probability of rewiring every edge of the Watts-Strogatz ring.
+
+        tau:
+            The delay of the coupling, or 0 for none.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the network, the frequencies, and the phases, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem, or none for the order parameter.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    Raises:
+        ValidationError:
+            The number of oscillators, the graph, the degree, or the delay is invalid, named in the message.
+
+    References:
+        - Kuramoto 1984
+        - Datseris and Parlitz 2022
+        - Gros 2015
+        - Jensen 2023
+        - Arenas et al. 2008
+        - Yeung and Strogatz 1999
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> system = KuramotoSystem(10).prepare().system_
-        >>> system.elements[0].size, system.space
+        >>> system = KuramotoSystem(n_oscillators=10).prepare().system_
+        >>> system.elements[0].n_members, system.space
         (10, None)
+        >>> system = KuramotoSystem(n_oscillators=20, graph='watts_strogatz', degree=4).prepare().system_
+        >>> system.elements[0].space.graph.number_of_edges()
+        40
+        >>> len(KuramotoSystem(n_oscillators=3, tau=1.0).prepare().system_.interactions)
+        9
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'phase', 'mean field')
-    references = ('Kuramoto 1984', 'Datseris and Parlitz 2022', 'Gros 2015', 'Jensen 2023')
-    until = 50.0
-    dt = 0.5
-    observables = tuple(order_parameter('order', 'oscillators'))
-
-    @staticmethod
-    def _spread_phases(size: int, seed: int) -> list[float]:
-        """Return phases drawn uniformly from the circle with a seed."""
-        return [float(phase) for phase in np.random.default_rng(seed).uniform(0, 2 * math.pi, size)]
+    _topics = ('synchronization', 'oscillators', 'phase', 'mean field', 'network', 'delay')
 
     def __init__(
         self,
-        n_oscillators: int = 50,
         *,
+        n_oscillators: int = 50,
         K: float = 4.0,
         sigma: float = 1.0,
-        seed: int = 0,
+        omega: float = 0.0,
+        graph: str | None = None,
+        degree: int = 6,
+        rewiring: float = 0.1,
+        tau: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_oscillators = n_oscillators
         self.K = K
         self.sigma = sigma
-        self.seed = seed
+        self.omega = omega
+        self.graph = graph
+        self.degree = degree
+        self.rewiring = rewiring
+        self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Kuramoto oscillators coupled all to all.
+    @staticmethod
+    def _get_graph(
+        name: str,
+        n_nodes: int,
+        degree: int,
+        rewiring: float,
+        random_state: np.random.Generator,
+    ) -> nx.Graph:
+        """Return a network of a generator with a mean degree near `degree`."""
+        if name == 'watts_strogatz':
+            return nx.watts_strogatz_graph(n_nodes, degree, rewiring, seed=random_state)
+        if name == 'erdos_renyi':
+            return nx.gnp_random_graph(n_nodes, degree / (n_nodes - 1), seed=random_state)
+        return nx.barabasi_albert_graph(n_nodes, max(degree // 2, 1), seed=random_state)
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    @staticmethod
+    def _get_delayed_order(labels: Sequence[str], t: float, values: Mapping[str, object]) -> float:
+        """Return the order parameter of the phases of separate oscillators."""
+        del t
+        phases = np.array([float(np.ravel(np.asarray(values[f'{label}.theta'], dtype=float))[0]) for label in labels])
+        return float(np.abs(np.exp(1j * phases).mean()))
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The number of oscillators, the graph, the degree, or the delay is invalid, named in the message.
         """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
-        oscillators = PhaseOscillatorElement(
-            'oscillators',
-            theta=KuramotoSystem._spread_phases(self.n_oscillators, self.seed),
-            omega=rng.normal(0.0, self.sigma, self.n_oscillators),
-            size=self.n_oscillators,
-        )
-        interactions = [
-            PhaseRotationInteraction('rotation', target='oscillators'),
-            KuramotoCouplingInteraction('coupling', target='oscillators', K=self.K, reduce='mean', include_self=True),
+        super()._check()
+        owner = self._get_owner()
+        if not isinstance(self.n_oscillators, int) or self.n_oscillators < MIN_OSCILLATORS:
+            error_msg = f'The n_oscillators of {owner} is {self.n_oscillators!r}. Give at least 2 oscillators.'
+            raise ValidationError(error_msg)
+        if self.graph is not None and self.graph not in GRAPHS:
+            error_msg = f'The graph of {owner} is {self.graph!r}. Use None or one of {", ".join(map(repr, GRAPHS))}.'
+            raise ValidationError(error_msg)
+        if self.graph is not None and (not isinstance(self.degree, int) or not 0 < self.degree < self.n_oscillators):
+            error_msg = f'The degree of {owner} is {self.degree!r}. Give a positive degree below n_oscillators.'
+            raise ValidationError(error_msg)
+        if self.tau < 0:
+            error_msg = f'The tau of {owner} is {self.tau!r}. Give a delay of 0 or more.'
+            raise ValidationError(error_msg)
+
+    def _get_delayed(
+        self,
+        phases: npt.NDArray[np.float64],
+        omegas: npt.NDArray[np.float64],
+        graph: nx.Graph | None,
+    ) -> System:
+        """Return the system of oscillators that read each other's delayed phases, all to all or along the edges."""
+        labels = [f'oscillator_{index}' for index in range(self.n_oscillators)]
+        elements = [Element(label, values={'theta': float(phase)}) for label, phase in zip(labels, phases, strict=True)]
+        interactions: list[Interaction] = [
+            PhaseRotationInteraction(f'rotation_{index}', target=label, omega=float(omega))
+            for index, (label, omega) in enumerate(zip(labels, omegas, strict=True))
         ]
-        self.system_ = System(self.label, elements=[oscillators], interactions=interactions)
+        if graph is None:
+            pairs = [(source, target) for source in range(self.n_oscillators) for target in range(self.n_oscillators)]
+            pairs = [(source, target) for source, target in pairs if source != target]
+            strength = self.K / self.n_oscillators
+        else:
+            pairs = [*graph.edges, *((target, source) for source, target in graph.edges)]
+            strength = self.K / (2 * graph.number_of_edges() / self.n_oscillators)
+        interactions += [
+            DelayedCouplingInteraction(
+                f'coupling_{source}_{target}',
+                source=labels[source],
+                target=labels[target],
+                K=strength,
+                tau=self.tau,
+            )
+            for source, target in pairs
+        ]
+        return System(self.label, elements=elements, interactions=interactions)
+
+    def _build_system(self) -> System:
+        """Return the system of Kuramoto oscillators, all to all or on a network, at once or delayed."""
+        structure, states = check_random_state(self.random_state).spawn(2)
+        graph = (
+            None
+            if self.graph is None
+            else KuramotoSystem._get_graph(self.graph, self.n_oscillators, self.degree, self.rewiring, structure)
+        )
+        phases = states.uniform(0, 2 * math.pi, self.n_oscillators)
+        omegas = states.normal(self.omega, self.sigma, self.n_oscillators)
+        if self.tau > 0:
+            system = self._get_delayed(phases, omegas, graph)
+            labels = [element.label for element in system.elements]
+            order = Observable('order', function=partial(KuramotoSystem._get_delayed_order, labels))
+            return system.set_params(observables=() if self.observables else (order,))
+        observables = () if self.observables else tuple(order_parameter('order', 'oscillators'))
+        rotation = PhaseRotationInteraction('rotation', target='oscillators', omega=omegas)
+        if graph is None:
+            oscillators = PhaseOscillatorElement('oscillators', theta=phases, n_members=self.n_oscillators)
+            coupling = KuramotoCouplingInteraction(
+                'coupling',
+                target='oscillators',
+                K=self.K,
+                reduce='mean',
+                include_self=True,
+            )
+            return System(
+                self.label,
+                elements=[oscillators],
+                interactions=[rotation, coupling],
+                observables=observables,
+            )
+        space = NetworkSpace(graph)
+        mean_degree = 2 * graph.number_of_edges() / self.n_oscillators
+        oscillators = NodeOscillatorElement('oscillators', theta=phases, space=space)
+        edges = EdgeCouplingInteraction('coupling', among='oscillators', K=self.K / mean_degree)
+        return System(
+            self.label,
+            elements=[oscillators],
+            interactions=[rotation, edges],
+            observables=observables,
+        )
 
 
 class PopulationCouplingInteraction(Interaction):
@@ -434,7 +582,7 @@ class PopulationCouplingInteraction(Interaction):
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, source: Role, K: float = 1.0, alpha: float = 0.0) -> None:
         super().__init__(label)
@@ -453,8 +601,8 @@ class PopulationCouplingInteraction(Interaction):
         super()._prepare(context)
         theta, phases = context.target.theta, context.source.theta
         shifted = theta + context.alpha
-        sines, cosines = total(sin(phases)), total(cos(phases))
-        rate = context.K * (sines * cos(shifted) - cosines * sin(shifted)) / count()
+        sines, cosines = reduction(sin(phases)), reduction(cos(phases))
+        rate = context.K * (sines * cos(shifted) - cosines * sin(shifted)) / reduction(1, kind='count')
         self.laws_ = [RateLaw(theta.diff(context.t), rate)]
 
 
@@ -484,68 +632,97 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         spread:
             The width of the initial phases of the first population.
 
-        seed:
-            The seed of the initial phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Abrams et al. 2008
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSakaguchiChimeraSystem
-        >>> len(KuramotoSakaguchiChimeraSystem(4).prepare().system_.interactions)
+        >>> len(KuramotoSakaguchiChimeraSystem(n_oscillators=4).prepare().system_.interactions)
         4
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'phase', 'chimera')
-    references = ('Abrams et al. 2008', 'Jensen 2023')
-    until = 100.0
-    dt = 1.0
-    observables = (
-        *order_parameter('first_order', 'first'),
-        *order_parameter('second_order', 'second'),
-    )
+    _topics = ('synchronization', 'oscillators', 'phase', 'chimera')
 
     def __init__(
         self,
-        n_oscillators: int = 32,
         *,
+        n_oscillators: int = 32,
         A: float = 0.2,
         beta: float = 0.1,
         spread: float = 0.1,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (
+            *order_parameter('first_order', 'first'),
+            *order_parameter('second_order', 'second'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_oscillators = n_oscillators
         self.A = A
         self.beta = beta
         self.spread = spread
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of two populations of identical phase oscillators with phase lag.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the system of two populations of identical phase oscillators with phase lag."""
+        rng = check_random_state(self.random_state)
         alpha, mu, nu = math.pi / 2 - self.beta, (1 + self.A) / 2, (1 - self.A) / 2
         first = rng.normal(0.0, self.spread, self.n_oscillators)
-        second = KuramotoSystem._spread_phases(self.n_oscillators, self.seed + 1)
+        second = rng.uniform(0, 2 * math.pi, self.n_oscillators)
         populations = [
-            Element('first', values={'theta': first}, size=self.n_oscillators),
-            Element('second', values={'theta': second}, size=self.n_oscillators),
+            Element('first', values={'theta': first}, n_members=self.n_oscillators),
+            Element('second', values={'theta': second}, n_members=self.n_oscillators),
         ]
         interactions = [
             PopulationCouplingInteraction(
@@ -558,13 +735,13 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
             for target in ('first', 'second')
             for source in ('first', 'second')
         ]
-        self.system_ = System(self.label, elements=populations, interactions=interactions)
+        return System(self.label, elements=populations, interactions=interactions)
 
 
 class RingSitedOscillatorElement(SitedOscillatorElement):
     """Phase oscillator with a place, drawn on the phase ring at its place."""
 
-    visual = VisualSpec('phase_ring', {'phase': 'theta', 'position': 'x'})
+    _visual = ('phase_ring', {'phase': 'theta', 'position': 'x'})
 
 
 class NonlocalRingChimeraSystem(BaseSystem):
@@ -590,78 +767,107 @@ class NonlocalRingChimeraSystem(BaseSystem):
         omega:
             The natural frequency.
 
-        seed:
-            The seed of the initial phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kuramoto and Battogtokh 2002
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import NonlocalRingChimeraSystem
-        >>> NonlocalRingChimeraSystem(20, R=3).prepare().system_.interactions[1].neighborhood.radius
+        >>> system = NonlocalRingChimeraSystem(n_oscillators=20, R=3).prepare().system_
+        >>> system.interactions[1].neighborhood.kind_params['radius']
         3.5
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'phase', 'chimera', 'nonlocal coupling')
-    references = ('Kuramoto and Battogtokh 2002', 'Datseris and Parlitz 2022')
-    until = 100.0
-    dt = 1.0
-    observables = tuple(order_parameter('order', 'ring'))
+    _topics = ('synchronization', 'oscillators', 'phase', 'chimera', 'nonlocal coupling')
 
     def __init__(
         self,
-        n_oscillators: int = 100,
         *,
+        n_oscillators: int = 100,
         R: int = 14,
         alpha: float = 1.46,
         omega: float = 0.0,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = tuple(order_parameter('order', 'ring')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_oscillators = n_oscillators
         self.R = R
         self.alpha = alpha
         self.omega = omega
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of identical phase oscillators on a ring, each coupled to its `R` nearest neighbours.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of identical phase oscillators on a ring, each coupled to its `R` nearest neighbours."""
         ring = RingSitedOscillatorElement(
             'ring',
-            theta=KuramotoSystem._spread_phases(self.n_oscillators, self.seed),
-            omega=self.omega,
+            theta=check_random_state(self.random_state).uniform(0, 2 * math.pi, self.n_oscillators),
             x=np.arange(self.n_oscillators, dtype=float).reshape(-1, 1),
-            size=self.n_oscillators,
+            n_members=self.n_oscillators,
             space=ContinuousSpace((float(self.n_oscillators),), boundary='periodic'),
         )
         interactions = [
-            PhaseRotationInteraction('rotation', target='ring'),
+            PhaseRotationInteraction('rotation', target='ring', omega=self.omega),
             KuramotoCouplingInteraction(
                 'coupling',
                 target='ring',
                 K=1 / (2 * self.R),
                 alpha=self.alpha,
                 include_self=True,
-                neighborhood=RadiusNeighborhood(self.R + 0.5),
+                neighborhood=Neighborhood('radius', {'radius': self.R + 0.5}),
             ),
         ]
-        self.system_ = System(self.label, elements=[ring], interactions=interactions)
+        return System(self.label, elements=[ring], interactions=interactions)
 
 
 class OttAntonsenSystem(BaseSystem):
@@ -691,60 +897,90 @@ class OttAntonsenSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ott and Antonsen 2008
+        - Bick et al. 2020
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import OttAntonsenSystem
-        >>> OttAntonsenSystem(K=3.0).prepare().system_.elements[0].values['kappa']
+        >>> OttAntonsenSystem(K=3.0).prepare().system_.interactions[0].kappa
         1.5
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'ode', 'mean field', 'dimension reduction')
-    references = ('Ott and Antonsen 2008', 'Bick et al. 2020')
-    until = 30.0
-    dt = 0.1
+    _topics = ('synchronization', 'ode', 'mean field', 'dimension reduction')
 
     def __init__(
         self,
-        r: float = 0.1,
         *,
+        r: float = 0.1,
         K: float = 2.0,
         Delta: float = 0.5,
         omega: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.r = r
         self.K = K
         self.Delta = Delta
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the order parameter, a Stuart-Landau oscillator.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        values = {
-            'x': self.r,
-            'y': 0.0,
-            'mu': self.K / 2 - self.Delta,
-            'omega': self.omega,
-            'beta': 0.0,
-            'kappa': self.K / 2,
-            'tau': 1.0,
-        }
-        self.system_ = System(
-            self.label,
-            elements=[Element('field', values=values)],
-            interactions=[StuartLandauInteraction('flow', target='field')],
+    def _build_system(self) -> System:
+        """Return the system of the order parameter, a Stuart-Landau oscillator."""
+        values = {'x': self.r, 'y': 0.0}
+        flow = StuartLandauInteraction(
+            'flow',
+            target='field',
+            mu=self.K / 2 - self.Delta,
+            kappa=self.K / 2,
+            omega=self.omega,
         )
+        return System(self.label, elements=[Element('field', values=values)], interactions=[flow])

@@ -12,9 +12,9 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TableSpec, TotalisticSpec, UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import SpaceError, SpaceTooLargeError, ValidationError
 from skcomplex.core.systems import System
@@ -29,11 +29,11 @@ from skcomplex.systems.computer_science.common.automata import _cayley as cayley
 
 HEISENBERG = (((1, 1, 0), (0, 1, 0), (0, 0, 1)), ((1, 0, 0), (0, 1, 1), (0, 0, 1)))
 GRIGORCHUK = 'a = (1, 1)(1, 2), b = (a, c), c = (a, d), d = (1, b)'
-MAJORITY = TotalisticSpec({3: 1, 4: 1, 5: 1})
+MAJORITY = {3: 1, 4: 1, 5: 1}
 FREE_MEMORY = MemoryNeighborhood(('1', 'a', 'a^-1', 'b', 'b^-1'))
 SYMMETRIC = PermutationGroup([[(1, 2)], [(1, 2, 3)]])
-COPY = {'rule': TableSpec({(1,): 1}), 'neighborhood': MemoryNeighborhood(('a',))}
-PARITY = {'rule': TotalisticSpec({1: 1, 3: 1}), 'neighborhood': MemoryNeighborhood(('1', 'a', 'b'))}
+COPY = {'value': {(1,): 1}, 'rule': 'table', 'neighborhood': MemoryNeighborhood(('a',))}
+PARITY = {'value': {1: 1, 3: 1}, 'rule': 'totalistic', 'neighborhood': MemoryNeighborhood(('1', 'a', 'b'))}
 
 
 def _grigorchuk():
@@ -66,16 +66,25 @@ class CellElement(Element):
 class CayleyRuleInteraction(Interaction):
     """Local rule of the cells, a table or a totalistic rule over a memory set."""
 
-    def __init__(self, label: str, *, target: Role = 'cells', rule=MAJORITY, neighborhood=FREE_MEMORY) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'cells',
+        value=MAJORITY,
+        rule='totalistic',
+        neighborhood=FREE_MEMORY,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.value = value
         self.rule = rule
         self.neighborhood = neighborhood
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the local rule of every cell."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.alive, self.rule, neighborhood=self.neighborhood)]
+        self.laws_ = [UpdateLaw(context.target.alive, self.value, neighborhood=self.neighborhood, rule=self.rule)]
 
 
 def _cells(space, cells, **rule):
@@ -88,7 +97,7 @@ def _cells(space, cells, **rule):
 
 def _run(system, until):
     """Return the trajectory of a system."""
-    return system.prepare().simulate(until=until, dt=1, random_state=0)
+    return system.set_params(random_state=0).prepare().simulate(until=until, dt=1)
 
 
 def test_cayley_space_checks_its_group_and_ball():
@@ -125,7 +134,7 @@ def test_cayley_space_index_table_needs_a_memory_set():
     """Test that a neighbourhood of offsets and a word of unknown generators are rejected on a Cayley space."""
     space = CayleySpace(PermutationGroup([[(1, 2)]])).prepare()
     with pytest.raises(ValidationError, match='memory set'):
-        space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))
+        space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))
     with pytest.raises(ValidationError, match='not a generator'):
         space._get_index_table(MemoryNeighborhood(('z',)))
 
@@ -308,7 +317,7 @@ def test_cayley_visual_logs_nodes_on_rings_and_edges_once():
     logs = Logs()
     visual = CayleyVisual(path=problem.elements[0].path, recording=logs).prepare(problem)
     for _ in range(2):
-        visual.run(FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
+        visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     nodes = [archetype for path, archetype, static in logs.logs if not static]
     edges = [archetype for path, archetype, static in logs.logs if static]
     assert len(nodes) == 2
@@ -325,5 +334,5 @@ def test_cayley_visual_views_are_graph_views():
     problem = trajectory.problem
     views = CayleyVisual(path=problem.elements[0].path).prepare(problem).views_
     assert [(type(view).__name__, str(view.origin)) for view in views] == [('GraphView', 'cells/alive')]
-    assert problem.elements[0].visual.kind is CayleyVisual
+    assert problem.elements[0].visual[0] is CayleyVisual
     assert RerunObserver(blueprint='default').prepare(problem).blueprint_ is not None

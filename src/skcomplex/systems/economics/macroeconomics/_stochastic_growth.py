@@ -6,30 +6,30 @@ A representative agent grows under Markov productivity.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 
 
 class StochasticGrowthElement(Element):
     """Representative economy with capital and a productivity regime.
 
-    Its technology is the Cobb-Douglas `Y = z K^alpha`. The productivity `z` is `z_low` in regime 0 and `z_high` in
-    regime 1, and a Markov chain of the system moves the regime. With logarithmic utility and full depreciation, the
-    optimal consumption is `C = (1 - alpha beta) Y` and the capital of the next period is the output saved,
-    `K' = alpha beta z K^alpha`.
+    The saving of `BrockMirmanGrowthSystem` holds the technology and the productivities of the regimes, and a Markov
+    chain moves the regime.
 
     Args:
         label:
@@ -41,22 +41,10 @@ class StochasticGrowthElement(Element):
         regime:
             The productivity regime, 0 for low and 1 for high.
 
-        alpha:
-            The capital share of the technology.
-
-        beta:
-            The discount factor of the household.
-
-        z_low:
-            The productivity of regime 0.
-
-        z_high:
-            The productivity of regime 1.
-
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import StochasticGrowthElement
-        >>> StochasticGrowthElement('economy', beta=0.9).beta
-        0.9
+        >>> StochasticGrowthElement('economy', K=0.3).K
+        0.3
     """
 
     def __init__(
@@ -65,60 +53,47 @@ class StochasticGrowthElement(Element):
         *,
         K: Annotated[float, RealSet.open(0, oo)] = 0.2,
         regime: Annotated[float, NN] = 0.0,
-        alpha: Annotated[float, RealSet.open(0, 1)] = 1.0 / 3,
-        beta: Annotated[float, RealSet.open(0, 1)] = 0.95,
-        z_low: Annotated[float, RealSet.open(0, oo)] = 0.9,
-        z_high: Annotated[float, RealSet.open(0, oo)] = 1.1,
     ) -> None:
         super().__init__(label)
         self.K = K
         self.regime = regime
-        self.alpha = alpha
-        self.beta = beta
-        self.z_low = z_low
-        self.z_high = z_high
 
-    @staticmethod
-    def get_productivity(s: SimpleNamespace) -> Expression:
-        """Return the productivity of the current regime.
 
-        Args:
-            s:
-                The namespace of the economy.
+def _get_productivity(economy: SimpleNamespace, rates: SimpleNamespace) -> Expression:
+    """Return the productivity of the current regime of an economy, `z_low` or `z_high` of `rates`."""
+    return rates.z_low + (rates.z_high - rates.z_low) * economy.regime
 
-        Returns:
-            z:
-                The productivity.
-        """
-        return s.z_low + (s.z_high - s.z_low) * s.regime
 
-    @staticmethod
-    def get_output(s: SimpleNamespace) -> Expression:
-        """Return the output `z K^alpha`.
+def _get_output(economy: SimpleNamespace, rates: SimpleNamespace) -> Expression:
+    """Return the output `z K^alpha` of an economy, with the technology of `rates`."""
+    return _get_productivity(economy, rates) * economy.K**rates.alpha
 
-        Args:
-            s:
-                The namespace of the economy.
 
-        Returns:
-            output:
-                The output.
-        """
-        return StochasticGrowthElement.get_productivity(s) * s.K**s.alpha
+def _get_consumption(economy: SimpleNamespace, rates: SimpleNamespace) -> Expression:
+    """Return the optimal consumption `(1 - alpha beta) Y` of an economy, with the parameters of `rates`."""
+    return (1 - rates.alpha * rates.beta) * _get_output(economy, rates)
 
-    @staticmethod
-    def get_consumption(s: SimpleNamespace) -> Expression:
-        """Return the optimal consumption `(1 - alpha beta) Y`.
 
-        Args:
-            s:
-                The namespace of the economy.
+def _observe_productivity(s: SimpleNamespace) -> Expression:
+    """Return the productivity of the economy of the namespace of the system, with the parameters of its saving."""
+    return _get_productivity(s.economy, s.saving)
 
-        Returns:
-            consumption:
-                The consumption.
-        """
-        return (1 - s.alpha * s.beta) * StochasticGrowthElement.get_output(s)
+
+def _observe_output(s: SimpleNamespace) -> Expression:
+    """Return the output of the economy of the namespace of the system, with the parameters of its saving."""
+    return _get_output(s.economy, s.saving)
+
+
+def _observe_consumption(s: SimpleNamespace) -> Expression:
+    """Return the consumption of the economy of the namespace of the system, with the parameters of its saving."""
+    return _get_consumption(s.economy, s.saving)
+
+
+OBSERVABLES = (
+    Observable('economy.productivity', _observe_productivity),
+    Observable('economy.output', _observe_output),
+    Observable('economy.consumption', _observe_consumption),
+)
 
 
 class BrockMirmanGrowthSystem(BaseSystem):
@@ -161,37 +136,51 @@ class BrockMirmanGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Caiani et al. 2016 §1.1.4
+        - Brock and Mirman 1972
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import BrockMirmanGrowthSystem
-        >>> BrockMirmanGrowthSystem(beta=0.9).prepare().system_.elements[0].beta
+        >>> BrockMirmanGrowthSystem(beta=0.9).prepare().system_.get_params()['saving__beta']
         0.9
     """
 
-    field = 'economics/macroeconomics'
-    topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
-    references = ('Caiani et al. 2016 §1.1.4', 'Brock and Mirman 1972')
-    until = 200
-    observables = tuple(
-        [
-            Observable(name, function, element='economy')
-            for name, function in (
-                ('productivity', StochasticGrowthElement.get_productivity),
-                ('output', StochasticGrowthElement.get_output),
-                ('consumption', StochasticGrowthElement.get_consumption),
-            )
-        ],
-    )
+    _topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
 
     def __init__(
         self,
-        K: float = 0.2,
         *,
+        K: float = 0.2,
         alpha: float = 1 / 3,
         beta: float = 0.95,
         z_low: float = 0.9,
@@ -199,10 +188,28 @@ class BrockMirmanGrowthSystem(BaseSystem):
         persistence: float = 0.9,
         regime: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.K = K
         self.alpha = alpha
         self.beta = beta
@@ -211,6 +218,24 @@ class BrockMirmanGrowthSystem(BaseSystem):
         self.persistence = persistence
         self.regime = regime
 
+    def _check(self) -> None:
+        """Raise an error for a share, a discount factor, or a productivity the system cannot take.
+
+        Raises:
+            ValidationError:
+                The capital share or the discount factor lies outside `(0, 1)`, or a productivity is not positive,
+                named in the message.
+        """
+        super()._check()
+        for name, value in (('alpha', self.alpha), ('beta', self.beta)):
+            if not 0 < value < 1:
+                error_msg = f'The {name} of the system {self.label!r} must lie in (0, 1), not {value!r}.'
+                raise ValidationError(error_msg)
+        for name, value in (('z_low', self.z_low), ('z_high', self.z_high)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _draw_regime(regime: Expression, chain: Sequence[Sequence[float]]) -> Expression:
         """Return the next regime drawn from the row of the Markov chain that the current regime selects."""
@@ -218,35 +243,22 @@ class BrockMirmanGrowthSystem(BaseSystem):
             sum(where(regime == row, chain[row][column], 0) for row in range(len(chain)))
             for column in range(len(chain[0]))
         ]
-        return categorical('productivity', weights)
+        return draw('productivity', 'categorical', weights=weights)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         chain = ((self.persistence, 1 - self.persistence), (1 - self.persistence, self.persistence))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
-                StochasticGrowthElement(
-                    'economy',
-                    K=self.K,
-                    regime=self.regime,
-                    alpha=self.alpha,
-                    beta=self.beta,
-                    z_low=self.z_low,
-                    z_high=self.z_high,
-                ),
+                StochasticGrowthElement('economy', K=self.K, regime=self.regime),
             ],
             interactions=[
                 Interaction(
                     'saving',
                     roles={'target': 'economy'},
-                    laws=lambda s: [
-                        UpdateLaw(
-                            s.target.K,
-                            s.target.alpha * s.target.beta * StochasticGrowthElement.get_output(s.target),
-                        ),
-                    ],
+                    params={'alpha': self.alpha, 'beta': self.beta, 'z_low': self.z_low, 'z_high': self.z_high},
+                    laws=lambda s: [UpdateLaw(s.target.K, s.alpha * s.beta * _get_output(s.target, s))],
                 ),
                 Interaction(
                     'productivity',

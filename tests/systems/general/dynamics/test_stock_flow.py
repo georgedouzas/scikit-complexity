@@ -40,7 +40,7 @@ class TankSystem(StockFlowSystem):
         return {'k': self.k}
 
     def _get_flows(self) -> FlowTable:
-        return {'drain': ('level', None, lambda s: s.target.k * s.target.level)}
+        return {'drain': ('level', None, lambda s: s.k * s.target.level)}
 
 
 def tub(inflow: float, outflow: float) -> StockFlowSystem:
@@ -48,8 +48,8 @@ def tub(inflow: float, outflow: float) -> StockFlowSystem:
     return StockFlowSystem(
         stocks={'water': 50.0},
         flows={
-            'faucet': (None, 'water', lambda s: s.target.inflow),
-            'drain': ('water', None, lambda s: s.target.outflow),
+            'faucet': (None, 'water', lambda s: s.inflow),
+            'drain': ('water', None, lambda s: s.outflow),
         },
         parameters={'inflow': inflow, 'outflow': outflow},
         element='tub',

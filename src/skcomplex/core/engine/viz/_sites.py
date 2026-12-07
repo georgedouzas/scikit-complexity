@@ -11,8 +11,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import LatticeSpace, NetworkSpace
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec, NetworkSnapshotSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..problems import BaseProblem, CompiledElement, Frame, NetworkSnapshotResult
+from ..problems._base_problem import _CompiledAgents
 from ._base import GRID_RADIUS, NODE_SPACING, BaseVisual
 
 HEXAGON_RADIUS = float(1 / np.sqrt(3.0))
@@ -66,7 +66,7 @@ class SiteVisual(BaseVisual):
         SiteVisual(high=2, low=0)
     """
 
-    numeric_options = ('low', 'high')
+    _numeric_options = ('low', 'high')
 
     def __init__(
         self,
@@ -83,7 +83,7 @@ class SiteVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the group, forget the edges logged in earlier runs, and set the views."""
         self.edges_: set[str] = set()
         self.changing_: dict[str, int] = {}
@@ -118,7 +118,7 @@ class SiteVisual(BaseVisual):
         self,
         recording: rr.RecordingStream,
         path: str,
-        snapshot: NetworkSnapshotSpec,
+        snapshot: NetworkSnapshotResult,
         values: npt.NDArray[np.float64],
     ) -> None:
         """Log the nodes present of a changing network colored by value.
@@ -137,7 +137,7 @@ class SiteVisual(BaseVisual):
         radius = GRID_RADIUS * NODE_SPACING / 2
         recording.log(path, rr.GraphNodes(nodes, colors=colors, radii=radius, show_labels=False))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log every chosen state of a triangular lattice or a network.
 
         They are logged under `<path>/<state>`.
@@ -152,7 +152,7 @@ class SiteVisual(BaseVisual):
             frame:
                 The frame.
         """
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         for state, name in element.states.items():
             if self.states is not None and state not in self.states:
                 continue
@@ -178,8 +178,8 @@ class SiteVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the views of the chosen states of a group.
 
@@ -208,15 +208,15 @@ class SiteVisual(BaseVisual):
             >>> def fade(s):
             ...     return [RateLaw(s.target.value, -s.target.value)]
             >>> decay = Interaction('decay', roles={'target': 'nodes'}, laws=fade)
-            >>> system = System(elements=[nodes], interactions=[decay])
-            >>> problem = system.prepare().simulate(until=0).problem
+            >>> system = System(elements=[nodes], interactions=[decay], until=0)
+            >>> problem = system.prepare().simulate().problem
             >>> views = SiteVisual(path=problem.elements[0].path).prepare(problem).views_
             >>> [type(view).__name__ for view in views]
             ['GraphView']
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         states = [state for state in element.states if self.states is None or state in self.states]
         if self._changes_topology(element, problem):
             reach = CHANGING_REACH * float(np.sqrt(element.members or 1))
@@ -246,7 +246,7 @@ class SiteVisual(BaseVisual):
         ]
 
     @staticmethod
-    def _changes_topology(element: CompiledElementSpec, problem: BaseProblemSpec) -> bool:
+    def _changes_topology(element: CompiledElement, problem: BaseProblem) -> bool:
         """Check whether a group lies on the nodes of a network whose topology changes."""
         topology = problem.topology
         return topology is not None and element.path in {path for path, _ in topology.layers}

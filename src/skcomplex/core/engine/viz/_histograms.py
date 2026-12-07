@@ -11,8 +11,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import BaseSpace
-from ..problems import AgentSnapshotSpec, BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..problems import AgentSnapshotResult, BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._agents import AgentsVisual
 from ._base import SERIES_COLORS, BaseVisual
 
@@ -76,7 +76,7 @@ class HistogramVisual(AgentsVisual):
         20
     """
 
-    numeric_options = ('color_range', 'radius', 'bins')
+    _numeric_options = ('color_range', 'radius', 'bins')
 
     def __init__(
         self,
@@ -95,7 +95,7 @@ class HistogramVisual(AgentsVisual):
         self.shown = shown
         self.histogram_first = histogram_first
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the agents or group, forget the old histogram ranges, and set the views.
 
         The old ranges are those of earlier runs.
@@ -147,7 +147,7 @@ class HistogramVisual(AgentsVisual):
         if numbers.size <= MAX_AGENT_SERIES:
             recording.log(f'{path}/agents', rr.Scalars(numbers))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the histogram and the statistics of every state of a group at one frame.
 
         The states are those of the members of the group.
@@ -171,8 +171,9 @@ class HistogramVisual(AgentsVisual):
         self,
         recording: rr.RecordingStream,
         path: str,
-        snapshot: AgentSnapshotSpec,
+        snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
+        frame: Frame,
     ) -> None:
         """Log the histogram and the statistics of every trait of agents at one frame.
 
@@ -190,6 +191,9 @@ class HistogramVisual(AgentsVisual):
 
             space:
                 The space the agents live in, `None` for this visual.
+
+            frame:
+                The frame.
         """
         if not len(snapshot.ids):
             return
@@ -200,8 +204,8 @@ class HistogramVisual(AgentsVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the views of the traits.
 

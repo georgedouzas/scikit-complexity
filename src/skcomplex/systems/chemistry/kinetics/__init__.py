@@ -5,7 +5,6 @@ from ._hodgepodge import HodgepodgeCellElement, HodgepodgeInteraction, Hodgepodg
 from ._mass_exchange import MassExchangeInteraction
 from ._nanoparticles import NanoparticleCoronaSystem, SpeciesElement
 from ._oscillators import (
-    BrusselatorODESystem,
     CubicAutocatalysisElement,
     CubicAutocatalysisSystem,
     OregonatorElement,
@@ -26,7 +25,6 @@ from ._reactors import (
 )
 
 __all__: list[str] = [
-    'BrusselatorODESystem',
     'CatalystPelletElement',
     'CatalystPelletSystem',
     'ChemicalLangevinEquationSystem',

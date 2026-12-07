@@ -3,6 +3,7 @@
 
 The trajectory spirals out from the centre of the `x, y` plane, is lifted in a sudden spike of `z`, and is reinjected
 near the centre: one band that is stretched and folded over itself at every turn, the simplest strange attractor.
+Weakly coupled copies with slightly different frequencies keep their chaotic amplitudes but lock their phases.
 """
 
 # %%
@@ -42,7 +43,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=25)
-trajectory = RosslerSystem().prepare().simulate(300, observers=[observer])
+trajectory = RosslerSystem().prepare().simulate(until=300, observers=[observer])
 points = np.column_stack([trajectory.get_values(f'rossler.{state}') for state in 'xyz'])[400:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.06, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()
@@ -54,9 +55,9 @@ observer.recording_.flush()
 # single-humped curve like the logistic map, which is how the fold of the band makes the flow chaotic. The power
 # spectrum of `x` should keep a sharp peak at the mean rotation frequency near 1 / 6 above a broad chaotic background.
 
-x = RosslerSystem().prepare().simulate(3000).get_values('rossler.x')[400:]
+x = RosslerSystem().prepare().simulate(until=3000).get_values('rossler.x')[400:]
 maxima = x[find_peaks(x)[0]]
-power = spectrum(x, dt=0.05)
+power = spectrum(x, kind_params={'dt': 0.05})
 frequencies, density = power.frequencies, power.power[0]
 fig, (returns, power) = plt.subplots(1, 2, figsize=(10, 4))
 returns.plot(maxima[:-1], maxima[1:], '.', markersize=5)
@@ -72,4 +73,28 @@ power.set_ylabel('power')
 power.set_title('A sharp peak over a chaotic background')
 power.legend()
 fig.tight_layout()
+plt.show()
+
+
+# %%
+# Phase synchronization of coupled copies
+# ---------------------------------------
+# Two copies with the frequencies `1 ± 0.02`, coupled through their second coordinate with the strength `k`, keep their
+# chaotic amplitudes. The phase of each copy is the angle `atan2(y, x)` of its rotation in the `x, y` plane. Without
+# coupling the phase difference should drift by about `2 * 0.02` per unit time, and above the threshold of phase
+# synchronization, near `k = 0.04`, it should stay bounded within a fraction of a turn.
+
+fig, ax = plt.subplots(figsize=(6, 4))
+for coupling in [0.0, 0.02, 0.06]:
+    pair = RosslerSystem(n_oscillators=2, k=coupling, mismatch=0.02, random_state=0)
+    run = pair.prepare().simulate(until=500, dt=0.1)
+    phases = [
+        np.unwrap(np.arctan2(np.ravel(run.get_values(f'{name}.y')), np.ravel(run.get_values(f'{name}.x'))))
+        for name in ('rossler_0', 'rossler_1')
+    ]
+    ax.plot(run.times, (phases[1] - phases[0]) / (2 * np.pi), label=f'k = {coupling}')
+ax.set_xlabel('time')
+ax.set_ylabel('phase difference (turns)')
+ax.set_title('Phase locking of two chaotic copies')
+ax.legend()
 plt.show()

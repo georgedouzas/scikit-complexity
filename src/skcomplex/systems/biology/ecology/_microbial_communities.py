@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -12,16 +12,15 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 
 COMMUNITY_GROWTH = (1.0, 0.8, 0.6)
 COMMUNITY_INTERACTIONS = ((-1.0, -0.3, 0.2), (-0.2, -1.0, -0.3), (0.1, -0.2, -1.0))
@@ -30,7 +29,7 @@ COMMUNITY_INTERACTIONS = ((-1.0, -0.3, 0.2), (-0.2, -1.0, -0.3), (0.1, -0.2, -1.
 class MicrobeElement(Element):
     """Species of a microbial community.
 
-    It has an abundance and an intrinsic growth rate.
+    It has an abundance, which `MicrobialGrowthInteraction` grows at an intrinsic rate.
 
     Args:
         label:
@@ -39,16 +38,13 @@ class MicrobeElement(Element):
         x:
             The initial abundance.
 
-        b:
-            The intrinsic growth rate.
-
-        size:
+        n_members:
             The number of species, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import MicrobeElement
-        >>> MicrobeElement('species', x=0.1, b=0.8).b
-        0.8
+        >>> MicrobeElement('species', x=0.1).x
+        0.1
     """
 
     def __init__(
@@ -56,12 +52,10 @@ class MicrobeElement(Element):
         label: str,
         *,
         x: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 0.1,
-        b: float | npt.ArrayLike = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
-        self.b = b
 
 
 class MicrobialGrowthInteraction(Interaction):
@@ -72,19 +66,29 @@ class MicrobialGrowthInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the group of species, whose members hold the abundance `x` and the growth rate `b`.
+            The path of the group of species, whose members hold the abundance `x`.
+
+        b:
+            The intrinsic growth rate, one per species.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import MicrobialGrowthInteraction
-        >>> MicrobialGrowthInteraction('growth', target='species').target
-        'species'
+        >>> MicrobialGrowthInteraction('growth', target='species', b=[1.0, 0.8]).b
+        [1.0, 0.8]
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        b: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.b = b
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the abundance of every species.
@@ -94,7 +98,7 @@ class MicrobialGrowthInteraction(Interaction):
                 The namespace of the species, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, context.target.b * context.target.x)]
+        self.laws_ = [RateLaw(context.target.x, context.b * context.target.x)]
 
 
 class GeneralizedLotkaVolterraInteraction(Interaction):
@@ -151,7 +155,7 @@ class GeneralizedLotkaVolterraInteraction(Interaction):
         """
         super()._prepare(context)
         abundance = getattr(context.target, self.state)
-        self.laws_ = [RateLaw(abundance, abundance * total(abundance, weights=context.a))]
+        self.laws_ = [RateLaw(abundance, abundance * reduction(abundance, weights=context.a))]
 
 
 class GeneralizedLotkaVolterraSystem(BaseSystem):
@@ -179,65 +183,112 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The growth rates, the matrix, and the abundances do not have one entry per species.
 
+    References:
+        - Raman 2021
+        - Stein et al. 2013
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem
-        >>> GeneralizedLotkaVolterraSystem().prepare().system_.elements[0].size
+        >>> GeneralizedLotkaVolterraSystem().prepare().system_.elements[0].n_members
         3
     """
 
-    field = 'biology/ecology'
-    topics = ('microbial community', 'Lotka-Volterra', 'interaction matrix', 'ode')
-    references = ('Raman 2021', 'Stein et al. 2013')
-    until = 30.0
-    dt = 0.1
+    _topics = ('microbial community', 'Lotka-Volterra', 'interaction matrix', 'ode')
 
     def __init__(
         self,
-        x: Sequence[float] | None = None,
         *,
+        x: Sequence[float] | None = None,
         b: Sequence[float] = COMMUNITY_GROWTH,
         a: Sequence[Sequence[float]] = COMMUNITY_INTERACTIONS,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.b = b
         self.a = a
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the generalized Lotka-Volterra microbial community.
+    def _check(self) -> None:
+        """Raise an error for abundances or an interaction matrix of the wrong size.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The abundances or the interaction matrix do not have one entry per growth rate.
         """
-        super()._prepare(context)
+        super()._check()
         size = len(self.b)
-        abundances = [0.1] * size if self.x is None else [float(value) for value in self.x]
-        if len(abundances) != size or len(self.a) != size or any(len(row) != size for row in self.a):
+        abundances = size if self.x is None else len(self.x)
+        if abundances != size or len(self.a) != size or any(len(row) != size for row in self.a):
             error_msg = (
-                f'The abundances and the interaction matrix must have one entry per species, {size} growth rates.'
+                f'GeneralizedLotkaVolterraSystem {self.label!r}: x and a must have one entry per species, {size} '
+                'growth rates in b.'
             )
             raise ValidationError(error_msg)
-        species = MicrobeElement('species', x=abundances, b=[float(value) for value in self.b], size=size)
+
+    def _build_system(self) -> System:
+        """Return the system of the generalized Lotka-Volterra microbial community."""
+        size = len(self.b)
+        abundances = [0.1] * size if self.x is None else [float(value) for value in self.x]
+        species = MicrobeElement('species', x=abundances, n_members=size)
         matrix = np.asarray(self.a, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[species],
             interactions=[
-                MicrobialGrowthInteraction('growth', target='species'),
+                MicrobialGrowthInteraction('growth', target='species', b=[float(value) for value in self.b]),
                 GeneralizedLotkaVolterraInteraction('glv', target='species', a=matrix),
             ],
         )

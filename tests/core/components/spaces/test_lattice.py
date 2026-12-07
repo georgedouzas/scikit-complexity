@@ -8,14 +8,34 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import (
-    AdjacencyNeighborhood,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NetworkSpace,
-)
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+
+
+@pytest.mark.parametrize(
+    ('settings', 'message'),
+    [
+        ({'scheme': 'roe'}, "scheme of LatticeSpace 'space' is 'roe'"),
+        ({'scheme': 'rusanov', 'scheme_params': {'limiter': 'superbee'}}, "unknown limiter 'superbee'"),
+        ({'scheme': 'godunov', 'scheme_params': {'speed': len}}, "unknown key 'speed' in `scheme_params`"),
+        ({'scheme': 'rusanov', 'scheme_params': [('limiter', None)]}, 'Give a dict of the settings'),
+        ({'scheme_params': {'limiter': None}}, '`scheme_params` but no scheme'),
+    ],
+)
+def test_finite_volume_lattice_rejects_a_scheme_it_cannot_run(settings, message):
+    """Test that an unknown scheme or limiter, a speed of the Godunov flux, no dict, or no scheme raise an error."""
+    with pytest.raises(ValidationError, match=message):
+        LatticeSpace(8, discretization='finite-volume', **settings).prepare()
+
+
+def test_lattice_of_another_discretization_takes_no_scheme():
+    """Test that a finite-difference lattice rejects a finite-volume scheme, and so does a field on it."""
+    with pytest.raises(ValidationError, match="discretization='finite-volume'"):
+        LatticeSpace(8, scheme='rusanov').prepare()
+    field = Element('line', values={'u': 0.0}, space=LatticeSpace(8, scheme='rusanov'))
+    with pytest.raises(ValidationError, match="discretization='finite-volume'"):
+        System(elements=[field]).prepare()
 
 
 def test_lattice_space_prepares_its_facts():
@@ -40,11 +60,11 @@ def test_lattice_space_names_the_coordinates_of_its_cells(shape, axes):
     ('space', 'message'),
     [
         (LatticeSpace((-1, 4)), 'positive number of sites'),
-        (LatticeSpace(4, boundary='open'), 'Unknown lattice boundary'),
-        (LatticeSpace(4, geometry='hexagonal'), 'Unknown lattice geometry'),
+        (LatticeSpace(4, boundary='open'), "boundary of LatticeSpace 'space'"),
+        (LatticeSpace(4, geometry='hexagonal'), "geometry of LatticeSpace 'space'"),
         (LatticeSpace((2, 2, 2), geometry='triangular'), 'two dimensions'),
-        (LatticeSpace(4, metric='hexagonal'), 'square lattice has the metric'),
-        (LatticeSpace((3, 3), geometry='triangular', metric='manhattan'), 'triangular lattice has the metric'),
+        (LatticeSpace(4, metric='hexagonal'), "metric of the square LatticeSpace 'space'"),
+        (LatticeSpace((3, 3), geometry='triangular', metric='manhattan'), 'metric of the triangular LatticeSpace'),
         (LatticeSpace(4, metric='euclidean'), 'Use one of chebyshev, manhattan'),
     ],
 )
@@ -60,7 +80,7 @@ def test_lattice_space_reads_the_neighbours_of_its_own_neighbourhood():
     triangular = LatticeSpace((3, 3), geometry='triangular').prepare()
     assert fixed._get_neighbors(0).tolist() == [1]
     assert len(LatticeSpace((3, 3)).prepare()._get_neighbors(4)) == 8
-    box = LatticeNeighborhood(((-1,), (0,), (1,)))
+    box = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     assert LatticeSpace(5).prepare()._get_neighbors(0, box).tolist() == [4, 0, 1]
     assert triangular._get_default_neighborhood()._get_offsets(2) == (
         (0, 1),
@@ -86,17 +106,27 @@ def test_lattice_space_ball_keeps_the_site_inline():
 def test_lattice_space_reflects_at_reflecting_edges():
     """Test that a reflecting lattice reads the mirror image of the box outside it."""
     space = LatticeSpace(4, boundary='reflecting').prepare()
-    assert space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))[:, 0].tolist() == [0, 0, 1, 2]
-    assert space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))[:, 2].tolist() == [1, 2, 3, 3]
+    assert space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))[:, 0].tolist() == [
+        0,
+        0,
+        1,
+        2,
+    ]
+    assert space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))[:, 2].tolist() == [
+        1,
+        2,
+        3,
+        3,
+    ]
 
 
 def test_lattice_space_rejects_neighbourhoods_it_cannot_read():
     """Test that a lattice rejects an adjacency neighbourhood and offsets of another dimension."""
     space = LatticeSpace((3, 3)).prepare()
     with pytest.raises(ValidationError, match='lattice neighbourhood'):
-        space._get_index_table(AdjacencyNeighborhood())
+        space._get_index_table(Neighborhood('adjacency'))
     with pytest.raises(ValidationError, match='dimension'):
-        space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))
+        space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))
 
 
 def test_lattice_space_balls_and_neighbour_pairs():
@@ -118,8 +148,8 @@ def test_neighbor_pairs_list_lattice_and_network_bonds():
 @pytest.mark.parametrize(
     ('space', 'message'),
     [
-        (LatticeSpace(4, discretization='finite-element'), 'Unknown discretization'),
-        (LatticeSpace(4, boundary=['u']), 'Unknown lattice boundary'),
+        (LatticeSpace(4, discretization='finite-element'), "discretization of LatticeSpace 'space'"),
+        (LatticeSpace(4, boundary=['u']), "boundary of LatticeSpace 'space'"),
     ],
 )
 def test_lattice_space_checks_how_a_field_on_it_becomes_numbers(space, message):
@@ -129,9 +159,11 @@ def test_lattice_space_checks_how_a_field_on_it_becomes_numbers(space, message):
 
 
 def test_lattice_space_with_the_edge_of_each_state_joins_its_members_periodically():
-    """Test that a lattice whose boundary names the edge of a state joins the neighbours of its members periodically."""
+    """Test that a lattice whose boundary names the edge of a state joins the neighbours of its members
+    periodically.
+    """
     space = LatticeSpace(5, boundary={'u': ('fixed', 1.0)}, discretization='spectral').prepare()
-    box = LatticeNeighborhood(((-1,), (0,), (1,)))
+    box = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     assert space.periodic_
     assert space._get_neighbors(0, box).tolist() == [4, 0, 1]
 

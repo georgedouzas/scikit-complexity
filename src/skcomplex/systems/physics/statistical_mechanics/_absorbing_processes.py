@@ -6,14 +6,14 @@ The reactions are branching, decay, and pair annihilation.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
@@ -21,7 +21,7 @@ from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class ReactingParticlesElement(Element):
@@ -80,7 +80,7 @@ class BranchingAnnihilationInteraction(Interaction):
         2.0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -150,11 +150,38 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Hinrichsen 2000
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import AbsorbingBirthDeathSystem
@@ -162,11 +189,7 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         50.0
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('absorbing state', 'phase transition', 'birth-death process', 'metastability', 'jump process')
-    references = ('Bertin 2021', 'Hinrichsen 2000')
-    until = 100.0
-    dt = 0.1
+    _topics = ('absorbing state', 'phase transition', 'birth-death process', 'metastability', 'jump process')
 
     def __init__(
         self,
@@ -178,10 +201,28 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         density: float = 1.0,
         epsilon: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.kappa = kappa
         self.nu = nu
         self.lam = lam
@@ -189,14 +230,8 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         self.density = density
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the particles and their reactions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the particles and their reactions."""
         reactions = BranchingAnnihilationInteraction(
             'reactions',
             target='particles',
@@ -207,4 +242,4 @@ class AbsorbingBirthDeathSystem(BaseSystem):
             epsilon=self.epsilon,
         )
         particles = ReactingParticlesElement('particles', n=float(round(self.density * self.volume)))
-        self.system_ = System(self.label, elements=[particles], interactions=[reactions])
+        return System(self.label, elements=[particles], interactions=[reactions])

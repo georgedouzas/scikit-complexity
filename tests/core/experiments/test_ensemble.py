@@ -1,6 +1,5 @@
 """Test the `_ensemble` module of `skcomplex.core.experiments`."""
 
-from dataclasses import dataclass
 from typing import Annotated
 
 import numpy as np
@@ -17,6 +16,7 @@ from skcomplex.core.experiments import ensemble
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
+from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
 
 
 class AmountElement(Element):
@@ -33,56 +33,51 @@ def _ornstein_uhlenbeck(s):
     return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 0.5)]
 
 
-@dataclass(frozen=True)
-class PeakResult:
-    """Height and time of the peak of one series."""
-
-    peak: float
-    peak_time: float
+def infected(trajectory):
+    """Return the series of the infected."""
+    return np.asarray(trajectory.get_values('I.x'), dtype=float)
 
 
 def peak(trajectory):
-    """Return the height and time of the peak of the infected."""
-    values = np.asarray(trajectory.get_values('I.x'), dtype=float)
-    return PeakResult(float(values.max()), float(trajectory.times[values.argmax()]))
+    """Return the height of the peak of the infected."""
+    return float(np.max(trajectory.get_values('I.x')))
 
 
-def test_analyses_of_stochastic_sir_replicates():
-    """Test that 20 stochastic SIR replicates with a peak analysis give one row per run with the peak of that run."""
-    result = ensemble(
-        SIRSystem(stochastic=True),
-        replicates=20,
-        analyses=[peak],
-        until=50,
-        outputs=['I.x'],
-        random_state=7,
-    )
-    rows = result.rows
-    assert len(rows) == 20
-    for row, series in zip(rows, result.get_series('I.x'), strict=True):
-        assert row['peak.peak'] == series.max()
-        assert 0 <= row['peak.peak_time'] <= 50
-    assert len({row['peak.peak'] for row in rows}) > 1
+def peak_time(trajectory):
+    """Return the time of the peak of the infected."""
+    return float(trajectory.times[np.argmax(trajectory.get_values('I.x'))])
+
+
+def test_scores_of_stochastic_sir_replicates():
+    """Test that 20 stochastic SIR replicates give one peak and one peak time per run, from the series of that run."""
+    scoring = {'peak': peak, 'peak_time': peak_time, 'I': infected}
+    result = ensemble(SIRSystem(mode='jump'), replicates=20, scoring=scoring, until=50, random_state=7)
+    assert result['score_peak'].shape == (20,)
+    np.testing.assert_array_equal(result['score_peak'], result['score_I'].max(axis=1))
+    assert np.all((result['score_peak_time'] >= 0) & (result['score_peak_time'] <= 50))
+    assert len(set(result['score_peak'].tolist())) > 1
 
 
 def test_ensemble_of_ornstein_uhlenbeck_replicates():
-    """Test that the ensemble of 200 Ornstein-Uhlenbeck replicates has one row per replicate carrying its seed."""
+    """Test that the ensemble of 200 Ornstein-Uhlenbeck replicates gives one series per replicate with its seed."""
     process = Interaction('process', roles={'target': 'ou'}, laws=_ornstein_uhlenbeck)
     system = System(elements=[Element('ou', values={'x': 1.0})], interactions=[process])
-    result = ensemble(system, replicates=200, until=2, dt=0.1, outputs=['ou.x'], random_state=0)
-    times, values, seeds = result.get_ensemble('ou.x')
-    assert values.shape == (200, times.size)
-    assert seeds.tolist() == list(range(200))
+    scoring = {'x': lambda trajectory: trajectory.get_values('ou.x')}
+    result = ensemble(system, replicates=200, until=2, dt=0.1, scoring=scoring, random_state=0)
+    values = result['score_x']
+    assert values.shape == (200, 21)
+    assert result['replicate'].tolist() == list(range(200))
+    assert len(set(result['random_state'].tolist())) == 200
     assert len({tuple(row) for row in values}) == 200
     assert values[:, -1].mean() == pytest.approx(np.exp(-2.0), abs=0.1)
 
 
 def test_replicates_are_independent_and_reproducible():
     """Test that no two of 20 stochastic replicates are identical, and that the seed reproduces them."""
-    first = ensemble(SIRSystem(stochastic=True), replicates=20, until=50, outputs=['I.x'], random_state=7)
-    second = ensemble(SIRSystem(stochastic=True), replicates=20, until=50, outputs=['I.x'], random_state=7)
-    assert len({tuple(series) for series in first.get_series('I.x')}) == 20
-    np.testing.assert_array_equal(first.get_series('I.x'), second.get_series('I.x'))
+    first = ensemble(SIRSystem(mode='jump'), replicates=20, until=50, scoring={'I': infected}, random_state=7)
+    second = ensemble(SIRSystem(mode='jump'), replicates=20, until=50, scoring={'I': infected}, random_state=7)
+    assert len({tuple(series) for series in first['score_I']}) == 20
+    np.testing.assert_array_equal(first['score_I'], second['score_I'])
 
 
 def test_ensemble_of_a_deterministic_system_names_the_randomness():
@@ -93,15 +88,15 @@ def test_ensemble_of_a_deterministic_system_names_the_randomness():
 
 def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
     """Test that a solver decides an ensemble of a deterministic system by whether it draws, as KineticSolver does."""
-    system = System(elements=[AmountElement('stock', x=1.0)])
-    assert not ScipyODESolver.draws
-    assert KineticSolver.draws
+    system = System(elements=[AmountElement('stock', x=1.0)], solver=ScipyODESolver())
+    assert not ScipyODESolver().get_tags().solver_tags.draws
+    assert KineticSolver().get_tags().solver_tags.draws
     with pytest.raises(TagError, match='randomness'):
-        ensemble(system, replicates=2, until=1, solver=ScipyODESolver())
+        ensemble(system, replicates=2, until=1)
 
 
-def test_ensemble_prepares_once(monkeypatch):
-    """Test that an ensemble of 5 runs of a system prepares it once and simulates it with 5 streams."""
+def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
+    """Test that an ensemble of 5 runs of a system with its own seed prepares it with 5 seeds and gives 5 runs."""
     calls = []
     prepare = System._prepare
 
@@ -110,6 +105,22 @@ def test_ensemble_prepares_once(monkeypatch):
         prepare(self, context)
 
     monkeypatch.setattr(System, '_prepare', counted)
-    result = ensemble(PoissonProcessSystem(3), replicates=5, until=10, outputs=['counters.count'], random_state=0)
-    assert len(calls) == 1
-    assert len({tuple(series.ravel()) for series in result.get_series('counters.count')}) == 5
+    scoring = {'count': lambda trajectory: trajectory.get_values('counters.count')}
+    result = ensemble(PoissonProcessSystem(n_processes=3), replicates=5, until=10, scoring=scoring, random_state=0)
+    assert len(calls) == 5
+    assert len({tuple(np.ravel(series)) for series in result['score_count']}) == 5
+
+
+def test_ensemble_gives_every_replicate_its_own_system_seed():
+    """Test that Curie-Weiss replicates start from different spins and order with both signs, reproducibly."""
+    system = CurieWeissSystem(n_spins=50, temperature=0.5)
+    scoring = {'spins': lambda trajectory: trajectory.get_values('spins.spin')}
+    result = ensemble(system, replicates=20, until=20.0, scoring=scoring, random_state=3)
+    again = ensemble(system, replicates=20, until=20.0, scoring=scoring, random_state=3)
+    starts = [np.asarray(series)[0] for series in result['score_spins']]
+    signs = {float(np.sign(np.sum(np.asarray(series)[-1]))) for series in result['score_spins']}
+    assert len({tuple(start) for start in starts}) == 20
+    assert {-1.0, 1.0} <= signs
+    assert result['random_state'].tolist() == again['random_state'].tolist()
+    for first, second in zip(result['score_spins'], again['score_spins'], strict=True):
+        np.testing.assert_array_equal(first, second)

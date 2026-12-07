@@ -24,9 +24,9 @@ SIZE, NU = 200, 0.01
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
 trajectory = (
-    NeutralBiodiversitySystem(individuals=SIZE, nu=NU, random_state=0)
+    NeutralBiodiversitySystem(individuals=SIZE, nu=NU, random_state=0, until=1000)
     .prepare()
-    .simulate(until=1000, observers=[observer], random_state=0)
+    .simulate(observers=[observer])
 )
 
 # %%

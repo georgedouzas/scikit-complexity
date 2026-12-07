@@ -6,25 +6,25 @@ They choose a direction and then a speed.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 import scipy.ndimage
 from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Observable, PerMember, Role, check_random_state
 
 TINY = 1e-12
 
@@ -36,13 +36,12 @@ class KineticWalkerView(AgentViewProtocol, Protocol):
     y: float
     speed: float
     direction: float
-    target: float
 
 
 class KineticWalkerElement(Element):
     """Walker of the kinetic crowd system.
 
-    It holds its position, its speed, its direction, and the side it walks to.
+    It holds its position, its speed, and its direction, and the decisions hold the side it walks to.
 
     Args:
         label:
@@ -60,19 +59,14 @@ class KineticWalkerElement(Element):
         direction:
             The direction `theta` of the velocity.
 
-        target:
-            The direction of the target, 0 for the exit at the right end and 1 for the exit at the left end.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.crowds import KineticWalkerElement
-        >>> KineticWalkerElement('walker', target=1.0).target
+        >>> KineticWalkerElement('walker', speed=1.0).speed
         1.0
     """
-
-    visual = VisualSpec('agents', {'color_by': 'target', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -82,15 +76,13 @@ class KineticWalkerElement(Element):
         y: object = 0.0,
         speed: Annotated[object, RealSet.closed(0, 1)] = 0.5,
         direction: object = 0.0,
-        target: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.speed = speed
         self.direction = direction
-        self.target = target
 
 
 class KineticCrowdInteraction(Interaction):
@@ -158,17 +150,20 @@ class KineticCrowdInteraction(Interaction):
         band_width:
             The width of the Gaussian smoothing of the densities of the band index.
 
+        side:
+            The exit every walker walks to, 0 for the exit at the right end and 1 for the exit at the left end.
+
     Examples:
         >>> from skcomplex.systems.social.crowds import KineticCrowdInteraction
         >>> KineticCrowdInteraction('decisions', target='walkers').stress
         0.5
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('band_index', 'mean_speed')
+    _reports: ClassVar[tuple[str, ...]] = ('band_index', 'mean_speed')
 
     def __init__(
         self,
@@ -188,6 +183,7 @@ class KineticCrowdInteraction(Interaction):
         panic_time: float | None = None,
         panic_stress: Annotated[float, RealSet.closed(0, 1)] = 0.9,
         band_width: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        side: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -204,6 +200,7 @@ class KineticCrowdInteraction(Interaction):
         self.panic_time = panic_time
         self.panic_stress = panic_stress
         self.band_width = band_width
+        self.side = side
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the rule of the decisions and the motion of the walkers.
@@ -213,7 +210,7 @@ class KineticCrowdInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.walk)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._walk)]
 
     def _get_cells(self, x: Array, y: Array) -> tuple[IntArray, IntArray, tuple[int, int]]:
         """Return the cell indices of positions along and across the street.
@@ -276,7 +273,7 @@ class KineticCrowdInteraction(Interaction):
         Their speeds are adjusted in probability.
         """
         rho, gradient, mean = fields['density'], fields['gradient'], fields['mean']
-        goal = np.stack([np.where(walkers['target'] == 0, 1.0, -1.0), np.zeros(rho.size)], axis=1)
+        goal = np.stack([np.where(walkers['side'] == 0, 1.0, -1.0), np.zeros(rho.size)], axis=1)
         vacuum = self._get_unit(-gradient, np.zeros_like(gradient))
         stream = self._get_unit(mean, goal)
         mixed = self._get_unit(stress * stream + (1 - stress) * goal, goal)
@@ -323,7 +320,7 @@ class KineticCrowdInteraction(Interaction):
         separation = np.abs(smooth[0] - smooth[1]) / np.maximum(total, TINY)
         return float(separation[occupied].mean()) if occupied.any() else 0.0
 
-    def walk(self, system: SystemView) -> None:
+    def _walk(self, system: SystemView) -> None:
         """Run the decisions, the turns at the walls, and the motion of one step.
 
         Args:
@@ -333,16 +330,14 @@ class KineticCrowdInteraction(Interaction):
         views = cast(list[KineticWalkerView], system.get_agents(self.target))
         if not views:
             return
-        walkers = {
-            name: np.array([getattr(view, name) for view in views])
-            for name in ('x', 'y', 'speed', 'direction', 'target')
-        }
+        walkers = {name: np.array([getattr(view, name) for view in views]) for name in ('x', 'y', 'speed', 'direction')}
+        walkers['side'] = np.array([system.get_parameter('side', view) for view in views])
         stress = self.stress
         if self.panic_time is not None and system.time >= self.panic_time:
             stress = self.panic_stress
         velocity = np.stack([np.cos(walkers['direction']), np.sin(walkers['direction'])], axis=1)
-        fields = self._get_fields(walkers['x'], walkers['y'], walkers['speed'][:, None] * velocity, walkers['target'])
-        self._interact(walkers, fields, stress, system.rng)
+        fields = self._get_fields(walkers['x'], walkers['y'], walkers['speed'][:, None] * velocity, walkers['side'])
+        self._interact(walkers, fields, stress, system.random_state)
         self._avoid_walls(walkers)
         walkers['x'] = np.mod(walkers['x'] + self.dt * walkers['speed'] * np.cos(walkers['direction']), self.length)
         walkers['y'] = np.clip(
@@ -375,7 +370,8 @@ class KineticCrowdSystem(BaseSystem):
     assumption of this particle method. The venue is a distinct system from `EvacuationSystem`, a network of rooms. One
     step is a tenth of a time unit.
 
-    The system has the group `walkers` and the reporters `decisions.band_index` and `decisions.mean_speed`.
+    The system has the group `walkers`, the exit `decisions.side` of every walker, and the reporters
+    `decisions.band_index` and `decisions.mean_speed`.
 
     Args:
         n_walkers:
@@ -414,33 +410,54 @@ class KineticCrowdSystem(BaseSystem):
         panic_stress:
             The stress `beta_2` after the panic time.
 
-        random_state:
-            The seed or generator of the initial positions and speeds.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bellomo, Knopoff, and Soler 2017
+        - Bellomo, Bellouquid, and Knopoff 2013
 
     Examples:
         >>> from skcomplex.systems.social.crowds import KineticCrowdSystem
-        >>> KineticCrowdSystem(10).prepare().system_.elements[0].size
+        >>> KineticCrowdSystem(n_walkers=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'social/crowds'
-    topics = ('pedestrians', 'kinetic theory', 'agents', 'lanes', 'panic', 'monte carlo')
-    references = ('Bellomo, Knopoff, and Soler 2017', 'Bellomo, Bellouquid, and Knopoff 2013')
-    until = 300
+    _topics = ('pedestrians', 'kinetic theory', 'agents', 'lanes', 'panic', 'monte carlo')
 
     def __init__(
         self,
-        n_walkers: int = 50,
         *,
+        n_walkers: int = 50,
         length: float = 20.0,
         width: float = 5.0,
         cell: float = 2.5,
@@ -452,12 +469,29 @@ class KineticCrowdSystem(BaseSystem):
         wall_distance: float = 0.5,
         panic_time: float | None = None,
         panic_stress: float = 0.9,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.length = length
         self.width = width
@@ -470,21 +504,18 @@ class KineticCrowdSystem(BaseSystem):
         self.wall_distance = wall_distance
         self.panic_time = panic_time
         self.panic_stress = panic_stress
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        target = (np.arange(self.n_walkers) % 2).astype(float)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        side = (np.arange(self.n_walkers) % 2).astype(float)
         walkers = KineticWalkerElement(
             'walkers',
             x=rng.random(self.n_walkers) * self.length,
             y=rng.random(self.n_walkers) * self.width,
             speed=0.5 * rng.random(self.n_walkers),
-            direction=np.pi * target,
-            target=target,
-            size=self.n_walkers,
+            direction=np.pi * side,
+            n_members=self.n_walkers,
         )
         decisions = KineticCrowdInteraction(
             'decisions',
@@ -500,5 +531,6 @@ class KineticCrowdSystem(BaseSystem):
             wall_distance=self.wall_distance,
             panic_time=self.panic_time,
             panic_stress=self.panic_stress,
+            side=side,
         )
-        self.system_ = System(self.label, elements=[walkers], interactions=[decisions])
+        return System(self.label, elements=[walkers], interactions=[decisions])

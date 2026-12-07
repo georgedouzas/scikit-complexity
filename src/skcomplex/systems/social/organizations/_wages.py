@@ -6,33 +6,31 @@ In it, employers learn to pay migrant workers below the minimum wage.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 
 class FarmerView(AgentViewProtocol, Protocol):
     """View of an employer of Ajani's Choice, with its states as attributes."""
 
     wage: float
-    workforce: float
     employed: float
-    area: float
 
 
 class HarvesterView(AgentViewProtocol, Protocol):
@@ -47,7 +45,8 @@ class HarvesterView(AgentViewProtocol, Protocol):
 class FarmerElement(Element):
     """Employer of Ajani's Choice.
 
-    It offers a daily wage until the workforce it needs is filled.
+    It offers a daily wage until the workforce it needs is filled. The working day holds the workforce and the area of
+    every employer.
 
     Args:
         label:
@@ -56,16 +55,10 @@ class FarmerElement(Element):
         wage:
             The daily wage the employer offers, the minimum wage being 1.
 
-        workforce:
-            The number of workers the employer needs every day.
-
         employed:
             The number of workers the employer has hired today.
 
-        area:
-            The area of the farm, 0 near the first slum and 1 near the second.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -74,23 +67,19 @@ class FarmerElement(Element):
         1.5
     """
 
-    visual = VisualSpec('agents', {'color_by': 'wage', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'wage', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
         label: str,
         *,
         wage: Annotated[object, RealSet.closed(0, 2)] = 1.0,
-        workforce: Annotated[object, NN] = 50.0,
         employed: Annotated[object, NN] = 0.0,
-        area: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.wage = wage
-        self.workforce = workforce
         self.employed = employed
-        self.area = area
 
 
 class HarvesterElement(Element):
@@ -114,7 +103,7 @@ class HarvesterElement(Element):
         total_pay:
             The pay the worker has earned so far.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -123,7 +112,7 @@ class HarvesterElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'pay', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'pay', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -133,9 +122,9 @@ class HarvesterElement(Element):
         working: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         pay: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         total_pay: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.slum = slum
         self.working = working
         self.pay = pay
@@ -174,17 +163,23 @@ class HarvestInteraction(Interaction):
         adjustment:
             The change of the wage of an employer after a day.
 
+        workforce:
+            The number of workers every employer needs every day.
+
+        area:
+            The area of the farm of every employer, 0 near the first slum and 1 near the second.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import HarvestInteraction
         >>> HarvestInteraction('day', employers='employers', workers='workers').chat
         3
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('slaves', 'in_work')
+    _reports: ClassVar[tuple[str, ...]] = ('slaves', 'in_work')
 
     def __init__(
         self,
@@ -195,6 +190,8 @@ class HarvestInteraction(Interaction):
         asks: Annotated[int, NN] = 1,
         chat: Annotated[int, NN] = 3,
         adjustment: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        workforce: Annotated[npt.ArrayLike, PerMember('employers'), NN] = 50.0,
+        area: Annotated[npt.ArrayLike, PerMember('employers'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
         super().__init__(label)
         self.employers = employers
@@ -202,6 +199,8 @@ class HarvestInteraction(Interaction):
         self.asks = asks
         self.chat = chat
         self.adjustment = adjustment
+        self.workforce = workforce
+        self.area = area
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the rule of the working day.
@@ -211,14 +210,17 @@ class HarvestInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.work)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._work)]
 
-    def _hire(self, farmers: list[FarmerView], harvesters: list[HarvesterView], rng: np.random.Generator) -> None:
+    def _hire(self, farmers: list[FarmerView], harvesters: list[HarvesterView], system: SystemView) -> None:
         """Let the workers ask the employers of their area for work.
 
         The workers accept or refuse their offers.
         """
-        areas = {area: [farmer for farmer in farmers if farmer.area == area] for area in (0.0, 1.0)}
+        rng = system.random_state
+        areas = {
+            area: [farmer for farmer in farmers if system.get_parameter('area', farmer) == area] for area in (0.0, 1.0)
+        }
         asked: dict[int, list[FarmerView]] = {}
         desperate: dict[int, bool] = {}
         for harvester in harvesters:
@@ -234,13 +236,13 @@ class HarvestInteraction(Interaction):
                 if harvester.working or not left:
                     continue
                 farmer = left.pop(int(rng.integers(len(left))))
-                if farmer.employed >= farmer.workforce:
+                if farmer.employed >= system.get_parameter('workforce', farmer):
                     continue
                 if farmer.wage >= 1 or desperate[harvester.id] or not left:
                     harvester.working, harvester.pay = 1.0, farmer.wage
                     farmer.employed += 1
 
-    def work(self, system: SystemView) -> None:
+    def _work(self, system: SystemView) -> None:
         """Run one working day.
 
         Args:
@@ -249,14 +251,15 @@ class HarvestInteraction(Interaction):
         """
         farmers = cast(list[FarmerView], system.get_agents(self.employers))
         harvesters = cast(list[HarvesterView], system.get_agents(self.workers))
-        rng = system.rng
+        rng = system.random_state
         for farmer in farmers:
             farmer.employed = 0.0
-        self._hire(farmers, harvesters, rng)
+        self._hire(farmers, harvesters, system)
         for harvester in harvesters:
             harvester.total_pay += harvester.pay
         for farmer in farmers:
-            step = -self.adjustment if farmer.employed >= farmer.workforce else self.adjustment
+            filled = farmer.employed >= system.get_parameter('workforce', farmer)
+            step = -self.adjustment if filled else self.adjustment
             farmer.wage = float(np.clip(farmer.wage + step, 0.1, 2.0))
         chat = min(int(self.chat), len(farmers))
         for position in rng.permutation(len(farmers)).tolist():
@@ -297,62 +300,95 @@ class AjanisChoiceSystem(BaseSystem):
         adjustment:
             The change of the wage of an employer after a day.
 
-        random_state:
-            The seed or generator of the employers.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Chesney 2021
+        - Chesney, Evans, Gold, and Trautrims 2018
 
     Examples:
         >>> from skcomplex.systems.social.organizations import AjanisChoiceSystem
-        >>> AjanisChoiceSystem(5, n_workers=10).prepare().system_.elements[1].size
+        >>> AjanisChoiceSystem(n_employers=5, n_workers=10, random_state=0).prepare().system_.elements[1].n_members
         20
     """
 
-    field = 'social/organizations'
-    topics = ('agents', 'labour exploitation', 'wages', 'emergence')
-    references = ('Chesney 2021', 'Chesney, Evans, Gold, and Trautrims 2018')
-    until = 60
+    _topics = ('agents', 'labour exploitation', 'wages', 'emergence')
 
     def __init__(
         self,
-        n_employers: int = 10,
         *,
+        n_employers: int = 10,
         n_workers: int = 500,
         asks: int = 1,
         chat: int = 3,
         adjustment: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_employers = n_employers
         self.n_workers = n_workers
         self.asks = asks
         self.chat = chat
         self.adjustment = adjustment
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        employers = FarmerElement(
-            'employers',
-            wage=1.0 + rng.random(self.n_employers),
-            workforce=rng.integers(50, 100, size=self.n_employers).astype(float),
-            area=rng.integers(2, size=self.n_employers).astype(float),
-            size=self.n_employers,
-        )
-        workers = HarvesterElement('workers', slum=np.repeat([0.0, 1.0], self.n_workers), size=2 * self.n_workers)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        wage = 1.0 + rng.random(self.n_employers)
+        workforce = rng.integers(50, 100, size=self.n_employers).astype(float)
+        area = rng.integers(2, size=self.n_employers).astype(float)
+        employers = FarmerElement('employers', wage=wage, n_members=self.n_employers)
+        workers = HarvesterElement('workers', slum=np.repeat([0.0, 1.0], self.n_workers), n_members=2 * self.n_workers)
         day = HarvestInteraction(
             'day',
             employers='employers',
@@ -360,5 +396,7 @@ class AjanisChoiceSystem(BaseSystem):
             asks=self.asks,
             chat=self.chat,
             adjustment=self.adjustment,
+            workforce=workforce,
+            area=area,
         )
-        self.system_ = System(self.label, elements=[employers, workers], interactions=[day])
+        return System(self.label, elements=[employers, workers], interactions=[day])

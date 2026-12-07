@@ -36,7 +36,7 @@ def divergence(beta):
     """Return the Kullback-Leibler divergence from the Boltzmann distribution at every step."""
     run = DiscreteMasterEquationSystem(beta=beta).prepare().simulate(until=2000, dt=1)
     probabilities = np.clip(run.get_values('states.P'), 1e-300, None)
-    boltzmann = np.exp(-beta * run.get_values('states.U')[0])
+    boltzmann = np.exp(-beta * run.get_values('moves.U')[0])
     boltzmann /= boltzmann.sum()
     return run.times, np.sum(probabilities * np.log(probabilities / boltzmann), axis=1)
 

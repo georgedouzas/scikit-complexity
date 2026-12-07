@@ -40,7 +40,7 @@ def _sequences(trajectory):
 
 def _run(until=300, **arguments):
     """Return a trajectory of the system."""
-    return RNANeutralNetworksSystem(**arguments).prepare().simulate(random_state=0, until=until)
+    return RNANeutralNetworksSystem(**arguments, random_state=0).prepare().simulate(until=until)
 
 
 def test_fold_sequence_gives_the_hairpin():
@@ -180,9 +180,9 @@ def test_neutral_network_analysis_rejects_bad_settings():
 def test_system_rejects_bad_settings():
     """Test that an unknown regime and sequences of another length raise errors."""
     with pytest.raises(ValidationError, match='regime'):
-        RNANeutralNetworksSystem(regime='random').prepare()
+        RNANeutralNetworksSystem(regime='random', random_state=0).prepare()
     with pytest.raises(ValidationError, match='length'):
-        RNANeutralNetworksSystem(start='GGG').prepare()
+        RNANeutralNetworksSystem(start='GGG', random_state=0).prepare()
 
 
 def test_system_without_the_extra_names_it():
@@ -191,7 +191,7 @@ def test_system_without_the_extra_names_it():
 from skcomplex.core.errors import MissingExtraError
 from skcomplex.systems.biology.evolution import RNANeutralNetworksSystem
 try:
-    RNANeutralNetworksSystem().prepare()
+    RNANeutralNetworksSystem(random_state=0).prepare()
 except MissingExtraError as error:
     assert 'rna_neutral_networks' in str(error) and "pip install 'scikit-complexity[rna]'" in str(error)
 else:

@@ -28,7 +28,10 @@ def test_hypergraph_random_walk_drift_follows_the_master_equation(backend):
     """Test that the drift equals `p T - p` for the size-biased transition matrix of the incidence matrix."""
     hypergraph = xgi.fast_random_hypergraph(12, [0.2, 0.05, 0.01], seed=2)
     problem = (
-        PassCompiler(backend=backend).prepare(HypergraphRandomWalkSystem(hypergraph).prepare().system_).run().problem_
+        PassCompiler(backend=backend)
+        .prepare(HypergraphRandomWalkSystem(hypergraph=hypergraph, random_state=0).prepare().system_)
+        .apply()
+        .problem_
     )
     state = problem.initial_state.copy()
     state[:] = np.random.default_rng(0).dirichlet(np.ones(state.size))
@@ -40,7 +43,7 @@ def test_hypergraph_random_walk_drift_follows_the_master_equation(backend):
 
 def test_hypergraph_random_walk_settles_on_the_hyperedge_weights():
     """Test that the probability keeps its sum and settles on the weights of the hyperedges of every node."""
-    system = HypergraphRandomWalkSystem(seed=0).prepare().system_
+    system = HypergraphRandomWalkSystem(random_state=0).prepare().system_
     trajectory = system.simulate(until=60.0, dt=1.0)
     probabilities = np.asarray(trajectory.get_values('nodes.p'))
     weights = np.asarray(system.elements[0].D)
@@ -51,7 +54,7 @@ def test_hypergraph_random_walk_settles_on_the_hyperedge_weights():
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_growing_simplicial_complex_attaches_one_triangle_per_step(backend):
     """Test that 50 steps from one triangle give 51 triangles along edges, each with its age in steps."""
-    trajectory = GrowingSimplicialComplexSystem(backend=backend).prepare().simulate(until=50, random_state=0)
+    trajectory = GrowingSimplicialComplexSystem(backend=backend, random_state=0).prepare().simulate(until=50)
     network = trajectory.get_network(-1)
     graph = network.get_graph()
     assert network.hyperedges.shape == (51, 3)
@@ -67,7 +70,7 @@ def test_growing_simplicial_complex_degrees_follow_preferential_attachment():
     graph, _ = _final_graph(GrowingSimplicialComplexSystem(), 2000)
     assert graph.number_of_edges() == 3 + 2 * 2000
     degrees = np.array([degree for _, degree in graph.degree])
-    fit = fit_law(degrees, minimum=8, discrete=True, bootstrap=0)
+    fit = fit_law(degrees, kind_params={'minimum': 8, 'discrete': True, 'n_resamples': 0})
     assert abs(fit.exponent - 3) < 0.4
 
 

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -12,16 +12,15 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 
 KINDS = ('substitutable', 'essential')
 SUPPLIES = ('logistic', 'chemostat')
@@ -32,7 +31,7 @@ CAPACITIES = (4.8, 2.85)
 class ConsumerElement(Element):
     """Consumer species that grows on the energy it takes from resources.
 
-    It needs a maintenance energy to persist.
+    It needs a maintenance energy to persist, which `ConsumerGrowthInteraction` holds with its efficiency.
 
     Args:
         label:
@@ -41,18 +40,12 @@ class ConsumerElement(Element):
         N:
             The initial population size.
 
-        e:
-            The efficiency that converts the energy taken in into growth.
-
-        m:
-            The maintenance energy, the intake at which the population neither grows nor declines.
-
-        size:
+        n_members:
             The number of species, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ConsumerElement
-        >>> ConsumerElement('consumers', m=0.5).m
+        >>> ConsumerElement('consumers', N=0.5).N
         0.5
     """
 
@@ -61,14 +54,10 @@ class ConsumerElement(Element):
         label: str,
         *,
         N: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 0.1,
-        e: Annotated[float | npt.ArrayLike, RealSet.open(0, oo)] = 1.0,
-        m: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.N = N
-        self.e = e
-        self.m = m
 
 
 class ResourceElement(Element):
@@ -77,7 +66,7 @@ class ResourceElement(Element):
     A self-renewing resource grows logistically.
 
     A self-renewing resource grows as `r R (K - R) / K`, and a supplied one flows in at `kappa` and is washed out at
-    the rate `omega`. The interaction that couples the resource to its consumers chooses which supply applies.
+    the rate `omega`. `ResourceTurnoverInteraction` holds these rates and chooses which supply applies.
 
     Args:
         label:
@@ -86,27 +75,12 @@ class ResourceElement(Element):
         R:
             The initial abundance.
 
-        w:
-            The energy a unit of the resource carries.
-
-        r:
-            The growth rate of a self-renewing resource at low abundance.
-
-        K:
-            The carrying capacity of a self-renewing resource.
-
-        kappa:
-            The inflow of a supplied resource.
-
-        omega:
-            The dilution rate of a supplied resource.
-
-        size:
+        n_members:
             The number of resources, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ResourceElement
-        >>> ResourceElement('resources', K=4.8).K
+        >>> ResourceElement('resources', R=4.8).R
         4.8
     """
 
@@ -115,20 +89,10 @@ class ResourceElement(Element):
         label: str,
         *,
         R: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        w: Annotated[float | npt.ArrayLike, RealSet.open(0, oo)] = 1.0,
-        r: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        K: Annotated[float | npt.ArrayLike, RealSet.open(0, oo)] = 1.0,
-        kappa: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        omega: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.R = R
-        self.w = w
-        self.r = r
-        self.K = K
-        self.kappa = kappa
-        self.omega = omega
 
 
 class ConsumptionInteraction(Interaction):
@@ -188,14 +152,14 @@ class ConsumptionInteraction(Interaction):
         self.kind = kind
         self.n = n
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The kind is unknown, or the exponent of essential resources is not below -1.
         """
-        super()._check_arguments()
+        super()._check()
         if self.kind not in KINDS:
             error_msg = f'The kind must be one of {", ".join(KINDS)}, not {self.kind!r}.'
             raise ValidationError(error_msg)
@@ -209,7 +173,7 @@ class ConsumptionInteraction(Interaction):
         The growth is `(sum_b (c_ib R_b)^n)^(1/n)`.
         """
         uptake = np.asarray(self.c, dtype=float)
-        return total(R**self.n, weights=uptake**self.n) ** (1 / self.n)
+        return reduction(R**self.n, weights=uptake**self.n) ** (1 / self.n)
 
 
 class ConsumerGrowthInteraction(ConsumptionInteraction):
@@ -237,13 +201,40 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
         n:
             The exponent of the growth on essential resources, below -1.
 
+        e:
+            The efficiency that converts the energy taken in into growth, one per consumer.
+
+        m:
+            The maintenance energy, the intake at which a population neither grows nor declines, one per consumer.
+
+        w:
+            The energy a unit of a resource carries, one per resource.
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import ConsumerGrowthInteraction
         >>> ConsumerGrowthInteraction('growth', consumers='consumers', resources='resources').c
         ((1.0,),)
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        consumers: Role,
+        resources: Role,
+        c: Sequence[Sequence[float]] = ((1.0,),),
+        kind: str = 'substitutable',
+        n: float = -10.0,
+        e: Annotated[npt.ArrayLike, PerMember('consumers'), RealSet.open(0, oo)] = 1.0,
+        m: Annotated[npt.ArrayLike, PerMember('consumers'), RealSet.closed_open(0, oo)] = 1.0,
+        w: Annotated[npt.ArrayLike, PerMember('resources'), RealSet.open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label, consumers=consumers, resources=resources, c=c, kind=kind, n=n)
+        self.e = e
+        self.m = m
+        self.w = w
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the consumers.
@@ -256,10 +247,10 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
         s = context
         consumers, resources = s.consumers, s.resources
         if self.kind == 'essential':
-            growth = self._get_essential_growth(resources.R) - consumers.m
+            growth = self._get_essential_growth(resources.R) - s.m
         else:
-            intake = total(resources.w * resources.R, weights=np.asarray(self.c, dtype=float))
-            growth = consumers.e * (intake - consumers.m)
+            intake = reduction(s.w * resources.R, weights=np.asarray(self.c, dtype=float))
+            growth = s.e * (intake - s.m)
         self.laws_ = [RateLaw(consumers.N, consumers.N * growth)]
 
 
@@ -297,6 +288,18 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         v:
             The stoichiometry of essential resources in the consumers, one row per consumer, or `None` for `c`.
 
+        r:
+            The growth rate of a self-renewing resource at low abundance, one per resource.
+
+        K:
+            The carrying capacity of a self-renewing resource, one per resource.
+
+        kappa:
+            The inflow of a supplied resource, one per resource.
+
+        omega:
+            The dilution rate of a supplied resource, one per resource.
+
     Raises:
         ValidationError:
             The supply or the kind is unknown, or the exponent of essential resources is not below -1.
@@ -307,7 +310,7 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         'logistic'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -320,19 +323,27 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         n: float = -10.0,
         supply: str = 'logistic',
         v: Sequence[Sequence[float]] | None = None,
+        r: Annotated[npt.ArrayLike, PerMember('resources'), RealSet.closed_open(0, oo)] = 1.0,
+        K: Annotated[npt.ArrayLike, PerMember('resources'), RealSet.open(0, oo)] = 1.0,
+        kappa: Annotated[npt.ArrayLike, PerMember('resources'), RealSet.closed_open(0, oo)] = 1.0,
+        omega: Annotated[npt.ArrayLike, PerMember('resources'), RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label, consumers=consumers, resources=resources, c=c, kind=kind, n=n)
         self.supply = supply
         self.v = v
+        self.r = r
+        self.K = K
+        self.kappa = kappa
+        self.omega = omega
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The supply or the kind is unknown, or the exponent of essential resources is not below -1.
         """
-        super()._check_arguments()
+        super()._check()
         if self.supply not in SUPPLIES:
             error_msg = f'The supply must be one of {", ".join(SUPPLIES)}, not {self.supply!r}.'
             raise ValidationError(error_msg)
@@ -348,15 +359,13 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         s = context
         consumers, resources = s.consumers, s.resources
         R = resources.R
-        if self.supply == 'logistic':
-            renewal = resources.r * R * (resources.K - R) / resources.K
-        else:
-            renewal = resources.kappa - resources.omega * R
+        logistic = s.r * R * (s.K - R) / s.K
+        renewal = logistic if self.supply == 'logistic' else s.kappa - s.omega * R
         if self.kind == 'essential':
             stoichiometry = np.asarray(self.c if self.v is None else self.v, dtype=float)
-            depletion = total(consumers.N * self._get_essential_growth(R), weights=stoichiometry.T)
+            depletion = reduction(consumers.N * self._get_essential_growth(R), weights=stoichiometry.T)
         else:
-            depletion = R * total(consumers.N, weights=np.asarray(self.c, dtype=float).T)
+            depletion = R * reduction(consumers.N, weights=np.asarray(self.c, dtype=float).T)
         self.laws_ = [RateLaw(R, renewal - depletion)]
 
 
@@ -424,33 +433,58 @@ class ConsumerResourceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The uptake rates are not one row per consumer with one column per resource.
 
+    References:
+        - MacArthur 1970
+        - Tilman 1982
+        - Mehta and Blumenthal 2024
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import ConsumerResourceSystem
-        >>> [group.size for group in ConsumerResourceSystem().prepare().system_.elements]
+        >>> [group.n_members for group in ConsumerResourceSystem().prepare().system_.elements]
         [2, 2]
     """
 
-    field = 'biology/ecology'
-    topics = ('consumer-resource', 'competitive exclusion', 'niche theory', 'ode')
-    references = ('MacArthur 1970', 'Tilman 1982', 'Mehta and Blumenthal 2024', 'Gros 2015')
-    until = 100.0
-    dt = 0.5
+    _topics = ('consumer-resource', 'competitive exclusion', 'niche theory', 'ode')
 
     def __init__(
         self,
+        *,
         consumers: Sequence[float] | None = None,
         resources: Sequence[float] | None = None,
-        *,
         c: Sequence[Sequence[float]] = UPTAKE,
         m: Sequence[float] | float = 1.0,
         e: Sequence[float] | float = 1.0,
@@ -464,10 +498,28 @@ class ConsumerResourceSystem(BaseSystem):
         n: float = -10.0,
         v: Sequence[Sequence[float]] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.consumers = consumers
         self.resources = resources
         self.c = c
@@ -483,16 +535,42 @@ class ConsumerResourceSystem(BaseSystem):
         self.n = n
         self.v = v
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of consumer species that compete only through resources.
+    def _check(self) -> None:
+        """Raise an error for initial populations or resources that do not match the uptake rates.
+
+        Raises:
+            ValidationError:
+                The kind or the supply is unknown, or the initial populations or resources do not have one entry per
+                row or column of the uptake rates.
+        """
+        super()._check()
+        if self.kind not in KINDS:
+            error_msg = (
+                f'ConsumerResourceSystem {self.label!r}: kind must be one of {", ".join(KINDS)}, not {self.kind!r}.'
+            )
+            raise ValidationError(error_msg)
+        if self.supply not in SUPPLIES:
+            error_msg = (
+                f'ConsumerResourceSystem {self.label!r}: supply must be one of {", ".join(SUPPLIES)}, not '
+                f'{self.supply!r}.'
+            )
+            raise ValidationError(error_msg)
+        uptake = np.atleast_2d(np.asarray(self.c, dtype=float))
+        n_consumers, n_resources = uptake.shape
+        consumers = (n_consumers,) if self.consumers is None else np.shape(self.consumers)
+        resources = (n_resources,) if self.resources is None else np.shape(self.resources)
+        if consumers != (n_consumers,) or resources != (n_resources,):
+            error_msg = (
+                f'ConsumerResourceSystem {self.label!r}: the uptake rates c of shape {uptake.shape} need '
+                f'{n_consumers} initial consumers and {n_resources} initial resources.'
+            )
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of consumer species that compete only through resources.
 
         They compete only through the resources they take up.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
         uptake = np.atleast_2d(np.asarray(self.c, dtype=float))
         n_consumers, n_resources = uptake.shape
         sizes = np.full(n_consumers, 0.1) if self.consumers is None else np.asarray(self.consumers, dtype=float)
@@ -501,23 +579,8 @@ class ConsumerResourceSystem(BaseSystem):
             self.resources if self.resources is not None else np.broadcast_to(supplied, n_resources),
             float,
         )
-        if sizes.shape != (n_consumers,) or abundances.shape != (n_resources,):
-            error_msg = (
-                f'The uptake rates of shape {uptake.shape} need {n_consumers} initial populations and {n_resources} '
-                'initial resources.'
-            )
-            raise ValidationError(error_msg)
-        consumer_group = ConsumerElement('consumers', N=sizes, m=self.m, e=self.e, size=n_consumers)
-        resource_group = ResourceElement(
-            'resources',
-            R=np.array(abundances, dtype=float),
-            w=self.w,
-            r=self.r,
-            K=self.K,
-            kappa=self.kappa,
-            omega=self.omega,
-            size=n_resources,
-        )
+        consumer_group = ConsumerElement('consumers', N=sizes, n_members=n_consumers)
+        resource_group = ResourceElement('resources', R=np.array(abundances, dtype=float), n_members=n_resources)
         uptake_rates = tuple(map(tuple, uptake.tolist()))
         growth = ConsumerGrowthInteraction(
             'growth',
@@ -526,6 +589,9 @@ class ConsumerResourceSystem(BaseSystem):
             c=uptake_rates,
             kind=self.kind,
             n=self.n,
+            e=self.e,
+            m=self.m,
+            w=self.w,
         )
         turnover = ResourceTurnoverInteraction(
             'turnover',
@@ -536,5 +602,9 @@ class ConsumerResourceSystem(BaseSystem):
             n=self.n,
             supply=self.supply,
             v=None if self.v is None else tuple(map(tuple, np.asarray(self.v, dtype=float).tolist())),
+            r=self.r,
+            K=self.K,
+            kappa=self.kappa,
+            omega=self.omega,
         )
-        self.system_ = System(self.label, elements=[consumer_group, resource_group], interactions=[growth, turnover])
+        return System(self.label, elements=[consumer_group, resource_group], interactions=[growth, turnover])

@@ -11,7 +11,7 @@ from typing import Annotated, ClassVar, SupportsFloat
 from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Tags
+from ....core import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import where
@@ -24,6 +24,12 @@ from .types import Stoichiometry
 MODES = ('rate', 'jump', 'langevin')
 AGENT_MODES = ('rate', 'jump')
 ENTRY_SIZE = 2
+SCHEDULES = (
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
+)
 
 
 class ReactionInteraction(Interaction):
@@ -84,6 +90,16 @@ class ReactionInteraction(Interaction):
             The coefficients of the modifiers, whose states the propensity reads but the reaction does not change, or
             `None`.
 
+        params:
+            The model parameters the functions of the reaction read, by name, such as `{'epsilon': 0.5}`, or `None`.
+            The propensity and the coefficients read them as `s.<name>`, a function of an agent as
+            `system.get_parameter(name)`, and a system lists them as `<label>__<name>`.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'k': 'target'}`, or `None` for entries of one value. The propensity reads the value of its own member as
+            `s.<name>`, a function of an agent as `system.get_parameter(name, agent)`.
+
         mode:
             The form of the laws, `'rate'`, `'jump'`, or `'langevin'`.
 
@@ -113,8 +129,10 @@ class ReactionInteraction(Interaction):
         >>> system = System(
         ...     elements=[NonnegativeElement('S', x=990), NonnegativeElement('I', x=10), NonnegativeElement('R')],
         ...     interactions=[infection, recovery],
+        ...     until=50,
+        ...     dt=1.0,
         ... )
-        >>> states = system.prepare().simulate(until=50, dt=1.0).states
+        >>> states = system.prepare().simulate().states
         >>> round(float(states[-1].sum()), 6)
         1000.0
 
@@ -124,7 +142,7 @@ class ReactionInteraction(Interaction):
         >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> decay = ReactionInteraction('decay', target='cells', reactants={'x': 1}, k=1.0)
         >>> cells = NonnegativeElement('cells', x=np.arange(3.0), space=LatticeSpace((3,)))
-        >>> trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(until=1, dt=1.0)
+        >>> trajectory = System(elements=[cells], interactions=[decay], until=1, dt=1.0).prepare().simulate()
         >>> np.round(trajectory.get_lattice('cells.x')[-1], 3).tolist()
         [0.0, 0.368, 0.736]
 
@@ -132,23 +150,27 @@ class ReactionInteraction(Interaction):
 
         >>> from skcomplex.core.components.elements import Element
         >>> scaled = ReactionInteraction(
-        ...     'decay', target='box', reactants={'x': lambda s: 1 / s.target.epsilon}, propensity=lambda s: s.target.x
+        ...     'decay',
+        ...     target='box',
+        ...     reactants={'x': lambda s: 1 / s.epsilon},
+        ...     propensity=lambda s: s.target.x,
+        ...     params={'epsilon': 0.5},
         ... )
-        >>> box = Element('box', values={'x': 1.0, 'epsilon': 0.5})
-        >>> trajectory = System(elements=[box], interactions=[scaled]).prepare().simulate(until=0.5, dt=0.01)
+        >>> box = Element('box', values={'x': 1.0})
+        >>> trajectory = System(elements=[box], interactions=[scaled], until=0.5, dt=0.01).prepare().simulate()
         >>> round(float(trajectory.get_values('box.x')[-1]), 3)
         0.368
 
         Every agent of a group decays on its own states, by `k n` in a step of the rate equation:
 
-        >>> cells = Element('cells', values={'n': 3.0}, size=2)
+        >>> cells = Element('cells', values={'n': 3.0}, n_members=2)
         >>> decay = ReactionInteraction('decay', target='cells', reactants={'n': 1}, k=0.1, schedule='synchronous')
-        >>> trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(until=2)
+        >>> trajectory = System(elements=[cells], interactions=[decay], until=2).prepare().simulate()
         >>> np.round(trajectory.get_agents('cells', 2).values['n'], 6).tolist()
         [2.43, 2.43]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rule of a schedule, or of the laws without one.
@@ -170,11 +192,13 @@ class ReactionInteraction(Interaction):
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         propensity: Callable[..., object] | None = None,
         modifiers: Stoichiometry | None = None,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
         mode: str = 'rate',
         phase: str | None = None,
         schedule: str | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.reactants = reactants
         self.products = products
@@ -215,12 +239,14 @@ class ReactionInteraction(Interaction):
 
     def _get_bound(self, namespace: SimpleNamespace) -> dict[str, SimpleNamespace]:
         """Return the namespace of every path the plain roles of the reaction bind."""
-        roles = self._get_roles(single=True)
-        return {
-            getattr(self, name): getattr(namespace, name)
-            for name in roles
-            if isinstance(getattr(self, name), str) and hasattr(namespace, name)
-        }
+        params = self._get_law_params()
+        bound = vars(namespace)
+        paths = {}
+        for name in self._get_roles(single=True):
+            path = params[name]
+            if isinstance(path, str) and name in bound:
+                paths[path] = bound[name]
+        return paths
 
     def _get_terms(
         self,
@@ -237,7 +263,7 @@ class ReactionInteraction(Interaction):
         entries = entries or {}
         pairs = [entry for entry in entries if not isinstance(entry, str)]
         sources: dict[object, SimpleNamespace] = {}
-        if pairs and name in self._get_specs():
+        if pairs and name in self.get_declarations():
             sources = dict(zip(pairs, getattr(namespace, name), strict=True))
         elif pairs:
             bound = self._get_bound(namespace)
@@ -348,7 +374,7 @@ class ReactionInteraction(Interaction):
         """
         if self.schedule is None:
             return
-        self._check_variant('schedule', self.schedule, ScheduleKind)
+        self._check_variant('schedule', self.schedule, SCHEDULES)
         if self.target is None:
             error_msg = (
                 f'Reaction {self.label!r} has the schedule {self.schedule!r} but no target. Give the agent group as '
@@ -436,7 +462,7 @@ class ReactionInteraction(Interaction):
         """
         if self._get_mode() == 'rate':
             return propensity
-        return float(system.rng.random() < 1.0 - math.exp(-max(propensity, 0.0)))
+        return float(system.random_state.random() < 1.0 - math.exp(-max(propensity, 0.0)))
 
     def _get_agent_step(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> dict[str, float]:
         """Return the change of every state of an agent in the step.
@@ -457,7 +483,7 @@ class ReactionInteraction(Interaction):
         if agent.alive:
             self._apply_agent_step(agent, self._get_agent_step(agent, system))
 
-    def react(self, system: SystemViewProtocol) -> None:
+    def _react(self, system: SystemViewProtocol) -> None:
         """React in every agent of the target on its own states, by the schedule.
 
         Without a schedule every agent reacts at once.
@@ -468,7 +494,7 @@ class ReactionInteraction(Interaction):
         """
         self._update_agents(system, self.schedule or 'synchronous', self._get_agent_step, self._apply_agent_step)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -476,7 +502,7 @@ class ReactionInteraction(Interaction):
                 The mode or the schedule is unknown, the reaction has neither reactants nor products, or an entry or a
                 coefficient is not valid.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_jump()
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -497,7 +523,7 @@ class ReactionInteraction(Interaction):
         if self.schedule == 'member':
             return [UpdateLaw(self._get_member(namespace, 'target'), self._react_member, phase=self.phase)]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self.react, phase=self.phase)]
+            return [UpdateLaw(namespace, self._react, phase=self.phase)]
         propensity = self._get_rate(namespace)
         changes = self._get_changes(namespace)
         mode = self._get_mode()

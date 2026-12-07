@@ -37,18 +37,29 @@ class LinearDragInteraction(Interaction):
         coordinates:
             The names of the coordinates of the target that the drag slows, such as `('x', 'y')` in a plane.
 
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
-        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.particles import LinearDragInteraction
-        >>> ball = Element('ball', values={'x': 0.0, 'm': 1.0})
-        >>> system = System(elements=[ball], interactions=[LinearDragInteraction('air', target='ball', gamma=0.5)])
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=1.0, initial_state={"ball.x'": 1.0})
+        >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, LinearDragInteraction
+        >>> ball = PointElement('ball')
+        >>> system = System(
+        ...     elements=[ball],
+        ...     interactions=[
+        ...         InertiaInteraction('inertia', target='ball'),
+        ...         LinearDragInteraction('air', target='ball', gamma=0.5),
+        ...     ],
+        ...     until=2.0,
+        ...     dt=1.0,
+        ... )
+        >>> trajectory = system.prepare().simulate(initial_state={"ball.x'": 1.0})
         >>> round(float(trajectory.get_values("ball.x'")[-1]), 3)
         0.368
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -57,11 +68,13 @@ class LinearDragInteraction(Interaction):
         target: Role,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         coordinates: Sequence[str] = ('x',),
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.gamma = gamma
         self.coordinates = coordinates
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of every coordinate of the target.
@@ -71,6 +84,6 @@ class LinearDragInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target = context.t, context.target
+        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         positions = [getattr(target, name) for name in self.coordinates]
-        self.laws_ = [RateLaw(x.diff(t, 2), -context.gamma * x.diff(t) / target.m) for x in positions]
+        self.laws_ = [RateLaw(x.diff(t, 2), -context.gamma * x.diff(t) / mass) for x in positions]

@@ -65,7 +65,7 @@ def test_quantum_heisenberg_rejects_unknown_options(values, message):
 def test_quantum_heisenberg_streams_a_light_cone(tmp_path):
     """Test that the chain logs a space-time image of the local magnetisation as its primary view."""
     system = QuantumHeisenbergSystem(initial='domain_wall', boundary='open')
-    problem = QuantumCompiler().prepare(system.prepare().system_).run().problem_
+    problem = QuantumCompiler().prepare(system.prepare().system_).apply().problem_
     blueprint = RerunObserver(blueprint='default').prepare(problem).blueprint_
     first = blueprint.root_container.contents[0]
     assert isinstance(first, rrb.Container | rrb.Spatial2DView)
@@ -78,8 +78,8 @@ def test_quantum_heisenberg_streams_a_light_cone(tmp_path):
 def test_spin_space_has_two_j_plus_one_states():
     """Test that the space of a spin one has three states and a spin element takes it."""
     space = _get_spin_space(1)
-    assert space.dimension == 3
-    assert SpinElement('s', hilbert=space).hilbert.dimension == 3
+    assert space['dimension'] == 3
+    assert SpinElement('s', **space).dimension == 3
 
 
 def test_spin_space_refuses_a_quantum_number_off_the_half_integers():

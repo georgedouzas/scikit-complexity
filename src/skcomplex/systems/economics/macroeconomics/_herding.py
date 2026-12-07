@@ -6,26 +6,31 @@ They herd on the past choices of the agents they are linked to.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import normal, total
+from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
+
+OBSERVABLES = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
 
 
 class HerdingAgentElement(Element):
     """Agent whose choice `c` is a weighted sum of the past choices of others.
 
-    It adds its individual characteristic.
+    It adds its individual characteristic, which the herding holds.
 
     Args:
         label:
@@ -34,21 +39,12 @@ class HerdingAgentElement(Element):
         c:
             The choice of the agent, such as its consumption.
 
-        x:
-            The mean of the individual characteristic of the agent.
-
-        gamma:
-            The weight `gamma` of the individual characteristic in the choice.
-
-        sigma:
-            The standard deviation of the shocks of the individual characteristic.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import HerdingAgentElement
-        >>> HerdingAgentElement('agents', x=[1.0, 2.0, 3.0], size=3).size
+        >>> HerdingAgentElement('agents', c=[1.0, 2.0, 3.0], n_members=3).n_members
         3
     """
 
@@ -57,16 +53,10 @@ class HerdingAgentElement(Element):
         label: str,
         *,
         c: object = 0.0,
-        x: object = 1.0,
-        gamma: object = 1.0,
-        sigma: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.c = c
-        self.x = x
-        self.gamma = gamma
-        self.sigma = sigma
 
 
 class HerdingInteraction(Interaction):
@@ -86,30 +76,51 @@ class HerdingInteraction(Interaction):
         weights:
             The weight `theta_ij` of the link from agent `i` to agent `j`, one row per agent.
 
+        gamma:
+            The weight `gamma` of the individual characteristic in the choice.
+
+        sigma:
+            The standard deviation of the shocks of the individual characteristic.
+
+        x:
+            The mean of the individual characteristic of every agent.
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import HerdingInteraction
         >>> HerdingInteraction('herding', target='agents', weights=((0.0, 0.5), (0.5, 0.0))).weights
         ((0.0, 0.5), (0.5, 0.0))
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, weights: tuple[tuple[float, ...], ...] = ()) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        weights: tuple[tuple[float, ...], ...] = (),
+        gamma: float = 1.0,
+        sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        x: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.weights = weights
+        self.gamma = gamma
+        self.sigma = sigma
+        self.x = x
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the choice of every agent as the law.
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the characteristic `x` of the agent.
         """
         super()._prepare(context)
         agent = context.target
-        herding = total(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
-        choice = herding + agent.gamma * (agent.x + agent.sigma * normal('shock', 0, 1))
+        herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
+        choice = herding + context.gamma * (context.x + context.sigma * draw('shock', 'norm', loc=0, scale=1))
         self.laws_: list[BaseLaw] = [UpdateLaw(agent.c, choice)]
 
 
@@ -124,8 +135,8 @@ class NetworkHerdingSystem(BaseSystem):
     others, so the persistence of the aggregate depends on the out-degrees and on how they correlate with the choices.
     Without shocks the choices settle at `(I - Theta)^-1 gamma x` when the spectral radius of `Theta` is below 1.
 
-    The system has the group `agents` of the choices `agents.c` and the herding `herding`. The observable of the system
-    is the mean choice `mean_choice`.
+    The system has the group `agents` of the choices `agents.c` and the herding `herding`, which holds the mean
+    characteristic `herding.x` of every agent. The observable of the system is the mean choice `mean_choice`.
 
     Args:
         theta:
@@ -150,48 +161,84 @@ class NetworkHerdingSystem(BaseSystem):
         herding:
             The sum of the weights of every agent with links in a random network, below 1 for stable choices.
 
-        random_state:
-            The seed or generator of the random network and characteristics.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Caiani et al. 2016 §1.1.6
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import NetworkHerdingSystem
-        >>> NetworkHerdingSystem([[0.0, 0.5], [0.5, 0.0]], [1.0, 1.0]).prepare().system_.elements[0].size
+        >>> NetworkHerdingSystem(theta=[[0.0, 0.5], [0.5, 0.0]], x=[1.0, 1.0]).prepare().system_.elements[0].n_members
         2
     """
 
-    draws = True
+    _draws = True
 
-    field = 'economics/macroeconomics'
-    topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
-    references = ('Caiani et al. 2016 §1.1.6',)
-    until = 50
-    observables = (Observable('mean_choice', group='agents', variable='c', reduce='mean'),)
+    _topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
 
     def __init__(
         self,
+        *,
         theta: Sequence[Sequence[float]] | None = None,
         x: Sequence[float] | None = None,
-        *,
         gamma: float = 1.0,
         sigma: float = 0.1,
         n_agents: int = 50,
         density: float = 0.1,
         herding: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.theta = theta
         self.x = x
         self.gamma = gamma
@@ -199,7 +246,6 @@ class NetworkHerdingSystem(BaseSystem):
         self.n_agents = n_agents
         self.density = density
         self.herding = herding
-        self.random_state = random_state
 
     @staticmethod
     def _get_random_links(n_agents: int, density: float, herding: float, rng: np.random.Generator) -> Array:
@@ -212,10 +258,9 @@ class NetworkHerdingSystem(BaseSystem):
         rows = links.sum(axis=1, keepdims=True)
         return np.divide(herding * links, rows, out=np.zeros_like(links), where=rows > 0)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         weights = (
             self._get_random_links(self.n_agents, self.density, self.herding, rng)
             if self.theta is None
@@ -223,13 +268,14 @@ class NetworkHerdingSystem(BaseSystem):
         )
         size = len(weights)
         means = rng.lognormal(0.0, 1.0, size) if self.x is None else np.asarray(self.x, dtype=float)
-        agents = HerdingAgentElement(
-            'agents',
-            c=self.gamma * means,
-            x=means,
+        agents = HerdingAgentElement('agents', c=self.gamma * means, n_members=size)
+        herding_map = HerdingInteraction(
+            'herding',
+            target='agents',
+            weights=tuple(map(tuple, weights.tolist())),
             gamma=self.gamma,
             sigma=self.sigma,
-            size=size,
+            x=means,
         )
-        herding_map = HerdingInteraction('herding', target='agents', weights=tuple(map(tuple, weights.tolist())))
-        self.system_ = System(self.label, elements=[agents], interactions=[herding_map])
+
+        return System(self.label, elements=[agents], interactions=[herding_map])

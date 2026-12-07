@@ -7,7 +7,7 @@ The polymers are chains of self-propelled beads bonded by springs.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,16 +15,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Period, Role, check_random_state
+
+ACTIVE_POLYMER_SOLVER = SDESolver(dt=0.005)
 
 
 class ActiveBeadElement(Element):
@@ -100,7 +101,7 @@ class ActiveRouseInteraction(Interaction):
         10.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -168,60 +169,91 @@ class ActivePolymerSystem(BaseSystem):
         D_r:
             The rotational diffusion coefficient.
 
-        random_state:
-            The seed or generator of the initial orientations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial orientations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Winkler and Gompper 2020
+        - Osmanović and Rabin 2017
+        - Eisenstecken et al. 2016
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActivePolymerSystem
-        >>> ActivePolymerSystem(5).prepare().simulate(until=1.0).get_values('chain.x').shape[-1]
+        >>> ActivePolymerSystem(n_beads=5, until=1.0).prepare().simulate().get_values('chain.x').shape[-1]
         5
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'polymer', 'self-propulsion', 'rouse chain')
-    references = ('Winkler and Gompper 2020', 'Osmanović and Rabin 2017', 'Eisenstecken et al. 2016')
-    until = 50.0
-    dt = 0.5
+    _topics = ('active matter', 'sde', 'polymer', 'self-propulsion', 'rouse chain')
 
     def __init__(
         self,
-        n_beads: int = 20,
         *,
+        n_beads: int = 20,
         v0: float = 1.0,
         k: float = 10.0,
         D_t: float = 0.1,
         D_r: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACTIVE_POLYMER_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_beads = n_beads
         self.v0 = v0
         self.k = k
         self.D_t = D_t
         self.D_r = D_r
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of an active polymer, a Rouse chain of active Brownian beads.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        angles = np.random.default_rng(self.random_state).uniform(0.0, 2 * np.pi, self.n_beads)
+    def _build_system(self) -> System:
+        """Return the system of an active polymer, a Rouse chain of active Brownian beads."""
+        angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, self.n_beads)
         chain = ActiveBeadElement(
             'chain',
             x=np.arange(self.n_beads, dtype=float),
@@ -230,9 +262,8 @@ class ActivePolymerSystem(BaseSystem):
             space=LatticeSpace(self.n_beads, boundary='reflecting'),
         )
         rouse = ActiveRouseInteraction('rouse', target='chain', v0=self.v0, k=self.k, D_t=self.D_t, D_r=self.D_r)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[chain],
             interactions=[rouse],
-            solver=EulerMaruyamaSolver(dt=0.005),
         )

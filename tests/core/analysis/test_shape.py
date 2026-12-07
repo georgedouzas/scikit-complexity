@@ -48,7 +48,7 @@ def test_shape_rmsd_vanishes_after_superposition():
     rng = np.random.default_rng(1)
     original = rng.normal(size=(30, 3))
     moved = Rotation.random(random_state=rng).apply(original) + rng.normal(size=3)
-    values = chain_shape(moved[None], kind='rmsd', reference=original).values
+    values = chain_shape(moved[None], kind='rmsd', kind_params={'reference': original}).values
     assert values[0] < 1e-6
 
 
@@ -90,13 +90,13 @@ def test_shape_reads_a_lattice_state_of_a_trajectory():
         roles={'target': 'chain'},
         laws=lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.stretch)],
     )
-    trajectory = System(elements=[_chain()], interactions=[drive]).prepare().simulate(until=2, random_state=0)
+    trajectory = System(elements=[_chain()], interactions=[drive], random_state=0).prepare().simulate(until=2)
     values = chain_shape(trajectory, kind='end-to-end', group='chain.x').values
     assert values.tolist() == [0.0, 3.0, 6.0]
 
 
 def test_shape_reports_a_group_it_cannot_find():
     """Test that a trajectory without the group raises an error."""
-    trajectory = System(elements=[_chain()]).prepare().simulate(until=1, random_state=0)
+    trajectory = System(elements=[_chain()], random_state=0).prepare().simulate(until=1)
     with pytest.raises(AnalysisError):
         chain_shape(trajectory, group='nothing')

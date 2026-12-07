@@ -58,10 +58,9 @@ result = sweep(
     FluxBalanceSystem,
     {'oxygen': oxygen.tolist(), 'network': ['ecoli']},
     until=0.0,
-    outputs=['cell.objective_0'],
+    scoring={'objective': 'cell.objective_0'},
 )
-rows = result.rows
-growth_rates = [-float(np.ravel(row['cell.objective_0'])[-1]) for row in rows]
+growth_rates = [-float(np.ravel(value)[-1]) for value in result['score_objective']]
 fig, ax = plt.subplots(figsize=(9, 4))
 ax.plot(oxygen, growth_rates, 'o-')
 ax.set_xlabel('largest oxygen uptake (mmol/gDW/h)')

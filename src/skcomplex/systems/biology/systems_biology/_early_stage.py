@@ -6,25 +6,24 @@ Its residues are sampled on the cells of an ellipse path.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import lru_cache, partial
 
 import numpy as np
 from scipy.optimize import minimize_scalar
 
 from ....core.base import BaseConfig
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable
 from ..._extras import import_extra
-from ..common.sequences import RowScoreSpec, SequenceSamplingInteraction
+from ..common.sequences import SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from ._structures import BUNDLED, read_structure
 
 LONG_DIAGONAL = np.radians(83.0)
@@ -61,6 +60,8 @@ CELLS = 72
 class PathCellElement(Element):
     """Residue of a protein chain with dihedral angles in one cell of an ellipse path.
 
+    Its drawing gives the last of the `cells` of the sampling that binds it the brightest colour.
+
     Args:
         label:
             The label of the element.
@@ -71,9 +72,6 @@ class PathCellElement(Element):
         amino:
             The index of the amino acid of the residue.
 
-        cells:
-            The number of cells of the path, whose last one is the brightest colour of the drawing.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
@@ -83,20 +81,18 @@ class PathCellElement(Element):
         0.0
     """
 
-    visual = VisualSpec('image', {'states': ('cell',), 'low': 0.0, 'high': 'cells - 1'})
+    _visual = ('image', {'states': ('cell',), 'low': 0.0, 'high': 'cells - 1'})
 
     def __init__(
         self,
         label: str,
         cell: float | Array = 0.0,
         amino: float | Array = 0.0,
-        cells: float | Array = float(CELLS),
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.cell = cell
         self.amino = amino
-        self.cells = cells
 
 
 class EllipsePath(BaseConfig[None, Array]):
@@ -142,7 +138,7 @@ class EllipsePath(BaseConfig[None, Array]):
         >>> path = EllipsePath().prepare()
         >>> path.read_points(np.array([0.0])).shape
         (1, 2)
-        >>> path.run(np.array([[1.0, -1.0]])).cells_.tolist()
+        >>> path.apply(np.array([[1.0, -1.0]])).cells_.tolist()
         [0]
     """
 
@@ -218,7 +214,7 @@ class EllipsePath(BaseConfig[None, Array]):
         )
         return float(refined.x if refined.fun <= distances.min() else best) % TURN
 
-    def _run(self, inputs: Array | None) -> None:
+    def _apply(self, inputs: Array | None) -> None:
         """Set the projection of pairs of `phi` and `psi` in radians."""
         pairs = np.asarray(inputs, dtype=float)
         if pairs.ndim != PAIR_DIMENSIONS or pairs.shape[1] != PAIR_DIMENSIONS:
@@ -229,7 +225,7 @@ class EllipsePath(BaseConfig[None, Array]):
         self.cells_ = np.minimum((self.parameters_ / TURN * self.cells).astype(int), self.cells - 1)
 
 
-def read_native_pairs(structure: StructureSpec) -> tuple[list[str], Array]:
+def read_native_pairs(structure: Structure) -> tuple[list[str], Array]:
     """Return the residues with both a `phi` and a `psi`, and these angles.
 
     The residues are those of the first system of a structure.
@@ -290,7 +286,7 @@ def read_cell_probabilities(cells: int = CELLS) -> Array:
     path = EllipsePath(cells=cells).prepare()
     for entry in BUNDLED:
         names, pairs = read_native_pairs(read_structure(entry))
-        for name, cell in zip(names, path.run(pairs).cells_, strict=True):
+        for name, cell in zip(names, path.apply(pairs).cells_, strict=True):
             counts[AMINO_ACIDS.index(name), cell] += 1
     return counts / counts.sum(axis=1, keepdims=True)
 
@@ -322,11 +318,34 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         MissingExtraError:
@@ -335,59 +354,84 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         ValidationError:
             The temperature is not positive.
 
+    References:
+        - Konieczny et al. 2023
+        - Brylinski et al. 2004
+        - Brylinski et al. 2005
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import EarlyStageFoldingIntermediateSystem
         >>> EarlyStageFoldingIntermediateSystem().prepare().system_.elements[0].space.shape
         (1, 58)
     """
 
-    field = 'biology/systems_biology'
-    topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
-    references = ('Konieczny et al. 2023', 'Brylinski et al. 2004', 'Brylinski et al. 2005')
-    until = 300
+    _topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
 
     def __init__(
         self,
-        entry: str = ENTRY,
         *,
+        entry: str = ENTRY,
         cells: int = CELLS,
         temperature: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.entry = entry
         self.cells = cells
         self.temperature = temperature
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.temperature <= 0:
+            error_msg = (
+                f'EarlyStageFoldingIntermediateSystem {self.label!r}: the temperature of the system must be '
+                f'positive, but it is {self.temperature}.'
+            )
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _score_cells(energies: Array, row: Array, amino: Array) -> float:
         """Return the sum of the local energies of the cells of the residues of a chain."""
         return float(energies[amino.astype(int), row.astype(int)].sum())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the residues of a protein sampling the cells of an ellipse path by heat bath.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the residues of a protein sampling the cells of an ellipse path by heat bath."""
         import_extra('Bio.PDB', 'early_stage_folding_intermediate', 'structures')
-        if self.temperature <= 0:
-            error_msg = f'The temperature of the system must be positive, but it is {self.temperature}.'
-            raise ValidationError(error_msg)
         names = [residue for _, _, residue in read_structure(self.entry).residues]
         amino = np.array([AMINO_ACIDS.index(name) for name in names], dtype=float)
         energies = -np.log(read_cell_probabilities(self.cells))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 PathCellElement(
                     'residues',
                     amino=amino[None],
-                    cells=float(self.cells),
                     space=LatticeSpace((1, len(names)), boundary='fixed'),
                 ),
             ],
@@ -396,11 +440,13 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
                     'sampling',
                     target='residues',
                     state='cell',
-                    objective=RowScoreSpec(partial(self._score_cells, energies), proposals=len(names)),
+                    objective=partial(self._score_cells, energies),
+                    proposals=len(names),
                     move='random-value',
                     intensity=1 / self.temperature,
                     rule='heat-bath',
                     values=tuple(float(cell) for cell in range(self.cells)),
+                    params={'cells': float(self.cells)},
                 ),
             ],
         )

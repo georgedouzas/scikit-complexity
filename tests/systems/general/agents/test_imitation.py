@@ -8,7 +8,7 @@ import pytest
 from scipy.special import expit
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, LayerSpec, NetworkSpace
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -31,10 +31,10 @@ class PlayerElement(Element):
         *,
         state: object = 0.0,
         payoff: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.state = state
         self.payoff = payoff
 
@@ -67,7 +67,7 @@ class PeerImitationInteraction(ImitationInteraction):
 def _agents(space: BaseSpace, places: dict[str, list[object]], **values: object) -> Element:
     """Return player agents placed by their values named after the axes of their space, with no payoff by default."""
     size = len(next(iter(places.values())))
-    return Element('players', values={'payoff': np.zeros(size), **values, **places}, size=size, space=space)
+    return Element('players', values={'payoff': np.zeros(size), **values, **places}, n_members=size, space=space)
 
 
 def _cells(cells: Sequence[tuple[int, ...]]) -> dict[str, list[object]]:
@@ -86,10 +86,11 @@ def _final(space, values, rule, until, seed=0, **arguments):
     """Return the strategies after imitation by a rule for some time, in continuous or in discrete time."""
     discrete = arguments.get('probability') is not None
     system = System(
-        elements=[PlayerElement('players', size=len(values['state']), space=space, **values)],
+        elements=[PlayerElement('players', n_members=len(values['state']), space=space, **values)],
         interactions=[ImitationInteraction('imitation', target='players', rule=rule, **arguments)],
+        random_state=seed,
     )
-    trajectory = system.prepare().simulate(until, dt=1.0 if discrete else until, random_state=seed)
+    trajectory = system.prepare().simulate(until, dt=1.0 if discrete else until)
     return trajectory.get_values('players.state')[-1]
 
 
@@ -116,7 +117,9 @@ def test_majority_flips_a_member_whose_neighbours_agree():
 
 
 def test_best_copies_the_neighbour_of_largest_payoff_up_to_a_local_maximum():
-    """Test that every member ends with the strategy of the local payoff maximum it climbs to through its neighbours."""
+    """Test that every member ends with the strategy of the local payoff maximum it climbs to through its
+    neighbours.
+    """
     graph = nx.gnp_random_graph(12, 0.3, seed=5)
     rng = np.random.default_rng(4)
     strategies, payoffs = rng.integers(0, 2, 12).astype(float), rng.normal(size=12)
@@ -173,15 +176,16 @@ def test_fermi_copies_a_random_neighbour_with_the_fermi_probability_from_either_
         elements=[
             PlayerElement(
                 'players',
-                size=strategies.size,
+                n_members=strategies.size,
                 space=LatticeSpace((150, 150), metric='manhattan'),
                 state=strategies.ravel(),
                 payoff=strategies.ravel(),
             ),
         ],
         interactions=[ImitationInteraction('imitation', target='players', rule='fermi', probability=1.0)],
+        random_state=SEED,
     )
-    trajectory = system.prepare().simulate(1.0, dt=1.0, random_state=SEED)
+    trajectory = system.prepare().simulate(1.0, dt=1.0)
     final = trajectory.get_values('players.state')[-1].reshape(strategies.shape)
     for switched, exact in _fermi_switching(strategies, final):
         assert switched == pytest.approx(exact, abs=0.01)
@@ -197,8 +201,9 @@ def test_agents_copy_a_random_neighbour_with_the_fermi_probability_from_either_s
     system = System(
         elements=[group],
         interactions=[ImitationInteraction('imitation', target='players', rule='fermi', schedule='synchronous')],
+        random_state=SEED,
     )
-    trajectory = system.prepare().simulate(1, random_state=SEED)
+    trajectory = system.prepare().simulate(1)
     final = np.asarray(trajectory.get_agents('players', 1).values['state'], dtype=float).reshape(strategies.shape)
     for switched, exact in _fermi_switching(strategies, final):
         assert switched == pytest.approx(exact, abs=0.03)
@@ -236,8 +241,8 @@ def test_agents_copy_the_neighbour_of_larger_payoff_with_a_schedule(rule):
     space = LatticeSpace((3, 3), boundary='periodic', metric='manhattan')
     group = _agents(space, _cells(cells), state=(payoffs > 0).astype(float), payoff=payoffs)
     imitation = ImitationInteraction('imitation', target='players', rule=rule, schedule='synchronous')
-    system = System(elements=[group], interactions=[imitation])
-    trajectory = system.prepare().simulate(30, random_state=0)
+    system = System(elements=[group], interactions=[imitation], random_state=0)
+    trajectory = system.prepare().simulate(30)
     final = dict(zip(cells, trajectory.get_agents('players', 30).values['state'], strict=True))
     assert {cell for cell, state in final.items() if state} == {(1, 1), (0, 1), (2, 1), (1, 0), (1, 2)}
 
@@ -268,10 +273,11 @@ def test_get_laws_reads_a_renamed_target_and_probability(rule, probability):
         PeerImitationInteraction('imitation', peers='players', rule=rule, openness=probability),
     ):
         system = System(
-            elements=[PlayerElement('players', size=10, space=LatticeSpace(10), **_alternating(10))],
+            elements=[PlayerElement('players', n_members=10, space=LatticeSpace(10), **_alternating(10))],
             interactions=[imitation],
+            random_state=SEED,
         )
-        trajectory = system.prepare().simulate(5, dt=1.0, random_state=SEED)
+        trajectory = system.prepare().simulate(5, dt=1.0)
         finals.append(trajectory.get_values('players.state'))
     np.testing.assert_array_equal(finals[1], finals[0])
 
@@ -285,8 +291,8 @@ def test_imitate_reads_a_renamed_target_and_probability_with_a_schedule(rule):
         ImitationInteraction('imitation', target='players', rule=rule, schedule='synchronous', probability=0.5),
         PeerImitationInteraction('imitation', peers='players', rule=rule, schedule='synchronous', openness=0.5),
     ):
-        system = System(elements=[_grid_players(space)], interactions=[imitation])
-        trajectory = system.prepare().simulate(10, random_state=SEED)
+        system = System(elements=[_grid_players(space)], interactions=[imitation], random_state=SEED)
+        trajectory = system.prepare().simulate(10)
         finals.append(trajectory.get_agents('players', 10).values['state'])
     np.testing.assert_array_equal(finals[1], finals[0])
 
@@ -303,8 +309,8 @@ def _chain(schedule: str, seed: int, ties: str = 'first', payoffs: tuple[float, 
         schedule=schedule,
         ties=ties,
     )
-    system = System(elements=[group], interactions=[imitation])
-    trajectory = system.prepare().simulate(1, random_state=seed)
+    system = System(elements=[group], interactions=[imitation], random_state=seed)
+    trajectory = system.prepare().simulate(1)
     return trajectory.get_agents('players', 1).values['state'].tolist()
 
 
@@ -328,9 +334,9 @@ def test_agent_imitation_reads_the_neighbours_of_its_layer():
     """Test that agent imitation on a layer copies the neighbours of that layer, not those of the network graph."""
     work = nx.Graph([(0, 2)])
     work.add_node(1)
-    space = NetworkSpace(nx.path_graph(3), layers=[LayerSpec('work', work)])
+    space = NetworkSpace(nx.path_graph(3), layers={'work': work})
     group = _agents(space, {'node': [0, 1, 2]}, state=[1.0, 0.0, 0.0])
     imitation = ImitationInteraction('imitation', target='players', schedule='synchronous', layer='work')
     system = System(elements=[group], interactions=[imitation])
-    trajectory = system.prepare().simulate(1, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(1)
     assert trajectory.get_agents('players', 1).values['state'].tolist() == [0.0, 0.0, 1.0]

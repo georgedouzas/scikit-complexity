@@ -6,7 +6,7 @@ Welfare policies act on the encounters.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -16,17 +16,15 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction
-from ....core.components.laws.utils import moment, total
+from ....core.components.laws.utils import moment, reduction
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.elements import NonnegativeElement
 from ...general.kinetics import EncounterInteraction
-
-WELFARE_REFERENCES = ('Bellomo et al. 2017', 'Dolfin and Lachowicz 2014', 'Bertotti and Delitala 2008')
 
 
 class WealthDensityElement(NonnegativeElement):
@@ -42,7 +40,7 @@ class WealthDensityElement(NonnegativeElement):
         x:
             The initial density, a nonnegative number.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -61,10 +59,10 @@ class WealthDensityElement(NonnegativeElement):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, size=size, space=space)
+        super().__init__(label, x=x, n_members=n_members, space=space)
 
 
 def exchange_table(classes: int, cooperation: object, competition: object) -> npt.NDArray[np.object_]:
@@ -292,8 +290,8 @@ def gini_coefficient(s: SimpleNamespace, wealth: npt.NDArray[np.float64]) -> Exp
         gini:
             The coefficient as an expression of reductions.
     """
-    spread = total(s.x, weights=np.abs(wealth[:, None] - wealth[None, :]))
-    return total(s.x * spread) / (2 * moment(s.x, 0, wealth) * moment(s.x, 1, wealth))
+    spread = reduction(s.x, weights=np.abs(wealth[:, None] - wealth[None, :]))
+    return reduction(s.x * spread) / (2 * moment(s.x, 0, wealth) * moment(s.x, 1, wealth))
 
 
 def wealth_density(s: SimpleNamespace, wealth: npt.NDArray[np.float64]) -> Expression:
@@ -370,7 +368,7 @@ class KineticWealthWelfareSystem(BaseSystem):
     `welfare`. Its standard observables are the density, the mean wealth, and the Gini coefficient of `wealth`.
 
     Args:
-        classes:
+        n_classes:
             The number of wealth classes.
 
         cooperation:
@@ -388,11 +386,39 @@ class KineticWealthWelfareSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bellomo et al. 2017
+        - Dolfin and Lachowicz 2014
+        - Bertotti and Delitala 2008
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import KineticWealthWelfareSystem
@@ -400,11 +426,7 @@ class KineticWealthWelfareSystem(BaseSystem):
         ['exchange', 'welfare']
     """
 
-    field = 'economics/econophysics'
-    topics = ('wealth', 'kinetic', 'distribution', 'welfare')
-    references = WELFARE_REFERENCES
-    until = 100
-    dt = 1.0
+    _topics = ('wealth', 'kinetic', 'distribution', 'welfare')
 
     @staticmethod
     def _get_classes_of(system: System) -> int:
@@ -413,32 +435,49 @@ class KineticWealthWelfareSystem(BaseSystem):
 
     def __init__(
         self,
-        classes: int = 9,
         *,
+        n_classes: int = 9,
         cooperation: float = 0.2,
         competition: float = 0.3,
         eta: float = 1.0,
         tax: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.classes = classes
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_classes = n_classes
         self.cooperation = cooperation
         self.competition = competition
         self.eta = eta
         self.tax = tax
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        initial = np.exp(-((wealth_classes(self.classes) - 0.5) ** 2) / 0.05)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        initial = np.exp(-((wealth_classes(self.n_classes) - 0.5) ** 2) / 0.05)
         components = [
             WealthDensityElement(
                 'wealth',
                 x=initial / initial.sum(),
-                space=LatticeSpace(self.classes, boundary='fixed'),
+                space=LatticeSpace(self.n_classes, boundary='fixed'),
             ),
         ]
         interactions: list[BaseInteraction] = [
@@ -446,27 +485,28 @@ class KineticWealthWelfareSystem(BaseSystem):
                 'exchange',
                 candidate='wealth',
                 field='wealth',
-                classes=self.classes,
+                classes=self.n_classes,
                 eta=self.eta,
                 cooperation=self.cooperation,
                 competition=self.competition,
             ),
         ]
         if self.tax > 0:
-            components.append(WealthDensityElement('state', x=[1.0], size=1))
+            components.append(WealthDensityElement('state', x=[1.0], n_members=1))
             interactions.append(
                 WelfarePolicyInteraction(
                     'welfare',
                     candidate='wealth',
                     field='state',
-                    classes=self.classes,
+                    classes=self.n_classes,
                     tax=self.tax,
                 ),
             )
-        self.system_ = System(
+        system = System(
             self.label,
             elements=components,
             interactions=interactions,
-            space=LatticeSpace(self.classes, boundary='fixed'),
+            space=LatticeSpace(self.n_classes, boundary='fixed'),
         )
-        self.observables_ = tuple(wealth_observables(KineticWealthWelfareSystem._get_classes_of(self.system_)))
+        classes = KineticWealthWelfareSystem._get_classes_of(system)
+        return system.set_params(observables=tuple(wealth_observables(classes)))

@@ -10,19 +10,19 @@ from collections.abc import Mapping, Sequence
 from importlib.resources import files
 from pathlib import Path
 
-from ..core.components import Tags
+from ..core import SystemTags
 from ..core.errors import RegistryError, ValidationError
 from ..core.systems import BaseSystem
 
-LISTED = ('field', 'topics', 'references')
+TOPICS = '_topics'
 
 
 class _SystemClasses:
     """Reader of the system classes of a package.
 
-    It finds them in the sources without importing them. A system class is a class whose body gives the class variable
-    `field`. Its field and topics are read from the sources, so selecting classes by them imports only the modules of
-    the selected classes.
+    It finds them in the sources without importing them. A system class is a class whose body gives the private class
+    variable `_topics`. Its field is the package of its module, as `BaseSystem.get_field` derives it, and its topics are
+    read from the sources, so selecting classes by them imports only the modules of the selected classes.
 
     Args:
         root:
@@ -56,8 +56,8 @@ class _SystemClasses:
                 The topic, or the topics, that every kept class lists.
 
             tags:
-                The capability tags to keep, by field of `Tags`, each a value or a sequence of values that the tags of a
-                kept class hold, or `None` for any tags.
+                The capability tags to keep, by field of `SystemTags`, each a value or a sequence of values that the
+                tags of a kept class hold, or `None` for any tags.
 
         Returns:
             classes:
@@ -65,11 +65,11 @@ class _SystemClasses:
 
         Raises:
             RegistryError:
-                A system class is not named with the suffix `System`, or gives its field, topics, or references with a
-                value computed at run time.
+                A system class is not named with the suffix `System`, or gives its topics with a value computed at
+                run time.
 
             ValidationError:
-                A tag names no field of `Tags`.
+                A tag names no field of `SystemTags`.
         """
         wanted = {topics} if isinstance(topics, str) else set(topics)
         found = []
@@ -79,12 +79,25 @@ class _SystemClasses:
             if not wanted <= set(listed):
                 continue
             system_class: type[BaseSystem] = getattr(importlib.import_module(module), name)
-            if tags is None or self._has_tags(system_class().get_tags(), tags):
+            if tags is None or self._has_tags(self._get_system_tags(system_class, tags), tags):
                 found.append((name, system_class))
         return sorted(found, key=lambda pair: pair[0])
 
     @staticmethod
-    def _has_tags(tags: Tags, wanted: Mapping[str, str | Sequence[str]]) -> bool:
+    def _get_system_tags(system_class: type[BaseSystem], wanted: Mapping[str, object]) -> SystemTags:
+        """Return the system tags of a system class built with its default model parameters.
+
+        A system whose declarations leave a wanted field unknown, such as the kinds of laws an interaction learns only
+        when it is prepared, is prepared to learn it.
+        """
+        system = system_class()
+        held = system.get_tags().system_tags or SystemTags()
+        if any(getattr(held, name, '') is None for name in wanted):
+            held = system.prepare().get_tags().system_tags or held
+        return held
+
+    @staticmethod
+    def _has_tags(tags: SystemTags, wanted: Mapping[str, str | Sequence[str]]) -> bool:
         """Return whether capability tags hold every wanted value of every field.
 
         Args:
@@ -92,7 +105,7 @@ class _SystemClasses:
                 The tags of a system.
 
             wanted:
-                The wanted values, by field of `Tags`, each a value or a sequence of values.
+                The wanted values, by field of `SystemTags`, each a value or a sequence of values.
 
         Returns:
             held:
@@ -100,9 +113,9 @@ class _SystemClasses:
 
         Raises:
             ValidationError:
-                A wanted field is no field of `Tags`.
+                A wanted field is no field of `SystemTags`.
         """
-        names = [item.name for item in dataclasses.fields(Tags)]
+        names = [item.name for item in dataclasses.fields(SystemTags)]
         for name, value in wanted.items():
             if name not in names:
                 error_msg = f'The tag {name!r} is unknown. Use one of {", ".join(map(repr, names))}.'
@@ -127,11 +140,12 @@ class _SystemClasses:
                 definitions = [
                     node
                     for node in ast.parse(path.read_text()).body
-                    if isinstance(node, ast.ClassDef) and self._get_class_value(node, 'field') is not None
+                    if isinstance(node, ast.ClassDef) and self._get_class_value(node, TOPICS) is not None
                 ]
                 constants = self._get_constants(path) if definitions else {}
+                field = '/'.join(path.parent.relative_to(self.root).parts)
                 for node in definitions:
-                    found[node.name] = self._get_class_listing(node, module, constants)
+                    found[node.name] = self._get_class_listing(node, module, field, constants)
             self._found = found
         return self._found
 
@@ -139,6 +153,7 @@ class _SystemClasses:
         self,
         node: ast.ClassDef,
         module: str,
+        field: str,
         constants: dict[str, object],
     ) -> tuple[str, str, tuple[str, ...]]:
         """Return the module, the field path, and the topics of a system class.
@@ -152,6 +167,9 @@ class _SystemClasses:
             module:
                 The dotted name of the module.
 
+            field:
+                The field path of the package of the module.
+
             constants:
                 The module-level literal constants of the module.
 
@@ -161,24 +179,19 @@ class _SystemClasses:
 
         Raises:
             RegistryError:
-                The class is not named with the suffix `System`, gives its field path as no string, or gives a listed
-                class variable with a value computed at run time.
+                The class is not named with the suffix `System`, or gives a listed class variable with a value
+                computed at run time.
         """
-        values = {
-            name: self._get_literal(self._get_class_value(node, name), name, module, constants) for name in LISTED
-        }
-        field = values['field']
-        if not node.name.endswith('System') or not isinstance(field, str):
+        topics = self._get_literal(self._get_class_value(node, TOPICS), TOPICS, module, constants)
+        if not node.name.endswith('System'):
             error_msg = (
-                f'The class {node.name} of {module} gives the class variable `field`, so it is a system class. Name it '
-                'with the suffix `System`, and give `field` as a string.'
+                f'The class {node.name} of {module} gives the class variable `_topics`, so it is a system class. Name '
+                'it with the suffix `System`.'
             )
             raise RegistryError(error_msg)
-        for name in ('topics', 'references'):
-            if values[name] is not None and not isinstance(values[name], tuple | list):
-                error_msg = f'The class {node.name} of {module} gives {name!r} as {values[name]!r}. Give a tuple.'
-                raise RegistryError(error_msg)
-        topics = values['topics']
+        if topics is not None and not isinstance(topics, tuple | list):
+            error_msg = f'The class {node.name} of {module} gives {TOPICS!r} as {topics!r}. Give a tuple.'
+            raise RegistryError(error_msg)
         return module, field, tuple(str(topic) for topic in topics) if isinstance(topics, tuple | list) else ()
 
     @staticmethod
@@ -293,7 +306,8 @@ def all_systems(
     The systems can be selected by field, by topics, or by capability tags. It takes the role of
     `sklearn.utils.all_estimators`. The field and the topics of every class are read from the sources, so selecting by
     them imports the modules of the selected classes alone. Filtering by capability tags builds every selected class
-    with its default model parameters and reads its tags.
+    with its default model parameters and reads its tags, and prepares it when its declarations leave a wanted tag
+    unknown.
 
     Args:
         field:
@@ -304,8 +318,8 @@ def all_systems(
             The topic, or the topics, that every kept system lists, such as `'oscillation'`.
 
         tags:
-            The capability tags to keep, by field of `Tags`, each a value or a sequence of values that the tags of a
-            kept system hold, such as `{'randomness': 'stochastic'}`, or `None` for any tags.
+            The capability tags to keep, by field of `SystemTags`, each a value or a sequence of values that the tags of
+            a kept system hold, such as `{'randomness': 'stochastic'}`, or `None` for any tags.
 
     Returns:
         systems:
@@ -313,11 +327,11 @@ def all_systems(
 
     Raises:
         RegistryError:
-            A system class is not named with the suffix `System`, or gives its field, topics, or references with a
-            value computed at run time.
+            A system class is not named with the suffix `System`, or gives its topics with a value computed at run
+            time.
 
         ValidationError:
-            A tag names no field of `Tags`.
+            A tag names no field of `SystemTags`.
 
     Examples:
         >>> from skcomplex.systems import all_systems

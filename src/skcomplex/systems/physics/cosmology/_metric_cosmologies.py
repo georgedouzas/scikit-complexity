@@ -21,8 +21,8 @@ from sage.sets.real_set import RealSet
 from sage.structure.element import Matrix
 from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
+from sklearn.base import clone
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -32,7 +32,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.errors import SpaceError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 from ..common.relativity import SpacetimeSpace
 
 COUPLING = 8 * math.pi
@@ -45,11 +45,11 @@ class EinsteinFieldEquationsInteraction(Interaction):
     """Einstein equations `G^mu_nu + Λ δ^mu_nu = κ T^mu_nu` of a metric ansatz.
 
     The equations are reduced to rate laws of the unknowns of the ansatz. The metric of the space is an ansatz: a
-    symmetric matrix whose unknowns are symbolic functions of the coordinates, each named after a state or a parameter
-    of the target, such as the scale factor `a(t)` of a homogeneous universe or the areal radius `R(t, r)` of the shells
-    of a spherical dust ball. The interaction takes the mixed Einstein tensor `G^mu_nu = g^(mu lambda) G_(lambda nu)`
-    the space derives, keeps one component `(mu, nu)` per state, and solves these equations, linear in the second time
-    derivatives, for them, which gives one rate law per state of order 2.
+    symmetric matrix whose unknowns are symbolic functions of the coordinates, each named after a state of the target
+    or a parameter of the interaction, such as the scale factor `a(t)` of a homogeneous universe or the areal radius
+    `R(t, r)` of the shells of a spherical dust ball. The interaction takes the mixed Einstein tensor
+    `G^mu_nu = g^(mu lambda) G_(lambda nu)` the space derives, keeps one component `(mu, nu)` per state, and solves
+    these equations, linear in the second time derivatives, for them, which gives one rate law per state of order 2.
 
     The time coordinate becomes the time of the system, a derivative of an unknown along it the time derivative of its
     state, and a derivative along a coordinate that `axes` maps to an axis of the lattice of a field the derivative
@@ -95,9 +95,12 @@ class EinsteinFieldEquationsInteraction(Interaction):
             The axis of the lattice of the target along every spatial coordinate the unknowns depend on, by the index
             of the coordinate.
 
+        params:
+            The model parameters the source reads as `s.<name>`, such as `{'H0': 1.0}`, or `None` for none.
+
     Attributes:
         space_:
-            The prepared space.
+            The prepared clone of the space. The space given stays as it is.
 
         equations_:
             The mixed Einstein tensor `G^mu_nu` of the space, whose kept components the laws simplify.
@@ -124,13 +127,13 @@ class EinsteinFieldEquationsInteraction(Interaction):
         ...     'vacuum', target='universe', states='a', space=flat, components=[(1, 1)], cosmological_constant=3.0
         ... )
         >>> universe = Element('universe', values={'a': 1.0, "a'": 1.0})
-        >>> system = System(elements=[universe], interactions=[vacuum]).prepare()
-        >>> trajectory = system.simulate(until=1.0, dt=0.001)
+        >>> system = System(elements=[universe], interactions=[vacuum], until=1.0, dt=0.001).prepare()
+        >>> trajectory = system.simulate()
         >>> round(float(trajectory.get_values('universe.a')[-1]), 4)
         2.7183
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -145,8 +148,9 @@ class EinsteinFieldEquationsInteraction(Interaction):
         cosmological_constant: float = 0.0,
         time: int = 0,
         axes: Mapping[int, int] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.states = states
         self.space = space
@@ -171,6 +175,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 A state is not a name, the components do not give one index pair per state, or the source is not
                 callable.
         """
+        super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} solves for the states {self.states!r}. Give names.'
@@ -192,21 +197,8 @@ class EinsteinFieldEquationsInteraction(Interaction):
             )
             raise SpaceError(error_msg)
 
-    def _check_arguments(self) -> None:
-        """Raise an error for states not names, mismatched components, a source, or a space.
-
-        Raises:
-            SpaceError:
-                The space is not a pseudo-Riemannian space with curvature.
-            ValidationError:
-                A state is not a name, the components do not give one index pair per state, or the source is not
-                callable.
-        """
-        super()._check_arguments()
-        self._check()
-
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the prepared space, the mixed Einstein tensor of its metric, and the laws of a binding.
+        """Set a prepared clone of the space, the mixed Einstein tensor of its metric, and the laws of a binding.
 
         Args:
             context:
@@ -219,7 +211,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
         super()._prepare(context)
         if not isinstance(self.space, SpacetimeSpace):
             return
-        self.space_ = self.space.prepare()
+        self.space_ = clone(self.space).prepare()
         self.equations_: Matrix = self.space_.inverse_metric_ * self.space_.einstein_
         self.laws_ = self._get_rate_laws(context)
 
@@ -229,15 +221,16 @@ class EinsteinFieldEquationsInteraction(Interaction):
         for operand in expression.operands():
             yield from self._walk(operand)
 
-    def _get_unknown(self, member: SimpleNamespace, name: str) -> Expression:
-        """Return the state or parameter of the target that a function of the ansatz names."""
-        if not hasattr(member, name):
+    def _get_unknown(self, context: SimpleNamespace, name: str) -> Expression:
+        """Return the state of the target or the parameter of the interaction that a function of the ansatz names."""
+        holder = context.target if hasattr(context.target, name) else context
+        if not hasattr(holder, name):
             error_msg = (
-                f'The metric of {self.label!r} has the function {name!r}, which is no state or parameter of the '
-                'target. Name every function of the ansatz after a state or a parameter.'
+                f'The metric of {self.label!r} has the function {name!r}, which is no state of the target or '
+                'parameter of the interaction. Name every function of the ansatz after a state or a parameter.'
             )
             raise ValidationError(error_msg)
-        return SR(getattr(member, name))
+        return SR(getattr(holder, name))
 
     def _get_functions(self) -> set[str]:
         """Return the names of the unknown functions of the ansatz."""
@@ -251,7 +244,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
     def _get_derivative(
         self,
         item: Expression,
-        member: SimpleNamespace,
+        context: SimpleNamespace,
         accelerations: Mapping[int, Mapping[str, Expression]],
     ) -> Expression:
         """Return the state derivative a derivative of a function of the ansatz stands for.
@@ -260,8 +253,8 @@ class EinsteinFieldEquationsInteraction(Interaction):
             item:
                 The derivative of a function of the coordinates.
 
-            member:
-                The namespace of the target.
+            context:
+                The namespace of the interaction, with the target.
 
             accelerations:
                 The symbols of the first and the second time derivatives of every state, by the order and the name.
@@ -301,7 +294,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 f'{coordinates[along[0]]}, which has no lattice axis. Map it to an axis in `axes`.'
             )
             raise ValidationError(error_msg)
-        value = self._get_unknown(member, name)
+        value = self._get_unknown(context, name)
         for _ in range(order):
             value = partial(value, SR(axes[along[0]]))
         return value
@@ -334,15 +327,14 @@ class EinsteinFieldEquationsInteraction(Interaction):
             ValidationError:
                 The entry keeps a coordinate other than time, or a derivative does not reduce.
         """
-        member = context.target
         derivatives = {
-            item: self._get_derivative(item, member, accelerations)
+            item: self._get_derivative(item, context, accelerations)
             for item in self._walk(expression)
             if isinstance(item.operator(), FDerivativeOperator)
         }
         names = self._get_functions()
         functions = {
-            item: self._get_unknown(member, item.operator().name())
+            item: self._get_unknown(context, item.operator().name())
             for item in self._walk(expression)
             if isinstance(item.operator(), SymbolicFunction) and item.operator().name() in names
         }
@@ -500,10 +492,8 @@ class LemaitreTolmanBondiSpace(SpacetimeSpace):
 class HomogeneousUniverseElement(Element):
     """Homogeneous universe of matter, radiation, and vacuum energy.
 
-    The universe has the scale factor `a`, and its rate is the derivative `a'`.
-
-    The densities are measured by their parameters `Ω` today, at `a = 1`, relative to the critical density
-    `3 H0² / κ`: matter dilutes as `a⁻³`, radiation as `a⁻⁴`, and the vacuum energy of a cosmological constant stays.
+    The universe has the scale factor `a`, and its rate is the derivative `a'`. The densities of its matter, radiation,
+    and vacuum energy belong to the source of the Einstein equations that moves it.
 
     Args:
         label:
@@ -512,25 +502,13 @@ class HomogeneousUniverseElement(Element):
         a:
             The initial scale factor.
 
-        H0:
-            The Hubble constant today.
-
-        omega_matter:
-            The density parameter of matter.
-
-        omega_radiation:
-            The density parameter of radiation.
-
-        omega_lambda:
-            The density parameter of the cosmological constant.
-
         values:
             Further values by name, such as the initial rate `a'` of the scale factor, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import HomogeneousUniverseElement
-        >>> HomogeneousUniverseElement('universe', omega_radiation=1e-4).omega_radiation
-        0.0001
+        >>> HomogeneousUniverseElement('universe', a=0.5).a
+        0.5
     """
 
     def __init__(
@@ -538,25 +516,17 @@ class HomogeneousUniverseElement(Element):
         label: str,
         *,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        H0: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        omega_matter: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        omega_radiation: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        omega_lambda: float = 0.7,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.a = a
-        self.H0 = H0
-        self.omega_matter = omega_matter
-        self.omega_radiation = omega_radiation
-        self.omega_lambda = omega_lambda
 
 
 class DustShellElement(Element):
     """Shell of a spherical ball of dust.
 
-    The shell has the areal radius `R` and the energy per unit mass `energy`, and the rate of the radius is the
-    derivative `R'`. On a space, the element holds one shell per site.
+    The shell has the areal radius `R`, and the rate of the radius is the derivative `R'`. A `DustShellsInteraction`
+    holds the energy of every shell. On a space, the element holds one shell per site.
 
     Args:
         label:
@@ -564,9 +534,6 @@ class DustShellElement(Element):
 
         R:
             The initial areal radius, or one radius per site.
-
-        energy:
-            The energy per unit mass, negative for a bound shell, or one energy per site.
 
         space:
             The space whose sites hold the shells, or `None` for a single shell.
@@ -582,11 +549,55 @@ class DustShellElement(Element):
         label: str,
         *,
         R: Annotated[float | npt.ArrayLike, RealSet.open(0, oo)] = 1.0,
-        energy: Annotated[float | npt.ArrayLike, RealSet.open(-0.5, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.R = R
+
+
+class DustShellsInteraction(EinsteinFieldEquationsInteraction):
+    """Einstein equations of the shells of a spherical ball of dust in the Lemaître-Tolman-Bondi metric.
+
+    The areal radius `R` of every shell is a state of the target, and the interaction holds the energy per unit mass
+    `energy` of every shell, the function `E(r)` of the metric, so the radius follows the `(1, 1)` equation
+    `R'' = -M(r) / R²` with the mass `M(r)` inside the shell fixed by `R'² = 2 M / R + 2 E`.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the field of shells.
+
+        energy:
+            The energy per unit mass of every shell, negative for a bound shell, or one energy for all.
+
+        coupling:
+            The coupling `κ = 8 π G / c⁴` of the source.
+
+    Examples:
+        >>> from skcomplex.systems.physics.cosmology import DustShellsInteraction
+        >>> DustShellsInteraction('einstein', target='ball', energy=-0.1).energy
+        -0.1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        energy: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(-0.5, oo)] = 0.0,
+        coupling: float = COUPLING,
+    ) -> None:
+        super().__init__(
+            label,
+            target=target,
+            states='R',
+            space=LemaitreTolmanBondiSpace(),
+            components=[(1, 1)],
+            coupling=coupling,
+            axes={1: 0},
+        )
         self.energy = energy
 
 
@@ -622,42 +633,86 @@ class FLRWCosmologySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The universe does not expand at the initial scale factor.
 
+    References:
+        - Schwichtenberg 2020
+        - Satz 2022
+        - Friedmann 1922
+        - Lemaître 1927
+        - Carroll 2004
+
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FLRWCosmologySystem
-        >>> system = FLRWCosmologySystem(1.0, omega_matter=1.0, omega_lambda=0.0).prepare()
-        >>> float(system.simulate(until=0.1).get_values("universe.a'")[0])
+        >>> system = FLRWCosmologySystem(a=1.0, omega_matter=1.0, omega_lambda=0.0, until=0.1).prepare()
+        >>> float(system.simulate().get_values("universe.a'")[0])
         1.0
     """
 
-    field = 'physics/cosmology'
-    topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
-    references = ('Schwichtenberg 2020', 'Satz 2022', 'Friedmann 1922', 'Lemaître 1927', 'Carroll 2004')
-    until = 2.0
-    dt = 0.02
+    _topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
 
     def __init__(
         self,
-        a: float = 0.3,
         *,
+        a: float = 0.3,
         H0: float = 1.0,
         omega_matter: float = 0.3,
         omega_radiation: float = 0.0,
         omega_lambda: float = 0.7,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACCURATE,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.a = a
         self.H0 = H0
         self.omega_matter = omega_matter
@@ -668,53 +723,71 @@ class FLRWCosmologySystem(BaseSystem):
     def _get_perfect_fluid(s: SimpleNamespace) -> Matrix:
         """Return the mixed energy-momentum tensor `diag(-rho, p, p, p)`.
 
-        The tensor is that of matter, radiation, and vacuum at rest.
+        The tensor is that of matter, radiation, and vacuum at rest, with the densities measured by the parameters of
+        the interaction today relative to the critical density `3 H0² / κ`.
         """
-        universe = s.target
-        critical = 3 * universe.H0**2 / COUPLING
-        matter = universe.omega_matter / universe.a**3
-        radiation = universe.omega_radiation / universe.a**4
-        density = critical * (matter + radiation + universe.omega_lambda)
-        pressure = critical * (radiation / 3 - universe.omega_lambda)
+        a = s.target.a
+        critical = 3 * s.H0**2 / COUPLING
+        matter = s.omega_matter / a**3
+        radiation = s.omega_radiation / a**4
+        density = critical * (matter + radiation + s.omega_lambda)
+        pressure = critical * (radiation / 3 - s.omega_lambda)
         return diagonal_matrix(SR, [-density, pressure, pressure, pressure])
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a homogeneous universe whose expansion follows from the Einstein equations.
+    def _get_curvature(self) -> float:
+        """Return the curvature density parameter, what the density parameters leave of 1."""
+        return 1 - self.omega_matter - self.omega_radiation - self.omega_lambda
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        curvature = 1 - self.omega_matter - self.omega_radiation - self.omega_lambda
-        square = self.H0**2 * (
-            self.omega_matter / self.a + self.omega_radiation / self.a**2 + self.omega_lambda * self.a**2 + curvature
+    def _get_square(self) -> float:
+        """Return the squared expansion rate that the Friedmann constraint gives at the starting scale factor."""
+        return self.H0**2 * (
+            self.omega_matter / self.a
+            + self.omega_radiation / self.a**2
+            + self.omega_lambda * self.a**2
+            + self._get_curvature()
         )
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The scale factor and the density parameters give a negative squared expansion rate, named in the
+                message.
+        """
+        super()._check()
+        square = self._get_square()
         if square < 0:
             error_msg = (
-                f'The Friedmann constraint gives a negative squared expansion rate {square} at a = {self.a}. Choose a '
-                'and the density parameters for which it is positive.'
+                f'The a and the density parameters of {self._get_owner()} give a negative squared expansion rate '
+                f'{square} at a = {self.a}. Choose a and the density parameters for which it is positive.'
             )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of a homogeneous universe whose expansion follows from the Einstein equations."""
+        square = self._get_square()
         universe = HomogeneousUniverseElement(
             'universe',
             a=self.a,
-            H0=self.H0,
-            omega_matter=self.omega_matter,
-            omega_radiation=self.omega_radiation,
-            omega_lambda=self.omega_lambda,
             values={"a'": math.sqrt(square)},
         )
         einstein = EinsteinFieldEquationsInteraction(
             'einstein',
             target='universe',
             states='a',
-            space=RobertsonWalkerSpace(k=-curvature * self.H0**2),
+            space=RobertsonWalkerSpace(k=-self._get_curvature() * self.H0**2),
             components=[(1, 1)],
             source=self._get_perfect_fluid,
             coupling=COUPLING,
+            params={
+                'H0': self.H0,
+                'omega_matter': self.omega_matter,
+                'omega_radiation': self.omega_radiation,
+                'omega_lambda': self.omega_lambda,
+            },
         )
-        self.system_ = System(self.label, elements=[universe], interactions=[einstein], solver=ACCURATE)
+        return System(self.label, elements=[universe], interactions=[einstein])
 
 
 class OppenheimerSnyderCollapseSystem(BaseSystem):
@@ -745,72 +818,110 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The ball starts inside its Schwarzschild radius.
 
+    References:
+        - Schwichtenberg 2020
+        - Satz 2022
+        - Oppenheimer and Snyder 1939
+        - Tolman 1934
+        - Bondi 1947
+
     Examples:
         >>> from skcomplex.systems.physics.cosmology import OppenheimerSnyderCollapseSystem
-        >>> round(float(OppenheimerSnyderCollapseSystem(4).prepare().system_.elements[0].energy[-1]), 3)
+        >>> round(float(OppenheimerSnyderCollapseSystem(n_shells=4).prepare().system_.interactions[0].energy[-1]), 3)
         -0.1
     """
 
-    field = 'physics/cosmology'
-    topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
-    references = ('Schwichtenberg 2020', 'Satz 2022', 'Oppenheimer and Snyder 1939', 'Tolman 1934', 'Bondi 1947')
-    until = 34.5
-    dt = 0.1
+    _topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
 
     def __init__(
         self,
-        n_shells: int = 32,
         *,
+        n_shells: int = 32,
         radius: float = 10.0,
         mass: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 34.5,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACCURATE,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_shells = n_shells
         self.radius = radius
         self.mass = mass
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ball of dust shells that collapses under its own gravity.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The radius is inside the Schwarzschild radius, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
         if self.radius <= 2 * self.mass:
             error_msg = (
-                f'The radius {self.radius} is inside the Schwarzschild radius 2 M = {2 * self.mass}. Give a larger '
-                'radius.'
+                f'The radius of {self._get_owner()} is {self.radius!r}, inside the Schwarzschild radius 2 M = '
+                f'{2 * self.mass}. Give a larger radius.'
             )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of a ball of dust shells that collapses under its own gravity."""
         radii = self.radius * np.arange(1, self.n_shells + 1) / self.n_shells
         energies = -self.mass * radii**2 / self.radius**3
         ball = DustShellElement(
             'ball',
             R=radii,
-            energy=energies,
             space=LatticeSpace((self.n_shells,), spacing=self.radius / self.n_shells),
         )
-        einstein = EinsteinFieldEquationsInteraction(
-            'einstein',
-            target='ball',
-            states='R',
-            space=LemaitreTolmanBondiSpace(),
-            components=[(1, 1)],
-            coupling=COUPLING,
-            axes={1: 0},
-        )
-        self.system_ = System(self.label, elements=[ball], interactions=[einstein], solver=ACCURATE)
+        einstein = DustShellsInteraction('einstein', target='ball', energy=energies)
+        return System(self.label, elements=[ball], interactions=[einstein])

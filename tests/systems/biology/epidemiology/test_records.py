@@ -10,7 +10,11 @@ def test_outbreaks_follow_records_of_the_strain_strength():
     outbreaks = []
     for seed in range(30):
         trajectory = (
-            RecordDynamicsEpidemicSystem(2000, seed=seed).prepare().system_.simulate(until=100, random_state=seed)
+            RecordDynamicsEpidemicSystem(n_residents=2000, random_state=seed)
+            .prepare()
+            .system_.set_params(random_state=seed)
+            .prepare()
+            .simulate(until=100)
         )
         infected = trajectory.get_values('residents.infected').sum(axis=1)
         outbreaks.append((infected > 0).sum())
@@ -19,7 +23,7 @@ def test_outbreaks_follow_records_of_the_strain_strength():
 
 def test_infected_residents_become_immune():
     """Test that every infected resident has the resistance 1 and is never infected again."""
-    trajectory = RecordDynamicsEpidemicSystem(500).prepare().simulate(random_state=3, until=200)
+    trajectory = RecordDynamicsEpidemicSystem(n_residents=500, random_state=3).prepare().simulate(until=200)
     infected, resistance = trajectory.get_values('residents.infected'), trajectory.get_values('residents.R')
     assert np.all(resistance[infected == 1] == 1.0)
     assert np.all(infected.sum(axis=0) <= 1)

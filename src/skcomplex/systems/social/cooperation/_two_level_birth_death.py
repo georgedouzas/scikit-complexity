@@ -6,7 +6,7 @@ The competition is Moran within groups and pairwise conflicts between them.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -14,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -22,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 PAIR = 2
 
@@ -48,7 +47,7 @@ class PunisherGroupElement(Element):
         punishers:
             The number of altruistic punishers of the group.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -62,9 +61,9 @@ class PunisherGroupElement(Element):
         label: str,
         *,
         punishers: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.punishers = punishers
 
 
@@ -114,9 +113,9 @@ class TwoLevelBirthDeathInteraction(Interaction):
         20
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -151,7 +150,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.compete)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._compete)]
 
     def _get_birth_rates(self, punishers: Array) -> tuple[Array, Array]:
         """Return the rates at which the punishers and the defectors reproduce.
@@ -168,7 +167,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
         defector_births = (members - punishers) * np.maximum(1 + self.selection * payoff_defector, 0.0)
         return punisher_births, defector_births
 
-    def compete(self, system: SystemView) -> None:
+    def _compete(self, system: SystemView) -> None:
         """Draw the births, deaths, and conflicts of one unit of time.
 
         Args:
@@ -179,7 +178,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
         size = len(groups)
         if size < PAIR:
             return
-        rng = system.rng
+        rng = system.random_state
         members = float(self.members)
         punishers = np.array([group.punishers for group in groups])
         time = 0.0
@@ -248,33 +247,54 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         fixed_cost:
             The fixed cost `q` of being able to punish.
 
-        random_state:
-            The seed or generator of the initial groups.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Cooney 2024
+        - Luo 2014
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import TwoLevelBirthDeathSystem
-        >>> TwoLevelBirthDeathSystem(10).prepare().system_.elements[0].size
+        >>> TwoLevelBirthDeathSystem(groups=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'social/cooperation'
-    topics = ('agents', 'multilevel selection', 'punishment', 'birth-death', 'gillespie')
-    references = ('Cooney 2024', 'Luo 2014')
-    until = 100
+    _topics = ('agents', 'multilevel selection', 'punishment', 'birth-death', 'gillespie')
 
     def __init__(
         self,
-        groups: int = 50,
         *,
+        groups: int = 50,
         members: int = 20,
         selection: float = 0.1,
         conflict_rate: float = 0.2,
@@ -283,12 +303,29 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         punishment: float = 0.5,
         interaction_cost: float = 0.5,
         fixed_cost: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.groups = groups
         self.members = members
         self.selection = selection
@@ -298,16 +335,14 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         self.punishment = punishment
         self.interaction_cost = interaction_cost
         self.fixed_cost = fixed_cost
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         population = PunisherGroupElement(
             'groups',
             punishers=rng.integers(self.members + 1, size=self.groups).astype(float),
-            size=self.groups,
+            n_members=self.groups,
         )
         competition = TwoLevelBirthDeathInteraction(
             'competition',
@@ -321,4 +356,4 @@ class TwoLevelBirthDeathSystem(BaseSystem):
             interaction_cost=self.interaction_cost,
             fixed_cost=self.fixed_cost,
         )
-        self.system_ = System(self.label, elements=[population], interactions=[competition])
+        return System(self.label, elements=[population], interactions=[competition])

@@ -6,14 +6,15 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element, Period, VisualSpec
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import CellVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Period
 
 SIDE = 32
 SEGMENTS = 2 * SIDE * SIDE
@@ -70,8 +71,8 @@ def _logged(system, visual, until=2.0):
     problem = trajectory.problem
     visual.set_params(path='cells', recording=recording).prepare(problem)
     for step, time in enumerate(trajectory.times):
-        frame = FrameSpec(step, float(time), trajectory.states[step], trajectory.parameters[-1], problem)
-        visual.run(frame)
+        frame = Frame(step, float(time), trajectory.states[step], trajectory.parameters[-1], problem)
+        visual.apply(frame)
     return recording.logged
 
 
@@ -100,7 +101,7 @@ def test_recording_of_a_run_with_the_cell_visual_is_saved(tmp_path):
     """Test that a group that names the cell visual runs with a Rerun observer that saves its stream."""
     space = CellComplexSpace(LatticeSpace((SIDE, SIDE))).prepare()
     path = tmp_path / 'run.rrd'
-    observer = RerunObserver('cells', save_path=path, visuals={'cells': VisualSpec('cell')})
+    observer = RerunObserver('cells', save_path=path, visuals={'cells': ('cell', {})})
     _system(space).prepare().simulate(until=2.0, dt=1.0, observers=[observer])
     assert path.stat().st_size > 0
 

@@ -1,6 +1,7 @@
 """Particle realizations shared by the physics packages.
 
-The package holds point masses, active and Brownian particles, forces, relaxation, and the Stokesian mobility.
+The package holds the inertia of bodies, active and Brownian particles, free flight, forces, relaxation, and the
+Stokesian mobility.
 """
 
 from ._active_diffusion import ActiveDiffusionInteraction
@@ -8,12 +9,13 @@ from ._active_particle import POINTS, ActiveParticleElement
 from ._constant_force import ConstantForceInteraction
 from ._damping import DampingInteraction
 from ._double_well import DoubleWellElement, DoubleWellInteraction
+from ._free_flight import FreeFlightInteraction
 from ._friction_noise import FrictionNoiseInteraction
+from ._inertia import InertiaInteraction
 from ._lammps import LAMMPS_FIXES, LAMMPS_PAIRS
 from ._langevin_thermostat import LangevinThermostatInteraction
 from ._lennard_jones import LennardJonesInteraction
 from ._linear_drag import LinearDragInteraction
-from ._mass_point import MassPointElement
 from ._periodic_force import PeriodicForceInteraction
 from ._propulsion_step import PropulsionStepInteraction
 from ._restoring_force import RestoringForceInteraction
@@ -30,11 +32,12 @@ __all__: list[str] = [
     'DampingInteraction',
     'DoubleWellElement',
     'DoubleWellInteraction',
+    'FreeFlightInteraction',
     'FrictionNoiseInteraction',
+    'InertiaInteraction',
     'LangevinThermostatInteraction',
     'LennardJonesInteraction',
     'LinearDragInteraction',
-    'MassPointElement',
     'PeriodicForceInteraction',
     'PropulsionStepInteraction',
     'RestoringForceInteraction',

@@ -6,19 +6,18 @@ Its entities are produced and destroyed by pairs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 
@@ -44,16 +43,16 @@ class CombinatorialEntityElement(Element):
         fitness:
             The active productive minus the active destructive sets of the entity at its last update.
 
-        size:
+        n_members:
             The number of entities, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinatorialEntityElement
-        >>> CombinatorialEntityElement('entities', size=3).size
+        >>> CombinatorialEntityElement('entities', n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'exists'})
+    _visual = ('agents', {'color_by': 'exists'})
 
     def __init__(
         self,
@@ -61,9 +60,9 @@ class CombinatorialEntityElement(Element):
         *,
         exists: Annotated[object, RealSet.closed(0, 1)] = 0.0,
         fitness: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.exists = exists
         self.fitness = fitness
 
@@ -79,9 +78,6 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
     Args:
         label:
             The label of the update.
-
-        rule:
-            Unused, since the update overrides `act`.
 
         phase:
             The phase the update acts in, or `None` for the default phase.
@@ -100,26 +96,25 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinatorialUpdateInteraction
-        >>> CombinatorialUpdateInteraction('update', entities='entities').reports
-        ('diversity', 'changes')
+        >>> CombinatorialUpdateInteraction('update', entities='entities').label
+        'update'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('diversity', 'changes')
+    _reports: ClassVar[tuple[str, ...]] = ('diversity', 'changes')
 
     def __init__(
         self,
         label: str,
         *,
-        rule: None = None,
         phase: str | None = None,
         entities: Role,
         production: tuple[tuple[int, int, int], ...] = (),
         destruction: tuple[tuple[int, int, int], ...] = (),
         p: Annotated[float, RealSet.closed(0, 1)] = 0.0002,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.entities = entities
         self.production = production
         self.destruction = destruction
@@ -131,7 +126,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
         array = np.asarray(triples, dtype=int).reshape(-1, 3)
         return [array[array[:, 0] == entity, 1:] for entity in range(size)]
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Update every entity once in random order.
 
         Args:
@@ -142,7 +137,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
             cast(list[CombinatorialEntityView], system.get_agents('entities')),
             key=lambda entity: entity.id,
         )
-        size, rng = len(entities), system.rng
+        size, rng = len(entities), system.random_state
         states = np.array([entity.exists for entity in entities])
         before = states.copy()
         plus, minus = self._get_sets(self.production, size), self._get_sets(self.destruction, size)
@@ -196,49 +191,85 @@ class CccModelSystem(BaseSystem):
         initial:
             The probability that an entity exists at the start.
 
-        random_state:
-            The seed or generator of the tensors and the initial states.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CccModelSystem
-        >>> CccModelSystem(10).prepare().system_.elements[0].size
+        >>> CccModelSystem(n_entities=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'economics/innovation'
-    topics = ('innovation', 'combinatorial evolution', 'punctuated equilibria', 'self-organized criticality', 'agents')
-    references = ('Thurner et al. 2018',)
-    until = 1000
+    _topics = ('innovation', 'combinatorial evolution', 'punctuated equilibria', 'self-organized criticality', 'agents')
 
     def __init__(
         self,
-        n_entities: int = 100,
         *,
+        n_entities: int = 100,
         r_plus: float = 5.0,
         r_minus: float = 10.0,
         p: float = 0.0002,
         initial: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_entities = n_entities
         self.r_plus = r_plus
         self.r_minus = r_minus
         self.p = p
         self.initial = initial
-        self.random_state = random_state
 
     @staticmethod
     def _get_random_sets(size: int, rate: float, rng: np.random.Generator) -> tuple[tuple[int, int, int], ...]:
@@ -250,14 +281,13 @@ class CccModelSystem(BaseSystem):
         triples = rng.integers(size, size=(count, 3))
         return tuple((int(i), int(j), int(k)) for i, j, k in triples)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the entities, with random productive and destructive sets, and their update."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the entities, with random productive and destructive sets, and their update."""
+        rng = check_random_state(self.random_state)
         entities = CombinatorialEntityElement(
             'entities',
             exists=(rng.random(self.n_entities) < self.initial).astype(float),
-            size=self.n_entities,
+            n_members=self.n_entities,
         )
         update = CombinatorialUpdateInteraction(
             'update',
@@ -266,4 +296,4 @@ class CccModelSystem(BaseSystem):
             destruction=self._get_random_sets(self.n_entities, self.r_minus, rng),
             p=self.p,
         )
-        self.system_ = System(self.label, elements=[entities], interactions=[update])
+        return System(self.label, elements=[entities], interactions=[update])

@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression
 from ...types import Array
 from .._utils import symbol
 from ._base import BaseKernel
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 class OperatorKernel(BaseKernel):
@@ -45,7 +45,7 @@ class OperatorKernel(BaseKernel):
         >>> from skcomplex.core.engine.problems import OperatorKernel
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(until=0).problem
+        >>> problem = System(elements=[QubitElement('a')], until=0).prepare().simulate().problem
         >>> isinstance(problem.generator[0], OperatorKernel)
         True
     """
@@ -67,7 +67,7 @@ class OperatorKernel(BaseKernel):
         """Whether the coefficient depends on time."""
         return bool(self.coefficient.has(symbol('t')))
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the coefficient at the time and the parameters of the state.
 
         A constant matrix has coefficient 1.

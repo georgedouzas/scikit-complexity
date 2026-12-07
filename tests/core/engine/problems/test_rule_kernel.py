@@ -8,22 +8,18 @@ import pytest
 from sage.all__sagemath_gap import PermutationGroup, libgap
 from sage.all__sagemath_symbolics import ZZ
 
-from skcomplex.core.components import PowerSeriesSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TotalisticSpec, UpdateLaw
-from skcomplex.core.components.spaces import (
-    BaseSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-)
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import PowerSeries
 from skcomplex.systems.computer_science.automata import PowerSeriesCellElement
 from skcomplex.systems.computer_science.common.automata import CayleySpace, StateTranslationNeighborhood
 
 SYMMETRIC = PermutationGroup([[(1, 2)], [(1, 2, 3)], [(3, 4)]])
-FORWARD = LatticeNeighborhood(((0,), (1,)))
+FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 
 
 class GroupValuedElement(Element):
@@ -53,7 +49,7 @@ def _translated(space, values, schedule='synchronous', rule=lambda value, **kwar
 
 def _values(system, until, schedule_random_state=0):
     """Return the values of the cells at every step of a run."""
-    trajectory = system.prepare().simulate(until=until, dt=1, random_state=schedule_random_state)
+    trajectory = system.set_params(random_state=schedule_random_state).prepare().simulate(until=until, dt=1)
     return trajectory.get_values('cells.value')
 
 
@@ -120,8 +116,10 @@ def test_translated_memory_rejects_colorings_and_lookups_of_series():
 
 
 def test_function_rule_updates_a_power_series_state():
-    """Test that `x(n) - t x(n + 1)` acts on rows of coefficients, as the binomial coefficients of `(1 - t sigma)^s`."""
-    ring = PowerSeriesSpec(4)
+    """Test that `x(n) - t x(n + 1)` acts on rows of coefficients, as the binomial coefficients of `(1 - t
+    sigma)^s`.
+    """
+    ring = PowerSeries(4)
     values = np.zeros((6, 4))
     values[3, 0] = 1.0
 
@@ -134,8 +132,8 @@ def test_function_rule_updates_a_power_series_state():
         roles={'target': 'cells'},
         laws=lambda s: [UpdateLaw(s.target.value, difference, neighborhood=FORWARD)],
     )
-    system = System(elements=[cells], interactions=[rule]).prepare()
-    final = system.simulate(until=3, dt=1, random_state=0).get_values('cells.value')[-1]
+    system = System(elements=[cells], interactions=[rule], random_state=0).prepare()
+    final = system.simulate(until=3, dt=1).get_values('cells.value')[-1]
     expected = np.zeros((6, 4))
     expected[3, 0], expected[2, 1], expected[1, 2], expected[0, 3] = 1, -3, 3, -1
     np.testing.assert_array_equal(final, expected)
@@ -147,7 +145,7 @@ def test_lookup_rules_reject_power_series_states():
     rule = Interaction(
         'sum',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.value, TotalisticSpec({1: 1}), neighborhood=FORWARD)],
+        laws=lambda s: [UpdateLaw(s.target.value, {1: 1}, neighborhood=FORWARD, rule='totalistic')],
     )
     with pytest.raises(ValidationError, match='one component'):
         System(elements=[cells], interactions=[rule]).prepare().simulate(until=1)

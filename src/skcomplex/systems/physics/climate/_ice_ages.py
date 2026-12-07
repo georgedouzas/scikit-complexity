@@ -6,12 +6,12 @@ The module covers glacial cycles and the excitable carbon cycle.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import cos, pi
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -19,7 +19,7 @@ from ....core.components.laws.utils import hill
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class SaltzmanMaaschElement(Element):
@@ -95,7 +95,7 @@ class SaltzmanMaaschInteraction(Interaction):
         2.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -179,11 +179,38 @@ class SaltzmanGlaciationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Saltzman and Maasch 1991
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.climate import SaltzmanGlaciationSystem
@@ -191,18 +218,14 @@ class SaltzmanGlaciationSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/climate'
-    topics = ('ode', 'limit cycle', 'ice ages', 'paleoclimate')
-    references = ('Saltzman and Maasch 1991', 'Datseris and Parlitz 2022')
-    until = 50.0
-    dt = 0.05
+    _topics = ('ode', 'limit cycle', 'ice ages', 'paleoclimate')
 
     def __init__(
         self,
+        *,
         x: float = -0.2,
         y: float = 1.0,
         z: float = 0.0,
-        *,
         p: float = 1.0,
         q: float = 2.5,
         r: float = 1.3,
@@ -210,10 +233,28 @@ class SaltzmanGlaciationSystem(BaseSystem):
         u: float = 0.2,
         nu: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -224,14 +265,8 @@ class SaltzmanGlaciationSystem(BaseSystem):
         self.u = u
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the climate and its feedbacks.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the climate and its feedbacks."""
         feedbacks = SaltzmanMaaschInteraction(
             'feedbacks',
             target='climate',
@@ -242,7 +277,7 @@ class SaltzmanGlaciationSystem(BaseSystem):
             u=self.u,
             nu=self.nu,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[SaltzmanMaaschElement('climate', x=self.x, y=self.y, z=self.z)],
             interactions=[feedbacks],
@@ -303,7 +338,7 @@ class CarbonCycleInteraction(Interaction):
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -385,11 +420,38 @@ class CarbonCycleSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rothman 2019
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.climate import CarbonCycleSystem
@@ -397,38 +459,46 @@ class CarbonCycleSystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/climate'
-    topics = ('ode', 'excitability', 'carbon cycle', 'mass extinctions')
-    references = ('Rothman 2019', 'Datseris and Parlitz 2022')
-    until = 20.0
-    dt = 0.05
+    _topics = ('ode', 'excitability', 'carbon cycle', 'mass extinctions')
 
     def __init__(
         self,
+        *,
         c: float = 83.58,
         w: float = 2050.0,
-        *,
         c_x: float = 55.0,
         nu: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.c = c
         self.w = w
         self.c_x = c_x
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the ocean and its carbon balance.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the ocean and its carbon balance."""
+        return System(
             self.label,
             elements=[Element('ocean', values={'c': self.c, 'w': self.w})],
             interactions=[CarbonCycleInteraction('carbon', target='ocean', c_x=self.c_x, nu=self.nu)],
@@ -467,7 +537,7 @@ class VanDerPolIceAgesInteraction(Interaction):
         0.4
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -535,11 +605,38 @@ class VanDerPolIceAgesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - De Saedeleer, Crucifix, and Wieczorek 2013
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.climate import VanDerPolIceAgesSystem
@@ -547,26 +644,40 @@ class VanDerPolIceAgesSystem(BaseSystem):
         0.4
     """
 
-    field = 'physics/climate'
-    topics = ('ode', 'limit cycle', 'relaxation oscillator', 'ice ages', 'paleoclimate')
-    references = ('De Saedeleer, Crucifix, and Wieczorek 2013', 'Datseris and Parlitz 2022')
-    until = 400.0
-    dt = 0.5
+    _topics = ('ode', 'limit cycle', 'relaxation oscillator', 'ice ages', 'paleoclimate')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 1.0,
-        *,
         alpha: float = 30.0,
         beta: float = 0.75,
         gamma: float = 0.0,
         tau: float = 35.09,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.alpha = alpha
@@ -574,14 +685,8 @@ class VanDerPolIceAgesSystem(BaseSystem):
         self.gamma = gamma
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the climate and its relaxation oscillation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the climate and its relaxation oscillation."""
         relaxation = VanDerPolIceAgesInteraction(
             'relaxation',
             target='climate',
@@ -590,7 +695,7 @@ class VanDerPolIceAgesSystem(BaseSystem):
             gamma=self.gamma,
             tau=self.tau,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('climate', values={'x': self.x, 'y': self.y})],
             interactions=[relaxation],

@@ -3,26 +3,26 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, oo, tanh
 from sage.sets.real_set import RealSet
 from scipy.ndimage import convolve
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import logistic, maximum
+from ....core.components.laws.utils import logistic, reduction
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.excitable import SpikeResetInteraction
 from ._leaky_integration import LeakyIntegrationInteraction
 
@@ -35,7 +35,7 @@ TRACE_TIME = 2.0
 
 
 class InhibitorElement(Element):
-    """Global inhibitor of a LEGION network, with its activity `z` and its rate `phi`.
+    """Global inhibitor of a LEGION network, with its activity `z`.
 
     Args:
         label:
@@ -44,13 +44,10 @@ class InhibitorElement(Element):
         z:
             The initial activity.
 
-        phi:
-            The rate of the inhibitor.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import InhibitorElement
-        >>> InhibitorElement('inhibitor').phi
-        3.0
+        >>> InhibitorElement('inhibitor').z
+        0.0
     """
 
     def __init__(
@@ -58,11 +55,9 @@ class InhibitorElement(Element):
         label: str,
         *,
         z: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        phi: Annotated[float, RealSet.open(0, oo)] = 3.0,
     ) -> None:
         super().__init__(label)
         self.z = z
-        self.phi = phi
 
 
 class InhibitorDecayInteraction(Interaction):
@@ -73,7 +68,10 @@ class InhibitorDecayInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the inhibitor, whose values are `z` and `phi`.
+            The path of the inhibitor, whose value is `z`.
+
+        phi:
+            The rate of the inhibitor.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import InhibitorDecayInteraction
@@ -81,11 +79,12 @@ class InhibitorDecayInteraction(Interaction):
         'inhibitor'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, phi: Annotated[float, RealSet.open(0, oo)] = 3.0) -> None:
         super().__init__(label)
         self.target = target
+        self.phi = phi
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay of the inhibitor.
@@ -95,7 +94,7 @@ class InhibitorDecayInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.z, -context.target.phi * context.target.z)]
+        self.laws_ = [RateLaw(context.target.z, -context.phi * context.target.z)]
 
 
 class SpikingNeuronElement(Element):
@@ -118,19 +117,10 @@ class SpikingNeuronElement(Element):
         s:
             The initial synaptic trace.
 
-        tau:
-            The membrane time constant.
-
-        mu:
-            The constant external drive, the potential the membrane relaxes to.
-
-        tau_s:
-            The decay time of the synaptic trace.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import SpikingNeuronElement
-        >>> SpikingNeuronElement('neuron').tau_s
-        2.0
+        >>> SpikingNeuronElement('neuron').v
+        0.0
     """
 
     def __init__(
@@ -139,24 +129,19 @@ class SpikingNeuronElement(Element):
         *,
         v: float = 0.0,
         s: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
-        mu: float = 25.0,
-        tau_s: Annotated[float, RealSet.open(0, oo)] = 2.0,
     ) -> None:
         super().__init__(label)
         self.v = v
         self.s = s
-        self.tau = tau
-        self.mu = mu
-        self.tau_s = tau_s
 
 
 class TermanWangElement(Element):
     """Relaxation oscillators of Terman and Wang, one per site of a LEGION lattice.
 
-    The parameters `m`, `W`, `theta_x`, and `kappa` belong to the coupling of a lattice of oscillators, a
-    coupling along its bonds that adds `W m (sum_k m_k H(x_k - theta_x))` over the four nearest sites, where `H` is a
-    smooth step of width `kappa` and `m` marks the stimulated sites, so only stimulated neighbours excite each other.
+    The marks `m` and the shares `share` are the stimulus of a lattice of oscillators, the data its coupling reads.
+    The coupling along the bonds adds `W share m (sum_k m_k H(x_k - theta_x))` over the four nearest sites, where `H`
+    is a smooth step of width `kappa`, `m` marks the stimulated sites, so only stimulated neighbours excite each other,
+    and `share` divides the total weight `W` of the coupling among the stimulated neighbours of the site.
 
     Args:
         label:
@@ -168,37 +153,19 @@ class TermanWangElement(Element):
         y:
             The initial slow variable.
 
-        I:
-            The external input.
-
         m:
             1 for a stimulated site and 0 otherwise.
 
-        W:
-            The weight of each excitatory link into the site.
-
-        epsilon:
-            The time scale of the slow variable.
-
-        gamma:
-            The height of the slow nullcline.
-
-        beta:
-            The width of the slow nullcline's step.
-
-        theta_x:
-            The threshold of the active phase.
-
-        kappa:
-            The width of the smooth steps.
+        share:
+            The share of the total excitatory weight that each stimulated neighbour carries into the site.
 
         space:
             The lattice whose sites hold one oscillator each, or `None` for one oscillator.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import TermanWangElement
-        >>> TermanWangElement('oscillator').gamma
-        6.0
+        >>> TermanWangElement('oscillator').share
+        1.0
     """
 
     def __init__(
@@ -207,27 +174,15 @@ class TermanWangElement(Element):
         *,
         x: float | Array = SILENT,
         y: float | Array = 0.0,
-        I: float | Array = 0.2,
         m: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        W: Annotated[float | Array, RealSet.closed_open(0, oo)] = 6.0,
-        epsilon: Annotated[float | Array, RealSet.open(0, oo)] = 0.02,
-        gamma: Annotated[float | Array, RealSet.open(0, oo)] = 6.0,
-        beta: Annotated[float | Array, RealSet.open(0, oo)] = 0.1,
-        theta_x: float = -0.5,
-        kappa: Annotated[float | Array, RealSet.open(0, oo)] = 0.02,
+        share: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
         self.y = y
-        self.I = I
         self.m = m
-        self.W = W
-        self.epsilon = epsilon
-        self.gamma = gamma
-        self.beta = beta
-        self.theta_x = theta_x
-        self.kappa = kappa
+        self.share = share
 
 
 class TermanWangInteraction(Interaction):
@@ -241,7 +196,19 @@ class TermanWangInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the oscillators, whose values are `x`, `y`, `I`, `epsilon`, `gamma`, and `beta`.
+            The path of the oscillators, whose values are `x` and `y`.
+
+        I:
+            The external input of every oscillator.
+
+        epsilon:
+            The time scale of the slow variable.
+
+        gamma:
+            The height of the slow nullcline.
+
+        beta:
+            The width of the slow nullcline's step.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import TermanWangInteraction
@@ -249,11 +216,24 @@ class TermanWangInteraction(Interaction):
         'oscillators'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        I: Annotated[npt.ArrayLike, PerMember('target')] = 0.2,
+        epsilon: Annotated[float, RealSet.open(0, oo)] = 0.02,
+        gamma: Annotated[float, RealSet.open(0, oo)] = 6.0,
+        beta: Annotated[float, RealSet.open(0, oo)] = 0.1,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.I = I
+        self.epsilon = epsilon
+        self.gamma = gamma
+        self.beta = beta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fast variable and the slow recovery of the target.
@@ -265,8 +245,8 @@ class TermanWangInteraction(Interaction):
         super()._prepare(context)
         s = context.target
         self.laws_ = [
-            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + s.I),
-            RateLaw(s.y, s.epsilon * (s.gamma * (1 + tanh(s.x / s.beta)) - s.y)),
+            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + context.I),
+            RateLaw(s.y, context.epsilon * (context.gamma * (1 + tanh(s.x / context.beta)) - s.y)),
         ]
 
 
@@ -300,7 +280,7 @@ class DelayedSynapseInteraction(Interaction):
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -353,13 +333,16 @@ class GlobalInhibitionInteraction(Interaction):
         theta_z:
             The threshold of the inhibitor.
 
+        kappa:
+            The width of the smooth steps.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import GlobalInhibitionInteraction
         >>> GlobalInhibitionInteraction('inhibition', inhibitor='z', oscillators='grid').W_z
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -369,12 +352,14 @@ class GlobalInhibitionInteraction(Interaction):
         inhibitor: Role,
         W_z: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
         theta_z: float = 0.1,
+        kappa: Annotated[float, RealSet.open(0, oo)] = 0.02,
     ) -> None:
         super().__init__(label)
         self.oscillators = oscillators
         self.inhibitor = inhibitor
         self.W_z = W_z
         self.theta_z = theta_z
+        self.kappa = kappa
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the inhibition `-W_z H(z - theta_z)` of every oscillator.
@@ -385,7 +370,7 @@ class GlobalInhibitionInteraction(Interaction):
         """
         super()._prepare(context)
         member, hub = context.oscillators, context.inhibitor
-        inhibition = -context.W_z * logistic(hub.z - context.theta_z, 0, member.kappa)
+        inhibition = -context.W_z * logistic(hub.z - context.theta_z, 0, context.kappa)
         self.laws_: list[BaseLaw] = [RateLaw(member.x, inhibition)]
 
 
@@ -408,13 +393,22 @@ class InhibitorDriveInteraction(Interaction):
         oscillators:
             The path of the lattice of oscillators.
 
+        phi:
+            The rate of the inhibitor.
+
+        theta_x:
+            The threshold of the active phase.
+
+        kappa:
+            The width of the smooth steps.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import InhibitorDriveInteraction
         >>> InhibitorDriveInteraction('drive', inhibitor='z', oscillators='grid').oscillators
         'grid'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -422,10 +416,16 @@ class InhibitorDriveInteraction(Interaction):
         *,
         inhibitor: Role,
         oscillators: Role,
+        phi: Annotated[float, RealSet.open(0, oo)] = 3.0,
+        theta_x: float = -0.5,
+        kappa: Annotated[float, RealSet.open(0, oo)] = 0.02,
     ) -> None:
         super().__init__(label)
         self.inhibitor = inhibitor
         self.oscillators = oscillators
+        self.phi = phi
+        self.theta_x = theta_x
+        self.kappa = kappa
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drive `phi max_j m_j H(x_j - theta_x)` of the inhibitor.
@@ -436,8 +436,8 @@ class InhibitorDriveInteraction(Interaction):
         """
         super()._prepare(context)
         hub, other = context.inhibitor, context.oscillators
-        drive = hub.phi * other.m * logistic(other.x - other.theta_x, 0, other.kappa) * SR(1)
-        self.laws_: list[BaseLaw] = [RateLaw(hub.z, maximum(drive, over=other))]
+        drive = context.phi * other.m * logistic(other.x - context.theta_x, 0, context.kappa) * SR(1)
+        self.laws_: list[BaseLaw] = [RateLaw(hub.z, reduction(drive, kind='max', over=other))]
 
 
 class DelayedLIFNetworkSystem(BaseSystem):
@@ -466,77 +466,111 @@ class DelayedLIFNetworkSystem(BaseSystem):
         mu:
             The constant drive in mV.
 
-        random_state:
-            The seed or generator of the links and the initial potentials.
+        tau:
+            The membrane time constant.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the links and the initial potentials.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Brunel and Hakim 1999
+        - arXiv:2112.12147
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import DelayedLIFNetworkSystem
-        >>> len(DelayedLIFNetworkSystem(5).prepare().system_.elements)
+        >>> len(DelayedLIFNetworkSystem(n_neurons=5, random_state=0).prepare().system_.elements)
         5
     """
 
-    field = 'biology/neuroscience'
-    topics = ('neuron', 'spiking', 'network', 'delay', 'events')
-    references = ('Brunel and Hakim 1999', 'arXiv:2112.12147')
-    until = 100.0
-    dt = 0.5
+    _topics = ('neuron', 'spiking', 'network', 'delay', 'events')
 
     def __init__(
         self,
-        n_neurons: int = 10,
         *,
+        n_neurons: int = 10,
         probability: float = 0.3,
         J: float = 0.5,
         D: float = 1.5,
         mu: float = 25.0,
-        random_state: int | np.random.Generator | None = 0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_neurons = n_neurons
         self.probability = probability
         self.J = J
         self.D = D
         self.mu = mu
-        self.random_state = random_state
+        self.tau = tau
 
     @staticmethod
     def _get_random_connections(n_neurons: int, probability: float, rng: np.random.Generator) -> list[tuple[int, int]]:
         """Return the directed links of a random network without self-links."""
         return list(nx.gnp_random_graph(n_neurons, probability, seed=rng, directed=True).edges)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a random network of leaky integrate-and-fire neurons.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of a random network of leaky integrate-and-fire neurons."""
+        rng = check_random_state(self.random_state)
         potentials = rng.uniform(10.0, 20.0, self.n_neurons)
         neurons = [
-            SpikingNeuronElement(f'neuron_{index}', v=float(potentials[index]), mu=self.mu, tau_s=TRACE_TIME)
-            for index in range(self.n_neurons)
+            SpikingNeuronElement(f'neuron_{index}', v=float(potentials[index])) for index in range(self.n_neurons)
         ]
         leaks = [
             LeakyIntegrationInteraction(
                 f'leak_{index}',
                 target=neuron.label,
                 state='v',
-                goal=lambda s: s.target.mu,
-                time=lambda s: s.target.tau,
+                goal=self.mu,
+                time=self.tau,
             )
             for index, neuron in enumerate(neurons)
         ]
@@ -544,7 +578,8 @@ class DelayedLIFNetworkSystem(BaseSystem):
             Interaction(
                 f'trace_decay_{index}',
                 roles={'target': neuron.label},
-                laws=lambda s: [RateLaw(s.target.s, -s.target.s / s.target.tau_s)],
+                params={'tau_s': TRACE_TIME},
+                laws=lambda s: [RateLaw(s.target.s, -s.target.s / s.tau_s)],
             )
             for index, neuron in enumerate(neurons)
         ]
@@ -569,7 +604,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
             )
             for source, target in self._get_random_connections(self.n_neurons, self.probability, rng)
         ]
-        self.system_ = System(self.label, elements=neurons, interactions=[*leaks, *traces, *spikes, *synapses])
+        return System(self.label, elements=neurons, interactions=[*leaks, *traces, *spikes, *synapses])
 
 
 class LegionSystem(BaseSystem):
@@ -597,51 +632,98 @@ class LegionSystem(BaseSystem):
         W:
             The total excitatory weight into a stimulated site, shared among its stimulated neighbours.
 
+        I_stimulated:
+            The external input of a stimulated oscillator.
+
+        I_unstimulated:
+            The external input of an unstimulated oscillator.
+
         W_z:
             The strength of the global inhibition.
-
-        random_state:
-            The seed or generator of the initial states.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial states.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Terman and Wang 1995
+        - Wang and Terman 1995
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import LegionSystem
-        >>> LegionSystem().prepare().system_.elements[0].space.shape
+        >>> LegionSystem(random_state=0).prepare().system_.elements[0].space.shape
         (4, 4)
     """
 
-    field = 'biology/neuroscience'
-    topics = ('oscillators', 'synchronization', 'segmentation', 'lattice', 'field')
-    references = ('Terman and Wang 1995', 'Wang and Terman 1995', 'Gros 2015')
-    until = 150.0
-    dt = 0.5
+    _topics = ('oscillators', 'synchronization', 'segmentation', 'lattice', 'field')
 
     def __init__(
         self,
-        stimulus: Sequence[Sequence[float]] = LEGION_OBJECTS,
         *,
+        stimulus: Sequence[Sequence[float]] = LEGION_OBJECTS,
         epsilon: float = 0.1,
-        W: float = 6.0,
+        W: Annotated[float, RealSet.closed_open(0, oo)] = 6.0,
         W_z: float = 1.5,
-        random_state: int | np.random.Generator | None = 0,
+        I_stimulated: float = 0.2,
+        I_unstimulated: float = -0.02,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.stimulus = stimulus
         self.epsilon = epsilon
         self.W = W
         self.W_z = W_z
-        self.random_state = random_state
+        self.I_stimulated = I_stimulated
+        self.I_unstimulated = I_unstimulated
 
     @staticmethod
     def _get_excitation(s: SimpleNamespace) -> Expression:
@@ -649,49 +731,48 @@ class LegionSystem(BaseSystem):
 
         The neighbour excites it in its active phase.
         """
-        active = s.other.m * logistic(s.other.x - s.other.theta_x, 0, s.other.kappa)
-        excitation: Expression = s.member.W * s.member.m * active
+        active = s.other.m * logistic(s.other.x - s.theta_x, 0, s.kappa)
+        excitation: Expression = s.W * s.member.share * s.member.m * active
         return excitation
 
     @staticmethod
     def _get_exchange(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the excitation of the two oscillators at the ends of a bond, each by the other."""
         get_excitation = LegionSystem._get_excitation
+        settings = {'theta_x': s.theta_x, 'kappa': s.kappa, 'W': s.W}
         return [
-            RateLaw(s.target.x, get_excitation(SimpleNamespace(member=s.target, other=s.source))),
-            RateLaw(s.source.x, get_excitation(SimpleNamespace(member=s.source, other=s.target))),
+            RateLaw(s.target.x, get_excitation(SimpleNamespace(member=s.target, other=s.source, **settings))),
+            RateLaw(s.source.x, get_excitation(SimpleNamespace(member=s.source, other=s.target, **settings))),
         ]
 
     @staticmethod
-    def _link_weights(stimulus: Array, total: float) -> Array:
-        """Return the weight of each link into every site.
+    def _get_shares(stimulus: Array) -> Array:
+        """Return the share of the total weight of each link into every site.
 
-        A total weight is shared among the stimulated neighbours of the site.
+        The total weight is shared among the stimulated neighbours of the site.
         """
         neighbours = convolve(stimulus, NEAREST, mode='constant')
-        return total / np.maximum(neighbours, 1.0)
+        return 1.0 / np.maximum(neighbours, 1.0)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a LEGION network.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a LEGION network."""
         marks = np.asarray(self.stimulus, dtype=float)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         oscillators = TermanWangElement(
             'oscillators',
             x=rng.uniform(-2.0, 2.0, marks.shape),
             y=rng.uniform(0.0, 6.0, marks.shape),
-            I=np.where(marks > 0, 0.2, -0.02),
             m=marks,
-            W=self._link_weights(marks, self.W),
-            epsilon=self.epsilon,
+            share=self._get_shares(marks),
             space=LatticeSpace(marks.shape, boundary={'x': ('fixed', SILENT), 'y': 'zero-flux'}),
         )
-        excitation = Interaction('excitation', roles={'nodes': 'oscillators'}, laws=self._get_exchange, along=True)
+        excitation = Interaction(
+            'excitation',
+            roles={'nodes': 'oscillators'},
+            laws=self._get_exchange,
+            along='edges',
+            params={'theta_x': -0.5, 'kappa': 0.02, 'W': self.W},
+        )
         drive = InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')
         inhibition = GlobalInhibitionInteraction(
             'inhibition',
@@ -699,11 +780,16 @@ class LegionSystem(BaseSystem):
             oscillators='oscillators',
             W_z=self.W_z,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[oscillators, InhibitorElement('inhibitor')],
             interactions=[
-                TermanWangInteraction('oscillation', target='oscillators'),
+                TermanWangInteraction(
+                    'oscillation',
+                    target='oscillators',
+                    I=np.where(marks > 0, self.I_stimulated, self.I_unstimulated).ravel(),
+                    epsilon=self.epsilon,
+                ),
                 InhibitorDecayInteraction('decay', target='inhibitor'),
                 excitation,
                 drive,

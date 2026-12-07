@@ -1,38 +1,37 @@
 """Synchronization on complex networks.
 
-Kuramoto oscillators and coupled logistic maps sit on the edges of a graph.
+Coupled logistic maps sit on the nodes of a graph.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
-from sage.all__sagemath_symbolics import oo, sin
+from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import RateLaw, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
-from ..common.oscillators import LinkElement, PhaseOscillatorElement, PhaseRotationInteraction, order_parameter
+from ....core.types import Observable, Role, check_random_state
 
-NETWORKS = ('watts_strogatz', 'erdos_renyi', 'barabasi_albert')
+GRAPHS = ('watts_strogatz', 'erdos_renyi', 'barabasi_albert')
+MIN_NODES = 2
 
 
 class LogisticNodeElement(Element):
-    """Logistic maps on the nodes of a network, with their values, growth rates, and weights of the neighbours.
+    """Logistic maps on the nodes of a network, with their values.
 
     `LogisticCouplingInteraction` iterates `x_i(t + 1) = (1 - epsilon) f(x_i) + epsilon mean_j f(x_j)`, where the map
     `f(x) = r x (1 - x)` of the node mixes with the mean of the maps of its neighbours `j` on the network.
@@ -44,98 +43,26 @@ class LogisticNodeElement(Element):
         x:
             The initial value, or one value per node.
 
-        r:
-            The growth rate of the logistic map.
-
-        epsilon:
-            The weight of the neighbours.
-
         space:
             The network or lattice with one map on every node, or `None` for one map.
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import LogisticNodeElement
-        >>> LogisticNodeElement('node').epsilon
+        >>> LogisticNodeElement('node').x
         0.5
     """
 
-    visual = VisualSpec('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
         label: str,
         *,
         x: object = 0.5,
-        r: float = 4.0,
-        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
-        self.r = r
-        self.epsilon = epsilon
-
-
-class EdgeCouplingInteraction(Interaction):
-    """Kuramoto coupling along the weighted edges of a network.
-
-    The coupling is `theta_i' += K w_ij sin(theta_j - theta_i - alpha)` at both ends of every edge.
-
-    The coupling runs once per edge of the network of its oscillators and reads the weight `w` of the edge from the
-    element on the edges, as the lines of a power grid or the gap junctions of neurons.
-
-    Args:
-        label:
-            The label of the interaction, unique among the components of its system.
-
-        among:
-            The path of the group of oscillators on the nodes.
-
-        along:
-            `True` for the edges of the network of the oscillators, or the name of a layer.
-
-        K:
-            The coupling strength.
-
-        alpha:
-            The phase lag.
-
-    Examples:
-        >>> from skcomplex.systems.physics.synchronization import EdgeCouplingInteraction
-        >>> EdgeCouplingInteraction('coupling', among='nodes', K=0.5).K
-        0.5
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        among: Role,
-        along: bool | str | None = True,
-        K: float = 1.0,
-        alpha: float = 0.0,
-    ) -> None:
-        super().__init__(label, among=among, along=along)
-        self.K = K
-        self.alpha = alpha
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the turn of the phases at both ends of an edge towards each other.
-
-        Args:
-            context:
-                The namespace of the ends `source` and `target`, the edge `edge`, the time `t`, and the parameters.
-        """
-        super()._prepare(context)
-        s = context
-        first, second = s.source.theta, s.target.theta
-        weight = s.K * s.edge.w
-        self.laws_ = [
-            RateLaw(second.diff(s.t), weight * sin(first - second - s.alpha)),
-            RateLaw(first.diff(s.t), weight * sin(second - first - s.alpha)),
-        ]
 
 
 class LogisticCouplingInteraction(Interaction):
@@ -144,8 +71,9 @@ class LogisticCouplingInteraction(Interaction):
     The maps follow `x_i(t + 1) = (1 - epsilon) f(x_i) + epsilon mean_j f(x_j)` with `f(x) = r x (1 - x)`.
 
     The map of every node mixes with the mean of the maps of its neighbours `j` on its lattice or network, with the
-    parameters `r` and `epsilon` of the node. A node with no neighbours keeps `(1 - epsilon) f(x_i)`. It is the map
-    form of coupling, as for populations on islands that exchange migrants or chaotic lasers that share light.
+    growth rate `r` and the weight `epsilon` of the neighbours. A node with no neighbours keeps `(1 - epsilon) f(x_i)`.
+    It is the map form of coupling, as for populations on islands that exchange migrants or chaotic lasers that share
+    light.
 
     Args:
         label:
@@ -157,23 +85,40 @@ class LogisticCouplingInteraction(Interaction):
         state:
             The name of the state that the maps iterate.
 
+        r:
+            The growth rate of the logistic map.
+
+        epsilon:
+            The weight of the neighbours.
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.core.components.spaces import NetworkSpace
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.synchronization import LogisticCouplingInteraction, LogisticNodeElement
-        >>> maps = LogisticNodeElement('maps', x=[0.25, 0.5], epsilon=0.5, space=NetworkSpace(nx.path_graph(2)))
-        >>> system = System(elements=[maps], interactions=[LogisticCouplingInteraction('coupling', target='maps')])
-        >>> system.prepare().simulate(until=1).get_values('maps.x')[-1].tolist()
+        >>> maps = LogisticNodeElement('maps', x=[0.25, 0.5], space=NetworkSpace(nx.path_graph(2)))
+        >>> coupling = LogisticCouplingInteraction('coupling', target='maps', epsilon=0.5)
+        >>> system = System(elements=[maps], interactions=[coupling], until=1)
+        >>> system.prepare().simulate().get_values('maps.x')[-1].tolist()
         [0.875, 0.875]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, state: str = 'x') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        state: str = 'x',
+        r: float = 4.0,
+        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.state = state
+        self.r = r
+        self.epsilon = epsilon
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the map of every node mixed with the mean map of its neighbours.
@@ -185,142 +130,9 @@ class LogisticCouplingInteraction(Interaction):
         super()._prepare(context)
         node = context.target
         x, other = getattr(node, self.state), getattr(node.other, self.state)
-        neighbours = neighbors(node.r * other * (1 - other), reduce='mean')
-        self.laws_ = [UpdateLaw(x, (1 - node.epsilon) * (node.r * x * (1 - x)) + node.epsilon * neighbours)]
-
-
-class NodeOscillatorElement(PhaseOscillatorElement):
-    """Phase oscillator on a node, drawn with its phase."""
-
-    visual = VisualSpec('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
-
-
-class KuramotoOnNetworksSystem(BaseSystem):
-    """Kuramoto oscillators coupled along the edges of a network.
-
-    The oscillators follow `theta_i' = omega_i + K sum_j A_ij sin(...)`.
-
-    Oscillator `i` follows `theta_i' = omega_i + (K / <k>) sum_j w_ij sin(theta_j - theta_i)` over its neighbours `j`,
-    where the weights `w_ij = 1` live on a group on the edges and `<k>` is the mean degree. The coupling runs once per
-    edge. The natural frequencies are drawn from a normal distribution of width `sigma`, and the phases uniformly from
-    the circle. Above a critical coupling of the order of the all-to-all value `2 sigma sqrt(2 / pi)`, the order
-    parameter `r = |<exp(i theta)>|` grows from about `1 / sqrt(N)` towards 1, and small-world shortcuts lower it. The
-    system has the phases `oscillators.theta`, the weights `links.w`, and the order parameter `order`.
-
-    Args:
-        n_oscillators:
-            The number of oscillators, the nodes of the network.
-
-        network:
-            The generator, `'watts_strogatz'`, `'erdos_renyi'`, or `'barabasi_albert'`.
-
-        degree:
-            The mean degree of the network, even for the Watts-Strogatz ring.
-
-        rewiring:
-            The probability of rewiring every edge of the Watts-Strogatz ring.
-
-        K:
-            The coupling strength, divided by the mean degree.
-
-        sigma:
-            The standard deviation of the natural frequencies.
-
-        seed:
-            The seed of the network, the frequencies, and the phases.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    Raises:
-        ValueError:
-            The network is unknown.
-
-    Examples:
-        >>> from skcomplex.systems.physics.synchronization import KuramotoOnNetworksSystem
-        >>> system = KuramotoOnNetworksSystem(20, degree=4).prepare().system_
-        >>> system.elements[1].space.graph.number_of_edges()
-        40
-    """
-
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'oscillators', 'phase', 'network')
-    references = ('Arenas et al. 2008', 'Jensen 2023')
-    until = 40.0
-    dt = 0.2
-    observables = tuple(order_parameter('order', 'oscillators'))
-
-    @staticmethod
-    def _get_network(name: str, n_nodes: int, degree: int, rewiring: float, seed: int) -> NetworkSpace:
-        """Return a network of a generator with a mean degree near `degree`."""
-        rng = np.random.default_rng(seed)
-        if name == 'watts_strogatz':
-            return NetworkSpace(nx.watts_strogatz_graph(n_nodes, degree, rewiring, seed=rng))
-        if name == 'erdos_renyi':
-            return NetworkSpace(nx.gnp_random_graph(n_nodes, degree / (n_nodes - 1), seed=rng))
-        if name == 'barabasi_albert':
-            return NetworkSpace(nx.barabasi_albert_graph(n_nodes, max(degree // 2, 1), seed=rng))
-        error_msg = f'Unknown network {name!r}. Use one of {", ".join(NETWORKS)}.'
-        raise ValueError(error_msg)
-
-    def __init__(
-        self,
-        n_oscillators: int = 200,
-        *,
-        network: str = 'watts_strogatz',
-        degree: int = 6,
-        rewiring: float = 0.1,
-        K: float = 1.0,
-        sigma: float = 0.5,
-        seed: int = 0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n_oscillators = n_oscillators
-        self.network = network
-        self.degree = degree
-        self.rewiring = rewiring
-        self.K = K
-        self.sigma = sigma
-        self.seed = seed
-
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Kuramoto oscillators coupled along the edges of a network.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        space = KuramotoOnNetworksSystem._get_network(
-            self.network,
-            self.n_oscillators,
-            self.degree,
-            self.rewiring,
-            self.seed,
-        )
-        rng = np.random.default_rng(self.seed + 1)
-        mean_degree = 2 * space.graph.number_of_edges() / self.n_oscillators
-        oscillators = NodeOscillatorElement(
-            'oscillators',
-            theta=rng.uniform(0, 2 * math.pi, self.n_oscillators),
-            omega=rng.normal(0.0, self.sigma, self.n_oscillators),
-            space=space,
-        )
-        links = LinkElement('links', space=space, on='edges')
-        interactions = [
-            PhaseRotationInteraction('rotation', target='oscillators'),
-            EdgeCouplingInteraction('coupling', among='oscillators', K=self.K / mean_degree),
-        ]
-        self.system_ = System(self.label, elements=[oscillators, links], interactions=interactions)
+        r, epsilon = context.r, context.epsilon
+        neighbours = neighbors(r * other * (1 - other), kind='mean')
+        self.laws_ = [UpdateLaw(x, (1 - epsilon) * (r * x * (1 - x)) + epsilon * neighbours)]
 
 
 class CoupledMapLatticesOnNetworksSystem(BaseSystem):
@@ -338,8 +150,8 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         n_nodes:
             The number of maps, the nodes of the network.
 
-        network:
-            The generator, `'watts_strogatz'`, `'erdos_renyi'`, or `'barabasi_albert'`.
+        graph:
+            The generator of the network, `'watts_strogatz'`, `'erdos_renyi'`, or `'barabasi_albert'`.
 
         degree:
             The mean degree of the network.
@@ -353,78 +165,142 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         epsilon:
             The coupling between 0 and 1.
 
-        seed:
-            The seed of the network and the initial states.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the network and the initial states.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ValueError:
-            The network is unknown.
+        ValidationError:
+            The number of nodes, the graph, or the degree is invalid, named in the message.
+
+    References:
+        - Arenas et al. 2008
+        - Kaneko 1989
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import CoupledMapLatticesOnNetworksSystem
-        >>> CoupledMapLatticesOnNetworksSystem(20).prepare().system_.elements[0].space.graph.number_of_nodes()
-        20
+        >>> CoupledMapLatticesOnNetworksSystem(n_nodes=30).prepare().system_.elements[0].space.graph.number_of_nodes()
+        30
     """
 
-    field = 'physics/synchronization'
-    topics = ('synchronization', 'map', 'chaos', 'network')
-    references = ('Arenas et al. 2008', 'Kaneko 1989')
-    until = 100.0
-    dt = 1.0
-    observables = (Observable('spread', group='maps', variable='x', reduce='var'),)
+    _topics = ('synchronization', 'map', 'chaos', 'network')
 
     def __init__(
         self,
-        n_nodes: int = 100,
         *,
-        network: str = 'erdos_renyi',
+        n_nodes: int = 100,
+        graph: str = 'erdos_renyi',
         degree: int = 20,
         rewiring: float = 0.1,
         r: float = 4.0,
         epsilon: float = 0.9,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (Observable('spread', group='maps', variable='x', kind='var'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
-        self.network = network
+        self.graph = graph
         self.degree = degree
         self.rewiring = rewiring
         self.r = r
         self.epsilon = epsilon
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of chaotic logistic maps on the nodes of a network.
+    @staticmethod
+    def _get_graph(
+        name: str,
+        n_nodes: int,
+        degree: int,
+        rewiring: float,
+        random_state: np.random.Generator,
+    ) -> nx.Graph:
+        """Return a network of a generator with a mean degree near `degree`."""
+        if name == 'watts_strogatz':
+            return nx.watts_strogatz_graph(n_nodes, degree, rewiring, seed=random_state)
+        if name == 'erdos_renyi':
+            return nx.gnp_random_graph(n_nodes, degree / (n_nodes - 1), seed=random_state)
+        return nx.barabasi_albert_graph(n_nodes, max(degree // 2, 1), seed=random_state)
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
-            ValueError:
-                The network is unknown.
+            ValidationError:
+                The number of nodes, the graph, or the degree is invalid, named in the message.
         """
-        super()._prepare(context)
-        space = KuramotoOnNetworksSystem._get_network(self.network, self.n_nodes, self.degree, self.rewiring, self.seed)
-        rng = np.random.default_rng(self.seed + 1)
+        super()._check()
+        owner = self._get_owner()
+        if not isinstance(self.n_nodes, int) or self.n_nodes < MIN_NODES:
+            error_msg = f'The n_nodes of {owner} is {self.n_nodes!r}. Give at least 2 nodes.'
+            raise ValidationError(error_msg)
+        if self.graph not in GRAPHS:
+            error_msg = f'The graph of {owner} is {self.graph!r}. Use one of {", ".join(map(repr, GRAPHS))}.'
+            raise ValidationError(error_msg)
+        if not isinstance(self.degree, int) or not 0 < self.degree < self.n_nodes:
+            error_msg = f'The degree of {owner} is {self.degree!r}. Give a positive degree below n_nodes.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of chaotic logistic maps on the nodes of a network."""
+        structure, rng = check_random_state(self.random_state).spawn(2)
+        graph = CoupledMapLatticesOnNetworksSystem._get_graph(
+            self.graph,
+            self.n_nodes,
+            self.degree,
+            self.rewiring,
+            structure,
+        )
+        space = NetworkSpace(graph)
         maps = LogisticNodeElement(
             'maps',
             x=rng.uniform(0.0, 1.0, self.n_nodes),
-            r=self.r,
-            epsilon=self.epsilon,
             space=space,
         )
-        coupling = LogisticCouplingInteraction('coupling', target='maps')
-        self.system_ = System(self.label, elements=[maps], interactions=[coupling])
+        coupling = LogisticCouplingInteraction('coupling', target='maps', r=self.r, epsilon=self.epsilon)
+        return System(self.label, elements=[maps], interactions=[coupling])

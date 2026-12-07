@@ -6,7 +6,7 @@ The strategies spread with their payoff.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,19 +14,18 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import total
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.laws.utils import reduction
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.populations import ReplicatorInteraction
 
-NEAREST = RadiusNeighborhood(1, metric='manhattan')
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 STRATEGIES = 3
 
 
@@ -77,7 +76,7 @@ class StrategyElement(Element):
         x:
             The initial share, one per strategy or shared.
 
-        size:
+        n_members:
             The number of strategies, or `None` for one.
 
     Examples:
@@ -91,9 +90,9 @@ class StrategyElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -124,50 +123,87 @@ class ReplicatorDynamicsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Taylor and Jonker 1978
+        - Maynard Smith 1982
+        - Gros 2015
+        - Szabó and Fáth 2007
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
         >>> system = ReplicatorDynamicsSystem(payoff=((0, -1, 1), (1, 0, -1), (-1, 1, 0))).prepare().system_
-        >>> system.elements[0].size
+        >>> system.elements[0].n_members
         3
     """
 
-    field = 'biology/evolution'
-    topics = ('evolutionary game', 'replicator', 'ode', 'game theory')
-    references = ('Taylor and Jonker 1978', 'Maynard Smith 1982', 'Gros 2015', 'Szabó and Fáth 2007')
-    until = 30.0
-    dt = 0.1
+    _topics = ('evolutionary game', 'replicator', 'ode', 'game theory')
 
     def __init__(
         self,
-        x: Sequence[float] | None = None,
         *,
+        x: Sequence[float] | None = None,
         payoff: Sequence[Sequence[float]] | None = None,
         V: float = 2.0,
         C: float = 3.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.payoff = payoff
         self.V = V
         self.C = C
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of replicator dynamics of a game.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of replicator dynamics of a game."""
         matrix = (
             (((self.V - self.C) / 2, self.V), (0.0, self.V / 2))
             if self.payoff is None
@@ -175,14 +211,14 @@ class ReplicatorDynamicsSystem(BaseSystem):
         )
         strategies = len(matrix)
         shares = [1 / strategies] * strategies if self.x is None else list(self.x)
-        population = StrategyElement('population', x=shares, size=strategies)
+        population = StrategyElement('population', x=shares, n_members=strategies)
         weights = np.asarray(matrix, dtype=float)
         replication = ReplicatorInteraction(
             'replication',
             target='population',
-            fitness=lambda s: total(s.target.x, weights=weights),
+            fitness=lambda s: reduction(s.target.x, weights=weights),
         )
-        self.system_ = System(self.label, elements=[population], interactions=[replication])
+        return System(self.label, elements=[population], interactions=[replication])
 
 
 class CyclicInvasionInteraction(Interaction):
@@ -252,55 +288,83 @@ class RockPaperScissorsSystem(BaseSystem):
         shape:
             The number of rows and columns of the periodic lattice.
 
-        random_state:
-            The seed or generator of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial strategies.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Szabó and Fáth 2007
+        - Reichenbach, Mobilia, and Frey 2007
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import RockPaperScissorsSystem
-        >>> RockPaperScissorsSystem((10, 10)).prepare().system_.elements[0].strategy.shape
+        >>> RockPaperScissorsSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.shape
         (10, 10)
     """
 
-    field = 'biology/evolution'
-    topics = ('evolutionary game', 'lattice', 'cyclic dominance', 'spirals', 'stochastic')
-    references = ('Szabó and Fáth 2007', 'Reichenbach, Mobilia, and Frey 2007')
-    until = 100
-    dt = 1
+    _topics = ('evolutionary game', 'lattice', 'cyclic dominance', 'spirals', 'stochastic')
 
     def __init__(
         self,
-        shape: Sequence[int] = (60, 60),
         *,
-        random_state: int | np.random.Generator | None = 0,
+        shape: Sequence[int] = (60, 60),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.shape = shape
-        self.random_state = random_state
-
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of rock, paper, and scissors on a lattice.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        strategies = (
-            np.random.default_rng(self.random_state).integers(0, STRATEGIES, size=tuple(self.shape)).astype(float)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
         )
-        self.system_ = System(
+        self.shape = shape
+
+    def _build_system(self) -> System:
+        """Return the system of rock, paper, and scissors on a lattice."""
+        strategies = check_random_state(self.random_state).integers(0, STRATEGIES, size=tuple(self.shape)).astype(float)
+        return System(
             self.label,
             elements=[
                 CyclicSpeciesElement('lattice', strategy=strategies, space=LatticeSpace(tuple(self.shape))),

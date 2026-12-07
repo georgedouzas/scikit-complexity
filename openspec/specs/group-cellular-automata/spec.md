@@ -8,7 +8,7 @@ and subshifts, and measure their information content.
 ## Requirements
 
 ### Requirement: Automata run on Cayley graphs of groups
-`LocalRuleLaw` laws on site groups SHALL run under discrete time on group spaces, the Cayley graphs of finitely presented
+Local rules, `UpdateLaw` laws with a `neighborhood`, on site groups SHALL run in discrete time on group spaces, the Cayley graphs of finitely presented
 groups built on finite quotients or on finite balls, with memory sets given as group elements. A group space SHALL be a
 space of the lattice kind, so the solvers and backends that declare lattice support run it.
 
@@ -96,7 +96,7 @@ computed once, and node colours from the cell states at each step.
   with the states over time
 
 ### Requirement: Injectivity and surjectivity are decided on finite universes
-`automaton` SHALL take a `CompositeSystem` with a `LocalRuleInteraction` as its source, and SHALL decide injectivity, surjectivity,
+`automaton` SHALL take a `System` with an `Interaction` whose `UpdateLaw` has a `neighborhood` as its source, and SHALL decide injectivity, surjectivity,
 and pre-injectivity of the automaton on finite quotients and
 windows, find Garden of Eden patterns, and find the inverse of a reversible automaton.
 
@@ -109,8 +109,8 @@ windows, find Garden of Eden patterns, and find the inverse of a reversible auto
 - **THEN** the result is the shift in the opposite direction, and their composition is the identity
 
 ### Requirement: Linear automata are decided algebraically
-A linear automaton SHALL be a `LocalRuleLaw` whose rule is a `LinearRuleSpec`, a group-ring element whose invertibility and
-surjectivity `automaton` decides algebraically, with its matrix and its Laurent polynomial as the kinds `'matrix'` and
+A linear automaton SHALL be an `UpdateLaw` with a `neighborhood` and `rule='linear'` whose
+coefficients are a group-ring element whose invertibility and surjectivity `automaton` decides algebraically, with its matrix and its Laurent polynomial as the kinds `'matrix'` and
 `'polynomial'`.
 
 #### Scenario: Laplacian over a finite field
@@ -118,7 +118,7 @@ surjectivity `automaton` decides algebraically, with its matrix and its Laurent 
 - **THEN** the answer matches the invertibility of the corresponding circulant matrix
 
 ### Requirement: Subshifts constrain configurations
-A subshift of finite type SHALL be a `SubshiftSpec`, the domain of a state. The kinds `'admissible'`, `'violations'`, `'count'`,
+A subshift of finite type SHALL be a `Subshift`, the domain of a state. The kinds `'admissible'`, `'violations'`, `'count'`,
 and `'sample'` of `automaton` SHALL check configurations against forbidden patterns, count admissible patterns, and
 sample admissible configurations. A run SHALL check that every cell holds a value of the alphabet, and SHALL NOT enforce
 admissibility.
@@ -140,18 +140,18 @@ runs, and compute difference patterns of single-cell perturbations.
 - **THEN** the spatial entropy rate never increases from one step to the next beyond estimation error
 
 ### Requirement: A cellular automaton is a system
-A cellular automaton SHALL be a `CompositeSystem` with a `LocalRuleInteraction`, and no class SHALL duplicate it. The `run` of a
-`LocalRuleLaw` SHALL be one step of the map on configurations, and several steps SHALL be a loop over that `run` or a
+A cellular automaton SHALL be a `System` with an `Interaction` whose `UpdateLaw` has a `neighborhood`, and no class SHALL duplicate it. A
+`simulate` run of the system until 1 SHALL be one step of the map on configurations, and several steps SHALL be a loop over such runs or one
 `simulate` run of the system.
 
 #### Scenario: A step and a run agree
-- **WHEN** a user applies the `run` of the `LocalRuleLaw` of a shift twice to a configuration, and simulates the system
+- **WHEN** a user simulates the system of a shift until 1 twice, the second run from the last frame of the first, and simulates the system
   of the same rule from that configuration until 2
 - **THEN** the last frame of the simulation equals the result of the loop
 
 #### Scenario: No class for an automaton
 - **WHEN** a user lists the public names of `skcomplex`
-- **THEN** none is `Automaton`, `LinearAutomaton`, or `Subshift`
+- **THEN** none is a class of an automaton, of a linear automaton, or of a subshift
 
 ### Requirement: Local rules read at state-dependent group elements
 A local rule on a group space SHALL read, at every site `g`, the cells at the products `g x(g) s` for the words `s` of

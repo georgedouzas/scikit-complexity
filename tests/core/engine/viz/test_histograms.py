@@ -4,11 +4,11 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.components.elements import Element, VisualSpec
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import uniform
-from skcomplex.core.engine.problems import AgentSnapshotSpec
+from skcomplex.core.components.laws.utils import draw
+from skcomplex.core.engine.problems import AgentSnapshotResult
 from skcomplex.core.engine.viz import AgentsVisual, HistogramVisual, RerunObserver
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.evolution import MoranProcessSystem, TangledNatureSystem
@@ -69,7 +69,7 @@ def test_traits_visual_is_the_default_of_agents_without_space():
 def test_traits_visual_logs_histogram_and_statistics(log_agents):
     """Test that a numeric trait logs a histogram, its mean, and its standard deviation."""
     visual, logs = HistogramVisual(color_by='fitness'), Logs()
-    snapshot = AgentSnapshotSpec(np.arange(4), {'fitness': np.array([1.0, 1.0, 2.0, 4.0])})
+    snapshot = AgentSnapshotResult(np.arange(4), {'fitness': np.array([1.0, 1.0, 2.0, 4.0])})
     log_agents(visual, logs, 'population', [snapshot])
     histogram = logs.of('population/fitness/histogram')[0]
     assert type(histogram).__name__ == 'BarChart'
@@ -82,7 +82,7 @@ def test_traits_visual_counts_collections(log_agents):
     visual, logs = HistogramVisual(), Logs()
     words = np.empty(3, dtype=object)
     words[:] = [['a'], ['a', 'b'], ['a', 'b', 'c']]
-    log_agents(visual, logs, 'namers', [AgentSnapshotSpec(np.arange(3), {'words': words})])
+    log_agents(visual, logs, 'namers', [AgentSnapshotResult(np.arange(3), {'words': words})])
     assert logs.of('namers/words/mean')[0].scalars.as_arrow_array().to_pylist() == [2.0]
 
 
@@ -100,7 +100,7 @@ def test_default_blueprint_of_moran_process_shows_trait_statistics_and_histogram
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('moran', save_path=tmp_path / 'moran.rrd')
-    MoranProcessSystem().prepare().simulate(until=10, observers=[observer], random_state=0)
+    MoranProcessSystem(random_state=0).prepare().simulate(until=10, observers=[observer])
     assert 'population/trait/mean' in logged
     assert 'population/fitness/mean' in logged
 
@@ -108,7 +108,7 @@ def test_default_blueprint_of_moran_process_shows_trait_statistics_and_histogram
 def test_traits_visual_counts_distinct_integer_values(log_agents):
     """Test that an integer trait such as a genome label logs its number of distinct values."""
     visual, logs = HistogramVisual(), Logs()
-    snapshot = AgentSnapshotSpec(np.arange(5), {'trait': np.array([3.0, 3.0, 17.0, 200.0, 17.0])})
+    snapshot = AgentSnapshotResult(np.arange(5), {'trait': np.array([3.0, 3.0, 17.0, 200.0, 17.0])})
     log_agents(visual, logs, 'organisms', [snapshot])
     assert logs.of('organisms/trait/distinct')[0].scalars.as_arrow_array().to_pylist() == [3.0]
 
@@ -116,9 +116,9 @@ def test_traits_visual_counts_distinct_integer_values(log_agents):
 def test_traits_visual_logs_each_agent_of_small_groups(log_agents):
     """Test that a group of at most ten agents logs every agent's trait as its own series, and larger ones do not."""
     visual, logs = HistogramVisual(), Logs()
-    log_agents(visual, logs, 'trials', [AgentSnapshotSpec(np.arange(3), {'successes': np.array([1.0, 2.0, 0.0])})])
+    log_agents(visual, logs, 'trials', [AgentSnapshotResult(np.arange(3), {'successes': np.array([1.0, 2.0, 0.0])})])
     assert logs.of('trials/successes/agents')[0].scalars.as_arrow_array().to_pylist() == [1.0, 2.0, 0.0]
-    log_agents(visual, logs, 'crowd', [AgentSnapshotSpec(np.arange(11), {'successes': np.ones(11)})])
+    log_agents(visual, logs, 'crowd', [AgentSnapshotResult(np.arange(11), {'successes': np.ones(11)})])
     assert not logs.of('crowd/successes/agents')
 
 
@@ -133,7 +133,7 @@ def test_traits_visual_shows_chosen_statistics_first():
 
 def test_traits_visual_can_show_the_histogram_first():
     """Test that a traits visual can put the histogram of its trait before its time series."""
-    problem = _problem_of(DeffuantSystem())
+    problem = _problem_of(DeffuantSystem(random_state=0))
     views = (
         HistogramVisual(color_by='opinion', histogram_first=True, path=problem.agents[0].path).prepare(problem).views_
     )
@@ -144,21 +144,21 @@ def test_traits_visual_totals_rows_of_numbers(log_agents):
     """Test that a trait holding a row of numbers per agent, such as an inventory of known words, logs its total."""
     visual, logs = HistogramVisual(), Logs()
     words = np.array([[1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [1.0, 1.0, 1.0]])
-    log_agents(visual, logs, 'namers', [AgentSnapshotSpec(np.arange(3), {'words': words})])
+    log_agents(visual, logs, 'namers', [AgentSnapshotResult(np.arange(3), {'words': words})])
     assert logs.of('namers/words/mean')[0].scalars.as_arrow_array().to_pylist() == [2.0]
 
 
 def test_agents_visual_logs_one_dimensional_positions_as_series(log_agents):
     """Test that agents whose position state has one coordinate log one position series per agent."""
     visual, logs = AgentsVisual(position='x', color_by='v'), Logs()
-    snapshot = AgentSnapshotSpec(np.arange(3), {'x': np.array([1.0, 4.0, 9.0]), 'v': np.array([0.0, 1.0, 2.0])})
+    snapshot = AgentSnapshotResult(np.arange(3), {'x': np.array([1.0, 4.0, 9.0]), 'v': np.array([0.0, 1.0, 2.0])})
     log_agents(visual, logs, 'cars', [snapshot])
     assert logs.of('cars/x')[0].scalars.as_arrow_array().to_pylist() == [1.0, 4.0, 9.0]
 
 
 def test_charbonneau_traffic_has_a_space_time_view():
     """Test that the cars of Charbonneau's traffic system keep the agents visual and get a space-time view."""
-    problem = _problem_of(CharbonneauTrafficSystem())
+    problem = _problem_of(CharbonneauTrafficSystem(random_state=0))
     visual = _agents_visual(problem)
     assert not isinstance(visual, HistogramVisual)
     views = visual.views_
@@ -171,18 +171,18 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
     class WalkerElement(Element):
         """Walker element."""
 
-        visual = VisualSpec('histograms', {'color_by': 'x', 'histogram_first': True})
+        _visual = ('histograms', {'color_by': 'x', 'histogram_first': True})
 
-        def __init__(self, label: str, *, x: float = 0.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, *, x: float = 0.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
 
     walk = Interaction(
         'walk',
         roles={'target': 'walkers'},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + uniform('step', -1, 1))],
+        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + draw('step', 'uniform', loc=-1, scale=1 - (-1)))],
     )
-    system = System(elements=[WalkerElement('walkers', size=50)], interactions=[walk])
+    system = System(elements=[WalkerElement('walkers', n_members=50)], interactions=[walk])
     views = [type(view).__name__ for view in _views(default_blueprint(_problem_of(system)))]
     assert views[:2] == ['BarChartView', 'TimeSeriesView']
     logged = []
@@ -194,7 +194,7 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('walkers', save_path=tmp_path / 'walkers.rrd')
-    system.prepare().simulate(until=3, observers=[observer], random_state=0)
+    system.set_params(random_state=0).prepare().simulate(until=3, observers=[observer])
     assert 'walkers/x/histogram' in logged
     assert 'walkers/x/mean' in logged
 
@@ -203,7 +203,7 @@ def test_traits_visual_bins_every_trait_by_its_own_range(log_agents):
     """Test that the color range only starts the colored trait, so an integer trait outside it keeps every value."""
     visual, logs = HistogramVisual(color_by='strategy', color_range=(0.0, 1.0)), Logs()
     values = {'strategy': np.array([0.0, 1.0, 1.0]), 'equity': np.array([-3.0, 0.0, 2.0])}
-    log_agents(visual, logs, 'traders', [AgentSnapshotSpec(np.arange(3), values)])
+    log_agents(visual, logs, 'traders', [AgentSnapshotResult(np.arange(3), values)])
     equity = logs.of('traders/equity/histogram')[0]
     assert sum(equity.values.as_arrow_array()[0].as_py()['buffer']) == 3
     assert visual.spans_['traders/equity'] == (-3.0, 2.0)

@@ -9,9 +9,8 @@ from sage.all__sagemath_symbolics import ZZ
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import mean
-from skcomplex.core.engine.compile import PhaseSpec
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.components.laws.utils import reduction
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -34,9 +33,9 @@ class ChooserElement(Element):
         label: str,
         *,
         option: Annotated[object, ZZ] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.option = option
 
     @classmethod
@@ -48,8 +47,8 @@ class ChooserElement(Element):
 class PayoffFeedback(Interaction):
     """Reporter of a constant payoff of option 1 after every choice."""
 
-    law_classes = (UpdateLaw,)
-    reports: ClassVar[tuple[str, ...]] = ('payoff',)
+    _law_classes = (UpdateLaw,)
+    _reports: ClassVar[tuple[str, ...]] = ('payoff',)
 
     def __init__(self, label: str, *, phase: str | None = None) -> None:
         super().__init__(label)
@@ -58,17 +57,17 @@ class PayoffFeedback(Interaction):
     def _prepare(self, context=None):
         """Set the rule that reports the payoff in its phase."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.act, phase=self.phase)]
+        self.laws_ = [UpdateLaw(context, self._act, phase=self.phase)]
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Report the payoff of option 1."""
         system.report('payoff', 5.0)
 
 
-def _run_choice(choice: ChoiceInteraction, initial: np.ndarray, until: int, seed: int = 0) -> Trajectory:
+def _run_choice(choice: ChoiceInteraction, initial: np.ndarray, until: int, seed: int = 0) -> TrajectoryResult:
     """Return the trajectory of a group of choosers bound to a choice."""
-    group = ChooserElement('members', option=initial, size=len(initial))
-    return System(elements=[group], interactions=[choice]).prepare().simulate(until, random_state=seed)
+    group = ChooserElement('members', option=initial, n_members=len(initial))
+    return System(elements=[group], interactions=[choice], random_state=seed).prepare().simulate(until)
 
 
 def _fixed(namespace: object, option: float) -> float:
@@ -108,7 +107,7 @@ def test_choice_interaction_logit_reaches_mean_field():
         target='members',
         state='option',
         options=(-1, 1),
-        utility=lambda s, option: option * mean(s.target.option),
+        utility=lambda s, option: option * reduction(s.target.option, kind='mean'),
         rule='logit',
         intensity=2.0,
     )
@@ -305,7 +304,7 @@ def test_choice_interaction_random_sequential_sees_earlier_choices():
 
 def test_choice_interaction_agent_utility_reads_the_history_of_the_system():
     """Test that an agent choice whose utility reads the payoffs reported in earlier steps takes the better option."""
-    group = ChooserElement('members', size=30)
+    group = ChooserElement('members', n_members=30)
     choice = ChoiceInteraction(
         'choice',
         target='members',
@@ -319,9 +318,10 @@ def test_choice_interaction_agent_utility_reads_the_history_of_the_system():
     system = System(
         elements=[group],
         interactions=[choice, PayoffFeedback('feedback', phase='report')],
-        solver=MesaSolver(phases=[PhaseSpec('choice'), PhaseSpec('report')]),
+        solver=MesaSolver(phases={'choice': {}, 'report': {}}),
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(5, random_state=0)
+    trajectory = system.prepare().simulate(5)
     assert 0.0 < trajectory.get_agents('members', 1).values['option'].mean() < 1.0
     assert trajectory.get_agents('members', 5).values['option'].mean() > 0.9
 
@@ -420,3 +420,25 @@ def test_choice_sequential_schedule_reads_the_choices_of_the_members_before():
         schedule='sequential',
     )
     assert _run_choice(choice, np.zeros(3), 1).get_agents('members', 1).values['option'].tolist() == [1.0, 0.0, 0.0]
+
+
+def _near_goal(agent: object, system: SystemView, option: float) -> float:
+    """Return a utility that falls with the distance of the option from the goal of the choice."""
+    return -abs(option - system.get_parameter('goal'))
+
+
+def test_choice_interaction_utility_reads_the_parameters_of_the_interaction():
+    """Test that agents under the best rule take the goal the choice holds, after `set_params` too."""
+    choice = ChoiceInteraction(
+        'choice',
+        target='members',
+        state='option',
+        options=(0, 1, 2),
+        utility=_near_goal,
+        rule='best',
+        schedule='synchronous',
+        params={'goal': 1.0},
+    )
+    assert _run_choice(choice, np.zeros(5), 1).get_agents('members', 1).values['option'].tolist() == [1.0] * 5
+    choice.set_params(goal=2.0)
+    assert _run_choice(choice, np.zeros(5), 1).get_agents('members', 1).values['option'].tolist() == [2.0] * 5

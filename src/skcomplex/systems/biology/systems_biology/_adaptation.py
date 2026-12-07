@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -11,7 +11,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import RateLaw
@@ -20,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 NODES = ('A', 'B', 'C')
 NEGATIVE_FEEDBACK_BUFFER = ((0, -1, 0), (0, 0, 1), (1, 0, 0))
@@ -95,7 +94,7 @@ class EnzymeRegulationInteraction(Interaction):
         -1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -114,14 +113,14 @@ class EnzymeRegulationInteraction(Interaction):
         self.k = k
         self.K = K
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The sign is neither 1 nor -1.
         """
-        super()._check_arguments()
+        super()._check()
         if self.sign not in {1, -1}:
             error_msg = f'The sign of a regulation must be 1 or -1, not {self.sign}.'
             raise ValidationError(error_msg)
@@ -187,7 +186,7 @@ class EnzymeStimulusInteraction(Interaction):
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -275,15 +274,42 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The links are not a three by three matrix of 1, -1, and 0.
+
+    References:
+        - Ma et al. 2009
+        - Raman 2021
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import EnzymeAdaptationCircuitSystem
@@ -291,16 +317,12 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         ['input', 'B_A', 'C_B']
     """
 
-    field = 'biology/systems_biology'
-    topics = ('adaptation', 'network motifs', 'negative feedback', 'incoherent feedforward', 'ode')
-    references = ('Ma et al. 2009', 'Raman 2021')
-    until = 800.0
-    dt = 1.0
+    _topics = ('adaptation', 'network motifs', 'negative feedback', 'incoherent feedforward', 'ode')
 
     def __init__(
         self,
-        links: Sequence[Sequence[int]] = NEGATIVE_FEEDBACK_BUFFER,
         *,
+        links: Sequence[Sequence[int]] = NEGATIVE_FEEDBACK_BUFFER,
         k: Sequence[Sequence[float]] = RATES,
         K: Sequence[Sequence[float]] = CONSTANTS,
         k_basal: Sequence[float] = BASAL_RATES,
@@ -309,10 +331,28 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         change: float = 0.1,
         at: float = 300.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 800.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.links = links
         self.k = k
         self.K = K
@@ -322,18 +362,25 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         self.change = change
         self.at = at
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a circuit of three enzymes A, B, and C of Ma et al.
+    def _check(self) -> None:
+        """Raise an error for links that are not a 3 by 3 matrix of signs.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                The links are not a 3 by 3 matrix of 1, -1, and 0.
         """
-        super()._prepare(context)
+        super()._check()
         signs = np.asarray(self.links)
         if signs.shape != (3, 3) or not np.isin(signs, (-1, 0, 1)).all():
-            error_msg = f'The links must be a 3 by 3 matrix of 1, -1, and 0, not {self.links!r}.'
+            error_msg = (
+                f'EnzymeAdaptationCircuitSystem {self.label!r}: links must be a 3 by 3 matrix of 1, -1, and 0, not '
+                f'{self.links!r}.'
+            )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of a circuit of three enzymes A, B, and C of Ma et al."""
+        signs = np.asarray(self.links)
         rates, constants = np.asarray(self.k, dtype=float), np.asarray(self.K, dtype=float)
         interactions: list[BaseInteraction] = [
             EnzymeStimulusInteraction(
@@ -370,7 +417,7 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
                             K=float(self.K_basal[index]),
                         ),
                     )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[EnzymeNodeElement(node) for node in NODES],
             interactions=interactions,

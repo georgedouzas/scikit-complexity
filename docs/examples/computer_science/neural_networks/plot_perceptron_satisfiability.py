@@ -18,9 +18,9 @@ from skcomplex.systems.computer_science.neural_networks import PerceptronSatisfi
 
 SYSTEM = 'perceptron_satisfiability'
 
-system = PerceptronSatisfiabilitySystem()
+system = PerceptronSatisfiabilitySystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # The satisfiable share against the load
@@ -32,12 +32,12 @@ trajectory = system.prepare().simulate(observers=[observer], random_state=0)
 fig, ax = plt.subplots(figsize=(7, 4))
 for n_weights in (15, 21):
     draws = sweep(
-        PerceptronSatisfiabilitySystem(n_weights),
+        PerceptronSatisfiabilitySystem(n_weights=n_weights, random_state=0),
         {'random_state': list(range(20))},
         until=31,
-        outputs=['decide.satisfiable'],
+        scoring={'satisfiable': lambda trajectory: trajectory.get_values('decide.satisfiable')},
     )
-    shares = draws.get_series('decide.satisfiable').mean(axis=0)
+    shares = draws['score_satisfiable'].mean(axis=0)
     ax.plot(np.arange(1, shares.size) / n_weights, shares[1:], 'o-', markersize=3, label=f'N = {n_weights}')
 ax.axvline(0.83, color='black', linestyle='--', label='critical load 0.83')
 ax.set_xlabel('load p / N')

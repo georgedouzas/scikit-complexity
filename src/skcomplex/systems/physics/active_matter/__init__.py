@@ -3,15 +3,10 @@
 The package covers self-propelled particles, flocking, polar fluids, chemotaxis, squirmers, and Active System B+.
 """
 
-from ..common.particles import (
-    ActiveDiffusionInteraction,
-    ActiveParticleElement,
-    PropulsionStepInteraction,
-    SelfPropulsionInteraction,
-)
 from ._active_passive import (
     ActivePassiveFlockingSystem,
     FlockingAgentElement,
+    SoftRepulsionInteraction,
     TargetSpeedInteraction,
     VelocityFlockingInteraction,
 )
@@ -90,10 +85,8 @@ __all__: list[str] = [
     'ActiveBrownianParticlesSystem',
     'ActiveCahnHilliardInteraction',
     'ActiveCurrentInteraction',
-    'ActiveDiffusionInteraction',
     'ActiveGelsSystem',
     'ActiveOrnsteinUhlenbeckParticlesSystem',
-    'ActiveParticleElement',
     'ActivePassiveFlockingSystem',
     'ActivePolymerSystem',
     'ActiveRouseInteraction',
@@ -151,11 +144,10 @@ __all__: list[str] = [
     'PolarFluidElement',
     'PolarGelFlowInteraction',
     'PolarGelSiteElement',
-    'PropulsionStepInteraction',
     'RunAndTumbleInteraction',
     'RunAndTumbleSystem',
-    'SelfPropulsionInteraction',
     'ShapeVelocityCouplingInteraction',
+    'SoftRepulsionInteraction',
     'SquirmerElement',
     'SquirmerSlipInteraction',
     'SquirmersSystem',

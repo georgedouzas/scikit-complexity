@@ -6,23 +6,23 @@ The majority is that of opinions. They adopt it with their willingness.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 
 class WillingVoterView(AgentViewProtocol, Protocol):
@@ -32,13 +32,12 @@ class WillingVoterView(AgentViewProtocol, Protocol):
     """
 
     opinion: float
-    willingness: float
 
 
 class WillingVoterElement(Element):
-    """Voter with a binary opinion and a willingness to follow the majority.
+    """Voter with a binary opinion.
 
-    It is a zealot at willingness 0.
+    The majority rule holds its willingness to follow the majority, and it is a zealot at willingness 0.
 
     Args:
         label:
@@ -47,31 +46,26 @@ class WillingVoterElement(Element):
         opinion:
             The opinion, 0 for `B` or 1 for `A`.
 
-        willingness:
-            The probability that the voter adopts the majority opinion of the group it consults.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import WillingVoterElement
-        >>> WillingVoterElement('voter').willingness
-        1.0
+        >>> WillingVoterElement('voter').opinion
+        0.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        willingness: Annotated[object, RealSet.closed(0, 1)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.willingness = willingness
 
 
 class WillingMajorityInteraction(Interaction):
@@ -91,15 +85,18 @@ class WillingMajorityInteraction(Interaction):
         group_size:
             The odd number of other agents an agent consults.
 
+        willingness:
+            The probability that every agent adopts the majority opinion of the group it consults.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import WillingMajorityInteraction
         >>> WillingMajorityInteraction('majority', target='voters').group_size
         3
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -107,10 +104,12 @@ class WillingMajorityInteraction(Interaction):
         *,
         target: Role,
         group_size: Annotated[int, NN] = 3,
+        willingness: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed(0, 1)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.group_size = group_size
+        self.willingness = willingness
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the majority rule.
@@ -120,9 +119,9 @@ class WillingMajorityInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.follow)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._follow)]
 
-    def follow(self, system: SystemView) -> None:
+    def _follow(self, system: SystemView) -> None:
         """Update as many random agents as there are agents.
 
         Each agent follows the majority of a random group.
@@ -137,8 +136,8 @@ class WillingMajorityInteraction(Interaction):
         if size <= group_size:
             return
         opinions = np.array([voter.opinion for voter in voters])
-        willingness = np.array([voter.willingness for voter in voters])
-        rng = system.rng
+        willingness = np.array([system.get_parameter('willingness', voter) for voter in voters])
+        rng = system.random_state
         for chosen in rng.integers(size, size=size).tolist():
             others = rng.choice(size - 1, group_size, replace=False)
             others = others + (others >= chosen)
@@ -174,54 +173,89 @@ class WillingMajoritySystem(BaseSystem):
         willingness:
             The willingness of the other agents.
 
-        random_state:
-            The seed or generator of the opinions and of the zealots.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import WillingMajoritySystem
-        >>> WillingMajoritySystem(30).prepare().system_.elements[0].size
+        >>> WillingMajoritySystem(n_agents=30, random_state=0).prepare().system_.elements[0].n_members
         30
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'majority', 'zealots', 'consensus')
-    references = ('Jensen 2023',)
-    until = 50
+    _topics = ('opinion', 'agents', 'majority', 'zealots', 'consensus')
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         group_size: int = 3,
         zealots: float = 0.0,
         zealot_opinion: float | None = None,
         willingness: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.group_size = group_size
         self.zealots = zealots
         self.zealot_opinion = zealot_opinion
         self.willingness = willingness
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         opinions = rng.integers(2, size=self.n_agents).astype(float)
         stubborn = rng.random(self.n_agents) < self.zealots
         if self.zealot_opinion is not None:
@@ -229,8 +263,12 @@ class WillingMajoritySystem(BaseSystem):
         voters = WillingVoterElement(
             'voters',
             opinion=opinions,
-            willingness=np.where(stubborn, 0.0, self.willingness),
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
-        majority = WillingMajorityInteraction('majority', target='voters', group_size=self.group_size)
-        self.system_ = System(self.label, elements=[voters], interactions=[majority])
+        majority = WillingMajorityInteraction(
+            'majority',
+            target='voters',
+            group_size=self.group_size,
+            willingness=np.where(stubborn, 0.0, self.willingness),
+        )
+        return System(self.label, elements=[voters], interactions=[majority])

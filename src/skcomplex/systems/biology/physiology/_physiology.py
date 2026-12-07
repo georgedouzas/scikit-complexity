@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -11,18 +11,14 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import hill
-from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
-from ...general.dynamics import ReactionDiffusionSystem
-from ..common.excitable import FitzHughNagumoInteraction
+from ....core.types import Observable, Role
 
 
 class MackeyGlassElement(Element):
@@ -76,7 +72,7 @@ class MackeyGlassInteraction(Interaction):
         17.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -109,110 +105,6 @@ class MackeyGlassInteraction(Interaction):
         self.laws_ = [RateLaw(x, s.beta * history * (1 - hill(history, 1, s.n)) - s.gamma * x)]
 
 
-class FitzhughNagumoSystem(ReactionDiffusionSystem):
-    """The FitzHugh-Nagumo excitable medium, started from a broken wave.
-
-    The broken wave curls into a spiral.
-
-    The upper half starts excited and the left half refractory, so the free end of the wave rotates. The system has the
-    potential `medium.u` and the recovery `medium.v`.
-
-    Args:
-        shape:
-            The number of rows and columns of the lattice with zero-flux edges.
-
-        D:
-            The diffusion of the potential `u`.
-
-        a:
-            The offset of the recovery.
-
-        b:
-            The damping of the recovery.
-
-        epsilon:
-            The time scale of the recovery.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    Examples:
-        >>> from skcomplex.systems.biology.physiology import FitzhughNagumoSystem
-        >>> FitzhughNagumoSystem((20, 20)).prepare().system_.interactions[0].epsilon
-        0.02
-    """
-
-    field = 'biology/physiology'
-    topics = ('field', 'excitable media', 'spirals', 'pde')
-    references = ('FitzHugh 1961', 'Nagumo, Arimoto, and Yoshizawa 1962', 'Gros 2015')
-    until = 200.0
-    dt = 2.0
-
-    def __init__(
-        self,
-        shape: Sequence[int] = (100, 100),
-        *,
-        D: float = 1.0,
-        a: float = 0.7,
-        b: float = 0.8,
-        epsilon: float = 0.02,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.shape: Sequence[int] = shape
-        self.D = D
-        self.a = a
-        self.b = b
-        self.epsilon = epsilon
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.05)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the sites."""
-        return 'medium'
-
-    def _get_space(self) -> LatticeSpace:
-        """Return the reflecting lattice of the shape."""
-        rows, columns = self.shape
-        return LatticeSpace((rows, columns), boundary='reflecting')
-
-    def _get_states(self) -> dict[str, object]:
-        """Return the potential excited on the upper half and the recovery refractory on the left half."""
-        rows, columns = self.shape
-        u, v = np.full(self.shape, -1.2), np.full(self.shape, -0.62)
-        u[: rows // 2, :] = 1.5
-        v[:, : columns // 2] = 1.0
-        return {'u': u, 'v': v}
-
-    def _get_equation_interactions(self) -> list[FitzHughNagumoInteraction]:
-        """Return the FitzHugh-Nagumo kinetics of the potential and the recovery."""
-        return [
-            FitzHughNagumoInteraction(
-                'kinetics',
-                target='medium',
-                fast='u',
-                slow='v',
-                a=self.a,
-                b=self.b,
-                epsilon=self.epsilon,
-            ),
-        ]
-
-    def _get_diffusivities(self) -> dict[str, float]:
-        """Return the diffusion coefficient of the potential."""
-        return {'u': self.D}
-
-
 class MackeyGlassSystem(BaseSystem):
     """The Mackey-Glass equation of blood cell production.
 
@@ -240,11 +132,38 @@ class MackeyGlassSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Mackey and Glass 1977
+        - Erneux 2009
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import MackeyGlassSystem
@@ -252,40 +171,48 @@ class MackeyGlassSystem(BaseSystem):
         6.0
     """
 
-    field = 'biology/physiology'
-    topics = ('chaos', 'delay', 'physiology')
-    references = ('Mackey and Glass 1977', 'Erneux 2009')
-    until = 500.0
-    dt = 0.5
+    _topics = ('chaos', 'delay', 'physiology')
 
     def __init__(
         self,
-        x: float = 0.5,
         *,
+        x: float = 0.5,
         beta: float = 0.2,
         gamma: float = 0.1,
         n: float = 10.0,
         tau: float = 17.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.beta = beta
         self.gamma = gamma
         self.n = n
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Mackey-Glass equation of blood cell production.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the Mackey-Glass equation of blood cell production."""
+        return System(
             self.label,
             elements=[MackeyGlassElement('cells', x=self.x)],
             interactions=[

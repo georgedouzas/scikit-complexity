@@ -15,7 +15,7 @@ direction. The view shows 50 particles started at the origin, flying apart along
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.active_matter import DepotBrownianParticlesSystem
 
@@ -23,8 +23,8 @@ SYSTEM = 'depot_brownian_particles'
 
 system = DepotBrownianParticlesSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-solver = EulerMaruyamaSolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=20, observers=[observer], random_state=0)
+solver = SDESolver(dt=0.01)
+trajectory = system.set_params(solver=solver).prepare().simulate(until=20, observers=[observer])
 
 # %%
 # Bifurcation to active motion
@@ -38,7 +38,7 @@ intakes = np.linspace(0.5, 12, 12)
 speeds = []
 for intake in intakes:
     system_q = DepotBrownianParticlesSystem(q=intake, random_state=1, solver=solver)
-    run = system_q.prepare().simulate(until=40, dt=0.5, random_state=1)
+    run = system_q.prepare().simulate(until=40, dt=0.5)
     speeds.append(np.linalg.norm(run.get_values('walkers.v')[-20:], axis=-1).mean())
 grid = np.linspace(0.5, 12, 300)
 fig, ax = plt.subplots(figsize=(7, 4))

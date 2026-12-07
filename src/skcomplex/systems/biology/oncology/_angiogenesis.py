@@ -15,8 +15,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import laplacian
@@ -25,6 +24,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 OXYGEN = 'tissue/tissue.oxygen'
@@ -32,7 +32,6 @@ VEGF = 'tissue/tissue.vegf'
 VESSELS = 'cells/vessels'
 TUMOUR = 'cells/tumour'
 SPROUTS = 'cells/sprouts'
-TISSUE = 'tissue/tissue'
 
 
 class TissueElement(Element):
@@ -42,7 +41,7 @@ class TissueElement(Element):
 
     Both follow `u' = D Δu - lambda u`, and cells add or remove amounts at their sites: vessels supply oxygen, tumour
     cells consume it, and hypoxic tumour cells secrete VEGF. The system adds the diffusion and the decay as
-    interactions.
+    interactions, which hold their coefficients.
 
     Args:
         label:
@@ -54,25 +53,13 @@ class TissueElement(Element):
         vegf:
             The initial VEGF.
 
-        D_oxygen:
-            The diffusion of oxygen.
-
-        decay_oxygen:
-            The decay rate of oxygen.
-
-        D_vegf:
-            The diffusion of VEGF.
-
-        decay_vegf:
-            The decay rate of VEGF.
-
         space:
             The lattice with one site of tissue per cell, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import TissueElement
-        >>> TissueElement('tissue').D_vegf
-        1.0
+        >>> TissueElement('tissue').vegf
+        0.0
     """
 
     def __init__(
@@ -81,31 +68,11 @@ class TissueElement(Element):
         *,
         oxygen: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         vegf: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        D_oxygen: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        decay_oxygen: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        D_vegf: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        decay_vegf: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.oxygen = oxygen
         self.vegf = vegf
-        self.D_oxygen = D_oxygen
-        self.decay_oxygen = decay_oxygen
-        self.D_vegf = D_vegf
-        self.decay_vegf = decay_vegf
-
-
-@runtime_checkable
-class SproutView(AgentViewProtocol, Protocol):
-    """View of a sprout tip, with its parameters as attributes.
-
-    The rules of `SproutElement` read them with checked types.
-    """
-
-    chemotaxis: float
-    branching: float
-    activation: float
 
 
 class SproutElement(Element):
@@ -117,25 +84,16 @@ class SproutElement(Element):
     VEGF_here)`, so it senses the relative gradient, and it leaves a vessel segment where there was none. With
     probability `branching` the tip splits in two, the new tip standing where the tip was. Below the VEGF level
     `activation` the tip stays put. The system adds the vessel segment, the branching, and the step as member
-    interactions.
+    interactions, which hold these parameters.
 
     Args:
         label:
             The label of the agent or group.
 
-        chemotaxis:
-            How strongly VEGF draws the tip.
-
-        branching:
-            The probability per step of a new tip.
-
-        activation:
-            The VEGF above which the tip moves.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -143,7 +101,7 @@ class SproutElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import SproutElement
-        >>> SproutElement('sprouts', size=2).size
+        >>> SproutElement('sprouts', n_members=2).n_members
         2
     """
 
@@ -151,33 +109,21 @@ class SproutElement(Element):
         self,
         label: str,
         *,
-        chemotaxis: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
-        branching: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
-        activation: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.chemotaxis = chemotaxis
-        self.branching = branching
-        self.activation = activation
+        super().__init__(label, values=values, n_members=n_members, space=space)
 
 
 @runtime_checkable
 class TumourCellView(AgentViewProtocol, Protocol):
-    """View of a tumour cell, with its states and parameters as attributes.
+    """View of a tumour cell, with its state as an attribute.
 
-    The rules of `TumourCellElement` read them with checked types.
+    The rules of `TumourCellElement` read it with a checked type.
     """
 
     hypoxic: float
-    consumption: float
-    proliferation: float
-    division: float
-    hypoxia: float
-    secretion: float
-    necrosis: float
 
 
 class TumourCellElement(Element):
@@ -188,7 +134,7 @@ class TumourCellElement(Element):
     Every step the cell takes up `consumption` oxygen at its site, or what is left. Above `proliferation` it divides
     with probability `division` into a free neighbouring cell. Below `hypoxia` it secretes `secretion` VEGF, and below
     `necrosis` it dies. The system adds the uptake, the hypoxia, the secretion, and the life cycle as member
-    interactions.
+    interactions, which hold these parameters.
 
     Args:
         label:
@@ -197,28 +143,10 @@ class TumourCellElement(Element):
         hypoxic:
             Whether the cell is hypoxic, `1`, or not, `0`.
 
-        consumption:
-            The oxygen a cell takes up per step.
-
-        proliferation:
-            The oxygen above which a cell divides.
-
-        division:
-            The probability per step of a division.
-
-        hypoxia:
-            The oxygen below which a cell secretes VEGF.
-
-        secretion:
-            The VEGF a hypoxic cell secretes per step.
-
-        necrosis:
-            The oxygen below which a cell dies.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -226,63 +154,38 @@ class TumourCellElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourCellElement
-        >>> TumourCellElement('tumour', size=3).size
+        >>> TumourCellElement('tumour', n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'hypoxic', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'hypoxic', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
         hypoxic: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
-        consumption: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        proliferation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        division: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        hypoxia: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        secretion: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        necrosis: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.hypoxic = hypoxic
-        self.consumption = consumption
-        self.proliferation = proliferation
-        self.division = division
-        self.hypoxia = hypoxia
-        self.secretion = secretion
-        self.necrosis = necrosis
-
-
-@runtime_checkable
-class VesselView(AgentViewProtocol, Protocol):
-    """View of a vessel, with its parameters as attributes.
-
-    The rules of `VesselElement` read them with checked types.
-    """
-
-    supply: float
 
 
 class VesselElement(Element):
     """Segment of a blood vessel that supplies oxygen to its site every step.
 
-    The supply is a member transfer of the system.
+    The supply is a member transfer of the system, which holds the oxygen `supply` per step.
 
     Args:
         label:
             The label of the agent or group.
 
-        supply:
-            The oxygen supplied per step.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -290,7 +193,7 @@ class VesselElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import VesselElement
-        >>> VesselElement('vessels', size=2).size
+        >>> VesselElement('vessels', n_members=2).n_members
         2
     """
 
@@ -298,13 +201,11 @@ class VesselElement(Element):
         self,
         label: str,
         *,
-        supply: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
-        self.supply = supply
+        super().__init__(label, values=values, n_members=n_members, space=space)
 
 
 class TumourAngiogenesisSystem(BaseSystem):
@@ -319,11 +220,8 @@ class TumourAngiogenesisSystem(BaseSystem):
     and `tissue/tissue.vegf`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         n_sprouts:
             The number of tips on the parent vessel.
@@ -334,73 +232,172 @@ class TumourAngiogenesisSystem(BaseSystem):
         chemotaxis:
             How strongly VEGF draws the tips.
 
-        random_state:
-            The seed or generator of the positions of the tips.
+        branching:
+            The probability per step that an active tip splits in two.
+
+        activation:
+            The VEGF above which a tip moves.
+
+        consumption:
+            The oxygen a tumour cell takes up per step.
+
+        proliferation:
+            The oxygen above which a tumour cell divides.
+
+        division:
+            The probability per step that a supplied tumour cell divides.
+
+        hypoxia:
+            The oxygen below which a tumour cell secretes VEGF.
+
+        secretion:
+            The VEGF a hypoxic tumour cell secretes per step.
+
+        necrosis:
+            The oxygen below which a tumour cell dies.
+
+        supply:
+            The oxygen a vessel segment supplies per step.
+
+        D_oxygen:
+            The diffusion of oxygen.
+
+        decay_oxygen:
+            The decay rate of oxygen.
+
+        D_vegf:
+            The diffusion of VEGF.
+
+        decay_vegf:
+            The decay rate of VEGF.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the positions of the tips.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Carmichael and Hadžikadić 2019
+        - Anderson and Chaplain 1998
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourAngiogenesisSystem
-        >>> [group.label for group in TumourAngiogenesisSystem().prepare().system_.systems[0].elements]
+        >>> [group.label for group in TumourAngiogenesisSystem(random_state=0).prepare().system_.systems[0].elements]
         ['tumour', 'vessels', 'sprouts']
     """
 
-    field = 'biology/oncology'
-    topics = ('agents', 'field', 'multiscale', 'angiogenesis', 'co-simulation')
-    references = ('Carmichael and Hadžikadić 2019', 'Anderson and Chaplain 1998')
-    until = 120
-    dt = 1
+    _topics = ('agents', 'field', 'multiscale', 'angiogenesis', 'co-simulation')
 
     def __init__(
         self,
-        width: int = 40,
-        height: int = 25,
         *,
+        shape: tuple[int, int] = (40, 25),
         n_sprouts: int = 5,
         radius: int = 2,
-        chemotaxis: float = 30.0,
-        random_state: int | np.random.Generator | None = 0,
+        chemotaxis: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
+        branching: Annotated[float, RealSet.closed(0, 1)] = 0.02,
+        activation: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        consumption: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        proliferation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        division: Annotated[float, RealSet.closed(0, 1)] = 0.2,
+        hypoxia: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        secretion: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        necrosis: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        supply: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        D_oxygen: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        decay_oxygen: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        D_vegf: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        decay_vegf: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.n_sprouts = n_sprouts
         self.radius = radius
         self.chemotaxis = chemotaxis
-        self.random_state = random_state
+        self.branching = branching
+        self.activation = activation
+        self.consumption = consumption
+        self.proliferation = proliferation
+        self.division = division
+        self.hypoxia = hypoxia
+        self.secretion = secretion
+        self.necrosis = necrosis
+        self.supply = supply
+        self.D_oxygen = D_oxygen
+        self.decay_oxygen = decay_oxygen
+        self.D_vegf = D_vegf
+        self.decay_vegf = decay_vegf
 
     @staticmethod
     def _get_oxygen_decay(namespace: SimpleNamespace) -> Expression:
         """Return the decay `-decay_oxygen oxygen` of oxygen."""
-        rate: Expression = -namespace.target.decay_oxygen * namespace.target.oxygen
+        rate: Expression = -namespace.decay_oxygen * namespace.target.oxygen
         return rate
 
     @staticmethod
     def _get_oxygen_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D_oxygen` of oxygen."""
-        coefficient: Expression = namespace.target.D_oxygen
+        coefficient: Expression = namespace.D_oxygen
         return coefficient
 
     @staticmethod
     def _get_vegf_decay(namespace: SimpleNamespace) -> Expression:
         """Return the decay `-decay_vegf vegf` of VEGF."""
-        rate: Expression = -namespace.target.decay_vegf * namespace.target.vegf
+        rate: Expression = -namespace.decay_vegf * namespace.target.vegf
         return rate
 
     @staticmethod
     def _get_vegf_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D_vegf` of VEGF."""
-        coefficient: Expression = namespace.target.D_vegf
+        coefficient: Expression = namespace.D_vegf
         return coefficient
 
     @staticmethod
@@ -411,14 +408,14 @@ class TumourAngiogenesisSystem(BaseSystem):
         """
         if not isinstance(cell, TumourCellView):
             return 0.0
-        return -min(cell.consumption, system.get_field(OXYGEN, site))
+        return -min(system.get_parameter('consumption'), system.get_field(OXYGEN, site))
 
     @staticmethod
     def _get_hypoxic(cell: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return whether the oxygen at the site of a tumour cell is below `hypoxia`."""
         if not isinstance(cell, TumourCellView):
             return 0.0
-        return float(system.get_field(OXYGEN, cell.location) < cell.hypoxia)
+        return float(system.get_field(OXYGEN, cell.location) < system.get_parameter('hypoxia'))
 
     @staticmethod
     def _check_hypoxia(cell: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -434,13 +431,13 @@ class TumourAngiogenesisSystem(BaseSystem):
         """
         if not isinstance(cell, TumourCellView):
             return False
-        return bool(cell.hypoxic) and system.get_field(OXYGEN, site) >= cell.necrosis
+        return bool(cell.hypoxic) and system.get_field(OXYGEN, site) >= system.get_parameter('necrosis')
 
     @staticmethod
     def _get_secretion(cell: AgentViewProtocol, site: object, system: SystemViewProtocol) -> float:
         """Return the VEGF `secretion` of a hypoxic tumour cell."""
-        del site, system
-        return float(cell.secretion) if isinstance(cell, TumourCellView) else 0.0
+        del site
+        return system.get_parameter('secretion') if isinstance(cell, TumourCellView) else 0.0
 
     @staticmethod
     def _dies(cell: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -448,7 +445,8 @@ class TumourAngiogenesisSystem(BaseSystem):
 
         Below it the cell dies.
         """
-        return isinstance(cell, TumourCellView) and system.get_field(OXYGEN, cell.location) < cell.necrosis
+        necrotic = system.get_field(OXYGEN, cell.location) < system.get_parameter('necrosis')
+        return isinstance(cell, TumourCellView) and necrotic
 
     @staticmethod
     def _get_division(cell: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -458,21 +456,22 @@ class TumourAngiogenesisSystem(BaseSystem):
         """
         if not isinstance(cell, TumourCellView) or cell.hypoxic:
             return 0.0
-        return float(cell.division) if system.get_field(OXYGEN, cell.location) > cell.proliferation else 0.0
+        supplied = system.get_field(OXYGEN, cell.location) > system.get_parameter('proliferation')
+        return system.get_parameter('division') if supplied else 0.0
 
     @staticmethod
     def _get_supply(vessel: AgentViewProtocol, site: object, system: SystemViewProtocol) -> float:
         """Return the oxygen `supply` of a vessel segment."""
-        del site, system
-        return float(vessel.supply) if isinstance(vessel, VesselView) else 0.0
+        del vessel, site
+        return system.get_parameter('supply')
 
     @staticmethod
     def _is_active(tip: AgentViewProtocol, system: SystemViewProtocol) -> bool:
-        """Return whether the VEGF at a tip reaches `activation`.
+        """Return whether the VEGF at a tip reaches the `activation` that the laying holds.
 
         An activated tip moves.
         """
-        return isinstance(tip, SproutView) and system.get_field(VEGF, tip.location) >= tip.activation
+        return system.get_field(VEGF, tip.location) >= system.get_parameter('laying.activation')
 
     def _lays(self, tip: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Return whether an active tip stands where there is no vessel segment.
@@ -483,7 +482,7 @@ class TumourAngiogenesisSystem(BaseSystem):
 
     def _get_branching(self, tip: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability `branching` that an active tip splits in two."""
-        return float(tip.branching) if isinstance(tip, SproutView) and self._is_active(tip, system) else 0.0
+        return system.get_parameter('branching') if self._is_active(tip, system) else 0.0
 
     @staticmethod
     def _get_chemotaxis(tip: AgentViewProtocol, system: SystemViewProtocol) -> object:
@@ -491,13 +490,11 @@ class TumourAngiogenesisSystem(BaseSystem):
 
         The weight of a cell grows with `exp(chemotaxis * VEGF / VEGF_here)`.
         """
-        if not isinstance(tip, SproutView):
-            return None
         level = system.get_field(VEGF, tip.location)
         cells = cast('list[tuple[int, int]]', list(tip.get_neighbor_cells()))
         levels = np.array([system.get_field(VEGF, cell) for cell in cells])
-        weights = np.exp(tip.chemotaxis * (levels - levels.max()) / level)
-        return cells[int(system.rng.choice(len(cells), p=weights / weights.sum()))]
+        weights = np.exp(system.get_parameter('chemotaxis') * (levels - levels.max()) / level)
+        return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     def _get_tissue(self) -> list[Interaction]:
         """Return the diffusion and the decay of oxygen and VEGF in the tissue."""
@@ -506,21 +503,25 @@ class TumourAngiogenesisSystem(BaseSystem):
                 'oxygen_diffusion',
                 roles={'target': 'tissue'},
                 laws=lambda s: [RateLaw(s.target.oxygen, self._get_oxygen_diffusion(s) * laplacian(s.target.oxygen))],
+                params={'D_oxygen': self.D_oxygen},
             ),
             Interaction(
                 'oxygen_decay',
                 roles={'target': 'tissue'},
                 laws=lambda s: [RateLaw(s.target.oxygen, self._get_oxygen_decay(s))],
+                params={'decay_oxygen': self.decay_oxygen},
             ),
             Interaction(
                 'vegf_diffusion',
                 roles={'target': 'tissue'},
                 laws=lambda s: [RateLaw(s.target.vegf, self._get_vegf_diffusion(s) * laplacian(s.target.vegf))],
+                params={'D_vegf': self.D_vegf},
             ),
             Interaction(
                 'vegf_decay',
                 roles={'target': 'tissue'},
                 laws=lambda s: [RateLaw(s.target.vegf, self._get_vegf_decay(s))],
+                params={'decay_vegf': self.decay_vegf},
             ),
         ]
 
@@ -543,16 +544,26 @@ class TumourAngiogenesisSystem(BaseSystem):
             system.deposit(OXYGEN, site, self._get_supply(vessel, site, system))
 
     @staticmethod
-    def _get_rule(label: str, group: str, rule: Callable[[AgentViewProtocol, SystemViewProtocol], None]) -> Interaction:
+    def _get_rule(
+        label: str,
+        group: str,
+        rule: Callable[[AgentViewProtocol, SystemViewProtocol], None],
+        params: Mapping[str, object],
+    ) -> Interaction:
         """Return the interaction that runs a rule on every member of a group, in its activation."""
-        return Interaction(label, roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, rule)])
+        return Interaction(label, roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, rule)], params=params)
 
     def _get_cells(self) -> list[Interaction]:
         """Return the member interactions of the tumour cells, vessel segments, and tips."""
         return [
-            self._get_rule('uptake', TUMOUR, self._take_up),
-            self._get_rule('hypoxia', TUMOUR, self._check_hypoxia),
-            self._get_rule('secretion', TUMOUR, self._secrete),
+            self._get_rule('uptake', TUMOUR, self._take_up, {'consumption': self.consumption}),
+            self._get_rule('hypoxia', TUMOUR, self._check_hypoxia, {'hypoxia': self.hypoxia}),
+            self._get_rule(
+                'secretion',
+                TUMOUR,
+                self._secrete,
+                {'secretion': self.secretion, 'necrosis': self.necrosis},
+            ),
             BirthDeathInteraction(
                 'tumour_life',
                 target=TUMOUR,
@@ -560,22 +571,31 @@ class TumourAngiogenesisSystem(BaseSystem):
                 birth=self._get_division,
                 placement='neighbor',
                 schedule='member',
+                params={'necrosis': self.necrosis, 'proliferation': self.proliferation, 'division': self.division},
             ),
-            self._get_rule('supply', VESSELS, self._supply),
+            self._get_rule('supply', VESSELS, self._supply, {'supply': self.supply}),
             BirthDeathInteraction(
                 'laying',
                 target=SPROUTS,
                 group=VESSELS,
                 birth=self._lays,
                 schedule='member',
+                params={'activation': self.activation},
             ),
-            BirthDeathInteraction('branching', target=SPROUTS, birth=self._get_branching, schedule='member'),
+            BirthDeathInteraction(
+                'branching',
+                target=SPROUTS,
+                birth=self._get_branching,
+                schedule='member',
+                params={'branching': self.branching},
+            ),
             MovementInteraction(
                 'chemotaxis',
                 target=SPROUTS,
                 step=self._get_chemotaxis,
                 condition=self._is_active,
                 schedule='member',
+                params={'chemotaxis': self.chemotaxis},
             ),
         ]
 
@@ -584,42 +604,35 @@ class TumourAngiogenesisSystem(BaseSystem):
         """Return the cells of the members of a group as their values `x` and `y`."""
         return {'x': np.array([cell[0] for cell in cells]), 'y': np.array([cell[1] for cell in cells])}
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a tumour.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        center = (3 * self.width // 4, self.height // 2)
+    def _build_system(self) -> System:
+        """Return the system of a tumour."""
+        rng = check_random_state(self.random_state)
+        center = (3 * self.shape[0] // 4, self.shape[1] // 2)
         tumour = [
             (x, y)
             for x in range(center[0] - self.radius, center[0] + self.radius + 1)
             for y in range(center[1] - self.radius, center[1] + self.radius + 1)
             if (x - center[0]) ** 2 + (y - center[1]) ** 2 <= self.radius**2
         ]
-        tips = sorted(int(row) for row in rng.choice(self.height, size=self.n_sprouts, replace=False))
-        grid = LatticeSpace((self.width, self.height), boundary='fixed')
+        tips = sorted(int(row) for row in rng.choice(self.shape[1], size=self.n_sprouts, replace=False))
+        grid = LatticeSpace(self.shape, boundary='fixed')
         groups = [
-            TumourCellElement('tumour', values=self._get_places(tumour), size=len(tumour), space=grid),
+            TumourCellElement('tumour', values=self._get_places(tumour), n_members=len(tumour), space=grid),
             VesselElement(
                 'vessels',
-                values=self._get_places([(0, row) for row in range(self.height)]),
-                size=self.height,
+                values=self._get_places([(0, row) for row in range(self.shape[1])]),
+                n_members=self.shape[1],
                 space=grid,
             ),
             SproutElement(
                 'sprouts',
-                chemotaxis=self.chemotaxis,
                 values=self._get_places([(0, row) for row in tips]),
-                size=self.n_sprouts,
+                n_members=self.n_sprouts,
                 space=grid,
             ),
         ]
-        tissue = TissueElement('tissue', space=LatticeSpace((self.width, self.height), boundary='reflecting'))
-        self.system_ = System(
+        tissue = TissueElement('tissue', space=LatticeSpace(self.shape, boundary='reflecting'))
+        return System(
             self.label,
             systems=[
                 System('cells', elements=groups, space=grid),

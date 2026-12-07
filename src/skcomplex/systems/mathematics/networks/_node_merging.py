@@ -6,7 +6,7 @@ Linked nodes merge and newcomers arrive, which builds hubs at a fixed size.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import networkx as nx
@@ -14,17 +14,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, check_random_state
 
-DEGREE_VISUAL = VisualSpec('sites', {'states': ['degree']})
+DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
 
 class MergingNodeElement(Element):
@@ -48,7 +48,7 @@ class MergingNodeElement(Element):
         0.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
@@ -80,56 +80,95 @@ class NodeMergingSystem(BaseSystem):
         edges:
             The number of links of every new node.
 
-        random_state:
-            The seed or generator of the initial tree.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kim, Trusina, Minnhagen, and Sneppen 2005
+        - Thurner et al. 2018
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NodeMergingSystem
-        >>> trajectory = NodeMergingSystem(50).prepare().simulate(until=20, random_state=0)
+        >>> trajectory = NodeMergingSystem(n_nodes=50, random_state=0, until=20).prepare().simulate()
         >>> network = trajectory.get_network(-1)
         >>> len(network.nodes), len(network.sources)
         (50, 49)
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'merging', 'edge contraction', 'scale-free', 'non-growing network')
-    references = ('Kim, Trusina, Minnhagen, and Sneppen 2005', 'Thurner et al. 2018')
-    until = 10000
+    _topics = ('network', 'merging', 'edge contraction', 'scale-free', 'non-growing network')
 
     def __init__(
         self,
-        n_nodes: int = 500,
         *,
+        n_nodes: int = 500,
         edges: int = 1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10000,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.edges = edges
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the node-merging network of Kim and coauthors, whose merging builds hubs."""
-        super()._prepare(context)
-        graph = nx.random_labeled_tree(self.n_nodes, seed=np.random.default_rng(self.random_state))
+    def _build_system(self) -> System:
+        """Return the node-merging network of Kim and coauthors, whose merging builds hubs."""
+        graph = nx.random_labeled_tree(self.n_nodes, seed=check_random_state(self.random_state))
         merging = Interaction(
             'merging',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(TopologyRequestSpec('contract-edge', one=True), 1)],
+            laws=lambda s: [UpdateLaw(None, 1, request='contract-edge', request_params={'one': True})],
         )
-        arrival = Interaction('arrival', laws=[UpdateLaw(TopologyRequestSpec('add-node', edges=self.edges), 1)])
+        arrival = Interaction(
+            'arrival',
+            laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': self.edges})],
+        )
         space = NetworkSpace(graph)
         nodes = MergingNodeElement('nodes', space=space)
         edges = Element('links', space=space, on='edges')
@@ -138,7 +177,7 @@ class NodeMergingSystem(BaseSystem):
             roles={'target': 'nodes'},
             laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, edges],
             interactions=[merging, arrival, degree],

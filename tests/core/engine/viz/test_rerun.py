@@ -9,11 +9,11 @@ import rerun as rr
 import rerun.blueprint as rrb
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.core.components.elements import Element, VisualSpec
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import (
     AgentsVisual,
     BaseVisual,
@@ -33,7 +33,7 @@ from skcomplex.systems.biology.evolution import MoranProcessSystem
 from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
 from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
 from skcomplex.systems.economics.resources import HilsaFisherySystem
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction
+from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.social.opinion_dynamics import VoterSystem
 from skcomplex.systems.social.segregation import SchellingSystem
@@ -119,8 +119,8 @@ def test_scalars_visual_logs_nested_paths():
     system = System(systems=[meadow])
     trajectory = system.prepare().simulate(until=0.0)
     element = trajectory.problem.elements[0]
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
-    ScalarsVisual(path=element.path, recording=recording).prepare(frame.problem).run(frame)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    ScalarsVisual(path=element.path, recording=recording).prepare(frame.problem).apply(frame)
     assert recording.logs == [('meadow/rabbits/x', 'Scalars')]
 
 
@@ -129,16 +129,19 @@ def test_points_visual_logs_positions(n_dim, archetype):
     """Test that positions are logged as points of their dimension."""
     system = System(
         elements=[BodyElement('ball', x=np.zeros(n_dim))],
-        interactions=[ConstantForceInteraction('push', target='ball', F=1.0)],
+        interactions=[
+            InertiaInteraction('inertia', target='ball'),
+            ConstantForceInteraction('push', target='ball', F=1.0),
+        ],
         space=ContinuousSpace(n_dim=n_dim),
     )
     trajectory = system.prepare().simulate(until=0.0)
     recording = LoggedPaths()
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     (
         PointsVisual(position='x', path=trajectory.problem.elements[0].path, recording=recording)
         .prepare(trajectory.problem)
-        .run(frame)
+        .apply(frame)
     )
     assert recording.logs[0][1] == archetype
     assert ("ball/x\\'", 'Scalars') in recording.logs
@@ -176,7 +179,7 @@ def test_rerun_observer_leaves_out_a_coupling_tensor(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     _run(
-        HigherOrderRandomLotkaVolterraSystem(4).prepare().system_,
+        HigherOrderRandomLotkaVolterraSystem(n_species=4).prepare().system_,
         RerunObserver('test', save_path=tmp_path / 'run.rrd'),
         until=0.2,
     )
@@ -258,24 +261,24 @@ def test_rerun_observer_waits_for_a_file_without_limit(monkeypatch, tmp_path):
 
 def _gas():
     """Return a compiled gas of two particles."""
-    gas = BodyElement('gas', x=np.zeros((2, 2)), size=2)
+    gas = BodyElement('gas', x=np.zeros((2, 2)), n_members=2)
     return System(elements=[gas], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
 
 
-def test_rerun_observer_builds_the_visuals_the_specs_name():
-    """Test that the observer builds the visual a spec names with its options, its path, and its recording."""
-    visuals = {'gas': VisualSpec('points', {'position': 'x', 'radius': 0.2})}
+def test_rerun_observer_builds_the_visuals_the_elements_name():
+    """Test that the observer builds the visual an element names with its options, its path, and its recording."""
+    visuals = {'gas': ('points', {'position': 'x', 'radius': 0.2})}
     observer = RerunObserver(visuals=visuals).prepare(_gas())
     visual = observer.visuals_[0]
     assert isinstance(visual, PointsVisual)
     assert (visual.radius, visual.path, visual.recording_) == (0.2, 'gas', observer.recording_)
     with pytest.raises(KeyError, match='unknown'):
-        RerunObserver(visuals={'gas': VisualSpec('unknown')}).prepare(_gas())
+        RerunObserver(visuals={'gas': ('unknown', {})}).prepare(_gas())
 
 
 def test_rerun_observer_draws_an_element_as_its_visuals_say():
     """Test that a drawing given to the observer by path replaces the drawing of the element."""
-    visuals = {'gas': VisualSpec('points', {'position': 'x', 'radius': 0.5})}
+    visuals = {'gas': ('points', {'position': 'x', 'radius': 0.5})}
     observer = RerunObserver(visuals=visuals).prepare(_gas())
     visual = observer.visuals_[0]
     assert isinstance(visual, PointsVisual)
@@ -284,7 +287,7 @@ def test_rerun_observer_draws_an_element_as_its_visuals_say():
 
 def test_rerun_observer_rejects_visuals_of_an_unknown_path():
     """Test that a drawing given for a path that is not an element raises an error listing the elements."""
-    observer = RerunObserver(visuals={'liquid': VisualSpec('points', {'position': 'x'})})
+    observer = RerunObserver(visuals={'liquid': ('points', {'position': 'x'})})
     with pytest.raises(ValidationError, match=r"visuals names 'liquid'.*The elements are 'gas'"):
         observer.prepare(_gas())
 
@@ -293,10 +296,10 @@ def test_visual_base_log_is_abstract():
     """Test that the base visual must be subclassed."""
     trajectory = LotkaVolterraSystem().prepare().simulate(until=0.0)
     problem = trajectory.problem
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     recording = rr.RecordingStream('test_visual_base_log_is_abstract')
     with pytest.raises(NotImplementedError):
-        BaseVisual(path=problem.elements[0].path, recording=recording).prepare(problem).run(frame)
+        BaseVisual(path=problem.elements[0].path, recording=recording).prepare(problem).apply(frame)
 
 
 def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
@@ -310,7 +313,7 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('test', save_path=tmp_path / 'gas.rrd')
-    IdealGasSystem(10_000, random_state=0).prepare().simulate(until=0.02, dt=0.01, observers=[observer])
+    IdealGasSystem(n_molecules=10_000, random_state=0).prepare().simulate(until=0.02, dt=0.01, observers=[observer])
     batches = [entry for entry in logged if entry[0] == 'gas']
     assert len(batches) == 3
     assert all(name == 'Points2D' and len(positions) == 10_000 for _, name, positions in batches)
@@ -319,11 +322,11 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
 
 def test_points_colored_by_speed_follow_the_color_scale():
     """Test that faster members get colors further along the color scale."""
-    gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, size=3)
+    gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, n_members=3)
     inertia = Interaction('inertia', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
     system = System(elements=[gas], interactions=[inertia], space=ContinuousSpace(n_dim=2))
     trajectory = system.prepare().simulate(until=0.0)
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = LoggedPaths()
     visual = PointsVisual(
         position='x',
@@ -336,7 +339,7 @@ def test_points_colored_by_speed_follow_the_color_scale():
     visual.prepare(trajectory.problem)
     colors = []
     recording.log = lambda path, archetype: colors.append(archetype.colors.as_arrow_array().to_pylist())
-    visual.run(frame)
+    visual.apply(frame)
     rgb = [[(value >> shift) & 255 for shift in (24, 16, 8)] for value in colors[0]]
     assert rgb[0][2] > rgb[0][1]
     assert rgb[2][1] > rgb[0][1]
@@ -354,13 +357,13 @@ def _agent_logs(monkeypatch, tmp_path, system, until=2):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('agents', save_path=tmp_path / 'agents.rrd')
-    system.prepare().simulate(until=until, observers=[observer], random_state=0)
+    system.set_params(random_state=0).prepare().simulate(until=until, observers=[observer])
     return logged
 
 
 def test_schelling_grid_logs_one_batch_per_frame(monkeypatch, tmp_path):
     """Test that Schelling residents are logged as one Points2D batch per frame at their cells."""
-    logged = _agent_logs(monkeypatch, tmp_path, SchellingSystem(20, 20, random_state=0).prepare().system_)
+    logged = _agent_logs(monkeypatch, tmp_path, SchellingSystem(shape=(20, 20), random_state=0).prepare().system_)
     batches = [archetype for path, archetype in logged if path == 'residents']
     assert len(batches) == 3
     assert all(type(archetype).__name__ == 'Points2D' for archetype in batches)
@@ -369,7 +372,7 @@ def test_schelling_grid_logs_one_batch_per_frame(monkeypatch, tmp_path):
 
 def test_voter_network_logs_graph_with_opinion_colors(monkeypatch, tmp_path):
     """Test that a voter network is logged as graph edges once and colored graph nodes every frame."""
-    logged = _agent_logs(monkeypatch, tmp_path, VoterSystem(nx.cycle_graph(10), random_state=0).prepare().system_)
+    logged = _agent_logs(monkeypatch, tmp_path, VoterSystem(graph=nx.cycle_graph(10), random_state=0).prepare().system_)
     kinds = [type(archetype).__name__ for path, archetype in logged if path == 'voters']
     assert kinds.count('GraphEdges') == 1
     assert kinds.count('GraphNodes') == 3
@@ -389,7 +392,7 @@ def test_removed_agents_disappear_from_logs(monkeypatch, tmp_path):
         monkeypatch,
         tmp_path,
         System(
-            elements=[Element('mortals', size=3)],
+            elements=[Element('mortals', n_members=3)],
             interactions=[Interaction('death', roles={'target': 'mortals'}, laws=lambda s: [UpdateLaw(s.target, die)])],
             space=LatticeSpace((5, 5), boundary='fixed'),
         ),
@@ -463,9 +466,8 @@ def _logged_paths(monkeypatch, tmp_path, system, until, **settings):
 
 def test_rerun_observer_logs_observables_of_elements_under_their_element(monkeypatch, tmp_path):
     """Test that an observable of an element of a stock and flow system is logged under its element, not blank."""
-    prepared = HilsaFisherySystem().prepare()
-    system, observables = prepared.system_, prepared.observables_
-    logged, _ = _logged_paths(monkeypatch, tmp_path, system, until=10, dt=1, observables=observables)
+    system = HilsaFisherySystem().prepare().system_
+    logged, _ = _logged_paths(monkeypatch, tmp_path, system, until=10, dt=1)
     assert 'hilsa/adult_weight' in logged
     assert 'hilsa.adult_weight' not in logged
 
@@ -491,7 +493,6 @@ class _AllLogs:
 @pytest.mark.parametrize('on_system', [False, True])
 def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     """Test that a growing network logs its nodes and changed edges in a graph view, with its space on either owner."""
-
     space = NetworkSpace(nx.complete_graph(2))
     owned = {} if on_system else {'space': space}
     ageing = Interaction(
@@ -499,7 +500,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         roles={'target': 'nodes'},
         laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)],
     )
-    growth = Interaction('growth', laws=[UpdateLaw(TopologyRequestSpec('add-node', edges=1), 1)])
+    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
     system = System(
         elements=[
             Element('nodes', values={'age': 0.0}, **owned),
@@ -507,21 +508,22 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         ],
         interactions=[ageing, growth],
         space=space if on_system else None,
+        random_state=0,
     )
-    simulation = system.prepare().simulate(until=3, dt=1.0, random_state=0)
+    simulation = system.prepare().simulate(until=3, dt=1.0)
     trajectory, problem = simulation, simulation.problem
     element = next(item for item in problem.elements if item.path == 'nodes')
     recording = _AllLogs()
     visual = SiteVisual(path=element.path, recording=recording).prepare(problem)
     for index in range(len(trajectory.times)):
-        frame = FrameSpec(
+        frame = Frame(
             index,
             trajectory.times[index],
             trajectory.states[index],
             trajectory.parameters[index],
             problem,
         )
-        visual.run(frame)
+        visual.apply(frame)
     nodes = [archetype for _, archetype in recording.logs if type(archetype).__name__ == 'GraphNodes']
     edges = [archetype for _, archetype in recording.logs if type(archetype).__name__ == 'GraphEdges']
     assert [len(item.node_ids.as_arrow_array()) for item in nodes] == [2, 3, 4, 5]
@@ -542,10 +544,10 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
     class WalkerElement(Element):
         """Walker element."""
 
-        visual = VisualSpec('points', {'position': 'x'})
+        _visual = ('points', {'position': 'x'})
 
-        def __init__(self, label: str, *, x: object = 0.0, energy: object = 0.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, *, x: object = 0.0, energy: object = 0.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
             self.energy = energy
 
@@ -556,7 +558,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
     )
     blueprint = default_blueprint(
         System(
-            elements=[WalkerElement('walkers', x=np.zeros((3, 2)), size=3)],
+            elements=[WalkerElement('walkers', x=np.zeros((3, 2)), n_members=3)],
             interactions=[rest],
             space=ContinuousSpace(n_dim=2),
         ),
@@ -703,17 +705,37 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
     class CellElement(Element):
         """Cell drawn with half its diameter as radius."""
 
-        visual = VisualSpec('points', {'position': 'x', 'radius': 'R_0 / 2'})
+        _visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
 
-        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
             self.R_0 = R_0
 
-    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, size=2)
+    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
     problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert visual.radius == pytest.approx(1.5)
+
+
+def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_interaction():
+    """Test that a radius written as an expression of a parameter of an interaction of the element follows it."""
+
+    class CellElement(Element):
+        """Cell drawn with half the diameter the interaction `growth` holds as radius."""
+
+        _visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
+
+        def __init__(self, label: str, x: object = 0.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
+            self.x = x
+
+    growth = Interaction('growth', roles={'target': 'cells'}, params={'R_0': 3.0}, laws=lambda s: [])
+    cells = CellElement('cells', x=np.zeros((2, 2)), n_members=2)
+    system = System(elements=[cells], interactions=[growth], space=ContinuousSpace(n_dim=2))
+    for diameter in (3.0, 5.0):
+        problem = system.set_params(growth__R_0=diameter).prepare().simulate(until=0).problem
+        assert RerunObserver().prepare(problem).visuals_[0].radius == pytest.approx(diameter / 2)
 
 
 def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
@@ -729,14 +751,14 @@ def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
     class CellElement(Element):
         """Cell drawn with an expression for both its radius and its title."""
 
-        visual = VisualSpec(LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
+        _visual = (LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
 
-        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
             self.R_0 = R_0
 
-    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, size=2)
+    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
     problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert (visual.radius, visual.title) == (pytest.approx(1.5), 'R_0 / 2')

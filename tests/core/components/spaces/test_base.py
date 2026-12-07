@@ -12,9 +12,6 @@ from skcomplex.core.components.spaces import (
     NetworkSpace,
     PhaseSpace,
 )
-from skcomplex.core.components.spaces._base import _BaseTime
-from skcomplex.core.components.spaces._continuous_time import _ContinuousTime
-from skcomplex.core.components.spaces._static_time import _StaticTime
 from skcomplex.core.errors import SpaceError
 
 
@@ -57,17 +54,6 @@ class EmptySpace(BaseSpace):
     def _prepare(self, context=None):
         """Set no sites."""
         self.size_ = None
-
-
-class TickTime(_BaseTime):
-    """Time that takes the frames of the base."""
-
-    def __init__(self, *, label='time'):
-        super().__init__(label)
-
-    def _prepare(self, context=None):
-        """Set no schedule."""
-        self.schedule_ = None
 
 
 def test_space_reads_the_neighbours_of_a_site_through_its_hooks():
@@ -119,20 +105,11 @@ def test_neighbourhood_contributes_no_laws():
     assert not hasattr(SidesNeighborhood().prepare(), 'laws_')
 
 
-def test_base_time_has_no_laws():
-    """Test that the base time contributes no laws and no schedule."""
-    time = TickTime().prepare()
-    assert time.schedule_ is None
-    assert not hasattr(time, 'laws_')
-
-
-def test_spaces_and_times_give_their_tags():
-    """Test that a space gives its space tag, a network with hyperedges is a hypergraph, and a time its time tag."""
+def test_spaces_give_their_tags():
+    """Test that a space gives its space tag, and a network with hyperedges is a hypergraph."""
     ring = nx.cycle_graph(4)
-    assert LatticeSpace((3,)).get_tags().space == {'lattice'}
-    assert NetworkSpace(ring).get_tags().space == {'network'}
-    assert NetworkSpace(ring, hyperedges=[[0, 1, 2]]).get_tags().space == {'hypergraph'}
-    assert CellComplexSpace(NetworkSpace(ring)).get_tags().space == {'cell complex'}
-    assert PhaseSpace.space_tags == ('phase space',)
-    assert _ContinuousTime().get_tags().time == {'continuous'}
-    assert _StaticTime().get_tags().laws == frozenset()
+    assert LatticeSpace((3,)).get_tags().system_tags.space == {'lattice'}
+    assert NetworkSpace(ring).get_tags().system_tags.space == {'network'}
+    assert NetworkSpace(ring, hyperedges=[[0, 1, 2]]).get_tags().system_tags.space == {'hypergraph'}
+    assert CellComplexSpace(NetworkSpace(ring)).get_tags().system_tags.space == {'cell complex'}
+    assert PhaseSpace(LatticeSpace(4), [('v', 2, -1.0, 1.0, False)]).get_tags().system_tags.space == {'phase space'}

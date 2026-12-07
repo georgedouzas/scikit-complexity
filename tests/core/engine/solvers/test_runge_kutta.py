@@ -1,0 +1,159 @@
+"""Test the explicit Runge-Kutta solver."""
+
+import dataclasses
+import math
+import time
+import warnings
+from typing import Annotated
+
+import numpy as np
+import pytest
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
+
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws.utils import divergence, laplacian, step
+from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+from skcomplex.core.engine.solvers import (
+    BaseSolver,
+    RungeKuttaSolver,
+    Solver,
+)
+from skcomplex.core.errors import ValidationError
+from skcomplex.core.systems import System
+from skcomplex.systems.engineering.control import PendulumSwingUpSystem
+
+
+class AmountElement(Element):
+    """Element that holds one nonnegative scalar `x`, an amount."""
+
+    def __init__(self, label: str, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
+        super().__init__(label)
+        self.x = x
+
+
+def _rate_system(rate, x: float = 0.0, dt: float = 0.5) -> System:
+    """Return a tank whose amount changes at a rate, a function of the namespace, run by Euler steps of `dt`."""
+    interaction = Interaction('rate', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), rate(s))])
+    return System(
+        elements=[AmountElement('tank', x=x)],
+        interactions=[interaction],
+        solver=RungeKuttaSolver(method='euler', dt=dt),
+    )
+
+
+def _relaxing_system() -> System:
+    """Return a state that relaxes towards a goal."""
+    return _rate_system(lambda s: (10.0 - s.target.x) / 2.0)
+
+
+def test_run_takes_explicit_steps():
+    """Test that every step of a run is the state plus the step times the rate at the start of the step."""
+    trajectory = _relaxing_system().prepare().simulate(until=3, dt=0.5)
+    expected = [0.0]
+    for _ in range(6):
+        expected.append(expected[-1] + 0.5 * (10.0 - expected[-1]) / 2.0)
+    assert np.allclose(trajectory.get_values('tank.x'), expected)
+
+
+def test_run_splits_a_frame_into_steps():
+    """Test that a frame longer than the step takes several steps."""
+    system = _relaxing_system().prepare()
+    frames = system.simulate(until=3, dt=1.0)
+    steps = system.simulate(until=3, dt=0.5)
+    assert np.allclose(frames.get_values('tank.x'), steps.get_values('tank.x')[::2])
+
+
+def test_run_rejects_a_step_that_is_not_positive():
+    """Test that a step that is not positive raises an error when the solver is prepared."""
+    problem = _relaxing_system().prepare()._problem
+    with pytest.raises(ValidationError, match=r'dt of RungeKuttaSolver is 0\.0'):
+        RungeKuttaSolver(method='euler', dt=0.0).prepare(dataclasses.replace(problem, random_state=0))
+
+
+def _delayed_rate(s):
+    """Return the value of the state one time unit ago."""
+    return s.target.x(t=s.t - 1.0)
+
+
+def _stepped_rate(s):
+    """Return a rate that rises at a time."""
+    return step(s.t, 1.0, 2.0)
+
+
+def test_run_reads_delays_from_the_steps_of_the_run():
+    """Test that a delayed value reads the state of the step that the delay names, the first state before the start."""
+    trajectory = _rate_system(_delayed_rate, x=1.0, dt=0.25).prepare().simulate(until=2, dt=0.25)
+    expected = [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5625, 2.9375, 3.375]
+    assert np.allclose(trajectory.get_values('tank.x'), expected)
+
+
+def test_run_steps_over_a_signal():
+    """Test that a signal of time takes its new value at the step that starts at its time."""
+    trajectory = _rate_system(_stepped_rate, dt=0.25).prepare().simulate(until=2, dt=0.25)
+    assert np.allclose(trajectory.get_values('tank.x'), [0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, 2.0])
+
+
+def test_fixed_step_integrators_step_over_switches_of_the_drift():
+    """Test that RK4 steps over the swing-up controller switch instead of firing its hidden event forever."""
+    system = PendulumSwingUpSystem(solver=RungeKuttaSolver(dt=0.01))
+    assert any(event.hidden for event in PassCompiler().prepare(system.prepare().system_).apply().problem_.events)
+    start = time.perf_counter()
+    trajectory = system.prepare().simulate(until=75, dt=0.1)
+    assert time.perf_counter() - start < 30
+    assert trajectory.times[-1] == pytest.approx(75)
+
+
+def test_ode_solvers_derive_from_the_solver_base():
+    """Test that the solvers of the compiler's problem derive from the solver base through the engine's solver."""
+    assert issubclass(RungeKuttaSolver, Solver)
+    assert issubclass(RungeKuttaSolver, BaseSolver)
+
+
+def _shock_laws(s):
+    """Return the Burgers flux of the line."""
+    u = s.target.u
+    return [RateLaw(u.diff(s.t), -divergence([u**2 / 2]))]
+
+
+def _viscous_burgers_laws(s):
+    """Return the Burgers flux and its viscous Laplacian."""
+    u = s.target.u
+    return [*_shock_laws(s), RateLaw(u.diff(s.t), s.target.nu * laplacian(u))]
+
+
+@pytest.mark.parametrize('riemann', ['rusanov', 'godunov'])
+def test_numerical_fluxes_conserve(riemann):
+    """Test that the Rusanov and Godunov fluxes conserve the total of a shock without overshoots."""
+    initial = 1.5 + np.sin((np.arange(100) + 0.5) * 2 * math.pi / 100)
+    space = LatticeSpace(
+        100,
+        spacing=2 * math.pi / 100,
+        discretization='finite-volume',
+        scheme=riemann,
+    )
+    line = Element('line', values={'u': initial}, space=space)
+    flux = Interaction('flux', roles={'target': 'line'}, laws=_shock_laws)
+    system = System(elements=[line], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
+    values = system.simulate(until=2.0, dt=2.0).states[-1]
+    assert values.sum() == pytest.approx(initial.sum(), rel=1e-12)
+    assert initial.min() - 1e-12 <= values.min() <= values.max() <= initial.max() + 1e-12
+
+
+def test_viscous_burgers_respects_diffusive_limit():
+    """Test that SSPRK keeps viscous Burgers within its initial range with no stability warning."""
+    n = 200
+    spacing = 2 * math.pi / n
+    initial = 1.5 + np.sin((np.arange(n) + 0.5) * spacing)
+    space = LatticeSpace(n, spacing=spacing, discretization='finite-volume')
+    line = Element('line', values={'u': initial, 'nu': 0.5}, space=space)
+    flux = Interaction('flux', roles={'target': 'line'}, laws=_viscous_burgers_laws)
+    system = System(elements=[line], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        values = system.simulate(until=0.5, dt=0.05).get_values('line.u')
+    assert values.min() >= initial.min() - 1e-12
+    assert values.max() <= initial.max() + 1e-12

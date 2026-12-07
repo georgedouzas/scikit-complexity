@@ -9,22 +9,23 @@ The module holds the spin-orbit coupling of a dumbbell and relativistic orbits.
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.mechanics import LagrangianInteraction
 
 COORDINATES = ('u', 'theta', 'v', 'phi', 'psi')
+KEPLERIAN_DUMBBELL_SOLVER = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 
 
 class DumbbellElement(Element):
@@ -57,22 +58,13 @@ class DumbbellElement(Element):
         psi:
             The initial polar angle of the arm, `pi / 2` in the orbital plane.
 
-        delta:
-            The share of the second mass in the mass of the dumbbell, `1 / 2` for equal masses.
-
-        epsilon:
-            The length of the arm in units of the mean orbit radius.
-
-        mu:
-            The share of the primary in the mass of the three bodies.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import DumbbellElement
-        >>> DumbbellElement('dumbbell').delta
-        0.5
+        >>> DumbbellElement('dumbbell').psi
+        1.5707963267948966
     """
 
     def __init__(
@@ -84,9 +76,6 @@ class DumbbellElement(Element):
         v: float = 0.0,
         phi: float = 0.0,
         psi: float = math.pi / 2,
-        delta: Annotated[float, RealSet.open(0, 1)] = 0.5,
-        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        mu: Annotated[float, RealSet.open(0, 1)] = 0.9,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
@@ -95,9 +84,6 @@ class DumbbellElement(Element):
         self.v = v
         self.phi = phi
         self.psi = psi
-        self.delta = delta
-        self.epsilon = epsilon
-        self.mu = mu
 
 
 def _get_dumbbell_rates(d: SimpleNamespace) -> SimpleNamespace:
@@ -105,14 +91,27 @@ def _get_dumbbell_rates(d: SimpleNamespace) -> SimpleNamespace:
     return SimpleNamespace(**{name: getattr(d, name).diff(d.t) for name in COORDINATES})
 
 
-def _get_dumbbell_energy(d: SimpleNamespace) -> Expression:
-    """Return the energy of a dumbbell, the sum of its kinetic and potential energies."""
+def _get_dumbbell(s: SimpleNamespace) -> SimpleNamespace:
+    """Return the coordinates of the dumbbell of a system, the time, and the parameters of its motion."""
+    return SimpleNamespace(
+        **vars(s.dumbbell),
+        t=s.t,
+        delta=s.motion.delta,
+        epsilon=s.motion.epsilon,
+        mu=s.motion.mu,
+    )
+
+
+def _get_dumbbell_energy(s: SimpleNamespace) -> Expression:
+    """Return the energy of the dumbbell of a system, the sum of its kinetic and potential energies."""
+    d = _get_dumbbell(s)
     kinetic, potential = _get_dumbbell_parts(d, _get_dumbbell_rates(d))
     return kinetic + potential
 
 
-def _get_dumbbell_momentum(d: SimpleNamespace) -> Expression:
-    """Return the angular momentum of a dumbbell about the normal of the orbital plane."""
+def _get_dumbbell_momentum(s: SimpleNamespace) -> Expression:
+    """Return the angular momentum of the dumbbell of a system about the normal of the orbital plane."""
+    d = _get_dumbbell(s)
     rates = _get_dumbbell_rates(d)
     inertia = d.delta * (1 - d.delta) / d.mu * d.epsilon**2
     return d.u**2 * rates.theta + inertia * sin(d.psi) ** 2 * rates.phi
@@ -146,7 +145,7 @@ class DumbbellMotionInteraction(LagrangianInteraction):
 
     The Lagrangian is `L = (u'² + u² theta'² + v'²) / 2 + I (psi'² + sin² psi phi'²) / 2 + (1 - delta) / rho12 + delta /
     rho13`, with the moment of inertia `I = delta (1 - delta) epsilon² / mu` of the arm and the distances `rho12` and
-    `rho13` of the two masses from the primary, all read from the target.
+    `rho13` of the two masses from the primary.
 
     Args:
         label:
@@ -155,15 +154,35 @@ class DumbbellMotionInteraction(LagrangianInteraction):
         target:
             The path of the dumbbell.
 
+        delta:
+            The share of the second mass in the mass of the dumbbell, `1 / 2` for equal masses.
+
+        epsilon:
+            The length of the arm in units of the mean orbit radius.
+
+        mu:
+            The share of the primary in the mass of the three bodies.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import DumbbellMotionInteraction
-        >>> DumbbellMotionInteraction('motion', target='dumbbell').target
-        'dumbbell'
+        >>> DumbbellMotionInteraction('motion', target='dumbbell').delta
+        0.5
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        delta: Annotated[float, RealSet.open(0, 1)] = 0.5,
+        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        mu: Annotated[float, RealSet.open(0, 1)] = 0.9,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.delta = delta
+        self.epsilon = epsilon
+        self.mu = mu
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the coordinates `(u, theta, v, phi, psi)` of the dumbbell."""
@@ -191,12 +210,11 @@ class DumbbellMotionInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        target = context.target
         d = SimpleNamespace(
             **dict(zip(COORDINATES, positions, strict=True)),
-            delta=target.delta,
-            epsilon=target.epsilon,
-            mu=target.mu,
+            delta=context.delta,
+            epsilon=context.epsilon,
+            mu=context.mu,
         )
         rates = SimpleNamespace(**dict(zip(COORDINATES, velocities, strict=True)))
         kinetic, potential = _get_dumbbell_parts(d, rates)
@@ -264,36 +282,54 @@ class KeplerianDumbbellSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dilão and Murteira 2020
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import KeplerianDumbbellSystem
-        >>> KeplerianDumbbellSystem(epsilon=0.2).prepare().system_.elements[0].epsilon
+        >>> KeplerianDumbbellSystem(epsilon=0.2).prepare().system_.get_params()['motion__epsilon']
         0.2
     """
 
-    field = 'physics/celestial_mechanics'
-    topics = ('mechanics', 'ode', 'second order', 'gravity', 'spin-orbit coupling', 'lagrangian')
-    references = ('Dilão and Murteira 2020', 'Dilão 2023')
-    until = 60.0
-    dt = 0.05
-    invariants: ClassVar[Mapping[str, float]] = {'dumbbell.energy': 1e-6, 'dumbbell.angular_momentum': 1e-6}
-    observables = (
-        Observable('energy', _get_dumbbell_energy, element='dumbbell'),
-        Observable('angular_momentum', _get_dumbbell_momentum, element='dumbbell'),
-    )
+    _topics = ('mechanics', 'ode', 'second order', 'gravity', 'spin-orbit coupling', 'lagrangian')
 
     def __init__(
         self,
+        *,
         u: float = 1.0,
         vu: float = 0.0,
         theta: float = 0.0,
         omega: float = 1.0,
-        *,
         phi: float = 0.0,
         spin: float = 3.0,
         v: float = 0.0,
@@ -304,10 +340,31 @@ class KeplerianDumbbellSystem(BaseSystem):
         epsilon: float = 0.1,
         mu: float = 0.9,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (
+            Observable('dumbbell.energy', _get_dumbbell_energy),
+            Observable('dumbbell.angular_momentum', _get_dumbbell_momentum),
+        ),
+        invariants: Mapping[str, float] | None = {'dumbbell.energy': 1e-06, 'dumbbell.angular_momentum': 1e-06},
+        solver: BaseSolver | str = KEPLERIAN_DUMBBELL_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.u = u
         self.vu = vu
         self.theta = theta
@@ -322,14 +379,8 @@ class KeplerianDumbbellSystem(BaseSystem):
         self.epsilon = epsilon
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of two masses on a rigid arm that orbit a primary.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two masses on a rigid arm that orbit a primary."""
         dumbbell = DumbbellElement(
             'dumbbell',
             u=self.u,
@@ -337,14 +388,16 @@ class KeplerianDumbbellSystem(BaseSystem):
             v=self.v,
             phi=self.phi,
             psi=self.psi,
+            values={"u'": self.vu, "theta'": self.omega, "v'": self.vv, "phi'": self.spin, "psi'": self.vpsi},
+        )
+        motion = DumbbellMotionInteraction(
+            'motion',
+            target='dumbbell',
             delta=self.delta,
             epsilon=self.epsilon,
             mu=self.mu,
-            values={"u'": self.vu, "theta'": self.omega, "v'": self.vv, "phi'": self.spin, "psi'": self.vpsi},
         )
-        motion = DumbbellMotionInteraction('motion', target='dumbbell')
-        solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
-        self.system_ = System(self.label, elements=[dumbbell], interactions=[motion], solver=solver)
+        return System(self.label, elements=[dumbbell], interactions=[motion])
 
 
 class EinsteinOrbitInteraction(Interaction):
@@ -369,7 +422,7 @@ class EinsteinOrbitInteraction(Interaction):
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -426,50 +479,85 @@ class RelativisticOrbitSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Einstein 1915
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RelativisticOrbitSystem
-        >>> trajectory = RelativisticOrbitSystem(u=1.5).prepare().simulate(until=1.0)
+        >>> trajectory = RelativisticOrbitSystem(u=1.5, until=1.0).prepare().simulate()
         >>> float(trajectory.get_values('planet.u')[0])
         1.5
     """
 
-    field = 'physics/celestial_mechanics'
-    topics = ('mechanics', 'ode', 'second order', 'gravity', 'general relativity', 'precession')
-    references = ('Einstein 1915', 'Dilão 2023')
-    until = 60.0
-    dt = 0.02
+    _topics = ('mechanics', 'ode', 'second order', 'gravity', 'general relativity', 'precession')
 
     def __init__(
         self,
+        *,
         u: float = 1.5,
         du: float = 0.0,
-        *,
         alpha: float = 1.0,
         epsilon: float = 0.05,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.u = u
         self.du = du
         self.alpha = alpha
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the inverse radius of a planet along its polar angle.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the inverse radius of a planet along its polar angle."""
         planet = Element('planet', values={'u': self.u, "u'": self.du})
         orbit = EinsteinOrbitInteraction('orbit', target='planet', alpha=self.alpha, epsilon=self.epsilon)
-        self.system_ = System(self.label, elements=[planet], interactions=[orbit])
+        return System(self.label, elements=[planet], interactions=[orbit])

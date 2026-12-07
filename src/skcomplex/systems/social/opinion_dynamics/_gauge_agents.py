@@ -13,11 +13,11 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 import scipy.sparse
 from sage.all__sagemath_symbolics import sin
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
@@ -25,14 +25,14 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, PerMember, Role, check_random_state
 
 
 class TransportedCouplingInteraction(Interaction):
     """Relaxation of agent phases towards the phases of their neighbours.
 
     It adds `theta_i' += K sin(theta_j - theta_i - A_ij)`. The connection `A_ij` lives on the edge of the network from
-    `i` to `j`, read as `A` of the element on the edges, and `A_ji = -A_ij`. The laws run once for every edge.
+    `i` to `j`, one value per member of the group on the edges, and `A_ji = -A_ij`. The laws run once for every edge.
 
     Args:
         label:
@@ -41,30 +41,51 @@ class TransportedCouplingInteraction(Interaction):
         among:
             The path of the group of agents on the nodes.
 
+        links:
+            The path of the group on the edges, one member per edge.
+
         K:
             The coupling strength.
 
         along:
-            The edges the laws run on, `True` for the edges of the network the agents live on.
+            The edges the laws run on, `'edges'` for the edges of the network the agents live on.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
+        A:
+            The connection of every edge along its direction.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import TransportedCouplingInteraction
-        >>> TransportedCouplingInteraction('coupling', among='agents', K=0.5).K
+        >>> TransportedCouplingInteraction('coupling', among='agents', links='links', K=0.5).K
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, among: Role, K: float = 1.0, along: bool | str = True) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        links: Role,
+        K: float = 1.0,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+        A: Annotated[npt.ArrayLike, PerMember('links')] = 0.0,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
+        self.links = links
         self.K = K
+        self.A = A
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of both ends of an edge, reading the connection along and against its direction.
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the connection `A` of the edge.
         """
         super()._prepare(context)
         source, target = context.source, context.target
@@ -87,7 +108,7 @@ class PhaseAgentElement(Element):
 
     Attributes:
         default_visual_:
-            How the agent is drawn by default, the `visual` of its class.
+            How the agent is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import PhaseAgentElement
@@ -106,51 +127,14 @@ class PhaseAgentElement(Element):
         self.theta = theta
 
 
-class ConnectionElement(Element):
-    """Edge of a network with a connection `A`, the phase an agent transports along it.
-
-    Args:
-        label:
-            The label of the edge or the group on the edges.
-
-        A:
-            The connection along the direction of the edge.
-
-        space:
-            The network whose edges hold the connections, or `None` for one edge.
-
-        on:
-            `'edges'` for one connection per edge of a network space, or `None` for one per site.
-
-    Attributes:
-        default_visual_:
-            How the edge is drawn by default, the `visual` of its class.
-
-    Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import ConnectionElement
-        >>> ConnectionElement('edge', A=0.5).A
-        0.5
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        A: object = 0.0,
-        space: BaseSpace | None = None,
-        on: str | None = None,
-    ) -> None:
-        super().__init__(label, space=space, on=on)
-        self.A = A
-
-
 class GaugeNetworkAgentsSystem(BaseSystem):
     """Agent phases on the nodes of a network.
 
     They relax towards the transported phases of their neighbours. Agent `i` follows
     `theta_i' = K sum_j sin(theta_j - theta_i - A_ij)` over its neighbours. A connection whose oriented sum around a
     loop is not a multiple of `2 pi` frustrates the loop: the transported differences cannot all vanish, so the agents
-    keep a residual energy `sum (1 - cos(theta_j - theta_i - A_ij))` and a twist around the loop.
+    keep a residual energy `sum (1 - cos(theta_j - theta_i - A_ij))` and a twist around the loop. The system has the
+    phases `agents.theta`, the group `links` on the edges, and the connection `coupling.A` of every edge.
 
     Args:
         n_agents:
@@ -172,33 +156,54 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         graph:
             The network, or `None` for a ring of `n_agents`.
 
-        seed:
-            The seed of the initial phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             A flux is given on a network without faces.
 
+    References:
+        - Mihaylov and Cacciatori 2025
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import GaugeNetworkAgentsSystem
-        >>> [element.label for element in GaugeNetworkAgentsSystem(4).prepare().system_.elements]
+        >>> [element.label for element in GaugeNetworkAgentsSystem(
+        ...     n_agents=4, random_state=0
+        ... ).prepare().system_.elements]
         ['agents', 'links']
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('gauge', 'opinions', 'frustration', 'network', 'cell complex')
-    references = ('Mihaylov and Cacciatori 2025',)
-    until = 100.0
-    dt = 0.5
+    _topics = ('gauge', 'opinions', 'frustration', 'network', 'cell complex')
 
     @staticmethod
     def _get_differences(edges: scipy.sparse.csr_array, values: Mapping[str, object]) -> Array:
@@ -207,7 +212,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         They are wrapped into one period around 0.
         """
         phases = np.ravel(np.asarray(values['agents.theta'], dtype=float))
-        connection = np.ravel(np.asarray(values['links.A'], dtype=float))
+        connection = np.ravel(np.asarray(values['coupling.A'], dtype=float))
         return np.angle(np.exp(1j * (edges @ phases - connection)))
 
     @staticmethod
@@ -247,38 +252,67 @@ class GaugeNetworkAgentsSystem(BaseSystem):
 
     def __init__(
         self,
-        n_agents: int = 12,
         *,
+        n_agents: int = 12,
         flux: float = 0.0,
         K: float = 1.0,
         spread: float = 1.0,
         connections: Sequence[float] | None = None,
         graph: nx.Graph | None = None,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.flux = flux
         self.K = K
         self.spread = spread
         self.connections = connections
         self.graph = graph
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _get_complex(self) -> CellComplexSpace:
+        """Return the prepared cell complex of the network of the agents."""
         network = nx.cycle_graph(self.n_agents) if self.graph is None else self.graph
-        space = CellComplexSpace(NetworkSpace(network)).prepare()
-        faces = space.incidences_[1]
-        if self.flux and not faces.shape[0] and self.connections is None:
+        return CellComplexSpace(NetworkSpace(network)).prepare()
+
+    def _check(self) -> None:
+        """Raise an error for a flux on a network without a loop.
+
+        Raises:
+            ValidationError:
+                The flux is not zero, no connections are given, and the network has no faces.
+        """
+        super()._check()
+        if self.flux and self.connections is None and not self._get_complex().incidences_[1].shape[0]:
             error_msg = (
-                f'A flux of {self.flux} needs a loop, but the network has no faces. Give a network with a cycle.'
+                f'A flux of {self.flux} of {type(self).__name__} needs a loop, but the network has no faces. Give a '
+                'network with a cycle.'
             )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        space = self._get_complex()
+        faces = space.incidences_[1]
         if self.connections is not None:
             connection = np.asarray(self.connections, dtype=float)
         elif self.flux:
@@ -286,10 +320,11 @@ class GaugeNetworkAgentsSystem(BaseSystem):
             connection = self.flux * first / np.abs(first).sum()
         else:
             connection = np.zeros(faces.shape[1])
-        phases = np.random.default_rng(self.seed).uniform(-self.spread, self.spread, space.size_)
+        phases = check_random_state(self.random_state).uniform(-self.spread, self.spread, space.size_)
         agents = PhaseAgentElement('agents', theta=phases, space=space)
-        links = ConnectionElement('links', A=connection, space=space, on='edges')
-        coupling = TransportedCouplingInteraction('coupling', among='agents', K=self.K)
-        self.system_ = System(self.label, elements=[agents, links], interactions=[coupling])
-        if not self.observables_:
-            self.observables_ = tuple(GaugeNetworkAgentsSystem._get_agent_observables(self.system_))
+        links = Element('links', space=space, on='edges')
+        coupling = TransportedCouplingInteraction('coupling', among='agents', links='links', K=self.K, A=connection)
+        system = System(self.label, elements=[agents, links], interactions=[coupling])
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(GaugeNetworkAgentsSystem._get_agent_observables(system)))

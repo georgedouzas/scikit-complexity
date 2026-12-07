@@ -24,10 +24,10 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Install Python versions
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: |
             3.12
@@ -40,9 +40,8 @@ jobs:
         cache: true
         cache-dependency-path: pyproject.toml
 
-    # PDM resolves and installs with uv, set by use_uv in pdm.toml.
     - name: Set up uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v10.3.3
 
     - name: Install dependencies
       run: pdm install --no-default -dG maintenance -dG checks
@@ -84,10 +83,10 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Install Python versions
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -97,9 +96,8 @@ jobs:
         cache: true
         cache-dependency-path: pyproject.toml
 
-    # PDM resolves and installs with uv, set by use_uv in pdm.toml.
     - name: Set up uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v10.3.3
 
     - name: Install dependencies
       run: pdm install -dG maintenance -dG tests -G structures -G rna -G metabolism -G relativity -G trajectories
@@ -164,7 +162,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Set up PDM
       uses: pdm-project/setup-pdm@v4
@@ -173,9 +171,8 @@ jobs:
         cache: true
         cache-dependency-path: pyproject.toml
 
-    # PDM resolves and installs with uv, set by use_uv in pdm.toml.
     - name: Set up uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v10.3.3
 
     - name: Install software rendering
       run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1 xvfb

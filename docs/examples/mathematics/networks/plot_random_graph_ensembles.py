@@ -1,5 +1,5 @@
 """
-# Erdős-Rényi and Watts-Strogatz graphs
+# Erdős-Rényi, Watts-Strogatz, and Newman-Watts graphs
 
 An Erdős-Rényi graph is built one step of random edges at a time on 200 nodes. Isolated nodes and small trees merge
 into one giant component, colored by degree, once the mean degree passes 1.
@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import rerun.blueprint as rrb
+from scipy.stats import poisson
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
@@ -35,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = RandomGraphEnsemblesSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = RandomGraphEnsemblesSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Giant component and small worlds
@@ -75,5 +76,61 @@ small.semilogx(shares, clustering, 's-', label='C(p) / C(0)')
 small.set_xlabel('rewired share p')
 small.set_title('Watts-Strogatz small world')
 small.legend()
+fig.tight_layout()
+plt.show()
+
+# %%
+# Newman-Watts shortcuts
+# ----------------------
+# The Newman-Watts graph keeps the ring and lets every ring edge add at most one shortcut from its lattice end, with
+# probability `rewiring` after `steps` steps. No edge is removed, so the graph stays connected, and the number of
+# shortcuts should match `nx.newman_watts_strogatz_graph`, about `rewiring` times the number of ring edges.
+
+probabilities = np.logspace(-2, 0, 6)
+shortcuts, references = [], []
+for probability in probabilities:
+    system = RandomGraphEnsemblesSystem(
+        n_nodes=300,
+        ensemble='newman_watts',
+        mean_degree=6,
+        rewiring=probability,
+        steps=20,
+        random_state=0,
+    )
+    graph = system.prepare().simulate(until=20).get_network(-1).get_graph()
+    shortcuts.append(graph.number_of_edges() - ring.number_of_edges())
+    references.append(
+        nx.newman_watts_strogatz_graph(300, 6, probability, seed=0).number_of_edges() - ring.number_of_edges(),
+    )
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.loglog(probabilities, shortcuts, 'o', label='construction')
+ax.loglog(probabilities, references, 's', label='NetworkX')
+ax.loglog(probabilities, probabilities * ring.number_of_edges(), 'k--', label='p times ring edges')
+ax.set_xlabel('shortcut probability p')
+ax.set_ylabel('shortcuts')
+ax.set_title('Newman-Watts shortcuts')
+ax.legend()
+fig.tight_layout()
+plt.show()
+
+# %%
+# Directed graphs
+# ---------------
+# With `directed=True` every node adds out-edges to random nodes, so the mean out-degree and the mean in-degree both
+# reach `mean_degree`. Both degrees of a node should follow the Poisson law of mean 4 in a large sparse graph.
+
+directed = RandomGraphEnsemblesSystem(n_nodes=1000, directed=True, mean_degree=4.0, steps=20, random_state=0).prepare()
+network = directed.simulate(until=20).get_network(-1)
+out_degrees = np.bincount(network.sources, minlength=1000)
+in_degrees = np.bincount(network.targets, minlength=1000)
+k = np.arange(13)
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot(k, np.bincount(out_degrees, minlength=13)[:13] / 1000, 'o', label='out-degree')
+ax.plot(k, np.bincount(in_degrees, minlength=13)[:13] / 1000, 's', label='in-degree')
+ax.plot(k, poisson.pmf(k, 4.0), 'k--', label='Poisson, mean 4')
+ax.set_xlabel('degree k')
+ax.set_ylabel('share of nodes')
+ax.set_title('Directed Erdős-Rényi degrees')
+ax.legend()
 fig.tight_layout()
 plt.show()

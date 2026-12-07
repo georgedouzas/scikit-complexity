@@ -20,9 +20,10 @@ SYSTEM = 'noisy_automata'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    NoisyAutomataSystem(rule=18, noise=0.01, size=200)
+    NoisyAutomataSystem(rule=18, noise=0.01, n_cells=200, random_state=0)
+    .set_params(random_state=0)
     .prepare()
-    .simulate(until=200, observers=[observer], random_state=0)
+    .simulate(until=200, observers=[observer])
 )
 
 # %%
@@ -34,7 +35,12 @@ trajectory = (
 
 fig, ax = plt.subplots(figsize=(6, 4.5))
 for noise in (0.0, 0.001, 0.01):
-    run = NoisyAutomataSystem(rule=18, noise=noise, size=2000).prepare().simulate(until=1000, random_state=0)
+    run = (
+        NoisyAutomataSystem(rule=18, noise=noise, n_cells=2000, random_state=0)
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(until=1000)
+    )
     alive = run.get_lattice('cells.alive')
     defects = (alive[:, :-1] * alive[:, 1:]).mean(axis=1)
     ax.loglog(run.times[1:], defects[1:], label=f'noise {noise}')

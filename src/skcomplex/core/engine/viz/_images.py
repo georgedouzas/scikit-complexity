@@ -14,8 +14,8 @@ import rerun.blueprint as rrb
 from ...components.spaces import PhaseSpace
 from ...errors import ValidationError
 from ..enums import ComplexComponentKind
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 MIN_HISTORY = 64
@@ -81,7 +81,7 @@ class ImageVisual(BaseVisual):
         ImageVisual(high=1, low=0)
     """
 
-    numeric_options = ('low', 'high', 'history', 'moments')
+    _numeric_options = ('low', 'high', 'history', 'moments')
 
     def __init__(
         self,
@@ -104,18 +104,18 @@ class ImageVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the element, forget the rows of earlier runs, and set the views."""
         self.rows_: dict[str, deque[npt.NDArray[np.float64]]] = {}
         self.plane_: dict[str | int, int] = {}
         super()._prepare(context)
 
-    def _get_phase_space_of(self, element: CompiledElementSpec) -> PhaseSpace:
+    def _get_phase_space_of(self, element: CompiledElement) -> PhaseSpace:
         """Return the phase space of a group.
 
         It raises an error for a group on another space.
         """
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if not isinstance(space, PhaseSpace):
             error_msg = f'ImageVisual logs slices and moments of a phase space, but {element.path} lives on {space!r}.'
             raise ValidationError(error_msg)
@@ -158,7 +158,7 @@ class ImageVisual(BaseVisual):
     def _log_moments(
         self,
         recording: rr.RecordingStream,
-        element: CompiledElementSpec,
+        element: CompiledElement,
         path: str,
         values: npt.NDArray[np.float64],
     ) -> None:
@@ -237,7 +237,7 @@ class ImageVisual(BaseVisual):
             rr.Image(bytes=colors.tobytes(), width=width, height=height, color_model='RGB', datatype='U8'),
         )
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log every chosen state of a lattice group under `<path>/<state>`.
 
         In one dimension it also logs a space-time image. A complex state logs its modulus under
@@ -286,8 +286,8 @@ class ImageVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return one 2D spatial view per chosen state.
 
@@ -310,17 +310,17 @@ class ImageVisual(BaseVisual):
         Examples:
             >>> from skcomplex.core.engine.viz import ImageVisual
             >>> from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-            >>> problem = GrayScottSystem(shape=(16, 16)).prepare().simulate(until=0).problem
+            >>> problem = GrayScottSystem(shape=(16, 16), until=0).prepare().simulate().problem
             >>> views = ImageVisual(path=problem.elements[0].path).prepare(problem).views_
             >>> [str(view.origin) for view in views]
             ['cells/u', 'cells/v']
             >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-            >>> problem = ElementaryAutomatonSystem().prepare().simulate(until=0).problem
+            >>> problem = ElementaryAutomatonSystem(until=0).prepare().simulate().problem
             >>> views = ImageVisual(path=problem.elements[0].path).prepare(problem).views_
             >>> [str(view.origin) for view in views]
             ['cells/space_time/alive', 'cells/alive']
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         if self.slices is not None:
             self.plane_ = self._get_plane_of(self._get_phase_space_of(element))
@@ -351,7 +351,7 @@ class ImageVisual(BaseVisual):
                 views.append(kind(origin=path, name=state))
         return [*histories, *views]
 
-    def _get_moment_views(self, element: CompiledElementSpec, path: str) -> list[rrb.View]:
+    def _get_moment_views(self, element: CompiledElement, path: str) -> list[rrb.View]:
         """Return the view of every logged moment.
 
         It is a bar chart over one position axis and else a 2D spatial view.

@@ -8,8 +8,8 @@ from skcomplex.systems.physics.active_matter import NonreciprocalVicsekSystem
 
 def _species_headings(coupling):
     """Return the mean headings of species A and B of a nonreciprocal Vicsek run, one complex number per frame."""
-    system = NonreciprocalVicsekSystem(J_ab=coupling[0], J_ba=coupling[1], backend=NumbaBackend())
-    trajectory = system.prepare().simulate(random_state=0)
+    system = NonreciprocalVicsekSystem(J_ab=coupling[0], J_ba=coupling[1], backend=NumbaBackend(), random_state=0)
+    trajectory = system.prepare().simulate()
     return trajectory.get_values('heading_a'), trajectory.get_values('heading_b')
 
 

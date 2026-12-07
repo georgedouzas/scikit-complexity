@@ -6,7 +6,7 @@ The Schrödinger equation is minimally coupled to a prescribed electromagnetic p
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -23,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class ChargedWaveFunctionElement(Element):
@@ -93,7 +92,7 @@ class MinimalCouplingInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -181,28 +180,50 @@ class ChargedSchrodingerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Schwichtenberg 2020
 
     Examples:
         >>> from skcomplex.systems.physics.waves import ChargedSchrodingerSystem
-        >>> ChargedSchrodingerSystem(64, E=0.5).prepare().system_.interactions[0].E
+        >>> ChargedSchrodingerSystem(n_sites=64, E=0.5).prepare().system_.interactions[0].E
         0.5
     """
 
-    field = 'physics/waves'
-    topics = ('quantum', 'gauge field', 'electromagnetism', 'wave packet', 'spectral', 'pde')
-    references = ('Schwichtenberg 2020',)
-    until = 8.0
-    dt = 0.1
+    _topics = ('quantum', 'gauge field', 'electromagnetism', 'wave packet', 'spectral', 'pde')
 
     def __init__(
         self,
-        n_sites: int = 256,
         *,
+        n_sites: int = 256,
         length: float = 80.0,
         D: float = 0.5,
         q: float = 1.0,
@@ -213,10 +234,28 @@ class ChargedSchrodingerSystem(BaseSystem):
         E: float = 1.0,
         duration: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 8.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_sites = n_sites
         self.length = length
         self.D = D
@@ -228,14 +267,8 @@ class ChargedSchrodingerSystem(BaseSystem):
         self.E = E
         self.duration = duration
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a Gaussian wave packet of a charge in the electromagnetic potential.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a Gaussian wave packet of a charge in the electromagnetic potential."""
         spacing = self.length / self.n_sites
         positions = spacing * np.arange(self.n_sites) - self.length / 2
         envelope = np.exp(-(positions**2) / (4 * self.width**2)) / (2 * np.pi * self.width**2) ** 0.25
@@ -252,4 +285,4 @@ class ChargedSchrodingerSystem(BaseSystem):
             E=self.E,
             duration=self.duration,
         )
-        self.system_ = System(self.label, elements=[packet], interactions=[coupling])
+        return System(self.label, elements=[packet], interactions=[coupling])

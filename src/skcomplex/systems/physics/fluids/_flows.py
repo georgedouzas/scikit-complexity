@@ -8,24 +8,28 @@ The module covers incompressible flow, convection, turbulence, shocks, and shall
 
 import math
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import Expression, oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ETDRK4Solver, SSPRKSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
+
+KURAMOTO_SIVASHINSKY_SOLVER = SplitSolver(method='etdrk4', dt=0.25)
+DECAYING_TURBULENCE_SOLVER = SplitSolver(method='etdrk4', dt=0.05)
+RAYLEIGH_BENARD_SOLVER = SplitSolver(method='etdrk4', dt=0.005)
+FINITE_VOLUME_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)
 
 
 class BoussinesqElement(Element):
@@ -36,7 +40,7 @@ class BoussinesqElement(Element):
     The temperature `theta` is the departure from the linear profile between a hot bottom and a cold top, so
     `dtheta/dt + u . grad(theta) = w + laplacian(theta)` and
     `domega/dt + u . grad(omega) = Pr laplacian(omega) + Ra Pr dtheta/dx`. The advections, the diffusions, and the
-    buoyancy are interactions of the system, which read the Rayleigh number `Ra` and the Prandtl number `Pr` of the
+    buoyancy are interactions of the system, which hold the Rayleigh number `Ra` and the Prandtl number `Pr` of the
     layer.
 
     Args:
@@ -49,19 +53,13 @@ class BoussinesqElement(Element):
         theta:
             The initial temperature departure, one value per site or one for all.
 
-        Ra:
-            The Rayleigh number.
-
-        Pr:
-            The Prandtl number.
-
         space:
             The lattice of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BoussinesqElement
-        >>> BoussinesqElement('site').Ra
-        1000.0
+        >>> BoussinesqElement('site', theta=0.5).theta
+        0.5
     """
 
     def __init__(
@@ -70,15 +68,11 @@ class BoussinesqElement(Element):
         *,
         omega: object = 0.0,
         theta: object = 0.0,
-        Ra: Annotated[float, RealSet.closed_open(0, oo)] = 1000.0,
-        Pr: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.omega = omega
         self.theta = theta
-        self.Ra = Ra
-        self.Pr = Pr
 
 
 class BurgersElement(Element):
@@ -141,7 +135,8 @@ class ShallowWaterElement(Element):
     Every cell has the depth `h` and the discharge `q` per unit width.
 
     The mass `h` and the momentum `q` are conserved by two conservation laws, with the fluxes `q` and
-    `q^2 / h + g h^2 / 2`, which form one hyperbolic system.
+    `q^2 / h + g h^2 / 2` at the gravitational acceleration `g` of the momentum interaction of the system, which form
+    one hyperbolic system.
 
     Args:
         label:
@@ -152,9 +147,6 @@ class ShallowWaterElement(Element):
 
         q:
             The initial discharge, one value per cell or one for all.
-
-        g:
-            The gravitational acceleration.
 
         space:
             The lattice of the cells, or `None` for one cell.
@@ -171,13 +163,11 @@ class ShallowWaterElement(Element):
         *,
         h: object = 1.0,
         q: object = 0.0,
-        g: float = 9.81,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.h = h
         self.q = q
-        self.g = g
 
 
 class VorticityElement(Element):
@@ -187,7 +177,8 @@ class VorticityElement(Element):
 
     The velocity comes from the streamfunction, the solution of a Poisson equation, so the flow is divergence free,
     and the advection is written in conservative form so that dealiasing applies to it. The advection, the viscosity,
-    and the forcing are interactions of the system, which read the viscosity `nu` and the forcing `f` of the flow.
+    and the forcing are interactions of the system. The viscosity holds the kinematic viscosity `nu`, and
+    `VorticityForcingInteraction` the forcing `f`.
 
     Args:
         label:
@@ -196,34 +187,59 @@ class VorticityElement(Element):
         omega:
             The initial vorticity, one value per site or one for all.
 
-        nu:
-            The kinematic viscosity.
-
-        f:
-            The forcing of the vorticity, one value per site or one for all.
-
         space:
             The lattice of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import VorticityElement
-        >>> VorticityElement('site').nu
-        0.001
+        >>> VorticityElement('site', omega=0.5).omega
+        0.5
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        omega: object = 0.0,
-        nu: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        f: object = 0.0,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, omega: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.omega = omega
-        self.nu = nu
+
+
+class VorticityForcingInteraction(Interaction):
+    """Forcing `f` of the vorticity of a flow, one value per site.
+
+    The vorticity `omega` of every site of the target grows at the forcing of the site, `omega' = f`. It is the stirring
+    that keeps a turbulent flow going, such as the Kolmogorov forcing `sin(k y)` of a channel.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the flow.
+
+        f:
+            The forcing of the vorticity, one value per site of the target or one for all.
+
+    Examples:
+        >>> from skcomplex.systems.physics.fluids import VorticityForcingInteraction
+        >>> VorticityForcingInteraction('forcing', target='flow', f=0.5).f
+        0.5
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(self, label: str, *, target: Role, f: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
+        super().__init__(label)
+        self.target = target
         self.f = f
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rate of the vorticity of the flow to the forcing.
+
+        Args:
+            context:
+                The namespace of the flow, the forcing, and the time `t`.
+        """
+        super()._prepare(context)
+        omega = context.target.omega
+        self.laws_ = [RateLaw(omega.diff(context.t), context.f)]
 
 
 class KuramotoSivashinskySystem(BaseSystem):
@@ -235,13 +251,13 @@ class KuramotoSivashinskySystem(BaseSystem):
     and the stiff fourth derivative suits exponential time differencing.
 
     The derivative of the nonlinear term `u²/2` is dealiased by the two-thirds rule: it keeps only the wavenumbers below
-    a third of `2 π modes / length`, 2.67 for the defaults, so the spectrum drops to round-off from `q = 2.69` on. The
+    a third of `2 π n_modes / length`, 2.67 for the defaults, so the spectrum drops to round-off from `q = 2.69` on. The
     cut costs little, since the modes there decay at the rate `q⁴ - q²` above 45, and with the defaults the power at the
     last kept mode is five decades below the peak near `q = 0.6`. More modes on the same length move the cut up in
     proportion. The system has the field `line.u`.
 
     Args:
-        modes:
+        n_modes:
             The number of sites, and of Fourier modes.
 
         length:
@@ -250,49 +266,84 @@ class KuramotoSivashinskySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.25.
+            The solver of the problem: `'auto'` for exponential steps of 0.25, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kuramoto 1978
+        - Sivashinsky 1977
+        - Kassam and Trefethen 2005
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
-        >>> KuramotoSivashinskySystem(32).prepare().system_.elements[0].space.discretization
+        >>> KuramotoSivashinskySystem(n_modes=32).prepare().system_.elements[0].space.discretization
         'spectral'
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'chaos', 'spectral', 'stiff', 'pde')
-    references = ('Kuramoto 1978', 'Sivashinsky 1977', 'Kassam and Trefethen 2005')
-    until = 150.0
-    dt = 1.0
+    _topics = ('field', 'chaos', 'spectral', 'stiff', 'pde')
 
     def __init__(
         self,
-        modes: int = 128,
         *,
+        n_modes: int = 128,
         length: float = 32 * math.pi,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = KURAMOTO_SIVASHINSKY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.modes = modes
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_modes = n_modes
         self.length = length
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the Kuramoto-Sivashinsky equation from the start of Kassam and Trefethen.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        spacing = self.length / self.modes
-        positions = np.arange(1, self.modes + 1) * spacing
+    def _build_system(self) -> System:
+        """Return the system of the Kuramoto-Sivashinsky equation from the start of Kassam and Trefethen."""
+        spacing = self.length / self.n_modes
+        positions = np.arange(1, self.n_modes + 1) * spacing
         u = np.cos(positions / 16) * (1 + np.sin(positions / 16))
-        space = LatticeSpace(self.modes, spacing=spacing, discretization='spectral')
+        space = LatticeSpace(self.n_modes, spacing=spacing, discretization='spectral')
         transport = Interaction(
             'transport',
             roles={'target': 'line'},
@@ -305,11 +356,10 @@ class KuramotoSivashinskySystem(BaseSystem):
                 RateLaw(s.target.u.diff(s.t), -laplacian(s.target.u) - laplacian(laplacian(s.target.u))),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[KuramotoSivashinskyElement('line', u=u, space=space)],
             interactions=[transport, linear],
-            solver=ETDRK4Solver(dt=0.25),
         )
 
 
@@ -322,10 +372,15 @@ def _velocity(omega: Expression) -> tuple[Expression, Expression]:
     return slopes[1], -slopes[0]
 
 
-def _get_flow_interactions(buoyant: bool) -> list[Interaction]:
+def _get_flow_interactions(
+    nu: float,
+    buoyancy: Mapping[str, float] | None,
+    forcing: npt.ArrayLike = 0.0,
+) -> list[Interaction]:
     """Return the advection and the viscosity of the vorticity.
 
-    The laws include its forcing or the buoyancy and the heat.
+    The laws include its forcing `forcing`, or the buoyancy and the heat at the Rayleigh number `Ra` and the Prandtl
+    number `Pr` of `buoyancy`.
     """
     advection = AdvectionInteraction(
         'advection',
@@ -333,23 +388,18 @@ def _get_flow_interactions(buoyant: bool) -> list[Interaction]:
         state='omega',
         drift=lambda s: _velocity(s.target.omega),
     )
-    if not buoyant:
-        viscosity = DiffusivityInteraction('viscosity', target='flow', state='omega', coefficient=lambda s: s.target.nu)
-        forcing = Interaction(
-            'forcing',
-            roles={'target': 'flow'},
-            laws=lambda s: [RateLaw(s.target.omega.diff(s.t), s.target.f)],
-        )
-        return [advection, viscosity, forcing]
+    if buoyancy is None:
+        viscosity = DiffusivityInteraction('viscosity', target='flow', state='omega', coefficient=nu)
+        return [advection, viscosity, VorticityForcingInteraction('forcing', target='flow', f=forcing)]
+    Ra, Pr = (float(buoyancy[name]) for name in ('Ra', 'Pr'))
     return [
         advection,
-        DiffusivityInteraction('viscosity', target='flow', state='omega', coefficient=lambda s: s.target.Pr),
+        DiffusivityInteraction('viscosity', target='flow', state='omega', coefficient=Pr),
         Interaction(
             'buoyancy',
             roles={'target': 'flow'},
-            laws=lambda s: [
-                RateLaw(s.target.omega.diff(s.t), s.target.Ra * s.target.Pr * gradient(s.target.theta, 2)[0]),
-            ],
+            params={'Ra': Ra, 'Pr': Pr},
+            laws=lambda s: [RateLaw(s.target.omega.diff(s.t), s.Ra * s.Pr * gradient(s.target.theta, 2)[0])],
         ),
         AdvectionInteraction(
             'convection',
@@ -373,6 +423,7 @@ def incompressible_flow(
     vorticity: npt.ArrayLike | None = None,
     temperature: npt.ArrayLike | None = None,
     solver: BaseSolver | str = 'auto',
+    solver_params: Mapping[str, object] | None = None,
     label: str = 'system',
 ) -> System:
     """Return incompressible two-dimensional flow in vorticity-streamfunction form.
@@ -409,6 +460,9 @@ def incompressible_flow(
         solver:
             The solver of the flow, or `'auto'` for the one the system chooses.
 
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
         label:
             The label of the system.
 
@@ -431,15 +485,14 @@ def incompressible_flow(
     )
     omega = 0.0 if vorticity is None else np.asarray(vorticity, dtype=float).ravel()
     flow: Element
+    f = 0.0 if forcing is None else np.asarray(forcing, dtype=float).ravel()
     if buoyancy is None:
-        f = 0.0 if forcing is None else np.asarray(forcing, dtype=float).ravel()
-        flow = VorticityElement('flow', omega=omega, nu=nu, f=f, space=space)
+        flow = VorticityElement('flow', omega=omega, space=space)
     else:
         theta = 0.0 if temperature is None else np.asarray(temperature, dtype=float).ravel()
-        Ra, Pr = (float(buoyancy[name]) for name in ('Ra', 'Pr'))
-        flow = BoussinesqElement('flow', omega=omega, theta=theta, Ra=Ra, Pr=Pr, space=space)
-    interactions = _get_flow_interactions(buoyancy is not None)
-    return System(label, elements=[flow], interactions=interactions, solver=solver)
+        flow = BoussinesqElement('flow', omega=omega, theta=theta, space=space)
+    interactions = _get_flow_interactions(nu, buoyancy, f)
+    return System(label, elements=[flow], interactions=interactions, solver=solver, solver_params=solver_params)
 
 
 class DecayingTurbulenceSystem(BaseSystem):
@@ -460,46 +513,81 @@ class DecayingTurbulenceSystem(BaseSystem):
         modes:
             The largest wavenumber of the initial vorticity.
 
-        random_state:
-            The seed or generator of the initial vorticity.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial vorticity.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.05.
+            The solver of the problem: `'auto'` for exponential steps of 0.05, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Kraichnan 1967
+        - Satz 2022
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import DecayingTurbulenceSystem
-        >>> DecayingTurbulenceSystem((16, 16)).prepare().system_.elements[0].space.prepare().size_
+        >>> DecayingTurbulenceSystem(shape=(16, 16), until=0).prepare().simulate().get_values('flow.omega').shape[1]
         256
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'turbulence', 'spectral', 'pde')
-    references = ('Kraichnan 1967', 'Satz 2022')
-    until = 20.0
-    dt = 1.0
+    _topics = ('field', 'turbulence', 'spectral', 'pde')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
-        nu: float = 1e-3,
+        shape: Sequence[int] = (64, 64),
+        nu: float = 0.001,
         modes: int = 6,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DECAYING_TURBULENCE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.nu = nu
         self.modes = modes
-        self.random_state = random_state
 
     @staticmethod
     def _smooth_noise(shape: tuple[int, ...], modes: int, random_state: int | np.random.Generator | None) -> Array:
@@ -507,7 +595,7 @@ class DecayingTurbulenceSystem(BaseSystem):
 
         The values are scaled to unit largest value.
         """
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         spectrum = np.fft.rfftn(rng.standard_normal(shape))
         frequencies = np.meshgrid(
             *[np.abs(np.fft.fftfreq(size, d=1.0 / size)) for size in shape[:-1]],
@@ -518,21 +606,14 @@ class DecayingTurbulenceSystem(BaseSystem):
         values = np.fft.irfftn(spectrum, s=shape, axes=range(len(shape)))
         return values / np.abs(values).max()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a random vorticity field that decays.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a random vorticity field that decays."""
         shape = tuple(self.shape)
         vorticity = 5 * self._smooth_noise(shape, self.modes, self.random_state)
-        self.system_ = incompressible_flow(
+        return incompressible_flow(
             shape,
             nu=self.nu,
             vorticity=vorticity,
-            solver=ETDRK4Solver(dt=0.05),
             label=self.label,
         )
 
@@ -544,9 +625,9 @@ class RayleighBenardSystem(BaseSystem):
 
     The layer has height 1 and width `2 sqrt(2)`, the wavelength of the critical mode, and convection sets in above `Ra
     = 27 pi^4 / 4`, about 657.5. The lattice holds twice the layer's height with odd states, which gives the free-slip
-    walls. The default step `ETDRK4Solver(dt=0.005)` is stable up to about `Ra = 4000`, and faster convection needs a
-    smaller step, such as `ETDRK4Solver(dt=0.0025)` at `Ra = 5000`. The system has the vorticity `flow.omega` and the
-    temperature departure `flow.theta`.
+    walls. The default step `SplitSolver(method='etdrk4', dt=0.005)` is stable up to about `Ra = 4000`, and faster
+    convection needs a smaller step, such as `SplitSolver(method='etdrk4', dt=0.0025)` at `Ra = 5000`. The system has
+    the vorticity `flow.omega` and the temperature departure `flow.theta`.
 
     Args:
         Ra:
@@ -564,60 +645,94 @@ class RayleighBenardSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.005.
+            The solver of the problem: `'auto'` for exponential steps of 0.005, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rayleigh 1916
+        - Chandrasekhar 1961
+        - Mihailović et al. 2023
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import RayleighBenardSystem
-        >>> RayleighBenardSystem(500.0).prepare().system_.elements[0].Ra
-        500.0
+        >>> [interaction.label for interaction in RayleighBenardSystem(Ra=500.0).prepare().system_.interactions]
+        ['advection', 'viscosity', 'buoyancy', 'convection', 'conduction']
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'convection', 'instability', 'spectral', 'pde')
-    references = ('Rayleigh 1916', 'Chandrasekhar 1961', 'Mihailović et al. 2023')
-    until = 10.0
-    dt = 0.5
+    _topics = ('field', 'convection', 'instability', 'spectral', 'pde')
 
     def __init__(
         self,
-        Ra: float = 1000.0,
         *,
+        Ra: float = 1000.0,
         Pr: float = 1.0,
         shape: Sequence[int] = (32, 32),
-        amplitude: float = 1e-3,
+        amplitude: float = 0.001,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = RAYLEIGH_BENARD_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.Ra = Ra
         self.Pr = Pr
         self.shape = shape
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of convection between free-slip walls from a small perturbation of the critical mode.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of convection between free-slip walls from a small perturbation of the critical mode."""
         width, height = 2 * math.sqrt(2), 2.0
         x = (np.arange(self.shape[0]) * width / self.shape[0])[:, None]
         z = (np.arange(self.shape[1]) * height / self.shape[1])[None, :]
         temperature = self.amplitude * np.cos(math.pi / math.sqrt(2) * x) * np.sin(math.pi * z)
-        self.system_ = incompressible_flow(
+        return incompressible_flow(
             self.shape,
             (width, height),
             buoyancy={'Ra': self.Ra, 'Pr': self.Pr},
             walls=True,
             temperature=temperature,
-            solver=ETDRK4Solver(dt=0.005),
             label=self.label,
         )
 
@@ -632,7 +747,7 @@ class BurgersSystem(BaseSystem):
     `line.u`.
 
     Args:
-        n:
+        n_cells:
             The number of cells.
 
         mean:
@@ -644,51 +759,86 @@ class BurgersSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for strong stability preserving Runge-Kutta steps.
+            The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
+            or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Burgers 1948
+        - LeVeque 2002
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> BurgersSystem(16).prepare().system_.elements[0].space.prepare().size_
+        >>> BurgersSystem(n_cells=16, until=0).prepare().simulate().get_values('line.u').shape[1]
         16
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'shocks', 'conservation law', 'finite volume', 'pde')
-    references = ('Burgers 1948', 'LeVeque 2002')
-    until = 2.0
-    dt = 0.1
+    _topics = ('field', 'shocks', 'conservation law', 'finite volume', 'pde')
 
     def __init__(
         self,
-        n: int = 200,
         *,
+        n_cells: int = 200,
         mean: float = 1.5,
         amplitude: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.mean = mean
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a sine that steepens into a shock.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        spacing = 2 * math.pi / self.n
-        centers = (np.arange(self.n) + 0.5) * spacing
-        space = LatticeSpace(self.n, spacing=spacing, discretization='finite-volume')
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a sine that steepens into a shock."""
+        spacing = 2 * math.pi / self.n_cells
+        centers = (np.arange(self.n_cells) + 0.5) * spacing
+        space = LatticeSpace(self.n_cells, spacing=spacing, discretization='finite-volume')
+        return System(
             self.label,
             elements=[BurgersElement('line', u=self.mean + self.amplitude * np.sin(centers), space=space)],
             interactions=[
@@ -698,7 +848,6 @@ class BurgersSystem(BaseSystem):
                     laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
                 ),
             ],
-            solver=SSPRKSolver(),
         )
 
 
@@ -711,7 +860,7 @@ class ShallowWaterSystem(BaseSystem):
     open edges. The system has the depth `channel.h` and the discharge `channel.q`.
 
     Args:
-        n:
+        n_cells:
             The number of cells.
 
         length:
@@ -729,59 +878,94 @@ class ShallowWaterSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for strong stability preserving Runge-Kutta steps.
+            The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
+            or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Stoker 1957
+        - LeVeque 2002
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import ShallowWaterSystem
-        >>> float(ShallowWaterSystem(10).prepare().system_.elements[0].h[0])
+        >>> float(ShallowWaterSystem(n_cells=10).prepare().system_.elements[0].h[0])
         2.0
     """
 
-    field = 'physics/fluids'
-    topics = ('field', 'waves', 'shocks', 'conservation law', 'finite volume', 'pde')
-    references = ('Stoker 1957', 'LeVeque 2002')
-    until = 0.5
-    dt = 0.05
+    _topics = ('field', 'waves', 'shocks', 'conservation law', 'finite volume', 'pde')
 
     def __init__(
         self,
-        n: int = 400,
         *,
+        n_cells: int = 400,
         length: float = 10.0,
         upstream: float = 2.0,
         downstream: float = 1.0,
         g: float = 9.81,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.length = length
         self.upstream = upstream
         self.downstream = downstream
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of still water at two depths released at the middle.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        depth = np.where(np.arange(self.n) < self.n // 2, self.upstream, self.downstream).astype(float)
+    def _build_system(self) -> System:
+        """Return the system of still water at two depths released at the middle."""
+        depth = np.where(np.arange(self.n_cells) < self.n_cells // 2, self.upstream, self.downstream).astype(float)
         space = LatticeSpace(
-            self.n,
-            spacing=self.length / self.n,
+            self.n_cells,
+            spacing=self.length / self.n_cells,
             boundary={'h': 'zero-flux', 'q': 'zero-flux'},
             discretization='finite-volume',
         )
-        channel = ShallowWaterElement('channel', h=depth, q=np.zeros(self.n), g=self.g, space=space)
+        channel = ShallowWaterElement('channel', h=depth, q=np.zeros(self.n_cells), space=space)
         mass = Interaction(
             'mass',
             roles={'target': 'channel'},
@@ -790,8 +974,13 @@ class ShallowWaterSystem(BaseSystem):
         momentum = Interaction(
             'momentum',
             roles={'target': 'channel'},
+            params={'g': self.g},
             laws=lambda s: [
-                RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.target.g * s.target.h**2 / 2])),
+                RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
             ],
         )
-        self.system_ = System(self.label, elements=[channel], interactions=[mass, momentum], solver=SSPRKSolver())
+        return System(
+            self.label,
+            elements=[channel],
+            interactions=[mass, momentum],
+        )

@@ -18,30 +18,29 @@ from skcomplex.core.components.laws import (
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    TotalisticSpec,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import count, mean, neighbors, series, total
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.laws.utils import neighbors, reduction, series
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
     GillespieSolver,
     GradientFlowSolver,
     IterationSolver,
     MetropolisSolver,
     MinimizeSolver,
-    RK4Solver,
+    RungeKuttaSolver,
     ScipyODESolver,
+    SDESolver,
 )
-from skcomplex.core.errors import LabelError, SolverError, TagError, ValidationError
+from skcomplex.core.errors import LabelError, TagError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.general.reactions import ReactionInteraction
 
 
-def meadow_system(solver: RK4Solver | str = 'auto') -> System:
+def meadow_system(solver: RungeKuttaSolver | str = 'auto') -> System:
     """Return a system of one nested Lotka-Volterra meadow."""
     return System('ecology', systems=[LotkaVolterraSystem(label='meadow')], solver=solver)
 
@@ -107,9 +106,9 @@ def test_set_params_unknown_own_parameter_raises() -> None:
 
 def test_clone_keeps_components() -> None:
     """Cloning a system keeps its label, components, and settings."""
-    copy = clone(meadow_system(solver=RK4Solver()))
+    copy = clone(meadow_system(solver=RungeKuttaSolver()))
     assert copy.label == 'ecology'
-    assert isinstance(copy.solver, RK4Solver)
+    assert isinstance(copy.solver, RungeKuttaSolver)
     assert copy.get_params()['meadow__prey'] == pytest.approx(40.0)
 
 
@@ -141,8 +140,8 @@ def test_prepare_names_nested_states_by_path() -> None:
 
 def test_prepare_uses_named_solver() -> None:
     """A solver given to the system runs the problem."""
-    system = meadow_system(solver=RK4Solver()).prepare()
-    assert isinstance(system.solver_, RK4Solver)
+    system = meadow_system(solver=RungeKuttaSolver()).prepare()
+    assert isinstance(system.solver_, RungeKuttaSolver)
     assert system.simulate(until=1.0, dt=0.01).times[-1] == pytest.approx(1.0)
 
 
@@ -154,9 +153,33 @@ def test_prepare_compiles_for_the_named_backend() -> None:
 
 
 def test_prepare_rejects_bad_solver() -> None:
-    """A solver that is neither 'auto' nor a solver raises an error."""
+    """A solver that is neither 'auto', a name, nor a solver raises an error."""
     with pytest.raises(ValidationError, match="solver of the system 'ecology' must be 'auto'"):
         meadow_system(solver='fast').prepare()
+
+
+def test_prepare_checks_the_options_of_its_solver_and_backend() -> None:
+    """A solver or a backend with an invalid option fails when the system is prepared, before it compiles."""
+    system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], solver=ScipyODESolver(method='bogus'))
+    with pytest.raises(ValidationError, match="method of ScipyODESolver is 'bogus'"):
+        system.prepare()
+    assert not hasattr(system, '_problem')
+    system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], backend=NumbaBackend(parallel='yes'))
+    with pytest.raises(ValidationError, match='parallel of NumbaBackend'):
+        system.prepare()
+
+
+def test_prepare_compiles_for_a_backend_given_by_name() -> None:
+    """A backend given by name is the one the problem is compiled for, and a solver by name runs it."""
+    system = System(
+        'ecology',
+        systems=[LotkaVolterraSystem(label='meadow')],
+        solver='runge_kutta',
+        solver_params={'dt': 0.01},
+        backend='numba',
+    ).prepare()
+    assert system._problem.backend == 'numba'
+    assert isinstance(system.solver_, RungeKuttaSolver)
 
 
 def test_nested_system_runs_in_parent() -> None:
@@ -177,19 +200,19 @@ class _Consensus(Interaction):
         """Set the pull toward the neighbours or toward the mean."""
         super()._prepare(context)
         x = context.target.x
-        pull = neighbors(context.target.other.x - x) if self.over == 'neighbours' else mean(x) - x
+        pull = neighbors(context.target.other.x - x) if self.over == 'neighbours' else reduction(x, kind='mean') - x
         self.laws_: list[BaseLaw] = [RateLaw(x.diff(context.t), pull)]
 
 
 def test_prepare_writes_reductions_readably():
     """Test that sums over neighbours and means over a group appear in the equations by the states they read."""
     nodes = Element('nodes', values={'x': [1.0, 0.0, 0.0]}, space=NetworkSpace(nx.path_graph(3)))
-    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, size=3)
+    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, n_members=3)
     system = System(
         elements=[nodes, crowd],
         interactions=[_Consensus('consensus'), _Consensus('pull', target='crowd', over='group')],
     ).prepare()
-    assert system.equations_['nodes.x[i]'] == "neighbors(-nodes.x[i] + nodes.x[j], reduce='sum')"
+    assert system.equations_['nodes.x[i]'] == "neighbors(-nodes.x[i] + nodes.x[j], kind='sum')"
     assert system.equations_['crowd.x[i]'] == 'mean(crowd.x) - crowd.x[i]'
     assert not any(re.search(r'(?<![\w.])_\w', equation) for equation in system.equations_.values())
 
@@ -210,10 +233,10 @@ class _Rules(Interaction):
         """Set a named function rule, then a totalistic rule, of the cells."""
         super()._prepare(context)
         alive = context.target.alive
-        around = RadiusNeighborhood(1, center=True)
+        around = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_: list[BaseLaw] = [
             UpdateLaw(alive, _keep, neighborhood=around),
-            UpdateLaw(alive, TotalisticSpec({1: 1}), neighborhood=around, label='parity'),
+            UpdateLaw(alive, {1: 1}, neighborhood=around, label='parity', rule='totalistic'),
         ]
 
 
@@ -221,7 +244,7 @@ def test_prepare_writes_local_rules_by_their_names():
     """Test that local rules appear in the equations by name and the neighbours they read, one after the other."""
     cells = Element('cells', values={'alive': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
     system = System(elements=[cells], interactions=[_Rules('rules')]).prepare()
-    reads = "neighbors(cells.alive, reduce='each')"
+    reads = "neighbors(cells.alive, kind='each')"
     assert system.equations_ == {'cells.alive[i]': f'keep({reads}), then parity({reads})'}
 
 
@@ -262,7 +285,7 @@ def _process(kind: str, solver: object = 'auto') -> System:
     ('kind', 'solver', 'form', 'default'),
     [
         ('ode', 'auto', 'ordinary differential equations', ScipyODESolver),
-        ('sde', 'auto', 'stochastic differential equations', EulerMaruyamaSolver),
+        ('sde', 'auto', 'stochastic differential equations', SDESolver),
         ('jump', 'auto', 'jump process', GillespieSolver),
         ('dae', 'auto', 'differential-algebraic equations', ScipyODESolver),
         ('map', 'auto', 'discrete map', IterationSolver),
@@ -278,17 +301,17 @@ def test_prepare_infers_the_problem_and_its_solver(kind, solver, form, default):
     assert system.form_ == form
     assert isinstance(system.solver_, default)
     step = 1.0 if kind == 'map' else 0.5
-    end = system.simulate(until=1.0, dt=step, random_state=0).times[-1]
+    end = system.set_params(random_state=0).prepare().simulate(until=1.0, dt=step).times[-1]
     assert end == pytest.approx(0.0 if default is MinimizeSolver else 1.0)
 
 
 def test_prepare_names_the_solvers_of_a_map_given_an_ode_solver():
     """Test that a map prepared with an ODE solver raises an error naming the map and the solvers that run it."""
     with pytest.raises(
-        SolverError,
-        match=r'does not support the laws UpdateLaw.*a discrete map, which .*IterationSolver',
+        TagError,
+        match=r"RungeKuttaSolver\(method='rk4'\) does not fit the time discrete.*The laws fit .*IterationSolver",
     ):
-        _process('map', RK4Solver()).prepare()
+        _process('map', RungeKuttaSolver()).prepare()
 
 
 class _Conversion(Interaction):
@@ -309,10 +332,10 @@ class _Conversion(Interaction):
 def test_one_reaction_runs_as_jumps_or_as_its_mean_with_two_solvers():
     """Test that one conversion runs as a jump process by default and as its mean `100 exp(-t)` with an ODE solver."""
     elements = [Element('A', values={'n': 100.0}), Element('B', values={'n': 0.0})]
-    jumps = System(elements=elements, interactions=[_Conversion('convert')]).prepare()
+    jumps = System(elements=elements, interactions=[_Conversion('convert')], random_state=0).prepare()
     mean = clone(jumps).set_params(solver=ScipyODESolver()).prepare()
     assert (jumps.form_, mean.form_) == ('jump process', 'ordinary differential equations')
-    assert float(jumps.simulate(until=1.0, random_state=0).get_values('A.n')[-1]).is_integer()
+    assert float(jumps.simulate(until=1.0).get_values('A.n')[-1]).is_integer()
     assert mean.simulate(until=1.0).get_values('A.n')[-1] == pytest.approx(100 * np.exp(-1), rel=1e-4)
 
 
@@ -403,25 +426,36 @@ class _Attraction(Interaction):
         """Set the pull of every member towards the others."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [RateLaw(x.diff(context.t), total(context.target.other.x - x) / count())]
+        self.laws_: list[BaseLaw] = [
+            RateLaw(x.diff(context.t), reduction(context.target.other.x - x) / reduction(1, kind='count')),
+        ]
 
 
 class _Majority(Interaction):
     """Interaction that pulls every member of a hyperedge towards the mean of its members."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = 'hyperedges') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull towards the mean of the members of the hyperedge."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.member.x.diff(s.t), 2.0 * (mean(s.members.x, over=s.members) - s.member.x))]
+        self.laws_ = [
+            RateLaw(s.member.x.diff(s.t), 2.0 * (reduction(s.members.x, kind='mean', over=s.members) - s.member.x)),
+        ]
 
 
 def test_prepare_names_the_other_members_a_law_reads():
     """Test that equations name the other member of a group as `[j]` and those of a hyperedge as `[j0]`, `[j1]`."""
-    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, size=3)
+    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, n_members=3)
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(elements=[crowd, nodes], interactions=[_Attraction('attraction'), _Majority('majority')]).prepare()
@@ -432,7 +466,7 @@ def test_prepare_names_the_other_members_a_law_reads():
 
 
 def test_prepare_reduces_over_the_members_of_a_hyperedge():
-    """Test that `mean(..., over=s.members)` on a hyperedge pulls its three members to their mean, and others not."""
+    """Test that a mean over `s.members` on a hyperedge pulls its three members to their mean, and others not."""
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(elements=[nodes], interactions=[_Majority('majority')]).prepare()
@@ -455,7 +489,9 @@ class _Lookup(Interaction):
 
 
 def test_prepare_keeps_the_breakpoints_of_a_lookup_table():
-    """Test that a table read through an interaction keeps its breakpoints, so the state falls at the rate 2 above 1."""
+    """Test that a table read through an interaction keeps its breakpoints, so the state falls at the rate 2 above
+    1.
+    """
     system = System(elements=[Element('stock', values={'x': 2.0})], interactions=[_Lookup('lookup')]).prepare()
     assert '< 0.25' in system.equations_['stock.x']
     assert system.simulate(until=0.5, dt=0.5).get_values('stock.x')[-1] == pytest.approx(1.0)
@@ -468,7 +504,7 @@ def _growth(label: str, target: str) -> Interaction:
 
 def test_prepare_checks_every_component():
     """Test that preparing a system checks its components, which reject their invalid labels."""
-    with pytest.raises(LabelError, match='Label 1'):
+    with pytest.raises(LabelError, match='must be a string'):
         System(elements=[Element(1, values={'n': 1.0})]).prepare()
 
 
@@ -503,7 +539,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
     point = Element('p', values={'x': 0.9, 'y': 0.5, "x'": 1.0, "y'": 0.0})
     trajectory = System(elements=[point], space=space).prepare().simulate(until=0.2, dt=0.2)
     assert trajectory.get_values('p.x')[-1] == pytest.approx(0.1)
-    gas = Element('gas', values={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, size=1)
+    gas = Element('gas', values={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, n_members=1)
     trajectory = System(elements=[gas], space=space).prepare().simulate(until=0.2, dt=0.1)
     assert trajectory.get_values('gas.x')[-1] == pytest.approx([0.15])
     assert trajectory.get_values("gas.x'")[-1] == pytest.approx([1.0])
@@ -512,7 +548,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
 def test_tags_follow_the_laws_of_the_components():
     """Test that a system of a rate and a noise interaction is stochastic, with both law kinds."""
     noisy = ReactionInteraction('growth', target='stock', products={'n': 1}, mode='langevin')
-    tags = System(elements=[Element('stock', values={'n': 1.0})], interactions=[noisy]).get_tags()
+    tags = System(elements=[Element('stock', values={'n': 1.0})], interactions=[noisy]).get_tags().system_tags
     assert (tags.laws, tags.randomness, tags.time, tags.space, tags.domains) == (
         {'rate', 'noise'},
         'stochastic',
@@ -526,10 +562,37 @@ def test_tags_reject_elements_on_spaces_that_nothing_joins():
     """Test that elements on a lattice and on a network, in a system without a space, disagree on the space."""
     cells = Element('cells', values={'n': 1.0}, space=LatticeSpace((3,)))
     nodes = Element('nodes', values={'n': 1.0}, space=NetworkSpace(nx.cycle_graph(3)))
-    with pytest.raises(TagError, match=r"The components 'cells' and 'nodes' disagree on the tag 'space'"):
+    with pytest.raises(TagError, match=r"Element 'cells' and Element 'nodes' disagree on the space"):
         System(elements=[cells, nodes]).get_tags()
-    assert System(elements=[cells, nodes], space=ContinuousSpace(n_dim=2)).get_tags().space == {
+    assert System(elements=[cells, nodes], space=ContinuousSpace(n_dim=2)).get_tags().system_tags.space == {
         'continuous',
         'lattice',
         'network',
     }
+
+
+def _harvest(s):
+    """Return the harvest of a fishery, the catch rate of the interaction times the fish."""
+    return s.fishing.q * s.fish.n
+
+
+def test_observables_read_the_parameters_of_interactions():
+    """An observable reads a parameter of an interaction by its label, as it reads a state by its element."""
+    fishing = Interaction(
+        'fishing',
+        roles={'target': 'fish'},
+        laws=lambda s: [RateLaw(s.target.n.diff(s.t), -s.q * s.target.n)],
+        params={'q': 0.2},
+    )
+    system = System(
+        elements=[Element('fish', values={'n': 100.0})],
+        interactions=[fishing],
+        observables=[Observable('harvest', _harvest)],
+        until=1.0,
+        dt=1.0,
+    )
+    trajectory = system.prepare().simulate()
+    harvest = trajectory.get_values('harvest')
+    np.testing.assert_allclose(harvest, 0.2 * trajectory.get_values('fish.n'))
+    trajectory = system.set_params(fishing__q=0.5).prepare().simulate()
+    np.testing.assert_allclose(trajectory.get_values('harvest'), 0.5 * trajectory.get_values('fish.n'))

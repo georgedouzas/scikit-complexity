@@ -6,12 +6,14 @@ The network is Raman's toy network by default.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import MetabolicCellElement, ToyFluxBalanceInteraction
 
 
@@ -29,45 +31,83 @@ class ElementaryFluxModesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Raman 2021
+        - Schuster and Hilgetag 1994
+        - Schilling et al. 2000
+        - Gagneur and Klamt 2004
 
     Examples:
         >>> from skcomplex.core.analysis import elementary_modes
         >>> from skcomplex.systems.biology.systems_biology import ElementaryFluxModesSystem
-        >>> analysis = elementary_modes(ElementaryFluxModesSystem().prepare().system_, normalize='cell.v_b1')
+        >>> analysis = elementary_modes(ElementaryFluxModesSystem().prepare().system_, scale_to='cell.v_b1')
         >>> analysis.modes.shape[0]
         2
     """
 
-    field = 'biology/systems_biology'
-    topics = ('elementary flux modes', 'extreme pathways', 'linear program', 'metabolism', 'static')
-    references = ('Raman 2021', 'Schuster and Hilgetag 1994', 'Schilling et al. 2000', 'Gagneur and Klamt 2004')
-    until = 0.0
+    _topics = ('elementary flux modes', 'extreme pathways', 'linear program', 'metabolism', 'static')
 
     def __init__(
         self,
-        knockouts: Sequence[str] = (),
         *,
+        knockouts: Sequence[str] = (),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.knockouts = knockouts
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the toy network of Raman.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the toy network of Raman."""
         closed = {f'{bound}_{name}': 0.0 for name in self.knockouts for bound in ('lower', 'upper')}
         network = ToyFluxBalanceInteraction('fba')
         cell = MetabolicCellElement('cell', values=network.get_values() | closed)
-        self.system_ = System(self.label, elements=[cell], interactions=[network])
+        return System(self.label, elements=[cell], interactions=[network])

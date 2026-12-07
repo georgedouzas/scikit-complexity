@@ -11,7 +11,6 @@ import numpy as np
 import numpy.typing as npt
 from sage.sets.real_set import RealSet
 
-from ....core.base import BaseSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
@@ -41,7 +40,7 @@ class EvolutionInteraction(Interaction):
     - `'best-mutant'`: every member draws a mutant, and the fittest mutant spreads when it beats the fittest strategy.
 
     Each gene of an offspring mutates with probability `mutation` by the rule `change`, or a function
-    `mutation(strategy, rng)` returns the mutated copy. The fitness is a state of the members, or the function
+    `mutation(strategy, random_state)` returns the mutated copy. The fitness is a state of the members, or the function
     `evaluate(strategies, system)`, which the replacement writes into the fitness state.
 
     Unlike `ImitationInteraction`, by which members copy neighbours, it replaces strategies by the offspring of the
@@ -77,8 +76,8 @@ class EvolutionInteraction(Interaction):
             replacement.
 
         mutation:
-            The probability that a gene mutates, or a function `mutation(strategy, rng)` that returns the mutated copy
-            of a strategy.
+            The probability that a gene mutates, or a function `mutation(strategy, random_state)` that returns the
+            mutated copy of a strategy.
 
         elite:
             The number of fittest strategies copied unchanged, in the generational replacement.
@@ -117,6 +116,15 @@ class EvolutionInteraction(Interaction):
         phase:
             The phase of the step the generation runs in, or `None` for the default phase.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
+            `system.get_parameter(name, agent)`.
+
     Raises:
         ValidationError:
             A variant is unknown, a probability is outside `[0, 1]`, the mutation is neither a probability nor a
@@ -136,9 +144,9 @@ class EvolutionInteraction(Interaction):
         50
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
-    draws = True
+    _draws = True
 
     def __init__(
         self,
@@ -163,8 +171,10 @@ class EvolutionInteraction(Interaction):
         evaluate: Callable[[Array, SystemViewProtocol], Array] | None = None,
         reset: Mapping[str, float] | None = None,
         phase: str | None = None,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.strategy = strategy
         self.fitness = fitness
@@ -218,7 +228,7 @@ class EvolutionInteraction(Interaction):
                 error_msg = f'The {name} probability of {self.label!r} is {value!r}. Give a value in [0, 1].'
                 raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown variant, a bad probability, or an invalid count.
 
         Raises:
@@ -226,9 +236,9 @@ class EvolutionInteraction(Interaction):
                 The type declares states, a variant is unknown, a probability is outside `[0, 1]`, the mutation is
                 neither a probability nor a function, a count is invalid, or the evaluation is not callable.
         """
-        super()._check_arguments()
-        self._check_variant('selection', self.selection, SELECTIONS, (BaseSpec,))
-        self._check_variant('replacement', self.replacement, REPLACEMENTS, (BaseSpec,))
+        super()._check()
+        self._check_variant('selection', self.selection, SELECTIONS, custom=True)
+        self._check_variant('replacement', self.replacement, REPLACEMENTS, custom=True)
         for name, value, variants in (
             ('change', self.change, CHANGES),
             ('parents', self.parents, PARENTS),
@@ -258,7 +268,7 @@ class EvolutionInteraction(Interaction):
 
         It is the parameter of the system when the class declares it as one.
         """
-        value = getattr(self, self._get_parameter(name))
+        value = self._get_law_params()[self._get_parameter(name)]
         if self._declares(self._get_parameter(name)) or isinstance(value, int | float):
             return self._get_parameter_value(name, system)
         return 0.0
@@ -388,7 +398,7 @@ class EvolutionInteraction(Interaction):
 
     def _breed_generation(self, flat: Array, fitness: Array, system: SystemViewProtocol) -> Array:
         """Return the strategies of the next generation, one row per member."""
-        rng = system.rng
+        rng = system.random_state
         parents = flat[self._select(fitness, len(flat), rng)]
         children = self._get_cross(parents, self._get_value('crossover', system), rng)
         children = self._mutate(children, self._get_value('mutation', system), rng, flat)
@@ -408,7 +418,7 @@ class EvolutionInteraction(Interaction):
 
         The events happen one after the other.
         """
-        rng, probability = system.rng, self._get_value('mutation', system)
+        rng, probability = system.random_state, self._get_value('mutation', system)
         strategies, fitness = flat.copy(), fitness.copy()
         for _ in range(len(strategies)):
             parent = int(self._select(fitness, 1, rng)[0])
@@ -429,7 +439,7 @@ class EvolutionInteraction(Interaction):
 
         It also returns the dead members.
         """
-        rng = system.rng
+        rng = system.random_state
         dead = rng.random(len(flat)) < self._get_value('death', system)
         if not dead.any():
             return flat, dead
@@ -456,9 +466,14 @@ class EvolutionInteraction(Interaction):
         if not count:
             return flat, replaced
         others = np.arange(len(flat)) if replaced.all() else np.flatnonzero(~replaced)
-        parents = others[self._select(fitness[others], count, system.rng)]
+        parents = others[self._select(fitness[others], count, system.random_state)]
         strategies = flat.copy()
-        strategies[replaced] = self._mutate(flat[parents], self._get_value('mutation', system), system.rng, flat)
+        strategies[replaced] = self._mutate(
+            flat[parents],
+            self._get_value('mutation', system),
+            system.random_state,
+            flat,
+        )
         return strategies, replaced
 
     def _breed_best_mutant(
@@ -472,7 +487,7 @@ class EvolutionInteraction(Interaction):
 
         A member takes it when it is fitter or all mutated.
         """
-        mutants = self._mutate(flat, self._get_value('mutation', system), system.rng, flat)
+        mutants = self._mutate(flat, self._get_value('mutation', system), system.random_state, flat)
         mutated = np.any(mutants != flat, axis=1)
         if not mutated.any():
             return flat

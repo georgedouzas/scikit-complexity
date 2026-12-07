@@ -6,29 +6,30 @@ The impact is social.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
-from ....core.components.interactions import Interaction, RandomPartition
+from ....core.components.elements import Element
+from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import mean, where
+from ....core.components.laws.utils import draw, reduction, where
 from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
-TRIPLES = RandomPartition(3)
+GROUPS = ('partition', 'sample')
 
 
 @runtime_checkable
@@ -54,26 +55,26 @@ class PersuaderElement(Element):
         opinion:
             The initial opinion, 0 or 1.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import PersuaderElement
-        >>> group = PersuaderElement('people', opinion=1.0, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = PersuaderElement('people', opinion=1.0, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'PersuaderElement', 10)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
 
 
@@ -96,13 +97,13 @@ class CitizenElement(Element):
         opinion:
             The initial opinion, 0 or 1.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CitizenElement
-        >>> group = CitizenElement('citizens', opinion=1.0, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = CitizenElement('citizens', opinion=1.0, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('citizens', 'CitizenElement', 10)
     """
 
@@ -111,30 +112,24 @@ class CitizenElement(Element):
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
 
 
 @runtime_checkable
 class InfluenceeView(AgentViewProtocol, Protocol):
-    """View of an agent of the social impact system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the social impact system, with its `opinion`."""
 
     opinion: float
-    persuasiveness: float
-    supportiveness: float
-    exponent: float
-    noise: float
 
 
 class InfluenceeElement(Element):
     """Agent of the social impact system.
 
-    It holds an opinion of -1 or 1, a persuasiveness, and a supportiveness.
+    It holds an opinion of -1 or 1. The impact holds the persuasiveness and the supportiveness of every agent, the decay
+    of the distance, and the noise.
 
     Args:
         label:
@@ -143,25 +138,13 @@ class InfluenceeElement(Element):
         opinion:
             The initial opinion, -1 or 1.
 
-        persuasiveness:
-            The strength with which the agent persuades agents of the other opinion.
-
-        supportiveness:
-            The strength with which the agent supports agents of its opinion.
-
-        exponent:
-            The exponent of the distance by which impact decays.
-
-        noise:
-            The half-width of the uniform random field added to the impact on every agent and step.
-
         x:
             The column of the cell of the agent on a lattice, one per agent or shared.
 
         y:
             The row of the cell of the agent on a lattice, one per agent or shared.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
         space:
@@ -169,33 +152,25 @@ class InfluenceeElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import InfluenceeElement
-        >>> group = InfluenceeElement('people', opinion=-1.0, size=4)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = InfluenceeElement('people', opinion=-1.0, n_members=4)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'InfluenceeElement', 4)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,
         label: str,
         *,
         opinion: Annotated[object, ZZ] = 1.0,
-        persuasiveness: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        supportiveness: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        exponent: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        noise: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         x: object = 0,
         y: object = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.opinion = opinion
-        self.persuasiveness = persuasiveness
-        self.supportiveness = supportiveness
-        self.exponent = exponent
-        self.noise = noise
         self.x = x
         self.y = y
 
@@ -213,19 +188,19 @@ class DiscussionsInteraction(Interaction):
         among:
             The path of the group of citizens.
 
-        along:
-            The random groups of the discussions, such as `RandomPartition(3)` for groups of three citizens, the last
-            group holding the remainder.
+        size:
+            The number of citizens of every random group of the discussions, such as 3, the last group holding the
+            remainder.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import RandomPartition
         >>> from skcomplex.systems.social.opinion_dynamics import DiscussionsInteraction
-        >>> DiscussionsInteraction('talks', among='citizens', along=RandomPartition(4)).along
-        RandomPartition(size=4)
+        >>> DiscussionsInteraction('talks', among='citizens', size=4).along_params
+        {'size': 4}
     """
 
-    def __init__(self, label: str, *, among: Role, along: RandomPartition = TRIPLES) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label: str, *, among: Role, size: int = 3) -> None:
+        super().__init__(label, among=among, along='partition', along_params={'size': size})
+        self.size = size
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the opinion of every citizen to 1 when most members of its group hold 1, and to 0 otherwise.
@@ -235,8 +210,50 @@ class DiscussionsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        majority = where(mean(context.members.opinion, over=context.members) > 1 / 2, 1, 0)
+        majority = where(reduction(context.members.opinion, kind='mean', over=context.members) > 1 / 2, 1, 0)
         self.laws_ = [UpdateLaw(context.member.opinion, majority)]
+
+
+class SampledDiscussionsInteraction(Interaction):
+    """Discussions of the Galam system in groups sampled with replacement.
+
+    Every citizen draws its own group of citizens uniformly with replacement, possibly itself, and adopts the majority
+    opinion of the group, drawn again at every step. Every draw holds opinion 1 with the share `p` of the group, so the
+    share of the next step is binomial around the mean-field recursion `R(p)`, such as `3 p^2 - 2 p^3` for groups of
+    three. A tie in a group of even size goes to opinion 0, the status quo.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the group of citizens.
+
+        size:
+            The number of citizens each citizen draws.
+
+    Examples:
+        >>> from skcomplex.systems.social.opinion_dynamics import SampledDiscussionsInteraction
+        >>> SampledDiscussionsInteraction('talks', target='citizens', size=5).size
+        5
+    """
+
+    def __init__(self, label: str, *, target: Role, size: int = 3) -> None:
+        super().__init__(label)
+        self.target = target
+        self.size = size
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the opinion of every citizen to 1 when most of its sampled group holds 1, and to 0 otherwise.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        share = reduction(context.target.opinion, kind='mean', over=context.target)
+        votes = sum(where(draw(f'pick_{index}', 'uniform') < share, 1, 0) for index in range(self.size))
+        self.laws_ = [UpdateLaw(context.target.opinion, where(votes > self.size / 2, 1, 0))]
 
 
 class SocialImpactInteraction(Interaction):
@@ -255,18 +272,43 @@ class SocialImpactInteraction(Interaction):
         target:
             The path of the group of agents.
 
+        exponent:
+            The exponent `a` of the distance by which impact decays.
+
+        noise:
+            The half-width of the uniform random field `h_i` added to the impact on every agent and step.
+
+        persuasiveness:
+            The strength `t_i` with which every agent persuades agents of the other opinion.
+
+        supportiveness:
+            The strength `s_i` with which every agent supports agents of its opinion.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactInteraction
-        >>> SocialImpactInteraction('impact', target='people').target
-        'people'
+        >>> SocialImpactInteraction('impact', target='people', noise=0.5).noise
+        0.5
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        exponent: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        persuasiveness: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+        supportiveness: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.exponent = exponent
+        self.noise = noise
+        self.persuasiveness = persuasiveness
+        self.supportiveness = supportiveness
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of every opinion, from the opinions at the start of the step, as the rule of the system.
@@ -281,32 +323,49 @@ class SocialImpactInteraction(Interaction):
     def _update(self, system: SystemView) -> None:
         """Set the opinion of every agent from the opinions at the start of the step."""
         agents = cast(list[InfluenceeView], system.get_agents('target'))
-        opinions = [float(self._get_opinion(agent, system)) for agent in agents]
+        strengths = np.array(
+            [[system.get_parameter(name, agent) for name in ('persuasiveness', 'supportiveness')] for agent in agents],
+        )
+        opinions = [float(self._get_opinion(agent, agents, strengths, system)) for agent in agents]
         for agent, opinion in zip(agents, opinions, strict=True):
             agent.opinion = opinion
 
-    def _get_impact(self, agent: InfluenceeView, system: SystemViewProtocol) -> float:
+    def _get_impact(
+        self,
+        agent: InfluenceeView,
+        agents: list[InfluenceeView],
+        strengths: Array,
+        system: SystemViewProtocol,
+    ) -> float:
         """Return the net pressure to change on an agent from every agent of the group.
 
-        The agent itself counts from distance 1.
+        The agent itself counts from distance 1, and the strengths hold the persuasiveness and the supportiveness of
+        every agent in a row.
         """
-        agents = [item for item in system.get_agents('target') if isinstance(item, InfluenceeView)]
         locations = np.array([item.location for item in agents], dtype=float)
         distances = np.linalg.norm(locations - np.asarray(agent.location, dtype=float), axis=-1)
         distances[[item.id == agent.id for item in agents]] = 1.0
-        weights = distances**-agent.exponent
+        weights = distances ** -system.get_parameter('exponent')
         agreement = agent.opinion * np.array([item.opinion for item in agents], dtype=float)
-        persuasion = np.array([item.persuasiveness for item in agents], dtype=float)
-        support = np.array([item.supportiveness for item in agents], dtype=float)
+        persuasion, support = strengths[:, 0], strengths[:, 1]
         return float((weights * persuasion * (1 - agreement)).sum() - (weights * support * (1 + agreement)).sum())
 
-    def _get_opinion(self, agent: InfluenceeView, system: SystemViewProtocol) -> float:
+    def _get_opinion(
+        self,
+        agent: InfluenceeView,
+        agents: list[InfluenceeView],
+        strengths: Array,
+        system: SystemViewProtocol,
+    ) -> float:
         """Return the opposite opinion of an agent under a positive net pressure to change.
 
         Otherwise it is its own.
         """
-        field = system.rng.uniform(-agent.noise, agent.noise)
-        return -agent.opinion if self._get_impact(agent, system) + field > 0 else float(agent.opinion)
+        noise = system.get_parameter('noise')
+        field = system.random_state.uniform(-noise, noise)
+        return (
+            -agent.opinion if self._get_impact(agent, agents, strengths, system) + field > 0 else float(agent.opinion)
+        )
 
 
 class PersuasionInteraction(NeighborhoodsInteraction):
@@ -341,7 +400,7 @@ class PersuasionInteraction(NeighborhoodsInteraction):
     ) -> None:
         super().__init__(label, target=target, phase=phase)
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Convince the neighbours of the first member and of a random neighbour of it.
 
         This happens when the two agree.
@@ -356,7 +415,7 @@ class PersuasionInteraction(NeighborhoodsInteraction):
         agent, *neighbors = cast(list[PersuaderView], members)
         if not neighbors:
             return
-        partner = neighbors[int(system.rng.integers(len(neighbors)))]
+        partner = neighbors[int(system.random_state.integers(len(neighbors)))]
         if partner.opinion != agent.opinion:
             return
         for other in [*neighbors, *partner.get_neighbors()]:
@@ -374,64 +433,101 @@ class SznajdSystem(BaseSystem):
             The NetworkX graph, or `None` for a ring of 50 agents.
 
         share:
-            The share of agents with opinion 1.
-
-        random_state:
-            The seed or generator of the opinions.
+            The probability that each agent starts with opinion 1, so the share that starts with it fluctuates
+            around this value.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sznajd-Weron and Sznajd 2000
+        - Castellano, Fortunato, and Loreto 2009
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import SznajdSystem
-        >>> SznajdSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].size
+        >>> SznajdSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'network', 'consensus')
-    references = ('Sznajd-Weron and Sznajd 2000', 'Castellano, Fortunato, and Loreto 2009')
-    until = 100
+    _topics = ('opinion', 'agents', 'network', 'consensus')
 
     @staticmethod
     def _get_shares(size: int, share: float, random_state: int | np.random.Generator | None) -> Array:
         """Return opinions that are 1 with a probability and 0 otherwise."""
-        return (np.random.default_rng(random_state).random(size) < share).astype(float)
+        return (check_random_state(random_state).random(size) < share).astype(float)
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.graph = graph
         self.share = share
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         graph = self.graph
         graph = nx.cycle_graph(50) if graph is None else graph
         size = nx.number_of_nodes(graph)
         people = PersuaderElement(
             'people',
             opinion=SznajdSystem._get_shares(size, self.share, self.random_state),
-            size=size,
+            n_members=size,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people],
             interactions=[PersuasionInteraction('persuasion', target='people')],
@@ -442,7 +538,10 @@ class SznajdSystem(BaseSystem):
 class GalamMajoritySystem(BaseSystem):
     """The Galam majority system.
 
-    Random groups adopt their majority until one opinion wins. The system has the group `citizens`.
+    Random groups adopt their majority until one opinion wins. With `groups='partition'`, the agents split into
+    disjoint groups at every step. With `groups='sample'`, every agent draws its own group with replacement, possibly
+    itself, so the number of agents with opinion 1 is binomial around the mean-field recursion. The system has the
+    group `citizens`.
 
     Args:
         n_agents:
@@ -451,62 +550,123 @@ class GalamMajoritySystem(BaseSystem):
         group_size:
             The number of agents in each discussion group.
 
+        groups:
+            How the groups form, `'partition'` for disjoint random groups or `'sample'` for a group per agent drawn
+            with replacement.
+
         share:
             The share of agents with opinion 1.
-
-        random_state:
-            The seed or generator of the opinions.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Galam 2002
+        - Castellano, Fortunato, and Loreto 2009
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import GalamMajoritySystem
-        >>> GalamMajoritySystem(30, random_state=0).prepare().system_.elements[0].size
+        >>> GalamMajoritySystem(n_agents=30, random_state=0).prepare().system_.elements[0].n_members
         30
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'majority', 'consensus')
-    references = ('Galam 2002', 'Castellano, Fortunato, and Loreto 2009')
-    until = 20
+    _topics = ('opinion', 'agents', 'majority', 'consensus')
 
     def __init__(
         self,
-        n_agents: int = 300,
         *,
+        n_agents: int = 300,
         group_size: int = 3,
+        groups: str = 'partition',
         share: float = 0.4,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.group_size = group_size
+        self.groups = groups
         self.share = share
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error for groups that are neither `'partition'` nor `'sample'`.
+
+        Raises:
+            ValidationError:
+                The groups are unknown.
+        """
+        super()._check()
+        if self.groups not in GROUPS:
+            error_msg = f'{type(self).__name__} has no groups {self.groups!r}. Use one of {", ".join(GROUPS)}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         citizens = CitizenElement(
             'citizens',
             opinion=SznajdSystem._get_shares(self.n_agents, self.share, self.random_state),
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
-        self.system_ = System(
-            self.label,
-            elements=[citizens],
-            interactions=[DiscussionsInteraction('talks', among='citizens', along=RandomPartition(self.group_size))],
-        )
+        return System(self.label, elements=[citizens], interactions=[self._get_discussions()])
+
+    def _get_discussions(self) -> Interaction:
+        """Return the discussions of the groups the system forms.
+
+        Returns:
+            discussions:
+                The interaction that sets every agent to the majority of its group.
+        """
+        if self.groups == 'partition':
+            return DiscussionsInteraction('talks', among='citizens', size=self.group_size)
+        return SampledDiscussionsInteraction('talks', target='citizens', size=self.group_size)
 
 
 class SocialImpactSystem(BaseSystem):
@@ -515,11 +675,8 @@ class SocialImpactSystem(BaseSystem):
     The persuasiveness and the supportiveness are random. The system has the group `people`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The number of columns and rows of the grid.
 
         share:
             The share of agents with opinion 1, the others holding -1.
@@ -530,69 +687,108 @@ class SocialImpactSystem(BaseSystem):
         noise:
             The half-width of the uniform random field.
 
-        random_state:
-            The seed or generator of the opinions and strengths.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Nowak, Szamrej, and Latané 1990
+        - Castellano, Fortunato, and Loreto 2009
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactSystem
-        >>> SocialImpactSystem(4, 5, random_state=0).prepare().system_.elements[0].size
+        >>> SocialImpactSystem(shape=(4, 5), random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('opinion', 'agents', 'grid', 'clusters')
-    references = ('Nowak, Szamrej, and Latané 1990', 'Castellano, Fortunato, and Loreto 2009')
-    until = 20
+    _topics = ('opinion', 'agents', 'grid', 'clusters')
 
     def __init__(
         self,
-        width: int = 15,
-        height: int = 15,
         *,
+        shape: Sequence[int] = (15, 15),
         share: float = 0.5,
         exponent: float = 2.0,
         noise: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.share = share
         self.exponent = exponent
         self.noise = noise
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        size = self.width * self.height
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        size = self.shape[0] * self.shape[1]
         people = InfluenceeElement(
             'people',
             opinion=2 * SznajdSystem._get_shares(size, self.share, rng) - 1,
-            persuasiveness=rng.random(size),
-            supportiveness=rng.random(size),
-            exponent=self.exponent,
-            noise=self.noise,
-            x=np.arange(size) // self.height,
-            y=np.arange(size) % self.height,
-            size=size,
-            space=LatticeSpace((self.width, self.height), boundary='fixed', capacity=1),
+            x=np.arange(size) // self.shape[1],
+            y=np.arange(size) % self.shape[1],
+            n_members=size,
+            space=LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', capacity=1),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people],
-            interactions=[SocialImpactInteraction('impact', target='people')],
+            interactions=[
+                SocialImpactInteraction(
+                    'impact',
+                    target='people',
+                    exponent=self.exponent,
+                    noise=self.noise,
+                    persuasiveness=rng.random(size),
+                    supportiveness=rng.random(size),
+                ),
+            ],
         )

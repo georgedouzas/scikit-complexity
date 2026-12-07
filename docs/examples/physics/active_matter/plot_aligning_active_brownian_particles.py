@@ -17,7 +17,7 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.active_matter import AligningActiveBrownianParticlesSystem
 
@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
 )
 system = AligningActiveBrownianParticlesSystem(gamma=1.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # The alignment transition
@@ -55,12 +55,12 @@ polarizations = []
 for gamma in strengths:
     system_system = AligningActiveBrownianParticlesSystem(gamma=gamma, random_state=1)
     run = (
-        system_system.set_params(solver=EulerMaruyamaSolver(dt=0.05))
+        system_system.set_params(solver=SDESolver(dt=0.05))
+        .set_params(random_state=1)
         .prepare()
         .simulate(
             until=150,
             dt=1.0,
-            random_state=1,
         )
     )
     polarizations.append(np.abs(run.get_values('polarization')[75:]).mean())

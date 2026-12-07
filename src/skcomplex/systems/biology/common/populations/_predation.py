@@ -36,12 +36,12 @@ class PredationInteraction(Interaction):
             The conversion rate of eaten prey into predators.
 
     Examples:
-        >>> from skcomplex.systems.biology.ecology import PredationInteraction
+        >>> from skcomplex.systems.biology.common.populations import PredationInteraction
         >>> PredationInteraction('hunt', predator='foxes', prey='rabbits', a=0.4, b=0.1).prey
         'rabbits'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

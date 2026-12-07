@@ -43,7 +43,7 @@ class JumpTrajectoriesSolver(OperatorSolver):
     Examples:
         >>> import numpy as np
         >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.core.components.interactions import Interaction
         >>> from skcomplex.core.components.laws.utils import local_operator
         >>> from skcomplex.core.types import Role
@@ -60,8 +60,8 @@ class JumpTrajectoriesSolver(OperatorSolver):
         ...         self.laws_ = [DissipatorLaw(local_operator(s.target.psi, SR.symbol('minus')), self.rate)]
         >>> z = [Observable('z', element='q', variable='z')]
         >>> solver = JumpTrajectoriesSolver()
-        >>> system = System(elements=[QubitElement('q')], interactions=[Decay('decay')], solver=solver).prepare(z)
-        >>> float(system.simulate(until=20.0, dt=1.0, random_state=0, observables=z).get_values('q.z')[-1])
+        >>> system = System(elements=[QubitElement('q')], interactions=[Decay('decay')], observables=z, solver=solver)
+        >>> float(system.set_params(random_state=0, until=20.0, dt=1.0).prepare().simulate().get_values('q.z')[-1])
         -1.0
     """
 
@@ -95,4 +95,4 @@ class JumpTrajectoriesSolver(OperatorSolver):
 
         Its seed is drawn from the random number generator.
         """
-        solver.start(self._start_state(x), t, seed=int(self.rng_.integers(MAX_SEED)))
+        solver.start(self._start_state(x), t, seed=int(self.random_state_.integers(MAX_SEED)))

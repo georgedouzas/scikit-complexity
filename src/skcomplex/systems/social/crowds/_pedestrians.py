@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -12,16 +12,17 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, exp, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw, RateLaw
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.elements import PointElement
 from ...general.gradients import GradientInteraction
+
+SOCIAL_FORCE_SOLVER = RungeKuttaSolver(dt=0.05)
 
 
 class MotivationInteraction(Interaction):
@@ -52,7 +53,7 @@ class MotivationInteraction(Interaction):
         1.34
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -136,9 +137,9 @@ class SocialRepulsionInteraction(Interaction):
         self.falloff = falloff
         self.radius = radius
 
-    def _get_within(self) -> RadiusNeighborhood:
+    def _get_within(self) -> Neighborhood:
         """Return the neighbourhood of the cutoff, whose pairs of walkers repel."""
-        return RadiusNeighborhood(self.cutoff)
+        return Neighborhood('radius', {'radius': self.cutoff})
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the energy of a pair of walkers, which pushes both apart along the line between them.
@@ -224,58 +225,93 @@ class SocialForceSystem(BaseSystem):
         speed:
             The desired speed.
 
-        random_state:
-            The seed or generator of the initial positions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Helbing and Molnár 1995
+        - Helbing 2001
 
     Examples:
         >>> from skcomplex.systems.social.crowds import SocialForceSystem
-        >>> [group.size for group in SocialForceSystem(5).prepare().system_.elements]
+        >>> [group.n_members for group in SocialForceSystem(n_walkers=5, random_state=0).prepare().system_.elements]
         [5, 5]
     """
 
-    field = 'social/crowds'
-    topics = ('pedestrians', 'particles', 'lanes', 'self-organization')
-    references = ('Helbing and Molnár 1995', 'Helbing 2001')
-    until = 20.0
-    dt = 0.2
+    _topics = ('pedestrians', 'particles', 'lanes', 'self-organization')
 
     def __init__(
         self,
-        n_walkers: int = 20,
         *,
+        n_walkers: int = 20,
         length: float = 10.0,
         speed: float = 1.34,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOCIAL_FORCE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_walkers = n_walkers
         self.length = length
         self.speed = speed
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         cutoff = 2.0
         corridor = ContinuousSpace(extent=(self.length, self.length), boundary='periodic')
         walkers = [
             PointElement(
                 label,
                 x=rng.uniform([0.0, 0.5], [self.length, self.length - 0.5], (self.n_walkers, 2)),
-                size=self.n_walkers,
+                n_members=self.n_walkers,
                 space=corridor,
             )
             for label in ('rightward', 'leftward')
@@ -291,10 +327,9 @@ class SocialForceSystem(BaseSystem):
             SocialRepulsionInteraction(f'{first}_{second}', first=first, second=second, cutoff=cutoff)
             for first, second in pairs
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=walkers,
             interactions=interactions,
             space=corridor,
-            solver=RK4Solver(dt=0.05),
         )

@@ -9,12 +9,12 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import relax
 from skcomplex.core.components.laws.utils._relaxations import relaxation_of
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
-CROSS = RadiusNeighborhood(1, metric='manhattan', center=True)
-LINE = LatticeNeighborhood(((-1,), (0,), (1,)))
+CROSS = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
+LINE = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 VALUES = {'neurons': 'potential', 'pile': 'height'}
 
 
@@ -44,10 +44,10 @@ def test_relax_keeps_its_rules_drive_and_settings():
     topple = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS)
     settle = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS)
     drop = UpdateLaw(height, lambda values, **kwargs: values + 1, arrays=True)
-    relaxation = relaxation_of(relax(height, [topple, settle], bool, drive=drop, max_iterations=7))
+    relaxation = relaxation_of(relax(height, [topple, settle], bool, drive=drop, max_iter=7))
     assert relaxation.rules == (topple, settle)
     assert relaxation.drive == (drop,)
-    assert relaxation.max_iterations == 7
+    assert relaxation.max_iter == 7
     assert relaxation_of(height + 1) is None
 
 
@@ -96,6 +96,33 @@ def _sandpile(symbolic):
         return [UpdateLaw(height, relax(height, topple, lambda z: bool((z < 4).all()), drive=drive))]
 
     return laws
+
+
+def _is_stable(heights):
+    """Return whether no site holds four grains."""
+    return bool((heights < 4).all())
+
+
+def test_relax_records_the_profile_of_a_single_toppling():
+    """Test that one site of four grains topples once, with the size 1, the duration 1, and the profile `(1,)`."""
+
+    def laws(s):
+        """Return the Bak-Tang-Wiesenfeld rule relaxed until no site holds four grains."""
+        height = Interaction._get_symbolic(s.target, s.t).height
+        topple = UpdateLaw(
+            height,
+            lambda z, *n, **kwargs: z - 4 * (z >= 4) + sum(m >= 4 for m in n[1:]),
+            neighborhood=CROSS,
+        )
+        return [UpdateLaw(height, relax(height, topple, _is_stable, activity=lambda z: z >= 4), label='avalanche')]
+
+    heights = np.zeros(9)
+    heights[4] = 4
+    rule = Interaction('laws', roles={'target': 'pile'}, laws=laws)
+    space = LatticeSpace((3, 3), boundary='fixed')
+    system = System(elements=[Element('pile', values={'height': heights}, space=space)], interactions=[rule])
+    (record,) = system.prepare().simulate(until=1, dt=1).events
+    assert (record.size, record.duration, record.profile) == (1, 1, (1,))
 
 
 def test_relax_reads_the_values_of_the_namespace_and_an_update_law_drive():

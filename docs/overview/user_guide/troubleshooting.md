@@ -24,7 +24,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    system.set_params(solver=IterationSolver()).prepare().simulate(until=20)
+    system.set_params(solver=IterationSolver(), until=20).prepare().simulate()
 except SkcomplexError as error:
     name, message = type(error).__name__, str(error)
 name, message
@@ -51,12 +51,12 @@ hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
 )
-system = System(elements=[hares], interactions=[births])
+system = System(elements=[hares], interactions=[births], until=2, dt=1.0)
 try:
-    system.simulate(until=2, dt=1.0)
+    system.simulate()
 except NotPreparedError as error:
     message = str(error)
-message, system.prepare().simulate(until=2, dt=1.0).get_values('hares.x').round(1).tolist()
+message, system.prepare().simulate().get_values('hares.x').round(1).tolist()
 ```
 
 The message reads "The system 'system' must be prepared before it simulates. Call `prepare()` first." The fix calls
@@ -72,14 +72,12 @@ Here the initial state names the hares by the label of the build tutorial, while
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=1, dt=1.0).prepare()
 try:
-    system.prepare().simulate(until=20, initial_state={'hares.x': 10.0})
+    system.simulate(initial_state={'hares.x': 10.0})
 except ValidationError as error:
     message = str(error)
-message, system.prepare().simulate(until=1, dt=1.0, initial_state={'prey.x': 10.0}).get_values('prey.x').round(
-    1
-).tolist()
+message, system.simulate(initial_state={'prey.x': 10.0}).get_values('prey.x').round(1).tolist()
 ```
 
 The message says that `hares.x` is not a state of the system and suggests `prey.x` and `predators.x`. With `prey.x`
@@ -91,21 +89,21 @@ Some objects prepare against an owner, such as a solver against the problem it a
 context, they raise this error.
 
 ```python
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ContextError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    RK4Solver().prepare()
+    RungeKuttaSolver().prepare()
 except ContextError as error:
     message = str(error)
-message, system.set_params(solver=RK4Solver()).prepare().simulate(until=2, dt=1.0).get_values('prey.x').round(
+message, system.set_params(solver=RungeKuttaSolver(), until=2, dt=1.0).prepare().simulate().get_values('prey.x').round(
     1
 ).tolist()
 ```
 
-The message reads "A solver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
+The message reads "RungeKuttaSolver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
 to the system as its `solver`, and `prepare` of the system compiles the problem and prepares the solver on it. The run
 gives 30.0, 46.4, and 68.5 thousand hares.
 
@@ -126,8 +124,8 @@ hold = Interaction(
     roles={'target': 'level'},
     laws=lambda s: [ConstraintLaw(s.target.x, 2.0, target=s.target.x)],
 )
-level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold]).prepare()
-level.simulate(until=1, dt=1.0).get_values('level.x').tolist()
+level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold], until=1, dt=1.0).prepare()
+level.simulate().get_values('level.x').tolist()
 ```
 
 The level holds 2.0, the value its equation gives.
@@ -141,8 +139,8 @@ Euler drifts off it.
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
-from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.types import Observable
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ConservationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
@@ -156,16 +154,20 @@ def get_constant(t, values):
 
 constant = Observable('constant', function=get_constant)
 try:
-    system.set_params(solver=EulerSolver(dt=0.1)).prepare().simulate(
-        until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3}
-    )
+    system.set_params(
+        solver=RungeKuttaSolver(method='euler', dt=0.1),
+        observables=[constant],
+        invariants={'constant': 1e-3},
+        until=20,
+        dt=1.0,
+    ).prepare().simulate()
 except ConservationError as error:
     message = str(error)
 message
 ```
 
 The message says that the invariant changed from -2.65142 to -2.64349 at frame 1, beyond its tolerance 0.001. The
-fix is a smaller step, a solver of higher order such as `RK4Solver`, or the default solver, which keeps the constant.
+fix is a smaller step, a solver of higher order such as `RungeKuttaSolver`, or the default solver, which keeps the constant.
 
 ## TensorShapeError
 
@@ -198,7 +200,8 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, matrix
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Tensor
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace
@@ -238,8 +241,8 @@ def relax(s):
     return [RateLaw(S, symmetric_part(matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]])) - S)]
 
 
-system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)])
-system.prepare().simulate(until=0.1).get_values('sheet.S').shape
+system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)], until=0.1)
+system.prepare().simulate().get_values('sheet.S').shape
 ```
 
 The run records 11 frames of 16 sites with 3 independent entries each.
@@ -256,11 +259,11 @@ from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteract
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
 try:
-    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth]).prepare().simulate(until=5)
+    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth], until=5).prepare().simulate()
 except RewritingError as error:
     message = str(error)
-longer = System(elements=[WordElement('algae', axiom='A', max_size=16)], interactions=[growth]).prepare()
-message, longer.simulate(until=5).get_values('algae.size').tolist()
+longer = System(elements=[WordElement('algae', axiom='A', max_size=16)], interactions=[growth], until=5).prepare()
+message, longer.simulate().get_values('algae.size').tolist()
 ```
 
 The message says that the word would reach 5 symbols at generation 3, above its maximum size 4. With `max_size=16`
@@ -275,9 +278,9 @@ the parameters of the built components by their path.
 from skcomplex.core.errors import ParameterError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20)
 try:
-    system.prepare().simulate(until=20, schedule={'predation.alpha': lambda t: 0.0})
+    system.prepare().simulate(schedule={'predation.alpha': lambda t: 0.0})
 except ParameterError as error:
     message = str(error)
 message
@@ -299,7 +302,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.errors import ParameterShapeError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -314,7 +317,7 @@ class Coupling(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x, total(x, weights=context.a) - x)]
+        self.laws_ = [RateLaw(x, reduction(x, weights=context.a) - x)]
 
 
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
@@ -329,7 +332,7 @@ The code is `parameter-shape`. The message names `coupling.a` and its shape `(4,
 member per row and column, so the group of four nodes shapes the matrix.
 
 ```python continuation
-nodes = Element('nodes', values={'x': [1.0, 2.0, 3.0, 4.0]}, size=4)
+nodes = Element('nodes', values={'x': [1.0, 2.0, 3.0, 4.0]}, n_members=4)
 System(elements=[nodes], interactions=[coupling]).prepare().form_
 ```
 
@@ -419,8 +422,9 @@ bound to it carries `x`. The fix reads `s.target.x`, or gives the element a valu
 
 ## TagError
 
-The tags of a system say what it is, such as deterministic or stochastic, and what its time is. An experiment or a
-solver that does not fit the tags of a system raises this error. Here an ensemble of runs, which compares runs that
+The tags of a system say what it is, such as deterministic or stochastic, and what its time is. A solver, a backend,
+an analysis, or an experiment whose tags do not fit the tags of a system raises this error, from the one check
+`check_compatible`, which names both sides and what fits. Here an ensemble of runs, which compares runs that
 draw different random numbers, meets a deterministic system.
 
 ```python
@@ -436,8 +440,8 @@ except TagError as error:
 message
 ```
 
-The message says that `ensemble` needs the randomness stochastic, but `LotkaVolterraSystem` has the randomness
-deterministic. Its runs repeat one another, so the fix runs it once with `simulate`, or adds a component that draws,
+The message says that `ensemble` does not fit the randomness deterministic of the system, since it takes the
+randomness stochastic. Its runs repeat one another, so the fix runs it once with `simulate`, or adds a component that draws,
 such as a noise law. `get_tags` of a system shows its tags. Laws whose kinds imply different times, such as a rate and
 an update, raise an [IncompatibleLawsError](#incompatiblelawserror) instead.
 
@@ -464,9 +468,9 @@ def age(agent, system):
 
 def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
-    agents = Element('agents', values={'region': 'park', 'age': 0}, size=10, space=space)
+    agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
     aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, age)])
-    return System(elements=[agents], interactions=[aging]).prepare().simulate(until=1, random_state=0)
+    return System(elements=[agents], interactions=[aging], random_state=0, until=1).prepare().simulate()
 
 
 try:
@@ -476,8 +480,9 @@ except SpaceError as error:
 message, int(run(extent=[10.0, 10.0]).get_values('agents.count')[-1])
 ```
 
-The message reads "The layers park hold regions of a map, and the space has 3 dimensions. Give the space 2
-dimensions." The fix gives the space an extent of two dimensions, and the 10 agents then start in the park.
+The message reads "The layers park in `regions` of ContinuousSpace 'space' hold regions of a map, and the space has
+3 dimensions. Give the space 2 dimensions." The fix gives the space an extent of two dimensions, and the 10 agents
+then start in the park.
 
 ## SpaceTooLargeError
 
@@ -488,10 +493,10 @@ radius eleven of the free group in `FreeGroupAutomatonSystem(radius=11)`, and a 
 speeds is too large for its limit.
 
 ```python
-from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.core.errors import SpaceTooLargeError
 
-speeds = [AxisSpec('v', 32, -4.0, 4.0)]
+speeds = [('v', 32, -4.0, 4.0, False)]
 try:
     PhaseSpace(LatticeSpace((50, 50)), speeds, limit=10_000).prepare()
 except SpaceTooLargeError as error:
@@ -499,7 +504,7 @@ except SpaceTooLargeError as error:
 message, PhaseSpace(LatticeSpace((10, 10)), speeds, limit=10_000).prepare().size_
 ```
 
-The message reads "The phase space would take 80000 sites, above its limit of 10000." The fix uses fewer cells, here a
+The message reads "PhaseSpace 'space' would take 80000 sites, above its limit of 10000." The fix uses fewer cells, here a
 lattice of ten by ten with 3200 sites. For the ball of a group, the fix is a smaller radius or a finite quotient.
 
 ## PhaseSpaceTooLargeError
@@ -509,17 +514,16 @@ is the product of all of them. `limit` guards the memory.
 
 ```python
 from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.components.spaces import AxisSpec
 from skcomplex.core.errors import PhaseSpaceTooLargeError
 
 try:
-    PhaseSpace(LatticeSpace((100, 100)), [AxisSpec('v', 64, -4.0, 4.0)], limit=100_000).prepare()
+    PhaseSpace(LatticeSpace((100, 100)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare()
 except PhaseSpaceTooLargeError as error:
     message = str(error)
-message, PhaseSpace(LatticeSpace((10, 10)), [AxisSpec('v', 64, -4.0, 4.0)], limit=100_000).prepare().size_
+message, PhaseSpace(LatticeSpace((10, 10)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare().size_
 ```
 
-The message reads "The phase space would take 640000 sites, above its limit of 100000." The fix uses fewer cells,
+The message reads "PhaseSpace 'space' would take 640000 sites, above its limit of 100000." The fix uses fewer cells,
 here a lattice of ten by ten with 6400 sites, or a higher `limit` when the memory allows.
 
 ## UnregisteredLawError
@@ -533,7 +537,8 @@ from dataclasses import dataclass
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RequirementSpec
+from skcomplex.core import LawTags, Tags
+from skcomplex.core.components.laws import BaseLaw
 from skcomplex.core.errors import UnregisteredLawError
 from skcomplex.core.systems import System
 
@@ -547,8 +552,8 @@ class GrowthLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls):
-        return RequirementSpec()
+    def _get_tags(cls):
+        return Tags('law', law_tags=LawTags('rate', 'growth'))
 
 
 hares = Element('hares', values={'x': 30.0})
@@ -575,13 +580,13 @@ this error. Here a rate draws a random number, which only update and renewal law
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import normal
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.errors import IncompatibleLawsError
 from skcomplex.core.systems import System
 
 
 def grow(s):
-    return [RateLaw(s.target.x.diff(s.t), normal('kick', 0.55, 0.1) * s.target.x)]
+    return [RateLaw(s.target.x.diff(s.t), draw('kick', 'norm', loc=0.55, scale=0.1) * s.target.x)]
 
 
 hares = Element('hares', values={'x': 30.0})
@@ -609,7 +614,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    system.set_params(solver=LammpsSolver()).prepare().simulate(until=1, dt=1.0)
+    system.set_params(solver=LammpsSolver(), until=1, dt=1.0).prepare().simulate()
 except BackendError as error:
     message = str(error)
 message
@@ -628,25 +633,30 @@ pass to the compiler, and the fix adds the pass that writes the field or splits 
 
 ## SolverError
 
-A solver that does not fit its problem, or that fails to advance it, raises this error. A fixed step must be positive.
+A solver that fails to advance its problem raises this error, and a solver whose tags do not fit the system raises a
+[TagError](#tagerror) instead. A spread that grows as the
+square of its size reaches infinity at time 1, so no solver advances it beyond.
 
 ```python
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.errors import SolverError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.core.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+spread = Interaction('spread', roles={'target': 'fire'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.x**2)])
+system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread], until=2)
 try:
-    system.set_params(solver=RK4Solver(dt=-0.1)).prepare().simulate(until=2, dt=1.0)
+    system.prepare().simulate()
 except SolverError as error:
     message = str(error)
-message, system.set_params(solver=RK4Solver(dt=0.1)).prepare().simulate(until=2, dt=1.0).get_values('prey.x').round(
-    1
-).tolist()
+message
 ```
 
-The message reads "dt = -0.1 must be positive." With a step of 0.1 the run gives 30.0, 46.4, and 68.5 thousand hares.
-A solver that fails to advance, such as an implicit solve with no solution near the last values, raises the same
+The message reads "The LSODA integrator failed at t = 0.99999...: its step makes no progress or the state is not
+finite. Check the system for a solution that blows up." A solver option that is invalid, such as a step that is not
+positive in `RungeKuttaSolver(dt=-0.1)`, is no `SolverError` but a `ValidationError`, raised when the system is prepared. A
+solver that fails to advance, such as an implicit solve with no solution near the last values, raises the same
 class. A smaller step or a stiff solver fixes that case.
 
 ## InfeasibleError
@@ -677,7 +687,7 @@ def dispatch(s):
 def run(demand):
     grid = Element('grid', values={'coal': 0.0, 'gas': 0.0, 'demand': demand})
     interaction = Interaction('dispatch', roles={'target': 'grid'}, laws=dispatch)
-    return System(elements=[grid], interactions=[interaction]).prepare().simulate(until=0.0)
+    return System(elements=[grid], interactions=[interaction], until=0.0).prepare().simulate()
 
 
 try:
@@ -691,6 +701,30 @@ The message says that the program of `grid` has no solution at time 0, names the
 `grid.coal` and `grid.gas`, and suggests `infeasible='zero'` or `infeasible='hold'`. The fix is a demand the plants can
 meet, or one of those policies on the `ObjectiveLaw`. A demand of 120 is met by 100 units of coal, the cheaper fuel,
 and 20 of gas.
+
+## HorizonError
+
+A solver that draws its noise for the whole run in advance cannot advance beyond the horizon it drew it to. Walkers
+with fractional noise drawn up to a horizon of 1 cannot run until 2.
+
+```python
+from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
+from skcomplex.core.errors import HorizonError
+from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
+
+walkers = FractionalBrownianMotionSystem(
+    n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0), until=2.0
+)
+try:
+    walkers.prepare().simulate()
+except HorizonError as error:
+    message = str(error)
+message
+```
+
+The message reads "The fractional noise was drawn up to the horizon 1.0, but the run asked for t = 1.05. Give
+FractionalEulerMaruyamaSolver a larger horizon." The fix leaves `horizon` out, so the run passes its end time as the
+horizon, or gives a horizon of at least the end time.
 
 ## SimulationError
 
@@ -709,13 +743,13 @@ hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
 )
-growth = System(elements=[hares], interactions=[births]).prepare()
+growth = System(elements=[hares], interactions=[births], until=2, dt=1.0).prepare()
 recorder = RecorderObserver()
 try:
     recorder.trajectory_
 except SimulationError as error:
     message = str(error)
-growth.simulate(until=2, dt=1.0, observers=[recorder])
+growth.simulate(observers=[recorder])
 message, recorder.trajectory_.get_values('hares.x').round(1).tolist()
 ```
 
@@ -734,14 +768,14 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
-growth = Interaction('growth', laws=[UpdateLaw(TopologyRequestSpec('add-node'), 1.0)])
-network = System(elements=[nodes], interactions=[growth]).prepare()
-network.simulate(until=3, random_state=0).get_network(-1).nodes.size
+growth = Interaction('growth', laws=[UpdateLaw(None, 1.0, request='add-node')])
+network = System(elements=[nodes], interactions=[growth], random_state=0, until=3).prepare()
+network.simulate().get_network(-1).nodes.size
 ```
 
 The network ends with 6 nodes after three steps.

@@ -8,12 +8,11 @@ from collections.abc import Callable
 import numpy as np
 
 from ...types import Array
-from ._arguments_spec import _ArgumentsSpec
 from ._base import BaseKernel
-from ._lattice_state_spec import _LatticeStateSpec
-from ._run_state_spec import RunStateSpec
+from ._rule_kernel import _Arguments, _LatticeState
+from ._run_state import RunState
 
-NO_ARGUMENTS = _ArgumentsSpec()
+NO_ARGUMENTS = _Arguments()
 
 
 class DriveKernel(BaseKernel):
@@ -50,7 +49,7 @@ class DriveKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> kernel = SandpileSystem().prepare().simulate(until=0).problem.lattice[0].drive[0]
+        >>> kernel = SandpileSystem(until=0).prepare().simulate().problem.lattice[0].drive[0]
         >>> type(kernel).__name__, kernel.stochastic
         ('DriveKernel', True)
     """
@@ -60,9 +59,9 @@ class DriveKernel(BaseKernel):
     def __init__(
         self,
         owner: str,
-        target: _LatticeStateSpec,
+        target: _LatticeState,
         function: Callable[..., object],
-        arguments: _ArgumentsSpec = NO_ARGUMENTS,
+        arguments: _Arguments = NO_ARGUMENTS,
         *,
         stochastic: bool = False,
         score: Callable[..., object] | None = None,
@@ -75,7 +74,7 @@ class DriveKernel(BaseKernel):
         self.score = score
 
     @property
-    def targets(self) -> tuple[_LatticeStateSpec, ...]:
+    def targets(self) -> tuple[_LatticeState, ...]:
         """Lattice states the drive changes."""
         return (self.target,)
 
@@ -113,13 +112,13 @@ class DriveKernel(BaseKernel):
         values = np.reshape(x[self.target.sites].copy(), self.target.shape)
         return self.score(values, **self._get_keywords(t, x, p, None))
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Update the state vector of the state in place by one application of the drive."""
         self.values_ = None
         state = self._get_state_of(inputs)
         x, p = state.x, state.p
         shape = self.target.shape if self.target.components == 1 else (*self.target.shape, self.target.components)
-        keywords = self._get_keywords(state.t, x, p, state.rng if self.stochastic else None)
+        keywords = self._get_keywords(state.t, x, p, state.random_state if self.stochastic else None)
         values = np.reshape(x[self.target.sites].copy(), shape)
         result = self.function(values, **keywords)
         x[self.target.sites] = np.broadcast_to(np.asarray(result, dtype=float), shape).ravel()

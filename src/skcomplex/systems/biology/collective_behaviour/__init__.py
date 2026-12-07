@@ -15,7 +15,6 @@ from ._decisions import (
 from ._flocks import (
     BirdSwarmSystem,
     BoidElement,
-    Boids3dSystem,
     BoidsSystem,
     FlightInteraction,
     FlockingInteraction,
@@ -36,7 +35,7 @@ from ._many_body_swarms import (
     RayleighPropulsionInteraction,
 )
 from ._trails import ActiveWalkersSystem, GroundElement, WalkerElement
-from ._zones import ClampSpec, RadiusSpec, ZoneCouplingInteraction
+from ._zones import ZoneCouplingInteraction
 
 __all__: list[str] = [
     'ActiveWalkersSystem',
@@ -46,10 +45,8 @@ __all__: list[str] = [
     'BinaryAntDecisionSystem',
     'BirdSwarmSystem',
     'BoidElement',
-    'Boids3dSystem',
     'BoidsSystem',
     'BranchElement',
-    'ClampSpec',
     'ColonySearchInteraction',
     'CouzinLeadershipSystem',
     'EncirclementInteraction',
@@ -64,7 +61,6 @@ __all__: list[str] = [
     'MorsePotentialInteraction',
     'PheromoneElement',
     'PheromoneForagingSystem',
-    'RadiusSpec',
     'RatsElement',
     'RatsSystem',
     'RayleighPropulsionInteraction',

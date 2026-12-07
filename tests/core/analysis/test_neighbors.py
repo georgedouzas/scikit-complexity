@@ -9,6 +9,7 @@ import pytest
 from skcomplex.core.analysis import NeighborsResult, neighbors
 from skcomplex.core.errors import AnalysisError
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
+from skcomplex.systems.physics.active_matter import VicsekSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem, LennardJonesFluidSystem
 from skcomplex.systems.social.segregation import SchellingSystem
 
@@ -17,15 +18,15 @@ EMPTY = -1.0
 
 def _neighbors(kind: str, source: object, **settings: object) -> NeighborsResult:
     """Return the neighbour analysis of a source for one kind, run."""
-    return neighbors(source, kind=kind, **settings)
+    return neighbors(source, kind=kind, kind_params=settings)
 
 
 def _schelling_grid(side: int) -> np.ndarray:
     """Return the groups of a relaxed Schelling system with tolerance 0.5 on a grid, `EMPTY` for empty cells."""
-    system = SchellingSystem(width=side, height=side, threshold=0.5, random_state=0)
-    trajectory = system.prepare().simulate(until=100, random_state=0)
+    system = SchellingSystem(shape=(side, side), threshold=0.5, random_state=0).prepare()
+    trajectory = system.simulate(until=100)
     residents = trajectory.get_agents('residents', -1)
-    group = next(iter(residents.values.values()))
+    group = np.asarray(system.system_.get_params()['relocation__kind'])[residents.members]
     grid = np.full((side, side), EMPTY)
     places = np.asarray(residents.locations).astype(int)
     grid[places[:, 0], places[:, 1]] = group
@@ -55,7 +56,7 @@ def test_radial_distribution_of_a_gas_and_a_fluid():
     gas = rng.random((20, 4000, 2)) * 20
     density = _neighbors('radial-distribution', gas, box=[20.0, 20.0], bins=20).distribution
     assert np.all(np.abs(density - 1) < 0.05)
-    trajectory = LennardJonesFluidSystem().prepare().simulate(random_state=0)
+    trajectory = LennardJonesFluidSystem(random_state=0).prepare().simulate()
     box = np.asarray(trajectory.problem.system.space.extent_, dtype=float)
     positions = np.mod(np.asarray(trajectory.get_values('fluid.x'), dtype=float)[-10:], box)
     fluid = _neighbors('radial-distribution', positions, box=box, bins=150, r_max=3.0)
@@ -64,7 +65,7 @@ def test_radial_distribution_of_a_gas_and_a_fluid():
 
 def test_neighbor_distances_of_every_frame_of_a_trajectory():
     """Test that a flock in a periodic box gives one distance per agent and frame and one ratio per frame."""
-    trajectory = BoidsSystem().prepare().simulate(until=3, random_state=0)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=3)
     distances = _neighbors('distances', trajectory).distances
     assert distances.shape == (len(trajectory.times), trajectory.get_agents('flock', 0).ids.size)
     assert np.all(distances > 0)
@@ -76,7 +77,7 @@ def test_like_neighbor_share_same_index_on_two_domains():
     """Test that a relaxed Schelling system and a quenched Ising lattice exceed 0.75, unlike random arrangements."""
     rng = np.random.default_rng(0)
     schelling = _schelling_grid(40)
-    quench = IsingSystem(size=64, temperature=1.0).prepare().simulate(until=200, dt=1)
+    quench = IsingSystem(shape=64, temperature=1.0).prepare().simulate(until=200, dt=1)
     ising = quench.get_lattice('spins.spin')[-1]
     for grid, empty in ((schelling, EMPTY), (ising, None)):
         assert _neighbors('like-share', grid, empty=empty).share[0] > 0.75
@@ -102,7 +103,32 @@ def test_neighbor_analysis_checks_its_settings():
     """Test the errors of an unknown kind, an ignored setting, and a Clark-Evans ratio without a box."""
     with pytest.raises(AnalysisError, match='Use one of distances'):
         neighbors(np.zeros(10), kind='voronoi')
-    with pytest.raises(AnalysisError, match='does not read bins'):
-        neighbors(np.zeros(10), kind='distances', bins=10)
+    with pytest.raises(AnalysisError, match="does not read 'bins'"):
+        neighbors(np.zeros(10), kind='distances', kind_params={'bins': 10})
     with pytest.raises(AnalysisError, match='needs a periodic box'):
         _neighbors('clark-evans', np.random.default_rng(0).random((10, 2)))
+
+
+def test_radius_pairs_cross_a_periodic_edge():
+    """Test that two agents at 0.1 and 9.9 of a periodic box of side 10 form one pair of degree 1 each."""
+    result = _neighbors('radius', [[0.1, 5.0], [9.9, 5.0], [5.0, 5.0]], box=[10.0, 10.0], r_max=0.5)
+    assert [pairs.tolist() for pairs in result.pairs] == [[[0, 1]]]
+    assert result.degrees.tolist() == [[1, 1, 0]]
+
+
+def test_radius_pairs_of_every_frame_of_a_flock():
+    """Test that the pairs of a Vicsek flock are the agents within the radius at every frame, as its network."""
+    trajectory = VicsekSystem(n_particles=80, size=5.0, random_state=0).prepare().simulate(until=2)
+    result = _neighbors('radius', trajectory, r_max=1.0)
+    assert len(result.pairs) == trajectory.times.size
+    assert result.degrees.shape == (trajectory.times.size, 80)
+    for frame, pairs in enumerate(result.pairs):
+        network = trajectory.get_network(frame)
+        assert pairs.tolist() == np.column_stack([network.sources, network.targets]).tolist()
+        assert result.degrees[frame].sum() == 2 * len(pairs)
+
+
+def test_radius_pairs_need_a_positive_radius():
+    """Test that the radius kind raises an error without a positive radius."""
+    with pytest.raises(AnalysisError, match='Use a positive radius'):
+        _neighbors('radius', np.zeros((3, 2)))

@@ -4,27 +4,29 @@
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.populations import (
     ExponentialGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
     PredationInteraction,
 )
+
+ROSENZWEIG_MACARTHUR_SOLVER = ScipyODESolver(rtol=1e-08, atol=1e-300)
 
 
 class ParasitismInteraction(Interaction):
@@ -58,7 +60,7 @@ class ParasitismInteraction(Interaction):
         2.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -128,8 +130,9 @@ class PredatorPreyEventsInteraction(Interaction):
         m:
             The death rate of the predators.
 
-        stochastic:
-            Whether births, deaths, and kills are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PredatorPreyEventsInteraction
@@ -137,7 +140,7 @@ class PredatorPreyEventsInteraction(Interaction):
         200.0
     """
 
-    law_classes = (JumpLaw, RateLaw)
+    _law_classes = (JumpLaw, RateLaw)
 
     def __init__(
         self,
@@ -151,7 +154,7 @@ class PredatorPreyEventsInteraction(Interaction):
         h: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         e: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         m: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        stochastic: bool = True,
+        mode: str = 'jump',
     ) -> None:
         super().__init__(label)
         self.prey = prey
@@ -162,7 +165,7 @@ class PredatorPreyEventsInteraction(Interaction):
         self.h = h
         self.e = e
         self.m = m
-        self.stochastic = stochastic
+        self.mode = mode
 
     def _get_change(self, member: SimpleNamespace, step: int, propensity: Expression) -> BaseLaw:
         """Return the law that changes the population of a member by a step at a propensity.
@@ -170,7 +173,7 @@ class PredatorPreyEventsInteraction(Interaction):
         In stochastic mode the change is a jump of one individual, and otherwise a rate of the step times the
         propensity.
         """
-        if self.stochastic:
+        if self.mode == 'jump':
             return JumpLaw(propensity, {member.x: step})
         return RateLaw(member.x, step * propensity)
 
@@ -235,7 +238,7 @@ class RosenzweigMacArthurInteraction(Interaction):
         0.01
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -312,11 +315,38 @@ class RosenzweigMacarthurSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rosenzweig and MacArthur 1963
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import RosenzweigMacarthurSystem
@@ -324,27 +354,41 @@ class RosenzweigMacarthurSystem(BaseSystem):
         5.0
     """
 
-    field = 'biology/ecology'
-    topics = ('predator-prey', 'ode', 'tipping', 'rate-induced tipping', 'slow-fast')
-    references = ('Rosenzweig and MacArthur 1963', 'Datseris and Parlitz 2022')
-    until = 150.0
-    dt = 0.5
+    _topics = ('predator-prey', 'ode', 'tipping', 'rate-induced tipping', 'slow-fast')
 
     def __init__(
         self,
+        *,
         prey: float | None = None,
         predators: float | None = None,
-        *,
         kappa: float = 0.01,
         eta: float = 0.8,
         phi: float | None = None,
         phi_end: float | None = None,
         rate: float = 0.002,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ROSENZWEIG_MACARTHUR_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.prey = prey
         self.predators = predators
         self.kappa = kappa
@@ -353,16 +397,11 @@ class RosenzweigMacarthurSystem(BaseSystem):
         self.phi_end = phi_end
         self.rate = rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of fast prey and slow predators.
+    def _build_system(self) -> System:
+        """Return the system of fast prey and slow predators.
 
         Their carrying capacity shrinks at a rate.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
         prey = self.prey
         predators = self.predators
         phi = self.phi
@@ -371,7 +410,7 @@ class RosenzweigMacarthurSystem(BaseSystem):
         phi_end = 1 - self.eta if phi_end is None else phi_end
         prey = 1 / (1 - self.eta) if prey is None else prey
         predators = (1 - phi * prey) * (1 + self.eta * prey) if predators is None else predators
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=prey), PopulationElement('predators', x=predators)],
             interactions=[
@@ -386,7 +425,6 @@ class RosenzweigMacarthurSystem(BaseSystem):
                     rate=self.rate,
                 ),
             ],
-            solver=ScipyODESolver(rtol=1e-8, atol=1e-300),
         )
 
 
@@ -417,11 +455,38 @@ class NicholsonBaileySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Nicholson and Bailey 1935
+        - Argun et al. 2021
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NicholsonBaileySystem
@@ -429,40 +494,48 @@ class NicholsonBaileySystem(BaseSystem):
         3.0
     """
 
-    field = 'biology/ecology'
-    topics = ('host-parasitoid', 'discrete map', 'oscillation')
-    references = ('Nicholson and Bailey 1935', 'Argun et al. 2021')
-    until = 30
-    dt = 1
+    _topics = ('host-parasitoid', 'discrete map', 'oscillation')
 
     def __init__(
         self,
+        *,
         hosts: float = 25.0,
         parasitoids: float = 10.0,
-        *,
         k: float = 2.0,
         a: float = 0.05,
         c: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.hosts = hosts
         self.parasitoids = parasitoids
         self.k = k
         self.a = a
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of hosts and parasitoids in discrete generations.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of hosts and parasitoids in discrete generations."""
+        return System(
             self.label,
             elements=[PopulationElement('hosts', x=self.hosts), PopulationElement('parasitoids', x=self.parasitoids)],
             interactions=[
@@ -515,11 +588,38 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Volterra 1926
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraWithHarvestingSystem
@@ -528,17 +628,13 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         ['prey_harvest', 'predator_harvest']
     """
 
-    field = 'biology/ecology'
-    topics = ('predator-prey', 'ode', 'harvesting', 'oscillation')
-    references = ('Volterra 1926', 'Trzaska 2023')
-    until = 50.0
-    dt = 0.1
+    _topics = ('predator-prey', 'ode', 'harvesting', 'oscillation')
 
     def __init__(
         self,
+        *,
         prey: float = 16.0,
         predators: float = 8.0,
-        *,
         r: float = 1.0,
         a: float = 0.1,
         b: float = 0.05,
@@ -546,10 +642,28 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         prey_harvest: float = 0.4,
         predator_harvest: float = 0.4,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.prey = prey
         self.predators = predators
         self.r = r
@@ -559,17 +673,12 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         self.prey_harvest = prey_harvest
         self.predator_harvest = predator_harvest
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Lotka-Volterra predation with harvesting.
+    def _build_system(self) -> System:
+        """Return the system of Lotka-Volterra predation with harvesting.
 
         Both species are harvested with a constant effort.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
             interactions=[
@@ -616,17 +725,45 @@ class StochasticPredatorPreySystem(BaseSystem):
         m:
             The death rate of the predators.
 
-        stochastic:
-            Whether births, deaths, and kills are random events.
+        mode:
+            The form of the laws of the reactions, `'rate'` for rate equations or `'jump'` for random events of single
+            individuals.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Carmichael and Hadžikadić 2019
+        - Rosenzweig 1971
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StochasticPredatorPreySystem
@@ -634,29 +771,43 @@ class StochasticPredatorPreySystem(BaseSystem):
         1000.0
     """
 
-    field = 'biology/ecology'
-    topics = ('predator-prey', 'jump process', 'gillespie', 'paradox of enrichment')
-    references = ('Carmichael and Hadžikadić 2019', 'Rosenzweig 1971')
-    until = 100.0
-    dt = 0.5
+    _topics = ('predator-prey', 'jump process', 'gillespie', 'paradox of enrichment')
 
     def __init__(
         self,
+        *,
         prey: float = 200.0,
         predators: float = 200.0,
-        *,
         r: float = 1.0,
         K: float = 600.0,
         a: float = 0.005,
         h: float = 0.5,
         e: float = 0.5,
         m: float = 0.3,
-        stochastic: bool = True,
+        mode: str = 'jump',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.prey = prey
         self.predators = predators
         self.r = r
@@ -665,17 +816,11 @@ class StochasticPredatorPreySystem(BaseSystem):
         self.h = h
         self.e = e
         self.m = m
-        self.stochastic = stochastic
+        self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of prey and predators born and killed one at a time.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of prey and predators born and killed one at a time."""
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
             interactions=[
@@ -689,7 +834,7 @@ class StochasticPredatorPreySystem(BaseSystem):
                     h=self.h,
                     e=self.e,
                     m=self.m,
-                    stochastic=self.stochastic,
+                    mode=self.mode,
                 ),
             ],
         )

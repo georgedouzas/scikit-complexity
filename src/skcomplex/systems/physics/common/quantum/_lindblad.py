@@ -34,7 +34,7 @@ class LindbladSolver(OperatorSolver):
     Examples:
         >>> import numpy as np
         >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.core.components.interactions import Interaction
         >>> from skcomplex.core.components.laws.utils import local_operator
         >>> from skcomplex.core.types import Role
@@ -51,8 +51,16 @@ class LindbladSolver(OperatorSolver):
         ...         self.laws_ = [DissipatorLaw(local_operator(s.target.psi, SR.symbol('minus')), self.rate)]
         >>> z = [Observable('z', element='q', variable='z')]
         >>> decay = Decay('decay', rate=0.5)
-        >>> system = System(elements=[QubitElement('q')], interactions=[decay], solver=LindbladSolver()).prepare(z)
-        >>> values = system.simulate(until=2.0, dt=1.0, observables=z).get_values('q.z')
+        >>> system = System(
+        ...     elements=[QubitElement('q')],
+        ...     interactions=[decay],
+        ...     solver=LindbladSolver(),
+        ...     observables=z,
+        ...     until=2.0,
+        ...     dt=1.0,
+        ... )
+        >>> system = system.prepare()
+        >>> values = system.simulate().get_values('q.z')
         >>> bool(abs((1 + values[-1]) / 2 - np.exp(-1.0)) < 1e-6)
         True
     """

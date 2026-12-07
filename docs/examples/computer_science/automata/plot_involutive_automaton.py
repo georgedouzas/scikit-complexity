@@ -22,7 +22,7 @@ SYSTEM = 'involutive_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    InvolutiveAutomatonSystem(n=3, size=80, density=0.6, random_state=0).prepare().simulate(observers=[observer])
+    InvolutiveAutomatonSystem(n=3, n_cells=80, density=0.6, random_state=0).prepare().simulate(observers=[observer])
 )
 
 # %%
@@ -36,7 +36,7 @@ distance = (alive != alive[0]).sum(axis=1)
 configurations = np.asarray(list(itertools.product((0, 1), repeat=12)), dtype=float)
 returned = [
     np.array_equal(
-        InvolutiveAutomatonSystem(n=3, initial=configuration)
+        InvolutiveAutomatonSystem(n=3, initial=configuration, random_state=0)
         .prepare()
         .simulate(until=2)
         .get_values(

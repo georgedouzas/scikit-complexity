@@ -6,7 +6,6 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.metabolism import (
     FluxBalanceInteraction,
-    ReactionSpec,
     community_growth,
     load_network,
 )
@@ -31,7 +30,10 @@ def _get_members(reactions):
 
 
 def _get_core_members():
-    """Return the system of two members of the E. coli core system."""
+    """Return the system of two members of the E.
+
+    coli core system.
+    """
     return _get_community([load_network('textbook', name, label=f'fba_{name}') for name in ('first', 'second')])
 
 
@@ -45,7 +47,7 @@ def test_community_steadycom_of_identical_members():
 @pytest.mark.parametrize('rate', [7.0, 50.0])
 def test_community_steadycom_finds_the_rate_at_any_scale(rate):
     """Test a rate that failed at the boundary of the bisection, and one that a limit of 10 would clip."""
-    reactions = {'EX_a': ReactionSpec({'a': 1.0}, upper=rate), 'grow': ReactionSpec({'a': -1.0})}
+    reactions = {'EX_a': ({'a': 1.0}, 0.0, rate, ''), 'grow': ({'a': -1.0}, 0.0, 1000.0, '')}
     analysis = community_growth(_get_members(reactions))
     assert analysis.growth == pytest.approx(rate, rel=1e-6)
     assert sum(analysis.abundances.values()) == pytest.approx(1.0)
@@ -60,6 +62,6 @@ def test_community_tradeoff_at_full_growth():
 
 def test_community_steadycom_keeps_its_reference_values():
     """Test the common rate against the value recorded before the element moved to declared states."""
-    reactions = {'EX_a': ReactionSpec({'a': 1.0}, upper=7.0), 'grow': ReactionSpec({'a': -1.0})}
+    reactions = {'EX_a': ({'a': 1.0}, 0.0, 7.0, ''), 'grow': ({'a': -1.0}, 0.0, 1000.0, '')}
     analysis = community_growth(_get_members(reactions))
     assert analysis.growth == pytest.approx(6.99999975040555, rel=1e-9)

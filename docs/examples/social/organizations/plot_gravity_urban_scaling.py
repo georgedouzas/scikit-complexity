@@ -20,9 +20,8 @@ from skcomplex.systems.social.organizations import GravityUrbanScalingSystem
 
 SYSTEM = 'gravity_urban_scaling'
 
-system = GravityUrbanScalingSystem()
+system = GravityUrbanScalingSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-observables = system.observables
 trajectory = system.prepare().simulate(until=1.0, observers=[observer])
 
 # %%
@@ -32,9 +31,10 @@ trajectory = system.prepare().simulate(until=1.0, observers=[observer])
 
 populations = [100, 200, 400, 800]
 bounds = {'population': populations, 'gamma': [1.0]}
-result = sweep(GravityUrbanScalingSystem(), bounds, until=1.0, outputs=['total_contacts'], observables=observables)
-totals = result.get_series('total_contacts')[:, 0]
-fit = scaling(totals, kind='power', parameters=populations, critical=0.0, above=True)
+scoring = {'total': lambda trajectory: float(trajectory.get_values('total_contacts')[0])}
+result = sweep(GravityUrbanScalingSystem(random_state=0), bounds, until=1.0, scoring=scoring)
+totals = result['score_total']
+fit = scaling(totals, kind='power', kind_params={'control_values': populations, 'critical': 0.0, 'above': True})
 exponent = float(np.ravel(fit.exponent)[0])
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.loglog(populations, totals, 'o', label=f'fitted exponent {exponent:.2f}')

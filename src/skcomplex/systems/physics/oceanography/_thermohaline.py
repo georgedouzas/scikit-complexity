@@ -3,19 +3,19 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import abs_symbolic
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class StommelInteraction(Interaction):
@@ -46,7 +46,7 @@ class StommelInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -108,11 +108,39 @@ class StommelSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Stommel 1961
+        - Cessi 1994
+        - Ghil and Lucarini 2020
 
     Examples:
         >>> from skcomplex.systems.physics.oceanography import StommelSystem
@@ -120,40 +148,48 @@ class StommelSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/oceanography'
-    topics = ('ode', 'bistability', 'thermohaline circulation', 'tipping')
-    references = ('Stommel 1961', 'Cessi 1994', 'Ghil and Lucarini 2020')
-    until = 50.0
-    dt = 0.1
+    _topics = ('ode', 'bistability', 'thermohaline circulation', 'tipping')
 
     def __init__(
         self,
+        *,
         T: float = 3.0,
         S: float = 0.0,
-        *,
         eta1: float = 3.0,
         eta2: float = 1.2,
         eta3: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.T = T
         self.S = S
         self.eta1 = eta1
         self.eta2 = eta2
         self.eta3 = eta3
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the two ocean boxes and their circulation.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the two ocean boxes and their circulation."""
+        return System(
             self.label,
             elements=[Element('ocean', values={'T': self.T, 'S': self.S})],
             interactions=[

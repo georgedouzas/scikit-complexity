@@ -10,14 +10,11 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array, IntArray, IntTuple
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ._base import _read_series, _validate_source
 from .types import DataSource
-
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -32,9 +29,6 @@ class EpsilonMachineResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series of symbols.
-
         labels:
             The label of the series.
 
@@ -69,7 +63,6 @@ class EpsilonMachineResult:
         (3, 1.585, 0.0)
     """
 
-    values: Array
     labels: list[str]
     alphabet: Array
     histories: tuple[tuple[IntTuple, ...], ...]
@@ -80,12 +73,13 @@ class EpsilonMachineResult:
     entropy_rate: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def epsilon_machine(
     source: DataSource,
     *,
     variables: Sequence[str] | None = None,
     max_length: int = 3,
-    significance: float = 0.001,
+    alpha: float = 0.001,
 ) -> EpsilonMachineResult:
     """Return the smallest machine of hidden states that predicts a series of symbols.
 
@@ -106,12 +100,12 @@ def epsilon_machine(
         max_length:
             The longest history, kept well below the logarithm of the series length in the alphabet size.
 
-        significance:
+        alpha:
             The significance level of the test that splits a history from a state.
 
     Returns:
         result:
-            The series, the causal states with their histories, transitions, and laws, and their entropies.
+            The causal states with their histories, transitions, and laws, and their entropies.
 
     Raises:
         AnalysisError:
@@ -128,10 +122,11 @@ def epsilon_machine(
         >>> len(machine.histories), round(machine.statistical_complexity, 3), round(machine.entropy_rate, 3)
         (3, 1.585, 0.0)
     """
-    if max_length < 1 or not 0 < significance < 1:
+    _validate_source(epsilon_machine, source)
+    if max_length < 1 or not 0 < alpha < 1:
         error_msg = (
-            f'epsilon_machine has max_length={max_length!r} and significance={significance!r}. Use a longest history '
-            'of 1 or more and a significance between 0 and 1.'
+            f'epsilon_machine has max_length={max_length!r} and alpha={alpha!r}. Use a longest history '
+            'of 1 or more and an alpha between 0 and 1.'
         )
         raise AnalysisError(error_msg)
     series = _read_series(source, variables)
@@ -141,22 +136,20 @@ def epsilon_machine(
             'with `variables`.'
         )
         raise AnalysisError(error_msg)
-    values = series.values[:, 0]
-    alphabet, codes = np.unique(values, return_inverse=True)
+    alphabet, codes = np.unique(series.values[:, 0], return_inverse=True)
     if not max_length < codes.size:
         error_msg = f'The longest history must be shorter than the series of length {codes.size}. Lower max_length.'
         raise AnalysisError(error_msg)
     codes = codes.astype(np.int64)
     size = alphabet.size
     counts = [_history_counts(codes, length, size) for length in range(max_length + 1)]
-    states = _determinize(_homogenize(counts, size, significance), counts[max_length])
+    states = _determinize(_homogenize(counts, size, alpha), counts[max_length])
     index = {history: number for number, state in enumerate(states) for history in state}
     pooled = np.asarray([_pooled(state, counts) for state in states], dtype=float)
     totals = pooled.sum(axis=1)
     probabilities = pooled / totals[:, None]
     stationary = totals / totals.sum()
     return EpsilonMachineResult(
-        values,
         series.labels,
         alphabet,
         tuple(tuple(state) for state in states),
@@ -183,7 +176,7 @@ def _history_counts(codes: IntArray, length: int, size: int) -> dict[IntTuple, I
     }
 
 
-def _is_same_law(first: IntArray, second: IntArray, significance: float) -> bool:
+def _is_same_law(first: IntArray, second: IntArray, alpha: float) -> bool:
     """Return whether two counts of next symbols come from one law.
 
     The test is a chi-square test of homogeneity.
@@ -192,7 +185,7 @@ def _is_same_law(first: IntArray, second: IntArray, significance: float) -> bool
     table = table[:, table.sum(axis=0) > 0]
     if table.shape[1] <= 1:
         return True
-    return bool(stats.chi2_contingency(table, correction=False).pvalue > significance)
+    return bool(stats.chi2_contingency(table, correction=False).pvalue > alpha)
 
 
 def _pooled(state: list[IntTuple], counts: list[dict[IntTuple, IntArray]]) -> IntArray:
@@ -205,7 +198,7 @@ def _assign(
     states: list[list[IntTuple]],
     parent: list[IntTuple],
     counts: list[dict[IntTuple, IntArray]],
-    significance: float,
+    alpha: float,
 ) -> None:
     """Add a history to a state.
 
@@ -216,14 +209,14 @@ def _assign(
         if _is_same_law(
             child_counts,
             _pooled(state, counts),
-            significance,
+            alpha,
         ):
             state.append(child)
             return
     states.append([child])
 
 
-def _homogenize(counts: list[dict[IntTuple, IntArray]], size: int, significance: float) -> list[list[IntTuple]]:
+def _homogenize(counts: list[dict[IntTuple, IntArray]], size: int, alpha: float) -> list[list[IntTuple]]:
     """Return the states of histories with the same law of the next symbol.
 
     They are grown one past symbol at a time.
@@ -233,7 +226,7 @@ def _homogenize(counts: list[dict[IntTuple, IntArray]], size: int, significance:
         for state in list(states):
             children = [(symbol, *history) for history in state if len(history) == length for symbol in range(size)]
             for child in [child for child in children if child in counts[length + 1]]:
-                _assign(child, states, state, counts, significance)
+                _assign(child, states, state, counts, alpha)
     longest = len(counts) - 1
     kept = [[history for history in state if len(history) == longest] for state in states]
     return [state for state in kept if state]

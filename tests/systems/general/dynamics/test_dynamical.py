@@ -13,6 +13,7 @@ from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.experiments import calibrate
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.general.dynamics import DynamicalSystem
@@ -48,9 +49,9 @@ class LorenzSystem(DynamicalSystem):
 
     def _get_equations(self) -> Equations:
         return {
-            'x': lambda s: s.target.sigma * (s.target.y - s.target.x),
-            'y': lambda s: s.target.x * (s.target.rho - s.target.z) - s.target.y,
-            'z': lambda s: s.target.x * s.target.y - s.target.beta * s.target.z,
+            'x': lambda s: s.sigma * (s.target.y - s.target.x),
+            'y': lambda s: s.target.x * (s.rho - s.target.z) - s.target.y,
+            'z': lambda s: s.target.x * s.target.y - s.beta * s.target.z,
         }
 
 
@@ -71,9 +72,26 @@ class LorenzInteraction(Interaction):
         ]
 
 
+class DecaySystem(DynamicalSystem):
+    """The decay `-k x` of a tank on `DynamicalSystem`, with its rate under its own name."""
+
+    def __init__(self, *, k: float = 0.5, label: str = 'system') -> None:
+        super().__init__(label=label, element='tank')
+        self.k = k
+
+    def _get_states(self) -> dict[str, object]:
+        return {'x': 1.0}
+
+    def _get_parameters(self) -> dict[str, object]:
+        return {'k': self.k}
+
+    def _get_equations(self) -> Equations:
+        return {'x': lambda s: -s.k * s.target.x}
+
+
 def henon(order: str) -> DynamicalSystem:
     """Return the Hénon map with its states in the given order."""
-    equations = {'x': lambda s: 1 - s.target.a * s.target.x**2 + s.target.y, 'y': lambda s: s.target.b * s.target.x}
+    equations = {'x': lambda s: 1 - s.a * s.target.x**2 + s.target.y, 'y': lambda s: s.b * s.target.x}
     return DynamicalSystem(
         states=dict.fromkeys(order, 0.1),
         equations={name: equations[name] for name in order},
@@ -87,7 +105,7 @@ def test_dynamical_system_decays_exponentially():
     """Test that the rate `-k x` decays to `exp(-k t)` and names the state after the element."""
     system = DynamicalSystem(
         states={'x': 1.0},
-        equations={'x': lambda s: -s.target.k * s.target.x},
+        equations={'x': lambda s: -s.k * s.target.x},
         parameters={'k': 0.5},
         element='tank',
     )
@@ -122,13 +140,13 @@ def test_dynamical_system_iterates_the_logistic_map():
     """Test that the logistic map of `r = 2` reaches its fixed point `1/2` and is a discrete update."""
     system = DynamicalSystem(
         states={'x': 0.2},
-        equations={'x': lambda s: s.target.r * s.target.x * (1 - s.target.x)},
+        equations={'x': lambda s: s.r * s.target.x * (1 - s.target.x)},
         parameters={'r': 2.0},
         time='discrete',
     )
     trajectory = system.prepare().simulate(until=30)
     assert trajectory.get_values('state.x')[-1] == pytest.approx(0.5, abs=1e-9)
-    tags = system.get_tags()
+    tags = system.get_tags().system_tags
     assert tags.laws == frozenset({'update'})
     assert tags.time == frozenset({'discrete'})
 
@@ -136,7 +154,7 @@ def test_dynamical_system_iterates_the_logistic_map():
 def test_dynamical_system_tags_an_ornstein_uhlenbeck_process():
     """Test that a rate with a noise amplitude is tagged with a rate, a noise, and randomness."""
     system = DynamicalSystem(states={'x': 1.0}, equations={'x': lambda s: -s.target.x}, noises={'x': 0.3})
-    tags = system.get_tags()
+    tags = system.get_tags().system_tags
     assert tags.laws == frozenset({'rate', 'noise'})
     assert tags.randomness == 'stochastic'
 
@@ -148,8 +166,9 @@ def test_dynamical_system_drives_an_acceleration_with_noise():
         equations={"x''": lambda s: -s.target.x.diff(s.t)},
         noises={"x''": 0.5},
         element='bead',
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=0.1, random_state=0)
+    trajectory = system.prepare().simulate(until=1.0, dt=0.1)
     assert system.form_ == 'stochastic differential equations'
     assert np.ptp(trajectory.get_values("bead.x'")) > 0
 
@@ -186,8 +205,27 @@ def test_dynamical_system_subclass_takes_its_own_parameters():
     """Test that a subclass lists its own parameters and settings and passes a changed one to the next `prepare`."""
     system = LorenzSystem()
     assert sorted(system.get_params(deep=False)) == ['backend', 'beta', 'label', 'rho', 'sigma', 'solver']
-    element = system.set_params(rho=10.0).prepare().system_.elements[0]
-    assert element.values['rho'] == pytest.approx(10.0)
+    built = system.set_params(rho=10.0).prepare().system_
+    assert built.get_params()['equations__rho'] == pytest.approx(10.0)
+
+
+def test_dynamical_system_holds_every_model_parameter_once():
+    """Test that the Lorenz flow compiles one parameter per model parameter, which `set_params` moves."""
+    system = LorenzSystem().prepare()
+    assert system.parameters_ == ('equations.sigma', 'equations.rho', 'equations.beta')
+    assert [name for name in system.system_.get_params() if name.endswith('__rho')] == ['equations__rho']
+    changed = system.set_params(rho=10.0).prepare()
+    assert changed.system_.get_params()['equations__rho'] == pytest.approx(10.0)
+
+
+def test_dynamical_system_calibrates_its_one_parameter():
+    """Test that calibration recovers the one rate of a decay from its run."""
+    system = DecaySystem(k=0.8)
+    trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+    data = {'tank.x': (trajectory.times, trajectory.get_values('tank.x'))}
+    result = calibrate(DecaySystem(), data, {'k': (0.1, 2.0)})
+    assert result.estimates['k'] == pytest.approx(0.8, rel=1e-3)
+    assert result.system.prepare().parameters_ == ('equations.k',)
 
 
 def test_dynamical_system_runs_on_the_backend_it_is_given():
@@ -197,11 +235,11 @@ def test_dynamical_system_runs_on_the_backend_it_is_given():
 
 
 def test_dynamical_system_equals_the_same_equations_as_an_interaction():
-    """Test that the trajectory equals the one of the same equations written as one interaction."""
+    """Test that the states follow the same trajectory as the same equations written as one interaction."""
     rebased = LorenzSystem().prepare().simulate(until=5.0, dt=0.01)
     lorenz = Element('lorenz', values={'x': 1.0, 'y': 1.0, 'z': 1.0, 'sigma': 10.0, 'rho': 28.0, 'beta': 8.0 / 3.0})
     original = System(elements=[lorenz], interactions=[LorenzInteraction('flow', target='lorenz')])
     original = original.prepare().simulate(until=5.0, dt=0.01)
-    assert rebased.names == original.names
-    for name in original.names:
+    states = ['lorenz.x', 'lorenz.y', 'lorenz.z']
+    for name in states:
         np.testing.assert_array_equal(rebased.get_values(name), original.get_values(name))

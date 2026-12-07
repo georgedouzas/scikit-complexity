@@ -3,28 +3,29 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.mechanics import SpringDamperInteraction
 
 
 class RoadInteraction(Interaction):
     """Tyre between the unsprung mass of a car and a road of the profile `z(t) = A sin(omega t)`.
 
-    The tyre pushes the mass with the force `-k1 (y1 - z(t))`, which accelerates it divided by the mass.
+    The tyre pushes the mass with the force `-k1 (y1 - z(t))`, which accelerates it divided by the mass, a parameter
+    of the suspension of the car, which holds the masses of both coordinates.
 
     Args:
         label:
@@ -37,7 +38,8 @@ class RoadInteraction(Interaction):
             The name of the displacement of the unsprung mass.
 
         mass:
-            The name of the unsprung mass.
+            The parameter of another interaction that holds the unsprung mass, as `'<interaction>.<name>'`,
+            such as `'suspension.m1'`.
 
         k1:
             The stiffness of the tyre.
@@ -54,7 +56,7 @@ class RoadInteraction(Interaction):
         0.02
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -62,7 +64,7 @@ class RoadInteraction(Interaction):
         *,
         target: Role,
         state: str = 'y1',
-        mass: str = 'm1',
+        mass: str = 'suspension.m1',
         k1: Annotated[float, RealSet.closed_open(0, oo)] = 200000.0,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 9.42,
@@ -85,13 +87,13 @@ class RoadInteraction(Interaction):
         super()._prepare(context)
         y1, t = getattr(context.target, self.state), context.t
         force = -context.k1 * (y1 - context.A * sin(context.omega * t))
-        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / getattr(context.target, self.mass))]
+        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / self._read_parameter(context, self.mass))]
 
 
 def _get_piezo_voltage(s: SimpleNamespace) -> Expression:
-    """Return the voltage of the piezoelectric bar, `n d k2 (y2 - y1) / C`."""
-    harvester = s.harvester
-    return harvester.n * harvester.d * s.suspension.k * (harvester.y2 - harvester.y1) / harvester.C
+    """Return the voltage of the piezoelectric bar, `n d k2 (y2 - y1) / C`, with the constants of the suspension."""
+    harvester, bar = s.harvester, s.suspension
+    return bar.n * bar.d * bar.k * (harvester.y2 - harvester.y1) / bar.C
 
 
 class VibrationEnergyHarvesterSystem(BaseSystem):
@@ -138,11 +140,37 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import VibrationEnergyHarvesterSystem
@@ -150,12 +178,8 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         1000.0
     """
 
-    field = 'engineering/circuits'
-    topics = ('energy harvesting', 'piezoelectric', 'vibration', 'vehicles', 'ode')
-    references = ('Trzaska 2023',)
-    until = 10.0
-    dt = 0.01
-    observables = (Observable('voltage', _get_piezo_voltage),)
+    _topics = ('energy harvesting', 'piezoelectric', 'vibration', 'vehicles', 'ode')
+    _observables = (Observable('voltage', _get_piezo_voltage),)
 
     def __init__(
         self,
@@ -171,10 +195,28 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         d: float = 4.0e-10,
         C: float = 1.0e-8,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.m1 = m1
         self.m2 = m2
         self.k1 = k1
@@ -186,21 +228,21 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         self.d = d
         self.C = C
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        values = {'y1': 0.0, 'y2': 0.0, 'm1': self.m1, 'm2': self.m2, 'n': self.n, 'd': self.d, 'C': self.C}
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         suspension = SpringDamperInteraction(
             'suspension',
             target='harvester',
             states=('y1', 'y2'),
-            masses=('m1', 'm2'),
+            m1=self.m1,
+            m2=self.m2,
             k=self.k2,
             b=self.b,
+            params={'n': self.n, 'd': self.d, 'C': self.C},
         )
         road = RoadInteraction('road', target='harvester', k1=self.k1, A=self.A, omega=self.omega)
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[Element('harvester', values=values)],
+            elements=[Element('harvester', values={'y1': 0.0, 'y2': 0.0})],
             interactions=[road, suspension],
         )

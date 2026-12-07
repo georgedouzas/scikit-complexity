@@ -1,11 +1,12 @@
-"""Define the abstract bases of every engine class and of every spec."""
+"""Define the abstract bases of every engine class and of every component."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import copy
+import functools
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, is_dataclass
+from dataclasses import is_dataclass
 from typing import Self, cast
 
 from sage.all__sagemath_symbolics import Expression
@@ -15,6 +16,7 @@ from sage.structure.parent import Parent
 from sage.symbolic.function import Function
 from sklearn.base import BaseEstimator, clone
 
+from ._tags import Tags
 from .errors import NotPreparedError
 
 
@@ -23,17 +25,43 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
 
     The constructor stores every setting unchanged under its own name, as a scikit-learn estimator does, so
     `get_params`, `set_params`, and `clone` work on every class, and a clone shares the symbolic values of Sage. The
-    main public method `prepare(context)` calls the abstract hook `_prepare(context)`, which first checks the settings
-    and then sets the attributes that end in `_`.
+    main public method `prepare(context)` first calls the hook `_check()`, which checks the settings alone, and then the
+    abstract hook `_prepare(context)`, which sets the attributes that end in `_`.
     """
+
+    _prepared: bool = False
+
+    @classmethod
+    def _get_param_names(cls) -> list[str]:
+        """Return the sorted names of the arguments of the constructor.
+
+        They are those scikit-learn reads, read once per class, since `get_params` runs at every read of a parameter
+        during a run.
+        """
+        return list(cls._get_constructor_names())
+
+    @classmethod
+    @functools.cache
+    def _get_constructor_names(cls) -> tuple[str, ...]:
+        """Return the sorted names of the constructor arguments, read once per class."""
+        return tuple(super()._get_param_names())
+
+    def _check(self) -> None:
+        """Raise an error for a setting the object cannot take.
+
+        It reads the settings alone, never what the object serves, so `prepare` calls it before anything else and a bad
+        setting fails at once. The error names the class and the parameter. A child chains with `super()._check()` and
+        then checks its own settings. By default, it checks nothing.
+        """
 
     @abstractmethod
     def _prepare(self, context: ContextT) -> None:
-        """Check the settings of the object and prepare it against what it serves.
+        """Prepare the object against what it serves.
 
-        It checks every setting before it sets its attributes that end in `_`, raising a named error for one the
-        object cannot take. A child chains with `super()._prepare(context)` when its base prepares something. A child
-        that `prepare` calls without a context declares `None` among the types of `context`.
+        `_check` has already checked the settings, so it raises an error only for a setting that does not fit the
+        context, such as a solver given a problem of a form it does not solve. A child chains with
+        `super()._prepare(context)` when its base prepares something. A child that `prepare` calls without a context
+        declares `None` among the types of `context`.
 
         Args:
             context:
@@ -58,7 +86,7 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
     def _get_cloned(value: object) -> object:
         """Return a copy of a setting that shares the values that never change.
 
-        They are the symbolic values of Sage and frozen dataclasses, such as specs.
+        They are the symbolic values of Sage and frozen dataclasses, such as laws and roles.
         """
         if isinstance(value, Expression | Function | Parent):
             return value
@@ -72,6 +100,28 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
         if isinstance(value, list | tuple | set | frozenset) and type(value) in {list, tuple, set, frozenset}:
             return type(value)([_BaseEstimator._get_cloned(item) for item in value])
         return clone(value, safe=False)
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the object, empty by default.
+
+        A base fills the field of its kind and a child changes it through `super()._get_tags()`, as the mixins of
+        scikit-learn do.
+        """
+        return Tags()
+
+    def get_tags(self) -> Tags:
+        """Return the tags of the object: what it is, holds, runs, or needs.
+
+        Returns:
+            tags:
+                The tags, known before the object is prepared.
+
+        Examples:
+            >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+            >>> RungeKuttaSolver().get_tags().solver_tags.form
+            'ordinary differential equations'
+        """
+        return self._get_tags()
 
     def prepare(self, context: ContextT | None = None) -> Self:
         """Check the object and prepare it against the one thing it serves.
@@ -91,6 +141,7 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
             ValidationError:
                 A setting is invalid, named in the message.
         """
+        self._check()
         self._prepare(cast('ContextT', context))
         self._prepared = True
         return self
@@ -100,29 +151,29 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
     """An abstract engine class, such as a solver, a backend, or an observer.
 
     It stores every argument unchanged under its own name, as a scikit-learn estimator does, so `get_params`,
-    `set_params`, and `clone` work on it, such as `RK4Solver(dt=0.01).set_params(dt=0.1)`. Its method `prepare(context)`
-    checks the arguments, raising a named error for one it cannot take, and sets the attributes that end in `_`. Its
-    method `run(inputs, final=False)` does the one job of the prepared object, such as a step of a solver, and keeps
-    what it produces in attributes that end in `_`. A last call with `final=True` also frees what `prepare` took, such
-    as an open file. A subclass writes the private methods `_prepare` and `_run`. It is the base of the solvers that
-    step a chemical reactor, the backends that run a forest fire, and the observers that record an epidemic.
+    `set_params`, and `clone` work on it, such as `RungeKuttaSolver(dt=0.01).set_params(dt=0.1)`. Its method
+    `prepare(context)` checks the arguments, raising a named error for one it cannot take, and sets the attributes that
+    end in `_`. Its method `apply(inputs, final=False)` does the one job of the prepared object, such as a step of a
+    solver, and keeps what it produces in attributes that end in `_`. A last call with `final=True` also frees what
+    `prepare` took, such as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_apply`. It
+    is the base of the solvers that step a chemical reactor, the backends that run a forest fire, and the observers that
+    record an epidemic.
 
     Read more in the user guide, under Extend the library.
 
     See Also:
-        BaseComponent: The base of the components of a system, which have no `run`.
-        BaseSpec: The base of frozen values that classes read.
+        BaseComponent: The base of the components of a system, which have no `apply`.
 
     Examples:
         >>> from skcomplex.core.base import BaseConfig
-        >>> from skcomplex.core.engine.solvers import RK4Solver
-        >>> solver = RK4Solver(dt=0.01).set_params(dt=0.1)
+        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+        >>> solver = RungeKuttaSolver(dt=0.01).set_params(dt=0.1)
         >>> isinstance(solver, BaseConfig), solver.dt
         (True, 0.1)
     """
 
     @abstractmethod
-    def _run(self, inputs: InputT | None) -> None:
+    def _apply(self, inputs: InputT | None) -> None:
         """Perform the action of the object on its input.
 
         It sets what it produces as attributes that end in `_`.
@@ -145,11 +196,11 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
             NotPreparedError:
                 The object was not prepared with `prepare`.
         """
-        if not getattr(self, '_prepared', False):
+        if not self._prepared:
             error_msg = f'{type(self).__name__} must be prepared before it runs. Call `prepare(...)` first.'
             raise NotPreparedError(error_msg)
 
-    def run(self, inputs: InputT | None = None, final: bool = False) -> Self:
+    def apply(self, inputs: InputT | None = None, final: bool = False) -> Self:
         """Perform the one action of the prepared object on its one input.
 
         It keeps its results in attributes.
@@ -170,37 +221,7 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
                 The object was not prepared with `prepare`.
         """
         self._is_prepared()
-        self._run(inputs)
+        self._apply(inputs)
         if final:
             self._release()
         return self
-
-
-@dataclass(frozen=True)
-class BaseSpec:
-    """An abstract spec, a frozen value that a class reads, records, or builds.
-
-    A spec is a frozen dataclass whose fields are what it is, such as the visual `VisualSpec('points')`. It says what a
-    class reads, records what a run produced, or holds what a compiler built. It never changes, so it is changed with
-    `dataclasses.replace`, and it has neither `prepare` nor `run`. A subclass that checks its fields writes the private
-    method `_check`, which the class that reads the spec calls. Specs mark the conserved money of an account, the axis
-    of velocities of a gas, and the frames a run of a flock recorded.
-
-    Read more in the user guide, under Extend the library.
-
-    See Also:
-        BaseConfig: The base of the engine classes.
-
-    Examples:
-        >>> import dataclasses
-        >>> from skcomplex.core.base import BaseSpec
-        >>> from skcomplex.core.components.elements import VisualSpec
-        >>> isinstance(VisualSpec('points'), BaseSpec), dataclasses.replace(VisualSpec('points'), kind='line').kind
-        (True, 'line')
-    """
-
-    def _check(self) -> None:
-        """Validate the fields of the spec.
-
-        It raises a named error for an invalid field. By default, it accepts every field.
-        """

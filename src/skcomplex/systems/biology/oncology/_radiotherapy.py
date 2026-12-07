@@ -4,14 +4,14 @@
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, EventLaw, RateLaw
@@ -19,10 +19,8 @@ from ....core.components.laws.utils import periodic_guard, pulse_train
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.reactions import ReactionInteraction
-
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
 
 
 class IrradiatedTumourElement(Element):
@@ -35,8 +33,8 @@ class IrradiatedTumourElement(Element):
     `dA6/dt = 2 r A5 - m1 A6`, and both feed the dying chain `A2 -> A3 -> A4`, which leaves the tumour at the rate
     `m1`. The radiosensitizer is eliminated as `dUs/dt = -du Us`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `LQRadiosensitizerSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `LQRadiosensitizerSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -66,18 +64,6 @@ class IrradiatedTumourElement(Element):
         u_tot:
             The initial accumulated dose.
 
-        r:
-            The growth rate.
-
-        m1:
-            The transit rate of the damaged cells.
-
-        a_gamma:
-            The inhibition of proliferation per unit of accumulated dose.
-
-        du:
-            The elimination rate of the radiosensitizer.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import IrradiatedTumourElement
         >>> IrradiatedTumourElement('tumour', A1=10.0).A1
@@ -96,10 +82,6 @@ class IrradiatedTumourElement(Element):
         A6: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         Us: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         u_tot: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        r: Annotated[float, RealSet.closed_open(0, oo)] = 0.04,
-        m1: Annotated[float, RealSet.closed_open(0, oo)] = 0.26,
-        a_gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.004,
-        du: Annotated[float, RealSet.closed_open(0, oo)] = 5.544,
     ) -> None:
         super().__init__(label)
         self.A1 = A1
@@ -110,10 +92,6 @@ class IrradiatedTumourElement(Element):
         self.A6 = A6
         self.Us = Us
         self.u_tot = u_tot
-        self.r = r
-        self.m1 = m1
-        self.a_gamma = a_gamma
-        self.du = du
 
 
 class RadiationCompetitionElement(Element):
@@ -125,8 +103,8 @@ class RadiationCompetitionElement(Element):
     `dA/dt = r2 A (1 - b2 A) - c2 N A - a2 D(t) A`, where the irradiation `D` is 1 for `width` time units every `period`
     and 0 otherwise, and `epsilon N` is the radiation that spills over to the normal tissue.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `RadiotherapyCompetitionSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `RadiotherapyCompetitionSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -137,36 +115,6 @@ class RadiationCompetitionElement(Element):
 
         A:
             The initial concentration of tumour cells.
-
-        r1:
-            The growth rate of the normal cells.
-
-        r2:
-            The growth rate of the tumour cells.
-
-        b1:
-            The reciprocal carrying capacity of the normal cells.
-
-        b2:
-            The reciprocal carrying capacity of the tumour cells.
-
-        c1:
-            The rate at which the tumour cells suppress the normal cells.
-
-        c2:
-            The rate at which the normal cells suppress the tumour cells.
-
-        a2:
-            The per capita rate at which the radiation kills tumour cells during an irradiation.
-
-        epsilon:
-            The per capita rate at which the spilled radiation kills normal cells.
-
-        period:
-            The time between the starts of irradiations.
-
-        width:
-            The duration of an irradiation.
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import RadiationCompetitionElement
@@ -180,30 +128,10 @@ class RadiationCompetitionElement(Element):
         *,
         N: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.008,
-        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
-        b1: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        b2: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        period: float = 7.0,
-        width: float = 5.0,
     ) -> None:
         super().__init__(label)
         self.N = N
         self.A = A
-        self.r1 = r1
-        self.r2 = r2
-        self.b1 = b1
-        self.b2 = b2
-        self.c1 = c1
-        self.c2 = c2
-        self.a2 = a2
-        self.epsilon = epsilon
-        self.period = period
-        self.width = width
 
 
 class IrradiationInteraction(Interaction):
@@ -256,7 +184,7 @@ class IrradiationInteraction(Interaction):
         5
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -357,32 +285,62 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         width:
             The duration of an irradiation.
 
+        b1:
+            The reciprocal carrying capacity of the normal cells.
+
+        b2:
+            The reciprocal carrying capacity of the tumour cells.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Belostotski and Freedman 2005
+        - Liu and Yang 2014
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import RadiotherapyCompetitionSystem
-        >>> RadiotherapyCompetitionSystem(a2=0.1).prepare().system_.elements[0].a2
+        >>> RadiotherapyCompetitionSystem(a2=0.1).prepare().system_.get_params()['irradiation__a2']
         0.1
     """
 
-    field = 'biology/oncology'
-    topics = ('radiotherapy', 'ode', 'competition', 'dosing')
-    references = (BOOK, 'Belostotski and Freedman 2005', 'Liu and Yang 2014')
-    until = 1400.0
-    dt = 5.0
+    _topics = ('radiotherapy', 'ode', 'competition', 'dosing')
 
     def __init__(
         self,
+        *,
         N: float = 0.5,
         A: float = 0.8,
-        *,
         r1: float = 0.008,
         r2: float = 0.4,
         c1: float = 0.01,
@@ -391,11 +349,31 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         epsilon: float = 0.001,
         period: float = 7.0,
         width: float = 5.0,
+        b1: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        b2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1400.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.N = N
         self.A = A
         self.r1 = r1
@@ -406,67 +384,60 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         self.epsilon = epsilon
         self.period = period
         self.width = width
+        self.b1 = b1
+        self.b2 = b2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of normal and tumour cells in Lotka-Volterra competition.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of normal and tumour cells in Lotka-Volterra competition."""
         tissue = RadiationCompetitionElement(
             'tissue',
             N=self.N,
             A=self.A,
-            r1=self.r1,
-            r2=self.r2,
-            c1=self.c1,
-            c2=self.c2,
-            a2=self.a2,
-            epsilon=self.epsilon,
-            period=self.period,
-            width=self.width,
         )
         interactions = [
             Interaction(
                 'normal_growth',
                 roles={'target': 'tissue'},
-                laws=lambda s: [RateLaw(s.target.N, s.target.r1 * s.target.N * (1 - s.target.b1 * s.target.N))],
+                params={'r1': self.r1, 'b1': self.b1},
+                laws=lambda s: [RateLaw(s.target.N, s.r1 * s.target.N * (1 - s.b1 * s.target.N))],
             ),
             ReactionInteraction(
                 'normal_competition',
                 target='tissue',
                 reactants={'N': 1},
                 modifiers={'A': 1},
-                propensity=lambda s: s.target.c1 * s.target.N * s.target.A,
+                params={'c1': self.c1},
+                propensity=lambda s: s.c1 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
                 'spillover',
                 target='tissue',
                 reactants={'N': 1},
-                propensity=lambda s: s.target.epsilon * s.target.N,
+                k=self.epsilon,
             ),
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tissue'},
-                laws=lambda s: [RateLaw(s.target.A, s.target.r2 * s.target.A * (1 - s.target.b2 * s.target.A))],
+                params={'r2': self.r2, 'b2': self.b2},
+                laws=lambda s: [RateLaw(s.target.A, s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
             ),
             ReactionInteraction(
                 'tumour_competition',
                 target='tissue',
                 reactants={'A': 1},
                 modifiers={'N': 1},
-                propensity=lambda s: s.target.c2 * s.target.N * s.target.A,
+                params={'c2': self.c2},
+                propensity=lambda s: s.c2 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
                 'irradiation',
                 target='tissue',
                 reactants={'A': 1},
-                propensity=lambda s: s.target.a2 * pulse_train(s.t, self.period, self.width) * s.target.A,
+                params={'a2': self.a2},
+                propensity=lambda s: s.a2 * pulse_train(s.t, self.period, self.width) * s.target.A,
             ),
         ]
-        self.system_ = System(self.label, elements=[tissue], interactions=interactions)
+        return System(self.label, elements=[tissue], interactions=interactions)
 
 
 class LQRadiosensitizerSystem(BaseSystem):
@@ -532,11 +503,38 @@ class LQRadiosensitizerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Cardilin et al. 2019
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import LQRadiosensitizerSystem
@@ -544,17 +542,13 @@ class LQRadiosensitizerSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
-    topics = ('radiotherapy', 'ode', 'linear-quadratic', 'events', 'dosing')
-    references = (BOOK, 'Cardilin et al. 2019')
-    until = 120.0
-    dt = 0.5
+    _topics = ('radiotherapy', 'ode', 'linear-quadratic', 'events', 'dosing')
 
     def __init__(
         self,
+        *,
         A1: float = 27.0,
         Us: float = 2.0,
-        *,
         r: float = 0.04,
         m1: float = 0.26,
         a_gamma: float = 0.004,
@@ -568,10 +562,28 @@ class LQRadiosensitizerSystem(BaseSystem):
         start: float = 0.125,
         fractions: int = 10,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.A1 = A1
         self.Us = Us
         self.r = r
@@ -587,24 +599,16 @@ class LQRadiosensitizerSystem(BaseSystem):
         self.start = start
         self.fractions = fractions
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a xenograft tumour irradiated in fractions.
+    def _build_system(self) -> System:
+        """Return the system of a xenograft tumour irradiated in fractions.
 
-        The linear-quadratic system scores the fractions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        The linear-quadratic system scores the fractions. The growth holds the division rate `r`, which the damaged
+        cells divide at too, and the transit holds the rate `m1` of every step of the damaged cells toward removal.
         """
-        super()._prepare(context)
         tumour = IrradiatedTumourElement(
             'tumour',
             A1=self.A1,
             Us=self.Us,
-            r=self.r,
-            m1=self.m1,
-            a_gamma=self.a_gamma,
-            du=self.du,
         )
         irradiation = IrradiationInteraction(
             'fraction',
@@ -622,57 +626,31 @@ class LQRadiosensitizerSystem(BaseSystem):
             Interaction(
                 'growth',
                 roles={'target': 'tumour'},
+                params={'r': self.r, 'a_gamma': self.a_gamma},
                 laws=lambda s: [
-                    RateLaw(s.target.A1, s.target.r * s.target.A1 * exp(-s.target.a_gamma * s.target.u_tot)),
+                    RateLaw(s.target.A1, s.r * s.target.A1 * exp(-s.a_gamma * s.target.u_tot)),
+                    RateLaw(s.target.A5, -s.r * s.target.A5),
+                    RateLaw(s.target.A6, 2 * s.r * s.target.A5),
                 ],
             ),
-            ReactionInteraction(
-                'damaged_division',
-                target='tumour',
-                reactants={'A5': 1},
-                products={'A6': 2},
-                propensity=lambda s: s.target.r * s.target.A5,
-            ),
-            ReactionInteraction(
-                'arrest',
-                target='tumour',
-                reactants={'A5': 1},
-                products={'A2': 1},
-                propensity=lambda s: s.target.m1 * s.target.A5,
-            ),
-            ReactionInteraction(
-                'daughter_arrest',
-                target='tumour',
-                reactants={'A6': 1},
-                products={'A2': 1},
-                propensity=lambda s: s.target.m1 * s.target.A6,
-            ),
-            ReactionInteraction(
-                'first_dying_transit',
-                target='tumour',
-                reactants={'A2': 1},
-                products={'A3': 1},
-                propensity=lambda s: s.target.m1 * s.target.A2,
-            ),
-            ReactionInteraction(
-                'second_dying_transit',
-                target='tumour',
-                reactants={'A3': 1},
-                products={'A4': 1},
-                propensity=lambda s: s.target.m1 * s.target.A3,
-            ),
-            ReactionInteraction(
-                'removal',
-                target='tumour',
-                reactants={'A4': 1},
-                propensity=lambda s: s.target.m1 * s.target.A4,
+            Interaction(
+                'transit',
+                roles={'target': 'tumour'},
+                params={'m1': self.m1},
+                laws=lambda s: [
+                    RateLaw(s.target.A5, -s.m1 * s.target.A5),
+                    RateLaw(s.target.A6, -s.m1 * s.target.A6),
+                    RateLaw(s.target.A2, s.m1 * (s.target.A5 + s.target.A6 - s.target.A2)),
+                    RateLaw(s.target.A3, s.m1 * (s.target.A2 - s.target.A3)),
+                    RateLaw(s.target.A4, s.m1 * (s.target.A3 - s.target.A4)),
+                ],
             ),
             ReactionInteraction(
                 'sensitizer_elimination',
                 target='tumour',
                 reactants={'Us': 1},
-                propensity=lambda s: s.target.du * s.target.Us,
+                k=self.du,
             ),
             irradiation,
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)

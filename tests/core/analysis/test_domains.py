@@ -13,9 +13,9 @@ from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 
-def _domains(kind: str, source: object, **settings: object) -> DomainsResult:
+def _domains(kind: str, source: object, times: object = None, **settings: object) -> DomainsResult:
     """Return the domain analysis of a source for one kind, run."""
-    return domains(source, kind=kind, **settings)
+    return domains(source, kind=kind, kind_params=settings, times=times)
 
 
 def _cahn_hilliard(rng: np.random.Generator, side: int, steps: int, every: int) -> tuple[list[float], list[np.ndarray]]:
@@ -69,7 +69,7 @@ def test_domain_growth_two_coarsening_laws():
 
 def test_domain_growth_of_an_ising_trajectory():
     """Test that a quenched Ising trajectory gives one domain size per frame that grows."""
-    trajectory = IsingSystem(size=64, temperature=1.0).prepare().simulate(until=100, dt=1, random_state=0)
+    trajectory = IsingSystem(shape=64, temperature=1.0, random_state=0).prepare().simulate(until=100, dt=1)
     growth = _domains('growth', trajectory, fit_range=(10, 100))
     assert growth.size.shape == (len(trajectory.times),)
     assert growth.exponent > 0
@@ -78,7 +78,7 @@ def test_domain_growth_of_an_ising_trajectory():
 @pytest.mark.slow
 def test_pattern_wavelength_turing_patterns_on_two_domains():
     """Test that Swift-Hohenberg rolls have wavelength 2 pi and a Brusselator its critical Turing wavelength."""
-    rolls = SwiftHohenbergSystem().prepare().simulate(random_state=0).get_lattice('cells.u')[-1]
+    rolls = SwiftHohenbergSystem(random_state=0).prepare().simulate().get_lattice('cells.u')[-1]
     wavelength = _domains('wavelength', rolls, spacing=16 * math.pi / 64).wavelength[0]
     assert wavelength == pytest.approx(2 * math.pi, rel=0.05)
     brusselator = BrusselatorSystem(b=1.95).prepare().simulate(until=400.0, dt=10.0)
@@ -101,7 +101,7 @@ def test_domain_size_of_stripes():
     assert _domains('size', stripes[:, 0], method='zero').size[0] == 4
     assert _domains('size', stripes).size[0] == pytest.approx(16, rel=0.5)
     with pytest.raises(AnalysisError, match='moment, zero'):
-        domains(np.zeros(10), method='peak')
+        domains(np.zeros(10), kind_params={'method': 'peak'})
 
 
 def test_interface_density_on_grids_and_networks():
@@ -118,7 +118,7 @@ def test_domain_analysis_checks_its_settings():
     """Test the errors of an unknown kind, an ignored setting, and a graph for a field kind."""
     with pytest.raises(AnalysisError, match='Use one of size'):
         domains(np.zeros(10), kind='texture')
-    with pytest.raises(AnalysisError, match='does not read fit_range'):
-        domains(np.zeros(10), kind='size', fit_range=(1, 2))
+    with pytest.raises(AnalysisError, match="does not read 'fit_range'"):
+        domains(np.zeros(10), kind='size', kind_params={'fit_range': (1, 2)})
     with pytest.raises(AnalysisError, match='reads a field'):
         _domains('size', nx.path_graph(3))

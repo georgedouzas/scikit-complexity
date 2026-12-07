@@ -7,7 +7,7 @@ The cells are self-propelled discs whose headings turn towards the velocities th
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,18 +16,18 @@ from sage.all__sagemath_symbolics import Expression, I, arcsin, cos, exp, oo, si
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import clip, neighbors, where
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend, NumbaBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Period, Role, check_random_state
 
 SOFTENING = 1e-12
+SZABO_CELLS_SOLVER = SDESolver(dt=0.01)
 
 
 class MotileCellElement(Element):
@@ -43,7 +43,7 @@ class MotileCellElement(Element):
         theta:
             The initial headings, one per cell or shared.
 
-        size:
+        n_members:
             The number of cells, or `None` for one.
 
         space:
@@ -55,7 +55,7 @@ class MotileCellElement(Element):
         1.0
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
+    _visual = ('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
 
     def __init__(
         self,
@@ -63,10 +63,10 @@ class MotileCellElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
 
@@ -117,7 +117,7 @@ class CellMotilityInteraction(Interaction):
         30.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -153,7 +153,7 @@ class CellMotilityInteraction(Interaction):
         strength = where(stretch < 0, s.F_rep * stretch / s.R_eq, s.F_adh * stretch / (s.R_0 - s.R_eq))
         force = neighbors(
             vector([strength * dx / distance, strength * dy / distance]),
-            over=RadiusNeighborhood(self.R_0),
+            neighborhood=Neighborhood('radius', {'radius': self.R_0}),
         )
         return vector([cos(cell.theta), sin(cell.theta)]) * s.v0 + force * s.mu
 
@@ -232,38 +232,54 @@ class SzaboCellsSystem(BaseSystem):
         F_adh:
             The largest adhesive force.
 
-        random_state:
-            The seed or generator of the initial positions and headings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Szabó et al. 2006
+        - Vicsek and Zafeiris 2012
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import SzaboCellsSystem
-        >>> SzaboCellsSystem(16, density=0.5).prepare().system_.elements[0].space.extent
+        >>> SzaboCellsSystem(n_cells=16, density=0.5).prepare().system_.elements[0].space.extent
         (5.656854249492381, 5.656854249492381)
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'flocking', 'tissue', 'neighbours')
-    references = ('Szabó et al. 2006', 'Vicsek and Zafeiris 2012')
-    until = 60.0
-    dt = 0.5
-    observables = (
-        Observable('mean_heading', _get_heading, group='cells'),
-        Observable('polarization', _get_polarization),
-    )
+    _topics = ('active matter', 'sde', 'flocking', 'tissue', 'neighbours')
 
     def __init__(
         self,
-        n_cells: int = 200,
         *,
+        n_cells: int = 200,
         density: float = 1.0,
         eta: float = 0.6,
         v0: float = 1.0,
@@ -273,12 +289,32 @@ class SzaboCellsSystem(BaseSystem):
         R_0: float = 1.0,
         F_rep: float = 30.0,
         F_adh: float = 0.75,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (
+            Observable('mean_heading', _get_heading, group='cells'),
+            Observable('polarization', _get_polarization),
+        ),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SZABO_CELLS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cells = n_cells
         self.density = density
         self.eta = eta
@@ -289,23 +325,19 @@ class SzaboCellsSystem(BaseSystem):
         self.R_0 = R_0
         self.F_rep = F_rep
         self.F_adh = F_adh
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the cells of Szabó et al. (2006) in a periodic box.
+    def _build_system(self) -> System:
+        """Return the system of the cells of Szabó et al.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        (2006) in a periodic box.
         """
-        super()._prepare(context)
         size = math.sqrt(self.n_cells / self.density)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = MotileCellElement(
             'cells',
             x=rng.uniform(0.0, size, (self.n_cells, 2)),
             theta=rng.uniform(0.0, 2 * math.pi, self.n_cells),
-            size=self.n_cells,
+            n_members=self.n_cells,
             space=ContinuousSpace(extent=(size, size), boundary='periodic'),
         )
         motility = CellMotilityInteraction(
@@ -320,10 +352,9 @@ class SzaboCellsSystem(BaseSystem):
             F_rep=self.F_rep,
             F_adh=self.F_adh,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[motility],
-            solver=EulerMaruyamaSolver(dt=0.01),
             backend=NumbaBackend(),
         )

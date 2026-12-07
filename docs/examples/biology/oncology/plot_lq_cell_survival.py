@@ -20,7 +20,7 @@ from skcomplex.systems.biology.oncology import LQCellSurvivalSystem
 SYSTEM = 'lq_cell_survival'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0).prepare().simulate(observers=[observer], until=1.0)
+trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0, until=1.0).prepare().simulate(observers=[observer])
 
 # %%
 # Survival against the dose
@@ -32,8 +32,9 @@ trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0).prepare().simulate(
 def survival(fractions: float) -> tuple[np.ndarray, np.ndarray]:
     """Return the doses and the surviving fractions of a number of fractions."""
     bounds = {'dose': np.linspace(0.0, 20.0, 21).tolist(), 'fractions': [fractions]}
-    result = sweep(LQCellSurvivalSystem, bounds, until=1.0, outputs=['cells.survival'])
-    return result.get_column('dose'), result.get_series('cells.survival')[:, 0]
+    scoring = {'survival': lambda trajectory: float(np.ravel(trajectory.get_values('cells.survival')[0])[0])}
+    result = sweep(LQCellSurvivalSystem, bounds, until=1.0, scoring=scoring)
+    return result['param_dose'], result['score_survival']
 
 
 fig, ax = plt.subplots(figsize=(7, 4))

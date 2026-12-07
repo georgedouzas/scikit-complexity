@@ -12,8 +12,6 @@ from skcomplex.core.errors import RoleElementError, ValidationError
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.neural_networks import (
-    CardinalitySpec,
-    ClauseSpec,
     PerceptronSatisfiabilitySystem,
     SatisfiabilityInteraction,
 )
@@ -24,8 +22,14 @@ STEPS = 26
 def _satisfiable_shares(n_weights: int) -> np.ndarray:
     """Return the share of 20 seeds that are satisfiable at every number of patterns."""
     seeds = {'random_state': list(range(20))}
-    result = sweep(PerceptronSatisfiabilitySystem(n_weights), seeds, until=STEPS, outputs=['decide.satisfiable'])
-    return result.get_series('decide.satisfiable').mean(axis=0)
+    scoring = {'satisfiable': lambda trajectory: trajectory.get_values('decide.satisfiable')}
+    result = sweep(
+        PerceptronSatisfiabilitySystem(n_weights=n_weights, random_state=0),
+        seeds,
+        until=STEPS,
+        scoring=scoring,
+    )
+    return result['score_satisfiable'].mean(axis=0)
 
 
 @pytest.mark.parametrize('n_weights', [15, 21])
@@ -39,7 +43,7 @@ def test_perceptron_satisfiability_satisfiable_fraction(n_weights: int) -> None:
 def test_perceptron_satisfiability_even_weights() -> None:
     """Test that an even number of weights, whose patterns can tie, is refused."""
     with pytest.raises(ValidationError, match='n_weights'):
-        PerceptronSatisfiabilitySystem(20).prepare()
+        PerceptronSatisfiabilitySystem(n_weights=20, random_state=0).prepare()
 
 
 class WeightElement(Element):
@@ -49,25 +53,25 @@ class WeightElement(Element):
         self,
         label: str,
         active: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.active = active
 
 
 def test_prepare_compiler_real_state() -> None:
     """Test that a state that is not Boolean is reported by the role domain check with the role and the state."""
-    group = Element('weights', values={'active': np.zeros(3)}, size=3)
-    decide = SatisfiabilityInteraction('decide', target='weights', state='active', constraints=[ClauseSpec((1,))])
+    group = Element('weights', values={'active': np.zeros(3)}, n_members=3)
+    decide = SatisfiabilityInteraction('decide', target='weights', state='active', clauses=[(1,)])
     system = System(elements=[group], interactions=[decide])
     with pytest.raises(RoleElementError, match='active'):
         system.prepare().simulate(until=1)
 
 
-def _pattern_constraint(pattern: np.ndarray, output: int) -> CardinalitySpec:
+def _pattern_constraint(pattern: np.ndarray, output: int) -> tuple[tuple[int, ...], int, str]:
     """Return the constraint that at least a majority of the literals `w_i = output * pattern_i` hold."""
     literals = tuple(int(sign * index) for index, sign in enumerate(pattern * output, start=1))
-    return CardinalitySpec(literals, (len(pattern) + 1) // 2)
+    return literals, (len(pattern) + 1) // 2, 'at-least'
 
 
 def _perceptron(size: int, count: int, seed: int) -> tuple[System, np.ndarray, np.ndarray]:
@@ -76,8 +80,8 @@ def _perceptron(size: int, count: int, seed: int) -> tuple[System, np.ndarray, n
     patterns = rng.choice([-1, 1], (count, size))
     outputs = rng.choice([-1, 1], count)
     constraints = [_pattern_constraint(pattern, int(output)) for pattern, output in zip(patterns, outputs, strict=True)]
-    group = WeightElement('weights', size=size)
-    decide = SatisfiabilityInteraction('decide', target='weights', state='active', constraints=constraints)
+    group = WeightElement('weights', n_members=size)
+    decide = SatisfiabilityInteraction('decide', target='weights', state='active', cardinalities=constraints)
     return System(elements=[group], interactions=[decide]), patterns, outputs
 
 
@@ -90,17 +94,17 @@ def test_constraint_perceptron_pattern() -> None:
     """Test that a pattern of 21 weights becomes the constraint that at least 11 literals hold."""
     pattern = np.ones(21, dtype=int)
     pattern[3] = -1
-    spec = _pattern_constraint(pattern, -1)
-    assert spec.bound == 11
-    assert spec.sense == 'at-least'
-    assert spec.literals[0] == -1
-    assert spec.literals[3] == 4
+    literals, bound, sense = _pattern_constraint(pattern, -1)
+    assert bound == 11
+    assert sense == 'at-least'
+    assert literals[0] == -1
+    assert literals[3] == 4
 
 
 def test_run_small_perceptron_matches_enumeration() -> None:
     """Test that the verdict of every step equals enumerating all weights and that assignments satisfy the patterns."""
     system, patterns, outputs = _perceptron(3, 8, 0)
-    trajectory = system.prepare().simulate(until=8, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=8)
     verdicts = trajectory.get_values('decide.satisfiable')
     candidates = [np.asarray(item) for item in itertools.product([-1, 1], repeat=3)]
     for step in range(1, 9):
@@ -118,8 +122,9 @@ def test_run_capacity_of_binary_perceptron() -> None:
     for seed in range(20):
         system, _, _ = _perceptron(21, 40, seed)
         verdicts = (
-            system.prepare()
-            .simulate(until=40, random_state=seed)
+            system.set_params(random_state=seed)
+            .prepare()
+            .simulate(until=40)
             .get_values(
                 'decide.satisfiable',
             )
@@ -128,7 +133,32 @@ def test_run_capacity_of_binary_perceptron() -> None:
     assert 0.7 <= np.mean(loads) / 21 <= 1.0
 
 
-def test_check_refuses_constraint_that_is_no_spec() -> None:
-    """Test that a constraint that is not a spec is refused."""
-    with pytest.raises(ValidationError, match='ClauseSpec'):
-        SatisfiabilityInteraction('decide', target='weights', state='active', constraints=[(1, 2)]).prepare()
+def _decide(**constraints: object) -> SatisfiabilityInteraction:
+    """Return the satisfiability of three Boolean weights with constraints."""
+    return SatisfiabilityInteraction('decide', target='weights', state='active', **constraints)
+
+
+@pytest.mark.parametrize(
+    ('constraints', 'match'),
+    [
+        ({'clauses': [()]}, "clause .* in the clauses of 'decide'"),
+        ({'clauses': [(1, 0)]}, "clause .* in the clauses of 'decide'"),
+        ({'cardinalities': [((1, 2), 1)]}, "in the cardinalities of 'decide' is no tuple"),
+        ({'cardinalities': [((1, 0), 1, 'at-least')]}, "cardinalities of 'decide' has bound 1"),
+        ({'cardinalities': [((1, 2), 3, 'at-least')]}, 'bound 3'),
+        ({'cardinalities': [((1, 2), 1, 'exactly')]}, "sense 'exactly'"),
+    ],
+)
+def test_check_refuses_bad_constraints(constraints: dict[str, object], match: str) -> None:
+    """Test that a bad clause or cardinality constraint raises an error that names the interaction and the keyword."""
+    with pytest.raises(ValidationError, match=match):
+        _decide(**constraints).prepare()
+
+
+def test_run_clauses_before_cardinalities() -> None:
+    """Test that the clauses are revealed before the cardinality constraints, which make the problem unsatisfiable."""
+    group = WeightElement('weights', n_members=3)
+    decide = _decide(clauses=[(1,), (2,)], cardinalities=[((1, 2, 3), 1, 'at-most')])
+    trajectory = System(elements=[group], interactions=[decide], random_state=0).prepare().simulate(until=3)
+    assert trajectory.get_values('decide.satisfiable')[1:].tolist() == [1.0, 1.0, 0.0]
+    assert trajectory.get_values('decide.revealed')[1:].tolist() == [1.0, 2.0, 3.0]

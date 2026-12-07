@@ -7,9 +7,9 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Quantity
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Quantity
 from skcomplex.systems.general.dynamics import AnnotatedElement
 
 

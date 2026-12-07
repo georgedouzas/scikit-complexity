@@ -9,41 +9,35 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ._base import _check_choice, _read_series, _validate_source
 from ._information import _dit_distribution
 from ._utils import load_module
 from .types import DataSource
 
-REDUNDANCIES = {
+METHODS = {
     'mmi': 'PID_MMI',
-    'williams_beer': 'PID_WB',
+    'williams-beer': 'PID_WB',
     'broja': 'PID_BROJA',
     'ccs': 'PID_CCS',
     'pm': 'PID_PM',
     'dep': 'PID_dep',
 }
 SERIES = 3
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
 class PartialInformationResult:
     """A result of `partial_information`, the parts of the information of two sources.
 
-    It holds the symbols and the four parts of what two sources tell about a target, the shared, the two unique, and
-    the synergistic part, with their sum, such as 1 bit unique to the first source when the target copies it. It
+    It holds the four parts of what two sources tell about a target, the shared, the two unique, and the synergistic
+    part, with their sum, such as 1 bit unique to the first source when the target copies it. It
     reports what two genes tell about a trait, two neurons about a stimulus, or two indicators about a market.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The symbols of the two sources and the target, one per column.
-
         labels:
             The label of every series.
 
@@ -72,7 +66,6 @@ class PartialInformationResult:
         1.0
     """
 
-    values: Array
     labels: list[str]
     redundancy: float
     unique_first: float
@@ -81,11 +74,12 @@ class PartialInformationResult:
     total: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def partial_information(
     source: DataSource,
     *,
     variables: Sequence[str] | None = None,
-    redundancy: str = 'mmi',
+    method: str = 'mmi',
     base: float = 2.0,
 ) -> PartialInformationResult:
     """Return the partial information decomposition of two sources about a target.
@@ -105,8 +99,8 @@ def partial_information(
         variables:
             The variables of a trajectory to read, the two sources and the target, or `None` for every scalar series.
 
-        redundancy:
-            The redundancy measure of `dit`: `'mmi'` for the minimum mutual information, `'williams_beer'` for
+        method:
+            The redundancy measure of `dit`: `'mmi'` for the minimum mutual information, `'williams-beer'` for
             `I_min`, `'broja'`, `'ccs'`, `'pm'`, or `'dep'`.
 
         base:
@@ -114,11 +108,11 @@ def partial_information(
 
     Returns:
         result:
-            The symbols and the four parts of the information with their sum.
+            The four parts of the information with their sum.
 
     Raises:
         AnalysisError:
-            The redundancy measure is unknown, the base is not positive, or the source does not hold three series.
+            The method is unknown, the base is not positive, or the source does not hold three series.
 
     See Also:
         information: Gives the information among series, such as the O-information of many series.
@@ -131,9 +125,8 @@ def partial_information(
         >>> round(parts.synergy, 6), round(parts.redundancy, 6)
         (1.0, 0.0)
     """
-    if redundancy not in REDUNDANCIES:
-        error_msg = f'partial_information has redundancy={redundancy!r}. Use one of {", ".join(REDUNDANCIES)}.'
-        raise AnalysisError(error_msg)
+    _validate_source(partial_information, source)
+    _check_choice('partial_information', 'method', method, METHODS)
     if base <= 0:
         error_msg = f'partial_information has base={base!r}. Use a positive base.'
         raise AnalysisError(error_msg)
@@ -145,7 +138,7 @@ def partial_information(
         )
         raise AnalysisError(error_msg)
     columns = np.column_stack([column.ravel() for column in series.values.T])
-    measure = getattr(load_module('dit').pid, REDUNDANCIES[redundancy])
+    measure = getattr(load_module('dit').pid, METHODS[method])
     lattice = measure(_dit_distribution(columns), [[0], [1]], [2])
     scale = math.log(2) / math.log(base)
     shared = float(lattice.get_pi(((0,), (1,)))) * scale
@@ -153,7 +146,6 @@ def partial_information(
     unique_second = float(lattice.get_pi(((1,),))) * scale
     synergy = float(lattice.get_pi(((0, 1),))) * scale
     return PartialInformationResult(
-        series.values,
         series.labels,
         shared,
         unique_first,

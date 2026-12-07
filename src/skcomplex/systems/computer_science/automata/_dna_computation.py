@@ -9,13 +9,12 @@ Random ligation of edge oligos into paths solves the problem.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Protocol, cast
 
 import numpy as np
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -24,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, IntArray, Role
+from ....core.types import AnyArray, IntArray, Observable, Role, check_random_state
 
 ADLEMAN_EDGES = (
     (0, 1),
@@ -63,7 +62,7 @@ class StrandElement(Element):
         path:
             The initial nodes of the path, padded with -1 to the longest path the tube holds, one row per strand.
 
-        size:
+        n_members:
             The number of strands, or `None` for one.
 
     Examples:
@@ -77,9 +76,9 @@ class StrandElement(Element):
         label: str,
         *,
         path: object = EMPTY,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.path = path
 
 
@@ -108,9 +107,9 @@ class LigationInteraction(Interaction):
         ((0, 1),)
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -139,7 +138,7 @@ class LigationInteraction(Interaction):
         Every consumed strand is replaced with a fresh oligo.
         """
         strands = cast(list[StrandView], system.get_agents('target'))
-        rng = system.rng
+        rng = system.random_state
         order = rng.permutation(len(strands))
         for first, second in zip(order[::2], order[1::2], strict=False):
             head, tail = np.asarray(strands[first].path), np.asarray(strands[second].path)
@@ -210,65 +209,101 @@ class DNAComputationSystem(BaseSystem):
         end:
             The node the paths end at.
 
-        random_state:
-            The seed or generator of the initial oligos.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The graph has no links, or the start or the end is not a node of it.
 
+    References:
+        - Adleman 1994
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import DNAComputationSystem
-        >>> DNAComputationSystem(10).prepare().system_.elements[0].path.shape
+        >>> DNAComputationSystem(n_strands=10, random_state=0).prepare().system_.elements[0].path.shape
         (10, 7)
     """
 
-    field = 'computer_science/automata'
-    topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
-    references = ('Adleman 1994', 'Raman 2021')
-    until = 60
-    observables = (Observable('solutions', group='strands', variable='path', reduce=_get_adleman_solutions),)
+    _topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
+    _observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
 
     def __init__(
         self,
-        n_strands: int = 2000,
         *,
+        n_strands: int = 2000,
         edges: Sequence[tuple[int, int]] = ADLEMAN_EDGES,
         start: int = 0,
         end: int = 6,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60,
+        dt: float | None = None,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_strands = n_strands
         self.edges = edges
         self.start = start
         self.end = end
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a tube of random edge oligos and their ligation."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tube of random edge oligos and their ligation."""
         nodes = {node for edge in self.edges for node in edge}
         if not self.edges or self.start not in nodes or self.end not in nodes:
             error_msg = f'The start {self.start!r} and the end {self.end!r} need to be nodes of a graph with links.'
             raise ParameterError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         paths = np.full((self.n_strands, len(nodes)), EMPTY)
         paths[:, :2] = np.asarray(self.edges)[rng.integers(len(self.edges), size=self.n_strands)]
-        strands = StrandElement('strands', path=paths, size=self.n_strands)
-        self.system_ = System(
+        strands = StrandElement('strands', path=paths, n_members=self.n_strands)
+        return System(
             self.label,
             elements=[strands],
             interactions=[LigationInteraction('ligation', target='strands', edges=self.edges)],

@@ -7,31 +7,32 @@ Two species of Vicsek movers align with each other differently.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, I, exp, oo
+from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.laws.utils import draw, neighbors
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ..common.particles import PropulsionStepInteraction
-
-SPECIES = VisualSpec('points', {'position': 'x', 'radius': 0.04, 'color_by': 'species', 'color_range': (0.0, 1.0)})
 
 
 class NonreciprocalMoverElement(Element):
-    """Movers of species A (0) or B (1) with the positions `x` and the headings `theta`.
+    """Movers with the positions `x` and the headings `theta`.
+
+    The alignment holds whether each is of species A (0) or B (1).
 
     Args:
         label:
@@ -43,10 +44,7 @@ class NonreciprocalMoverElement(Element):
         theta:
             The headings, one per mover or shared.
 
-        species:
-            The species, 0 for A or 1 for B, one per mover or shared.
-
-        size:
+        n_members:
             The number of movers, or `None` for one.
 
         space:
@@ -54,11 +52,9 @@ class NonreciprocalMoverElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import NonreciprocalMoverElement
-        >>> NonreciprocalMoverElement('mover', species=1.0).species
+        >>> NonreciprocalMoverElement('mover', theta=1.0).theta
         1.0
     """
-
-    visual = SPECIES
 
     def __init__(
         self,
@@ -66,14 +62,12 @@ class NonreciprocalMoverElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: object = 0.0,
-        species: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
-        self.species = species
 
 
 class NonreciprocalAlignmentInteraction(Interaction):
@@ -89,7 +83,7 @@ class NonreciprocalAlignmentInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the movers, with the positions `x`, the headings `theta`, and the species `species`.
+            The path of the movers, with the positions `x` and the headings `theta`.
 
         eta:
             The width of the uniform noise of the heading.
@@ -109,13 +103,16 @@ class NonreciprocalAlignmentInteraction(Interaction):
         radius:
             The radius of the neighbourhood.
 
+        species:
+            The species of every mover, 0 for A or 1 for B.
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import NonreciprocalAlignmentInteraction
         >>> NonreciprocalAlignmentInteraction('align', target='movers', J_ba=-1.0).J_ba
         -1.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -128,6 +125,7 @@ class NonreciprocalAlignmentInteraction(Interaction):
         J_ba: float = 1.0,
         J_bb: float = 1.0,
         radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        species: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -137,6 +135,7 @@ class NonreciprocalAlignmentInteraction(Interaction):
         self.J_ba = J_ba
         self.J_bb = J_bb
         self.radius = radius
+        self.species = species
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the heading alignment of the target with its species-weighted neighbours, plus noise.
@@ -147,32 +146,37 @@ class NonreciprocalAlignmentInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        first, second = s.target.species, s.target.other.species
+        first, second = s.species, s.target.other.species
         coupling = (
             s.J_aa * (1 - first) * (1 - second)
             + s.J_ab * (1 - first) * second
             + s.J_ba * first * (1 - second)
             + s.J_bb * first * second
         )
-        over = RadiusNeighborhood(self.radius, center=True)
-        direction = neighbors(s.target.other.theta, over=over, reduce='circular-mean', weight=coupling)
-        self.laws_ = [UpdateLaw(s.target.theta, direction + uniform('noise', -s.eta / 2, s.eta / 2))]
+        over = Neighborhood('radius', {'radius': self.radius, 'center': True})
+        direction = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=over, weights=coupling)
+        self.laws_ = [
+            UpdateLaw(
+                s.target.theta,
+                direction + draw('noise', 'uniform', loc=-s.eta / 2, scale=s.eta / 2 - (-s.eta / 2)),
+            ),
+        ]
 
 
 def _get_heading_a(member: SimpleNamespace) -> Expression:
     """Return the heading of a member of species A, doubled.
 
-    The doubling makes the mean over both species the mean over A.
+    The doubling makes the mean over both species the mean over A. The alignment holds the species.
     """
-    return 2 * (1 - member.species) * exp(I * member.theta)
+    return 2 * (1 - member.align.species) * exp(I * member.theta)
 
 
 def _get_heading_b(member: SimpleNamespace) -> Expression:
     """Return the heading of a member of species B, doubled.
 
-    The doubling makes the mean over both species the mean over B.
+    The doubling makes the mean over both species the mean over B. The alignment holds the species.
     """
-    return 2 * member.species * exp(I * member.theta)
+    return 2 * member.align.species * exp(I * member.theta)
 
 
 class NonreciprocalVicsekSystem(BaseSystem):
@@ -183,8 +187,9 @@ class NonreciprocalVicsekSystem(BaseSystem):
     Half the movers are species A and half species B, each aligning with its own species. With `J_ab = J_ba` the two
     species flock together. With `J_ab = -J_ba`, A aligns with B while B antialigns with A, so neither settles: the mean
     headings of the species lock at a quarter turn from each other and rotate together, the chiral phase of Fruchart et
-    al. (2021), which breaks the time-reversal symmetry that reciprocal alignment keeps. The system has the mean
-    headings `heading_a` and `heading_b` of the two species.
+    al. (2021), which breaks the time-reversal symmetry that reciprocal alignment keeps. The system has the group
+    `movers`, the species `align.species` of every mover, and the mean headings `heading_a` and `heading_b` of the two
+    species.
 
     Args:
         n_movers:
@@ -202,70 +207,98 @@ class NonreciprocalVicsekSystem(BaseSystem):
         eta:
             The width of the uniform noise of the headings.
 
-        random_state:
-            The seed or generator of the initial positions and headings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fruchart, Hanai, Littlewood, and Vitelli 2021
+        - te Vrugt and Wittkowski 2024
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import NonreciprocalVicsekSystem
-        >>> NonreciprocalVicsekSystem(20).prepare().system_.elements[0].size
+        >>> NonreciprocalVicsekSystem(n_movers=20).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'flocking', 'nonreciprocal', 'vicsek', 'chiral phase')
-    references = ('Fruchart, Hanai, Littlewood, and Vitelli 2021', 'te Vrugt and Wittkowski 2024')
-    until = 300.0
-    dt = 1.0
-    observables = (
-        Observable('heading_a', _get_heading_a, group='movers'),
-        Observable('heading_b', _get_heading_b, group='movers'),
-    )
+    _topics = ('active matter', 'flocking', 'nonreciprocal', 'vicsek', 'chiral phase')
 
     def __init__(
         self,
-        n_movers: int = 400,
         *,
+        n_movers: int = 400,
         size: float = 5.0,
         J_ab: float = 1.0,
         J_ba: float = -1.0,
         eta: float = 0.3,
-        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (
+            Observable('heading_a', _get_heading_a, group='movers'),
+            Observable('heading_b', _get_heading_b, group='movers'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_movers = n_movers
         self.size = size
         self.J_ab = J_ab
         self.J_ba = J_ba
         self.eta = eta
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of two species of Vicsek movers in a periodic box, aligning nonreciprocally.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of two species of Vicsek movers in a periodic box, aligning nonreciprocally."""
+        rng = check_random_state(self.random_state)
         movers = NonreciprocalMoverElement(
             'movers',
             x=rng.uniform(0, self.size, (self.n_movers, 2)),
             theta=rng.uniform(-math.pi, math.pi, self.n_movers),
-            species=(np.arange(self.n_movers) % 2).astype(float),
-            size=self.n_movers,
+            n_members=self.n_movers,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         alignment = NonreciprocalAlignmentInteraction(
@@ -274,8 +307,9 @@ class NonreciprocalVicsekSystem(BaseSystem):
             eta=self.eta,
             J_ab=self.J_ab,
             J_ba=self.J_ba,
+            species=(np.arange(self.n_movers) % 2).astype(float),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[movers],
             interactions=[alignment, PropulsionStepInteraction('propulsion', target='movers', speed=0.05)],

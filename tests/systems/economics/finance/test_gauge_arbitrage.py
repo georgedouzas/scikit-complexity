@@ -8,7 +8,7 @@ from skcomplex.systems.economics.finance import GaugeArbitrageMarketSystem
 
 def test_market_conserves_the_good_and_the_gauss_law():
     """Test that the total good stays within 1e-10 relative error, and the Gauss residual below 1e-8."""
-    trajectory = GaugeArbitrageMarketSystem().prepare().simulate()
+    trajectory = GaugeArbitrageMarketSystem(random_state=0).prepare().simulate()
     total = trajectory.get_values('total_good')
     assert np.abs(total - total[0]).max() / total[0] < 1e-10
     assert trajectory.get_values('gauss_residual').max() < 1e-8
@@ -16,7 +16,7 @@ def test_market_conserves_the_good_and_the_gauss_law():
 
 def test_market_moves_the_good_and_the_exchange_rates():
     """Test that the good spreads out and the potentials leave their initial value."""
-    trajectory = GaugeArbitrageMarketSystem().prepare().simulate()
+    trajectory = GaugeArbitrageMarketSystem(random_state=0).prepare().simulate()
     density = trajectory.get_values('sites.rho')
     assert density[-1].std() < density[0].std()
     assert np.abs(trajectory.get_values('links.A')[-1]).max() > 0.01
@@ -25,8 +25,8 @@ def test_market_moves_the_good_and_the_exchange_rates():
 def test_current_and_field_follow_the_signs_of_the_book():
     """Test the rates against `J = -D (d rho - q A rho)`, `rho_t = -div J`, `A_t = E`, and `E_t = -curl curl A - J`."""
     D, q = 0.5, 0.2
-    system = GaugeArbitrageMarketSystem(4, D=D, q=q).prepare().system_
-    problem = PassCompiler().prepare(system).run().problem_
+    system = GaugeArbitrageMarketSystem(shape=(4, 4), D=D, q=q, random_state=0).prepare().system_
+    problem = PassCompiler().prepare(system).apply().problem_
     space = system.elements[0].space
     edges, faces = space.incidences_[:2]
     state = problem.initial_state.copy()

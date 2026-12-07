@@ -4,13 +4,63 @@
 # License: MIT
 
 from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from typing import cast
 
 import numpy as np
 
 from ....errors import ValidationError
+from ....types import Preference, check_random_state
 from ...types import AgentViewProtocol, Feasibility, Pairing
-from .._partner_spec import PartnerSpec
+
+PAIRINGS = ('random', 'partners')
+CHOICES = ('uniform', 'score', 'nearest', 'all')
+FALLBACKS = (None, 'nearest')
+
+
+@dataclass(frozen=True)
+class _Partners:
+    """The settings of a choice of partners, which only the pairs read."""
+
+    candidates: str | float
+    choice: str
+    fallback: str | None
+    capacity: str | float | None
+    score: Preference | None
+
+
+def _check_partners(partners: _Partners) -> None:
+    """Raise an error for invalid settings of partners."""
+    if partners.choice not in CHOICES:
+        error_msg = f'Unknown choice {partners.choice!r} of partners. Use one of {CHOICES}.'
+        raise ValidationError(error_msg)
+    if partners.fallback not in FALLBACKS:
+        error_msg = f'Unknown fallback {partners.fallback!r} of partners. Use one of {FALLBACKS}.'
+        raise ValidationError(error_msg)
+    candidates = partners.candidates
+    if not isinstance(candidates, str) and (isinstance(candidates, bool) or not candidates > 0):
+        error_msg = f'The candidates are within the distance {candidates!r}. Give a positive distance.'
+        raise ValidationError(error_msg)
+    capacity = partners.capacity
+    if capacity is not None and not isinstance(capacity, str) and (isinstance(capacity, bool) or not capacity >= 1):
+        error_msg = f'The capacity of partners is {capacity!r}. Give a number of at least 1, a state, or None.'
+        raise ValidationError(error_msg)
+    if (partners.choice == 'score') != callable(partners.score):
+        error_msg = (
+            f'The choice {partners.choice!r} of partners has the score {partners.score!r}. Give the choice `score` a '
+            'function of the agent and the candidate, and any other choice no score.'
+        )
+        raise ValidationError(error_msg)
+
+
+def _get_capacity(capacity: object) -> int:
+    """Return the capacity of random pairs or of a function, 1 when it is `None`."""
+    if capacity is None:
+        return 1
+    if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 1:
+        error_msg = f'The capacity of pairs must be a positive whole number, but it is {capacity!r}.'
+        raise ValidationError(error_msg)
+    return capacity
 
 
 def _read_state(agent: AgentViewProtocol, name: str, setting: str) -> float:
@@ -24,29 +74,29 @@ def _read_state(agent: AgentViewProtocol, name: str, setting: str) -> float:
     return float(getattr(agent, name))
 
 
-def _get_room(spec: PartnerSpec, agent: AgentViewProtocol) -> float:
+def _get_room(settings: _Partners, agent: AgentViewProtocol) -> float:
     """Return the largest number of pairs of an agent by the capacity of a selection."""
-    if spec.capacity is None:
+    if settings.capacity is None:
         return np.inf
-    if not isinstance(spec.capacity, str):
-        return float(spec.capacity)
-    return _read_state(agent, spec.capacity, 'capacity')
+    if not isinstance(settings.capacity, str):
+        return float(settings.capacity)
+    return _read_state(agent, settings.capacity, 'capacity')
 
 
-def _has_room(spec: PartnerSpec, agent: AgentViewProtocol, taken: dict[int, int]) -> bool:
+def _has_room(settings: _Partners, agent: AgentViewProtocol, taken: dict[int, int]) -> bool:
     """Return whether an agent holds fewer pairs of the step than its capacity."""
-    return taken.get(agent.id, 0) < _get_room(spec, agent)
+    return taken.get(agent.id, 0) < _get_room(settings, agent)
 
 
 def _is_free(
-    spec: PartnerSpec,
+    settings: _Partners,
     agent: AgentViewProtocol,
     target: AgentViewProtocol,
     taken: dict[int, int],
     feasible: Feasibility | None,
 ) -> bool:
     """Return whether a target has room and the feasibility admits it for an agent."""
-    return _has_room(spec, target, taken) and (feasible is None or feasible(agent, target))
+    return _has_room(settings, target, taken) and (feasible is None or feasible(agent, target))
 
 
 def _locate(targets: Sequence[AgentViewProtocol]) -> dict[object, list[AgentViewProtocol]]:
@@ -58,49 +108,49 @@ def _locate(targets: Sequence[AgentViewProtocol]) -> dict[object, list[AgentView
 
 
 def _get_candidates(
-    spec: PartnerSpec,
+    settings: _Partners,
     agent: AgentViewProtocol,
     targets: Sequence[AgentViewProtocol],
     located: dict[object, list[AgentViewProtocol]],
 ) -> list[AgentViewProtocol]:
     """Return the agents an agent considers, by the candidates of a selection."""
-    if spec.candidates == 'all':
+    if settings.candidates == 'all':
         return [target for target in targets if target is not agent]
-    if spec.candidates == 'local':
+    if settings.candidates == 'local':
         around = {agent.location_key, *agent.get_neighbor_cells()}
         return [target for target in targets if target is not agent and target.location_key in around]
-    if spec.candidates in ('cell', 'neighbors'):
-        keys = [agent.location_key] if spec.candidates == 'cell' else agent.get_neighbor_cells()
+    if settings.candidates in ('cell', 'neighbors'):
+        keys = [agent.location_key] if settings.candidates == 'cell' else agent.get_neighbor_cells()
         return [target for key in keys for target in located.get(key, []) if target is not agent]
-    radius = spec.candidates
+    radius = settings.candidates
     if isinstance(radius, str):
         radius = _read_state(agent, radius, 'radius')
     return [target for target in targets if target is not agent and agent.get_distance_to(target) <= radius]
 
 
 def _choose(
-    spec: PartnerSpec,
+    settings: _Partners,
     agent: AgentViewProtocol,
     free: list[AgentViewProtocol],
     rng: np.random.Generator,
 ) -> list[AgentViewProtocol]:
     """Return the partners an agent picks among its candidates with room."""
-    if spec.choice == 'all':
+    if settings.choice == 'all':
         return free
-    if spec.choice == 'uniform':
+    if settings.choice == 'uniform':
         return [free[int(rng.integers(len(free)))]]
-    if spec.choice == 'nearest':
+    if settings.choice == 'nearest':
         return [min(free, key=agent.get_distance_to)]
-    if spec.score is None:
-        error_msg = "A PartnerSpec with choice='score' needs a score. Give a function of the agent and the candidate."
+    if settings.score is None:
+        error_msg = "Partners with choice='score' need a score. Give a function of the agent and the candidate."
         raise ValidationError(error_msg)
-    scores = np.asarray([float(spec.score(agent, target)) for target in free], dtype=float)
+    scores = np.asarray([float(settings.score(agent, target)) for target in free], dtype=float)
     best = np.flatnonzero(scores == scores.max())
     return [free[int(best[int(rng.integers(len(best)))])]]
 
 
 def _get_free(
-    spec: PartnerSpec,
+    settings: _Partners,
     agent: AgentViewProtocol,
     right: Sequence[AgentViewProtocol],
     located: dict[object, list[AgentViewProtocol]],
@@ -112,16 +162,16 @@ def _get_free(
 
     Without any, it returns the nearest such agent under the fallback.
     """
-    candidates = _get_candidates(spec, agent, right, located)
-    free = [item for item in candidates if _is_free(spec, agent, item, taken, feasible)]
-    if free or spec.fallback != 'nearest':
+    candidates = _get_candidates(settings, agent, right, located)
+    free = [item for item in candidates if _is_free(settings, agent, item, taken, feasible)]
+    if free or settings.fallback != 'nearest':
         return free
-    others = [item for item in right if item is not agent and _is_free(spec, agent, item, taken, feasible)]
+    others = [item for item in right if item is not agent and _is_free(settings, agent, item, taken, feasible)]
     return [min(others, key=agent.get_distance_to)] if others else []
 
 
 def _get_partners(
-    spec: PartnerSpec,
+    settings: _Partners,
     left: Sequence[AgentViewProtocol],
     right: Sequence[AgentViewProtocol],
     rng: np.random.Generator,
@@ -129,16 +179,16 @@ def _get_partners(
 ) -> Iterator[tuple[AgentViewProtocol, AgentViewProtocol]]:
     """Yield the pairs of every agent of one side with the partners it picks."""
     within = left is right
-    order = range(len(left)) if spec.capacity is None and feasible is None else rng.permutation(len(left))
-    located = _locate(right) if spec.candidates in ('cell', 'neighbors') else {}
+    order = range(len(left)) if settings.capacity is None and feasible is None else rng.permutation(len(left))
+    located = _locate(right) if settings.candidates in ('cell', 'neighbors') else {}
     taken: dict[int, int] = {}
     for index in order:
         agent = left[int(index)]
-        if within and not _has_room(spec, agent, taken):
+        if within and not _has_room(settings, agent, taken):
             continue
-        free = _get_free(spec, agent, right, located, taken, feasible=feasible)
-        for target in _choose(spec, agent, free, rng) if free else []:
-            if within and not _has_room(spec, agent, taken):
+        free = _get_free(settings, agent, right, located, taken, feasible=feasible)
+        for target in _choose(settings, agent, free, rng) if free else []:
+            if within and not _has_room(settings, agent, taken):
                 break
             taken[target.id] = taken.get(target.id, 0) + 1
             if within:
@@ -192,19 +242,26 @@ def _get_random_pairs(
 def pairs(
     left: Sequence[AgentViewProtocol],
     right: Sequence[AgentViewProtocol] | None,
-    rng: np.random.Generator,
-    pairing: Pairing | PartnerSpec | None = None,
+    random_state: int | np.random.Generator | None,
+    pairing: str | Pairing = 'random',
     *,
-    capacity: int = 1,
+    capacity: str | float | None = None,
+    candidates: str | float = 'all',
+    choice: str = 'uniform',
+    fallback: str | None = None,
+    score: Preference | None = None,
     feasible: Feasibility | None = None,
 ) -> Iterator[tuple[AgentViewProtocol, AgentViewProtocol]]:
     """Pair the agents of one or two groups, inside a rule.
 
-    By default the agents pair uniformly at random, such as 2 pairs for 3 buyers and 2 sellers. A `PartnerSpec` picks
-    partners within reach, by score, or among neighbours, and any other pairing, such as a stable matching or an
-    auction, is a function `pairing(left, right, rng, capacity)` that returns the pairs. With `feasible`, the pairs come
-    one at a time in a random order of agents, so a rule can settle each pair before the next one is checked. It matches
-    workers with firms, buyers with sellers, birds with mates, and players with opponents.
+    By default the agents pair uniformly at random, such as 2 pairs for 3 buyers and 2 sellers. The pairing
+    `'partners'` lets every agent pick partners among its `candidates`, within reach, by score, or among neighbours,
+    such as `pairs(people, restaurants, system.random_state, 'partners', candidates='reach', fallback='nearest')` for
+    people who eat at a restaurant within their reach, or at the nearest one when none is. Any other pairing, such as a
+    stable matching or an auction, is a function `pairing(left, right, random_state, capacity)` that returns the pairs.
+    With `feasible`, the pairs come one at a time in a random order of agents, so a rule can settle each pair before
+    the next one is checked. It matches workers with firms, buyers with sellers, birds with mates, and players with
+    opponents.
 
     Read more in the user guide, under Agents.
 
@@ -215,18 +272,39 @@ def pairs(
         right:
             The agents of the second group, or `None` for pairs within the first.
 
-        rng:
-            The random generator, such as `system.rng`.
+        random_state:
+            The seed or the generator of the random pairs, such as `system.random_state`, or `None` for fresh entropy.
 
         pairing:
-            A `PartnerSpec`, a function of both groups that returns their pairs, or `None` for uniform random pairs.
+            The pairing, `'random'` for uniform random pairs, `'partners'` for partners every agent picks, or a
+            function of both groups that returns their pairs.
 
         capacity:
-            The largest number of pairs of every member, for random pairs and for a function.
+            The largest number of pairs of every member. For random pairs and a function it is a positive whole
+            number, or `None` for 1. For partners it is a number, the name of a state of the agent that holds it, or
+            `None` for no limit, and with a capacity the agents act in random order, since the first to act take the
+            room.
+
+        candidates:
+            The agents an agent considers as partners, `'all'`, `'neighbors'` for those in the cells or nodes around
+            it, `'cell'` for those in its cell or node, `'local'` for both, a distance, or the name of a state of the
+            agent that holds the distance.
+
+        choice:
+            How an agent picks among its candidates with room, `'uniform'`, `'score'` for the largest `score` with
+            ties broken at random, `'nearest'`, or `'all'` for every candidate.
+
+        fallback:
+            The partner of an agent without candidates, `'nearest'` for the nearest agent with room, or `None` for no
+            partner.
+
+        score:
+            The function `score(agent, candidate)` that the choice `'score'` reads, higher for preferred candidates,
+            or `None`.
 
         feasible:
             The function `feasible(agent, candidate)` that says whether an agent can pair with a candidate now, or
-            `None`. It needs a `PartnerSpec`.
+            `None`. It needs the pairing `'partners'`.
 
     Returns:
         pairs:
@@ -234,11 +312,10 @@ def pairs(
 
     Raises:
         ValidationError:
-            The capacity is not a positive whole number, the selection of partners is invalid or names a state the
-            agents do not have, or `feasible` comes without a `PartnerSpec`.
+            The pairing is unknown, the capacity is invalid, a setting of the partners is invalid, given to another
+            pairing, or names a state the agents do not have, or `feasible` comes without the pairing `'partners'`.
 
     See Also:
-        PartnerSpec: Says how agents pick their partners.
         transfer: Moves a quantity between the two agents of a pair.
 
     Examples:
@@ -249,21 +326,30 @@ def pairs(
         >>> len(list(pairs(buyers, sellers, np.random.default_rng(0))))
         2
     """
-    if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 1:
-        error_msg = f'The capacity of pairs must be a positive whole number, but it is {capacity!r}.'
+    if pairing not in PAIRINGS and not callable(pairing):
+        error_msg = f'Unknown pairing {pairing!r}. Use one of {PAIRINGS}, or a function of both groups.'
         raise ValidationError(error_msg)
+    rng = check_random_state(random_state)
     right = left if right is None else right
-    if feasible is not None:
-        if not isinstance(pairing, PartnerSpec):
-            error_msg = f'Pairs with `feasible` need a `PartnerSpec` as their pairing, but it is {pairing!r}.'
+    partners = _Partners(candidates, choice, fallback, capacity, score)
+    if pairing != 'partners':
+        if (candidates, choice, fallback, score) != ('all', 'uniform', None, None):
+            error_msg = (
+                f'The pairing {pairing!r} takes no candidates, choice, fallback, or score. Use the pairing '
+                "'partners' to choose partners."
+            )
             raise ValidationError(error_msg)
-        pairing._check()
-        return _get_partners(pairing, left, right, rng, feasible)
-    if pairing is None:
-        return iter(_get_random_pairs(left, right, rng, capacity))
-    if not isinstance(pairing, PartnerSpec):
-        return iter(cast(list[tuple[AgentViewProtocol, AgentViewProtocol]], pairing(left, right, rng, capacity)))
-    pairing._check()
-    if (pairing.candidates, pairing.choice, pairing.capacity, pairing.fallback) == ('all', 'uniform', 1, None):
+        if feasible is not None:
+            error_msg = f"Pairs with `feasible` need the pairing 'partners', but it is {pairing!r}."
+            raise ValidationError(error_msg)
+        size = _get_capacity(capacity)
+        if pairing == 'random':
+            return iter(_get_random_pairs(left, right, rng, size))
+        function = cast(Pairing, pairing)
+        return iter(cast(list[tuple[AgentViewProtocol, AgentViewProtocol]], function(left, right, rng, size)))
+    _check_partners(partners)
+    if feasible is not None:
+        return _get_partners(partners, left, right, rng, feasible)
+    if (candidates, choice, capacity, fallback) == ('all', 'uniform', 1, None):
         return iter(_get_disjoint_pairs(left, right, rng))
-    return iter(list(_get_partners(pairing, left, right, rng, None)))
+    return iter(list(_get_partners(partners, left, right, rng, None)))

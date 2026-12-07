@@ -7,25 +7,17 @@ import math
 import sys
 import warnings
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import numpy as np
 import scipy.sparse
 from scipy.integrate import BDF, DOP853, LSODA, RK23, RK45, OdeSolver, Radau
 
-from ...components.laws import ConstraintLaw, EventLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
-from ...errors import SolverError
+from ..._tags import SolverTags, Tags
+from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec, RunStateSpec
-from ..problems._bilinear_law import BilinearLaw
-from ._event_locator import EventLocator
-from ._history import RESTART, History
-from ._segment_spec import _SegmentSpec
+from ..problems import Problem, RunState
+from ._base import RESTART, _EventLocator, _History
 from ._solver import Solver
 
 METHODS = {'RK45': RK45, 'RK23': RK23, 'DOP853': DOP853, 'Radau': Radau, 'BDF': BDF, 'LSODA': LSODA}
@@ -47,6 +39,20 @@ BLOW_UP = 1e12
 SMALL_NORM = 1e-5
 TINY_NORM = 1e-15
 FALLBACK_STEP = 1e-6
+
+
+@dataclass(frozen=True)
+class _Segment:
+    """Accepted step of an integrator.
+
+    It holds its states at both ends and its dense output.
+    """
+
+    start: float
+    end: float
+    before: Array
+    after: Array
+    dense: Callable[[float], Array]
 
 
 class ScipyODESolver(Solver):
@@ -83,12 +89,6 @@ class ScipyODESolver(Solver):
             with a symbolic form. `'dense'` passes nothing, so the Jacobian is estimated densely. Explicit methods
             ignore it.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         method_:
             The method the stepper integrates with, which `'auto'` resolves for the problem.
@@ -101,38 +101,28 @@ class ScipyODESolver(Solver):
             is passed as `jac` at every start of the integrator, with the parameters of the call.
 
     See Also:
-        RK4Solver: Steps with a fixed step.
-        IMEXEulerSolver: Steps stiff fields with an implicit linear part.
+        RungeKuttaSolver: Steps with a fixed step.
+        SplitSolver: Steps stiff fields with an implicit linear part.
 
     Examples:
         >>> from skcomplex.core.engine.solvers import ScipyODESolver
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=ScipyODESolver(rtol=1e-8)).prepare()
-        >>> system.simulate(until=1, dt=1).get_values('population.x').round(4).tolist()
+        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=ScipyODESolver(rtol=1e-8), until=1, dt=1).prepare()
+        >>> system.simulate().get_values('population.x').round(4).tolist()
         [1.0, 2.7183]
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={
-                _LinearProgramLaw,
-                RateLaw,
-                ConstraintLaw,
-                EventLaw,
-                _BoundaryLaw,
-                BilinearLaw,
-            },
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'bilinear', 'boundary', 'constraint', 'event', 'linear program', 'rate'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
 
     def __init__(
         self,
@@ -140,18 +130,30 @@ class ScipyODESolver(Solver):
         rtol: float = 1e-6,
         atol: float = 1e-9,
         jacobian: str = 'auto',
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.method = method
         self.rtol = rtol
         self.atol = atol
         self.jacobian = jacobian
-        self.random_state = random_state
-        self.until = until
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _check(self) -> None:
+        """Raise an error for an unknown method or Jacobian option.
+
+        Raises:
+            ValidationError:
+                The method or the Jacobian option is unknown.
+        """
+        super()._check()
+        if self.method != 'auto' and self.method not in METHODS:
+            error_msg = f'The method of ScipyODESolver is {self.method!r}. Use one of auto, {", ".join(METHODS)}.'
+            raise ValidationError(error_msg)
+        if self.jacobian not in JACOBIANS:
+            error_msg = (
+                f'The jacobian of ScipyODESolver is {self.jacobian!r}. Use one of {", ".join(map(repr, JACOBIANS))}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem, with no integrator yet.
 
         Args:
@@ -160,20 +162,13 @@ class ScipyODESolver(Solver):
 
         Raises:
             SolverError:
-                The problem is not an ODE, the method or the Jacobian option is unknown, or `LSODA` would store a dense
-                matrix larger than its limit.
+                The problem is not an ODE, or `LSODA` would store a dense matrix larger than its limit.
 
             ValidationError:
                 The exact Jacobian is asked for laws without a symbolic form.
         """
         super()._prepare(context)
         problem = self.problem_
-        if self.method != 'auto' and self.method not in METHODS:
-            error_msg = f'Unknown method {self.method!r}. Use one of auto, {", ".join(METHODS)}.'
-            raise SolverError(error_msg)
-        if self.jacobian not in JACOBIANS:
-            error_msg = f'Unknown Jacobian option {self.jacobian!r}. Use one of {", ".join(map(repr, JACOBIANS))}.'
-            raise SolverError(error_msg)
         self.jacobian_pattern_ = None
         self.jacobian_options_: dict[str, object] = {}
         self._exact = False
@@ -197,7 +192,7 @@ class ScipyODESolver(Solver):
             self.method_ = 'RK45'
             self.jacobian_options_ = {}
         self._solver: OdeSolver | None = None
-        self._segment: _SegmentSpec | None = None
+        self._segment: _Segment | None = None
         self._time = math.nan
         self._frame = math.inf
         self._until = math.inf
@@ -208,7 +203,7 @@ class ScipyODESolver(Solver):
         """Check whether the dense or banded matrix of LSODA fits for a state of a size."""
         return size <= LSODA_LARGEST_SIZE or 'lband' in self.jacobian_options_
 
-    def _prepare_jacobian(self, problem: ProblemSpec) -> None:
+    def _prepare_jacobian(self, problem: Problem) -> None:
         """Derive the Jacobian structure an implicit method receives.
 
         Otherwise, check that the exact Jacobian exists.
@@ -234,7 +229,7 @@ class ScipyODESolver(Solver):
         if max(lower, upper) <= BAND_FRACTION * size:
             self.jacobian_options_ = {'lband': lower, 'uband': upper}
 
-    def _get_jacobian_options(self, history: History | None, p: Array) -> dict[str, object]:
+    def _get_jacobian_options(self, history: _History | None, p: Array) -> dict[str, object]:
         """Return the keyword arguments that pass the Jacobian structure to the integrator."""
         if not self._exact:
             return self.jacobian_options_
@@ -244,8 +239,8 @@ class ScipyODESolver(Solver):
         dense = self.method_ == 'LSODA'
 
         def exact(time: float, state: Array) -> Array | scipy.sparse.csr_array:
-            run_state = RunStateSpec(time, state, History._copy_with_delays(problem, history, time, state, p))
-            matrix = jacobian.run(run_state).values_
+            run_state = RunState(time, state, _History._copy_with_delays(problem, history, time, state, p))
+            matrix = jacobian.apply(run_state).values_
             return matrix.toarray() if dense else matrix
 
         return {'jac': exact}
@@ -320,13 +315,13 @@ class ScipyODESolver(Solver):
         if problem.breakpoints.unresolved:
             later = self._until if later is None else min(later, self._until)
         bound = min(later if later is not None else math.inf, self._get_next_discontinuity(after))
-        ceiling = EventLocator._find_left_limit(bound) if math.isfinite(bound) and later == bound else math.inf
+        ceiling = _EventLocator._find_left_limit(bound) if math.isfinite(bound) and later == bound else math.inf
 
         def field(time: float, state: Array) -> Array:
             time = min(time, ceiling)
-            return drift(time, state, History._copy_with_delays(problem, history, time, state, p))
+            return drift(time, state, _History._copy_with_delays(problem, history, time, state, p))
 
-        delay = EventLocator._find_smallest_delay(problem)
+        delay = _EventLocator._find_smallest_delay(problem)
         end = min(bound, LARGEST_TIME)
         max_step = max(delay, self._frame / STEPS_PER_FRAME)
         first_step = min(delay / 2, bound - t) if problem.delays else None
@@ -354,7 +349,7 @@ class ScipyODESolver(Solver):
         self._segment = None
         self._time, self._state, self._parameters = t, x.copy(), p.copy()
 
-    def _get_next_segment(self, p: Array) -> _SegmentSpec:
+    def _get_next_segment(self, p: Array) -> _Segment:
         """Return the step that covers the current time.
 
         A new step is taken, or the integrator restarts at a breakpoint.
@@ -391,7 +386,7 @@ class ScipyODESolver(Solver):
                 raise SolverError(error_msg)
             if self._stalls(start, solver.t):
                 self._leave_lsoda(solver.t, solver.y, p)
-            segment = _SegmentSpec(start, solver.t, before, solver.y.copy(), solver.dense_output())
+            segment = _Segment(start, solver.t, before, solver.y.copy(), solver.dense_output())
             if self.history_ is not None:
                 self.history_.add(start, solver.t, segment.dense)
             self._segment = segment
@@ -423,7 +418,7 @@ class ScipyODESolver(Solver):
                 error_msg = (
                     f'The {self.method_} integrator took {MAX_FRAME_STEPS} steps in one frame at t = {end}, as when a '
                     'state slides along a discontinuity of the drift, which no adaptive integrator crosses. Smooth the '
-                    'switch of the law, or use a fixed step with RK4Solver.'
+                    'switch of the law, or use a fixed step with RungeKuttaSolver.'
                 )
                 raise SolverError(error_msg)
             return False
@@ -538,7 +533,7 @@ class ScipyODESolver(Solver):
         if until <= t or x.size == 0 or problem.drift is None:
             return x
         if problem.delays and self.history_ is None:
-            self.history_ = History(problem, t, x, extrapolate=True)
+            self.history_ = _History(problem, t, x, extrapolate=True)
         self._until = until
         self._frame_steps = 0
         self._choose_for_span(until - t)

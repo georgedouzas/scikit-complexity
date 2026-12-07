@@ -7,7 +7,7 @@ The infection goes through the links and the filled triangles.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -18,8 +18,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
 from ....core.components.laws.utils import where
@@ -27,7 +26,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 PAIR = 2
 TRIANGLE = 3
@@ -45,35 +44,30 @@ class InfectiveElement(Element):
         infected:
             The initial state, 0 or 1, one per node or shared.
 
-        recovery:
-            The rate at which an infected node recovers.
-
         space:
             The network with one node per site, or `None` for one node.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import InfectiveElement
-        >>> InfectiveElement('node').recovery
+        >>> InfectiveElement('node', infected=1.0).infected
         1.0
     """
 
-    visual = VisualSpec('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
         label: str,
         *,
         infected: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        recovery: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.infected = infected
-        self.recovery = recovery
 
 
 class RecoveryInteraction(Interaction):
-    """Recovery of an infected node at the rate `recovery` of the nodes.
+    """Recovery of an infected node at the rate `recovery`.
 
     Args:
         label:
@@ -82,17 +76,27 @@ class RecoveryInteraction(Interaction):
         target:
             The path of the group of nodes.
 
+        recovery:
+            The rate at which an infected node recovers.
+
     Examples:
         >>> from skcomplex.systems.social.spreading import RecoveryInteraction
         >>> RecoveryInteraction('recovery', target='nodes').target
         'nodes'
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        recovery: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.recovery = recovery
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the recovery of an infected node as the law.
@@ -104,7 +108,7 @@ class RecoveryInteraction(Interaction):
         super()._prepare(context)
         node = context.target
         self.laws_: list[BaseLaw] = [
-            JumpLaw(node.recovery * where(node.infected == 1, 1, 0), {node.infected: -1}),
+            JumpLaw(context.recovery * where(node.infected == 1, 1, 0), {node.infected: -1}),
         ]
 
 
@@ -131,13 +135,16 @@ class SimplicialInfectionInteraction(Interaction):
         along:
             The links of the network the laws run on, `'hyperedges'` for its links and triangles.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
     Examples:
         >>> from skcomplex.systems.social.spreading import SimplicialInfectionInteraction
         >>> SimplicialInfectionInteraction('infection', among='nodes', beta_triangle=0.5).beta_triangle
         0.5
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -146,9 +153,10 @@ class SimplicialInfectionInteraction(Interaction):
         among: Role,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         beta_triangle: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.beta = beta
         self.beta_triangle = beta_triangle
 
@@ -203,48 +211,87 @@ class SimplicialContagionSystem(BaseSystem):
         share:
             The share of infected nodes at the start.
 
-        seed:
-            The seed of the complex and the infected nodes.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Iacopini et al. 2019
+        - Majhi et al. 2022
 
     Examples:
         >>> from skcomplex.systems.social.spreading import SimplicialContagionSystem
-        >>> system = SimplicialContagionSystem(30, mean_degree=6.0, mean_triangles=2.0).prepare().system_
+        >>> system = SimplicialContagionSystem(
+        ...     n_nodes=30, mean_degree=6.0, mean_triangles=2.0, random_state=0
+        ... ).prepare().system_
         >>> len(system.elements[0].infected)
         30
     """
 
-    field = 'social/spreading'
-    topics = ('contagion', 'network', 'hypergraph', 'simplicial complex', 'bistability')
-    references = ('Iacopini et al. 2019', 'Majhi et al. 2022')
-    until = 20.0
-    dt = 0.5
-    observables = (Observable('prevalence', group='nodes', variable='infected'),)
+    _topics = ('contagion', 'network', 'hypergraph', 'simplicial complex', 'bistability')
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        n_nodes: int = 200,
         *,
+        n_nodes: int = 200,
         infectivity: float = 0.75,
         triangle_infectivity: float = 3.0,
         mean_degree: float = 20.0,
         mean_triangles: float = 6.0,
         recovery: float = 1.0,
         share: float = 0.4,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (Observable('prevalence', group='nodes', variable='infected'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.infectivity = infectivity
         self.triangle_infectivity = triangle_infectivity
@@ -252,43 +299,40 @@ class SimplicialContagionSystem(BaseSystem):
         self.mean_triangles = mean_triangles
         self.recovery = recovery
         self.share = share
-        self.seed = seed
 
     @staticmethod
     def _get_simplicial_complex(
         n_nodes: int,
         links: float,
         triangles: float,
-        seed: int,
+        rng: np.random.Generator,
     ) -> tuple[nx.Graph, list[tuple]]:
         """Return a random simplicial complex.
 
         It holds random links, and random filled triangles whose sides join the links.
         """
-        simplices = xgi.random_simplicial_complex(n_nodes, [links, triangles], seed=seed)
+        simplices = xgi.random_simplicial_complex(n_nodes, [links, triangles], seed=rng)
         members = [tuple(sorted(edge)) for edge in simplices.edges.members(dtype=list)]
         graph = nx.Graph()
         graph.add_nodes_from(range(n_nodes))
         graph.add_edges_from(edge for edge in members if len(edge) == PAIR)
         return graph, [*graph.edges, *(edge for edge in members if len(edge) == TRIANGLE)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         pairs = math.comb(self.n_nodes - 1, PAIR - 1)
         triples = math.comb(self.n_nodes - 1, TRIANGLE - 1)
         triangles = min(self.mean_triangles / triples, 1.0)
         links = min(max(self.mean_degree - 2 * self.mean_triangles, 0.0) / pairs, 1.0)
-        graph, hyperedges = self._get_simplicial_complex(self.n_nodes, links, triangles, self.seed)
+        structure, rng = check_random_state(self.random_state).spawn(2)
+        graph, hyperedges = self._get_simplicial_complex(self.n_nodes, links, triangles, structure)
         sizes = [len(members) for members in hyperedges]
         degree = max(PAIR * sizes.count(PAIR) / self.n_nodes, 1.0)
         shared = max(TRIANGLE * sizes.count(TRIANGLE) / self.n_nodes, 1.0)
-        rng = np.random.default_rng(self.seed + 1)
         infected = (rng.permutation(self.n_nodes) < round(self.share * self.n_nodes)).astype(float)
         nodes = InfectiveElement(
             'nodes',
             infected=infected,
-            recovery=self.recovery,
             space=NetworkSpace(graph, hyperedges=hyperedges),
         )
         infection = SimplicialInfectionInteraction(
@@ -297,8 +341,8 @@ class SimplicialContagionSystem(BaseSystem):
             beta=self.infectivity * self.recovery / degree,
             beta_triangle=self.triangle_infectivity * self.recovery / shared,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes],
-            interactions=[RecoveryInteraction('recovery', target='nodes'), infection],
+            interactions=[RecoveryInteraction('recovery', target='nodes', recovery=self.recovery), infection],
         )

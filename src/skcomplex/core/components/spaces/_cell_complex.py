@@ -13,10 +13,11 @@ import numpy.typing as npt
 import scipy.sparse
 import skfem
 import xgi
+from sklearn.base import clone
 
 from ...errors import SpaceError, ValidationError
 from ...types import Array, Indices
-from .._tags import Tags
+from ._base import BaseSpace
 from ._lattice import LatticeSpace
 from ._network import NetworkSpace
 
@@ -77,6 +78,9 @@ class CellComplexSpace(NetworkSpace):
             The name of the space in its system, such as `'grid'`.
 
     Attributes:
+        space_:
+            The prepared copy of the lattice or the network a complex derives from, or `None` for a mesh.
+
         mesh_:
             The scikit-fem mesh of the points and cells, a `MeshTri` in 2D or a `MeshTet` in 3D, or `None` for a
             complex that derives from a space.
@@ -136,11 +140,7 @@ class CellComplexSpace(NetworkSpace):
         [(128, 64), (64, 128)]
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('cell complex',)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the cell complex, and no laws."""
-        return Tags(space=frozenset(self.space_tags))
+    _space_tag: ClassVar[str] = 'cell complex'
 
     def __init__(
         self,
@@ -392,13 +392,16 @@ class CellComplexSpace(NetworkSpace):
         """
         for face in faces:
             if len(face) < TRIANGLE_NODES:
-                error_msg = f'The face {face} has {len(face)} nodes. A face has at least {TRIANGLE_NODES} nodes.'
+                error_msg = (
+                    f'The face {face} in `faces` of {self._get_owner()} has {len(face)} nodes. A face has at least '
+                    f'{TRIANGLE_NODES} nodes.'
+                )
                 raise SpaceError(error_msg)
             for first, second in zip(face, (*face[1:], face[0]), strict=True):
                 if not self.graph.has_edge(first, second) and not self.graph.has_edge(second, first):
                     error_msg = (
-                        f'The face {face} uses the edge ({first}, {second}), which the graph does not have. Give a '
-                        'node cycle along the edges of the graph.'
+                        f'The face {face} in `faces` of {self._get_owner()} uses the edge ({first}, {second}), which '
+                        'the graph does not have. Give a node cycle along the edges of the graph.'
                     )
                     raise SpaceError(error_msg)
 
@@ -512,7 +515,10 @@ class CellComplexSpace(NetworkSpace):
         """Set the graph, the faces, and the incidence of the cells of a network."""
         self.graph = place.graph
         if any(first == second for first, second in nx.selfloop_edges(self.graph)):
-            error_msg = 'A cell complex of a network holds no loops. Remove the loops of the graph.'
+            error_msg = (
+                f'The space of {self._get_owner()} is a network with loops, which a cell complex does not hold. '
+                'Remove the loops of the graph.'
+            )
             raise SpaceError(error_msg)
         sources, targets = NetworkSpace._get_edges(self, self.graph)
         faces = self._get_network_faces(place)
@@ -575,6 +581,28 @@ class CellComplexSpace(NetworkSpace):
         A complex that derives from a lattice or a network is not.
         """
         return self.points is not None
+
+    def _check(self) -> None:
+        """Raise an error for a source, a dimension, or a boundary the complex cannot take.
+
+        It checks its label through the base of the spaces, not the graph of the network, which it derives.
+
+        Raises:
+            ValidationError:
+                Neither or both of a space and a mesh are given, the dimension is below 2, or the boundary is not a
+                mapping.
+        """
+        BaseSpace._check(self)
+        self._check_source()
+        if self.dimension < LOWEST_DIMENSION:
+            error_msg = f'The dimension of {self._get_owner()} is {self.dimension!r}. Give 2 or more.'
+            raise ValidationError(error_msg)
+        if self.boundary is not None and not isinstance(self.boundary, Mapping):
+            error_msg = (
+                f'The boundary of {self._get_owner()} is {self.boundary!r}. Give the edge of each state, such as '
+                "{'u': ('fixed', 0.0)}."
+            )
+            raise ValidationError(error_msg)
 
     def _check_source(self) -> None:
         """Raise an error unless exactly one of a space and a mesh is given.
@@ -661,6 +689,7 @@ class CellComplexSpace(NetworkSpace):
         self._check_cells(cells, points)
         kind = skfem.MeshTri if points.shape[0] == LOWEST_DIMENSION else skfem.MeshTet
         mesh = kind(points, cells.astype(np.int64))
+        self.space_: LatticeSpace | NetworkSpace | None = None
         self.mesh_: skfem.Mesh | None = mesh
         self.cells_: Indices = cells.astype(np.intp)
         self.boundary_nodes_: Indices = np.asarray(mesh.boundary_nodes(), dtype=np.intp)
@@ -691,16 +720,15 @@ class CellComplexSpace(NetworkSpace):
 
         A link runs along its axis on a lattice, and an edge is that of a network.
         """
-        if isinstance(self.space, LatticeSpace):
-            return self._get_lattice_links(self.space)[:2]
+        if isinstance(self.space_, LatticeSpace):
+            return self._get_lattice_links(self.space_)[:2]
         return super()._get_edges(graph)
 
     def _prepare(self, context: None = None) -> None:
         """Set the graph, the hyperedges, and the incidence of the cells, then the network.
 
-        It first raises an error for a source, faces, or a dimension the complex cannot take, and preparing the space
-        checks the space. It then sets the attributes of the network, whose base checks the label and the graph it
-        derived. A mesh has as many dimensions as its points have coordinates.
+        It raises an error for faces the complex cannot take, and preparing the space checks the space. It then sets
+        the attributes of the network. A mesh has as many dimensions as its points have coordinates.
 
         Args:
             context:
@@ -712,19 +740,8 @@ class CellComplexSpace(NetworkSpace):
                 pair of nodes that the graph does not join, or the network has a loop.
 
             ValidationError:
-                Neither or both of a space and a mesh are given, the points or cells of a mesh do not fit, the
-                dimension is below 2, the faces are not known, or the boundary is not a mapping.
+                The points or cells of a mesh do not fit, or the faces are not known.
         """
-        self._check_source()
-        if self.dimension < LOWEST_DIMENSION:
-            error_msg = f'The dimension of a cell complex is {self.dimension!r}. Give 2 or more.'
-            raise ValidationError(error_msg)
-        if self.boundary is not None and not isinstance(self.boundary, Mapping):
-            error_msg = (
-                f'The boundary of a cell complex is {self.boundary!r}. Give the edge of each state, such as '
-                "{'u': ('fixed', 0.0)}."
-            )
-            raise ValidationError(error_msg)
         if self._is_mesh():
             self._prepare_mesh()
         else:
@@ -742,18 +759,25 @@ class CellComplexSpace(NetworkSpace):
         It first raises an error for a space or faces the complex cannot take.
         """
         if not isinstance(self.space, LatticeSpace | NetworkSpace):
-            error_msg = f'A cell complex derives from a lattice or a network space, not {self.space!r}.'
+            error_msg = f'The space of {self._get_owner()} must be a lattice or a network space, not {self.space!r}.'
             raise SpaceError(error_msg)
         if isinstance(self.space, LatticeSpace) and (self.space.geometry != 'square' or self.faces is not None):
-            error_msg = 'A cell complex of a lattice takes a square lattice and no faces, which the lattice gives.'
+            error_msg = (
+                f'The space of {self._get_owner()} is a lattice, so it must be square and take no faces, which the '
+                'lattice gives.'
+            )
             raise SpaceError(error_msg)
         if isinstance(self.faces, str) and self.faces not in FACES:
-            error_msg = f'Unknown faces {self.faces!r}. Use None, one of {", ".join(FACES)}, or a sequence of cycles.'
+            error_msg = (
+                f'The faces of {self._get_owner()} are {self.faces!r}. Use None, one of {", ".join(FACES)}, or a '
+                'sequence of cycles.'
+            )
             raise ValidationError(error_msg)
         self.mesh_ = None
         self.cells_ = np.empty((0, 0), dtype=np.intp)
         self.boundary_nodes_ = np.empty(0, dtype=np.intp)
-        place = self.space.prepare()
+        self.space_ = clone(self.space).prepare()
+        place = self.space_
         if isinstance(place, LatticeSpace):
             self._prepare_lattice(place)
         else:

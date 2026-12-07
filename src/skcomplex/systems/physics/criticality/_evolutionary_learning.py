@@ -6,7 +6,7 @@ The module holds the evolutionary Sherrington-Kirkpatrick game of Lesmana et al.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,15 +15,14 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import both, minimum, mod, total, uniform, where
+from ....core.components.laws.utils import both, draw, mod, reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class LearnerElement(Element):
@@ -51,7 +50,7 @@ class LearnerElement(Element):
         reward:
             The initial reward `s h`, or one per agent.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
     Examples:
@@ -60,7 +59,7 @@ class LearnerElement(Element):
         1.0
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'temperature', 'histogram_first': True})
+    _visual = ('histograms', {'color_by': 'temperature', 'histogram_first': True})
 
     def __init__(
         self,
@@ -71,9 +70,9 @@ class LearnerElement(Element):
         temperature: object = 1.0,
         fitness: object = 0.0,
         reward: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.incentive = incentive
         self.spin = spin
         self.temperature = temperature
@@ -118,7 +117,7 @@ class SKLearningInteraction(Interaction):
         0.75
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -145,7 +144,7 @@ class SKLearningInteraction(Interaction):
 
         The probability of the action is `exp(±Q / T) / (exp(Q / T) + exp(-Q / T))`.
         """
-        return where(uniform('action') < (1 + tanh(incentive / temperature)) / 2, 1, -1)
+        return where(draw('action', 'uniform') < (1 + tanh(incentive / temperature)) / 2, 1, -1)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the replacement of the least fit agent, the learning, and the action.
@@ -156,12 +155,12 @@ class SKLearningInteraction(Interaction):
         """
         super()._prepare(context)
         s, agents = context, context.target
-        field = total(agents.spin, weights=self.couplings)
+        field = reduction(agents.spin, weights=self.couplings)
         incentive, temperature = agents.incentive, agents.temperature
         if self.evolving:
-            least = both(agents.fitness <= minimum(agents.fitness), mod(s.t, self.settling + 1) < 1 / 2)
+            least = both(agents.fitness <= reduction(agents.fitness, kind='min'), mod(s.t, self.settling + 1) < 1 / 2)
             incentive = where(least, 0, agents.incentive)
-            temperature = where(least, uniform('newcomer', 0, s.max_temperature), agents.temperature)
+            temperature = where(least, draw('newcomer', 'uniform', scale=s.max_temperature), agents.temperature)
         learned = (1 - s.memory) * incentive + s.memory * field
         action = self._get_softmax_action(learned, temperature)
         self.laws_ = [
@@ -202,55 +201,97 @@ class EvolutionarySKGameSystem(BaseSystem):
         max_temperature:
             The largest temperature of a newcomer, and of the initial temperatures drawn uniformly.
 
-        random_state:
-            The seed or generator of the couplings, the initial actions, and the initial temperatures.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the couplings, the initial actions, and the initial temperatures.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lesmana, Feng, Chen, and Lai 2026
+        - Bak and Sneppen 1993
+        - Sherrington and Kirkpatrick 1975
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import EvolutionarySKGameSystem
-        >>> system = EvolutionarySKGameSystem(16).prepare().system_
+        >>> system = EvolutionarySKGameSystem(n_agents=16).prepare().system_
         >>> couplings = system.interactions[0].couplings
-        >>> system.elements[0].size, bool((couplings == couplings.T).all()), float(couplings.trace())
+        >>> system.elements[0].n_members, bool((couplings == couplings.T).all()), float(couplings.trace())
         (16, True, 0.0)
     """
 
-    field = 'physics/criticality'
-    topics = ('self-organized criticality', 'reinforcement learning', 'spin glass', 'extremal dynamics', 'discrete map')
-    references = ('Lesmana, Feng, Chen, and Lai 2026', 'Bak and Sneppen 1993', 'Sherrington and Kirkpatrick 1975')
-    until = 3000
-    dt = 1
-    observables = (
-        Observable('mean_reward', group='agents', variable='reward'),
-        Observable('mean_temperature', group='agents', variable='temperature'),
-        Observable('least_fitness', group='agents', variable='fitness', reduce='min'),
+    _topics = (
+        'self-organized criticality',
+        'reinforcement learning',
+        'spin glass',
+        'extremal dynamics',
+        'discrete map',
     )
 
     def __init__(
         self,
-        n_agents: int = 256,
         *,
+        n_agents: int = 256,
         memory: float = 0.75,
         temperature: npt.ArrayLike | None = None,
         max_temperature: float = 2.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 3000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (
+            Observable('mean_reward', group='agents', variable='reward'),
+            Observable('mean_temperature', group='agents', variable='temperature'),
+            Observable('least_fitness', group='agents', variable='fitness', kind='min'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.memory = memory
         self.temperature = temperature
         self.max_temperature = max_temperature
-        self.random_state = random_state
 
     @staticmethod
     def _get_sk_couplings(n_agents: int, rng: np.random.Generator) -> Array:
@@ -258,15 +299,9 @@ class EvolutionarySKGameSystem(BaseSystem):
         upper = np.triu(rng.normal(0.0, 1.0 / np.sqrt(n_agents), (n_agents, n_agents)), 1)
         return upper + upper.T
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the agents and their learning, built from the model parameters.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the agents and their learning, built from the model parameters."""
+        rng = check_random_state(self.random_state)
         couplings = self._get_sk_couplings(self.n_agents, rng)
         spins = rng.choice([-1.0, 1.0], size=self.n_agents)
         evolving = self.temperature is None
@@ -274,7 +309,7 @@ class EvolutionarySKGameSystem(BaseSystem):
             temperatures = rng.uniform(0.0, self.max_temperature, self.n_agents)
         else:
             temperatures = np.broadcast_to(np.asarray(self.temperature, dtype=float), (self.n_agents,)).copy()
-        agents = LearnerElement('agents', spin=spins, temperature=temperatures, size=self.n_agents)
+        agents = LearnerElement('agents', spin=spins, temperature=temperatures, n_members=self.n_agents)
         learning = SKLearningInteraction(
             'learning',
             target='agents',
@@ -283,4 +318,4 @@ class EvolutionarySKGameSystem(BaseSystem):
             couplings=couplings,
             evolving=evolving,
         )
-        self.system_ = System(self.label, elements=[agents], interactions=[learning])
+        return System(self.label, elements=[agents], interactions=[learning])

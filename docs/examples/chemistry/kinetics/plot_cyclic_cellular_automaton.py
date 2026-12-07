@@ -20,7 +20,7 @@ SYSTEM = 'cyclic_cellular_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
 trajectory = (
-    CyclicCellularAutomatonSystem((128, 128), random_state=0).prepare().simulate(until=300, observers=[observer])
+    CyclicCellularAutomatonSystem(shape=(128, 128), random_state=0, until=300).prepare().simulate(observers=[observer])
 )
 
 # %%
@@ -39,7 +39,7 @@ activity.set_xlabel('step')
 activity.set_ylabel('share of cells that advance')
 activity.set_title('Activity rises as the spirals take over')
 for step in (0, 20, 60, 300):
-    phase = correlation(np.cos(2 * np.pi * levels[step] / 14), kind='function', max_distance=40)
+    phase = correlation(np.cos(2 * np.pi * levels[step] / 14), kind='function', kind_params={'max_distance': 40})
     reach.plot(phase.distances, phase.correlation, label=f'step {step}')
 reach.axhline(0.0, color='gray', linewidth=0.8)
 reach.set_xlabel('distance (cells)')

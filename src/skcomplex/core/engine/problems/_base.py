@@ -3,19 +3,21 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from ...base import BaseConfig
 from ...errors import ValidationError
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
-class BaseKernel(BaseConfig[object, RunStateSpec]):
+class BaseKernel(BaseConfig[object, RunState]):
     """An abstract kernel, a compiled piece of a problem that a solver evaluates.
 
     A kernel is a law turned into numbers, such as the matrix of a coupling between two qubits that a solver multiplies
     by the state. It stores what the compiler built in its constructor, such as compiled functions and the indices they
-    read. `prepare(problem)` checks them and sets what a run needs, and `run(state)` acts at a `RunStateSpec`, the time,
+    read. `prepare(problem)` checks them and sets what a run needs, and `apply(state)` acts at a `RunState`, the time,
     the state, the parameters, and the random generator, and keeps what it computes, such as the next state, in
     `values_`. A new kind of law comes with a subclass, the pass that builds it, and a solver that runs it, as for the
     jumps of molecules, the moves of spins, and the trades of agents.
@@ -27,14 +29,14 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
             What the last run computed. Each kernel narrows its type.
 
     See Also:
-        RunStateSpec: The state of a run a kernel acts at.
+        RunState: The state of a run a kernel acts at.
         OperatorKernel: A kernel of a matrix on a Hilbert space.
 
     Examples:
         >>> from skcomplex.core.engine.problems import BaseKernel
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(until=0).problem
+        >>> problem = System(elements=[QubitElement('a')], until=0).prepare().simulate().problem
         >>> isinstance(problem.generator[0], BaseKernel)
         True
     """
@@ -48,7 +50,7 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
         """
 
     @staticmethod
-    def _get_state_of(inputs: RunStateSpec | None) -> RunStateSpec:
+    def _get_state_of(inputs: RunState | None) -> RunState:
         """Return the state a kernel runs at, raising an error when none is passed.
 
         Args:
@@ -64,12 +66,12 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
                 No state is passed.
         """
         if inputs is None:
-            error_msg = 'A kernel runs at a state. Pass a `RunStateSpec` to `run`.'
+            error_msg = 'A kernel runs at a state. Pass a `RunState` to `apply`.'
             raise ValidationError(error_msg)
         return inputs
 
     @staticmethod
-    def _get_generator_of(state: RunStateSpec) -> np.random.Generator:
+    def _get_generator_of(state: RunState) -> np.random.Generator:
         """Return the random number generator of a state.
 
         An error is raised when the state has none.
@@ -86,18 +88,18 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
             ValidationError:
                 The state has no random number generator.
         """
-        if state.rng is None:
+        if state.random_state is None:
             error_msg = 'The kernel draws random numbers. Pass a state with a random number generator.'
             raise ValidationError(error_msg)
-        return state.rng
+        return state.random_state
 
 
-class BaseSearch(BaseConfig[None, RunStateSpec]):
+class BaseSearch(BaseConfig[None, RunState]):
     """An abstract search of the neighbours of members at a state.
 
     A search finds the neighbours a kernel reads at a state, such as the atoms of a gas within a radius of each atom. It
-    stores the entries and the neighbourhood it reads in its constructor, and `run(state)` keeps the neighbours at a
-    `RunStateSpec` in `pairs_`, as the row starts and the neighbours of every member, or the members of every pair. It
+    stores the entries and the neighbourhood it reads in its constructor, and `apply(state)` keeps the neighbours at a
+    `RunState` in `pairs_`, as the row starts and the neighbours of every member, or the members of every pair. It
     finds the atoms near an atom, the birds a bird sees, and the people a walker meets.
 
     Read more in the user guide, under Extend the library.
@@ -111,8 +113,8 @@ class BaseSearch(BaseConfig[None, RunStateSpec]):
 
     Examples:
         >>> from skcomplex.core.engine.problems import BaseSearch
-        >>> from skcomplex.core.engine.problems._pair_search import PairSearch
-        >>> issubclass(PairSearch, BaseSearch)
+        >>> from skcomplex.core.engine.problems._neighbor_search import NeighborSearch
+        >>> issubclass(NeighborSearch, BaseSearch)
         True
     """
 
@@ -125,7 +127,7 @@ class BaseSearch(BaseConfig[None, RunStateSpec]):
         """
 
     @staticmethod
-    def _get_state_of(inputs: RunStateSpec | None) -> RunStateSpec:
+    def _get_state_of(inputs: RunState | None) -> RunState:
         """Return the state a search runs at, raising an error when none is passed.
 
         Args:
@@ -141,7 +143,7 @@ class BaseSearch(BaseConfig[None, RunStateSpec]):
                 No state is passed.
         """
         if inputs is None:
-            error_msg = 'A search runs at a state. Pass a `RunStateSpec` to `run`.'
+            error_msg = 'A search runs at a state. Pass a `RunState` to `apply`.'
             raise ValidationError(error_msg)
         return inputs
 
@@ -150,7 +152,7 @@ class BasePrinter[ContextT, InputT](BaseConfig[ContextT, InputT]):
     """An abstract printer, which writes Sage expressions as code of a language.
 
     A printer stores its target in its constructor, `prepare(symbols)` takes the symbols the code reads, in order, and
-    `run(expressions)` keeps the code of the expressions, or a function that evaluates them, in `code_`, such as
+    `apply(expressions)` keeps the code of the expressions, or a function that evaluates them, in `code_`, such as
     `'3*_cse0'` for `3 * (x + 1) ** 2`. A printer names the types of the symbols and expressions it takes, which differ
     between targets. Printers write the laws of a reaction for NumPy, of a gas for Numba, and of a pair energy for
     LAMMPS.
@@ -171,3 +173,25 @@ class BasePrinter[ContextT, InputT](BaseConfig[ContextT, InputT]):
     """
 
     code_: object
+
+
+@dataclass(frozen=True)
+class BaseRecord:
+    """An abstract record of something that happened during a run.
+
+    A record holds what happened at one time of a run, such as an event, a cascade, or a renewal, with the readers
+    `label`, the name of what happened, and `time`, when it happened. A run keeps them in `TrajectoryResult.events`,
+    such as the jumps of walkers, the bounces of a ball, and the avalanches of a sandpile.
+
+    Read more in the user guide, under Analyse.
+
+    See Also:
+        TrajectoryResult: Holds the records of a run in its events.
+
+    Examples:
+        >>> from skcomplex.core.engine.problems import BaseRecord
+        >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
+        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0, until=10).prepare().simulate()
+        >>> isinstance(trajectory.events[0], BaseRecord), trajectory.events[0].label
+        (True, 'jumps')
+    """

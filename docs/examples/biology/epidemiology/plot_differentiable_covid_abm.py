@@ -23,7 +23,7 @@ SYSTEM = 'differentiable_covid_abm'
 BETAS = {'beta_household': 0.9, 'beta_school': 0.6, 'beta_company': 0.3}
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DifferentiableCovidAbmSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = DifferentiableCovidAbmSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Daily infections of children and adults
@@ -49,17 +49,16 @@ plt.show()
 # transmissions, with the trade-off between households and the other places that Quera-Bofarull et al. find.
 
 times = np.arange(31.0)
-runs = [DifferentiableCovidAbmSystem().prepare().simulate(random_state=seed) for seed in range(20)]
+runs = [DifferentiableCovidAbmSystem(random_state=seed).prepare().simulate() for seed in range(20)]
 paths = ('cases.children', 'cases.adults')
 data = {path: (times, np.mean([run.get_values(path) for run in runs], axis=0)) for path in paths}
 posterior = calibrate(
-    DifferentiableCovidAbmSystem(),
+    DifferentiableCovidAbmSystem(random_state=0),
     data,
     dict.fromkeys(BETAS, (0.0, 2.0)),
     method='variational',
     loss='likelihood',
-    n_samples=500,
-    budget=4000,
+    method_params={'n_samples': 500, 'n_steps': 4000},
     random_state=0,
 )
 fig, axes = plt.subplots(1, 3, figsize=(12, 3.5))

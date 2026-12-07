@@ -6,7 +6,7 @@ The module covers Ising spins with quenched bond couplings, the Edwards-Anderson
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,27 +16,25 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
-from ....core.types import Role
-from ..common.spins import SpinSamplingInteraction
+from ....core.types import Observable, PerMember, Role, check_random_state
+from ..common.spins import ThermalSamplingInteraction
 
-NEAREST = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
+DISORDERS = ('bimodal', 'gaussian')
+METROPOLIS_SOLVER = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST)
 
 
 class BondSpinElement(Element):
     """Ising spin on a square lattice with quenched couplings to its four neighbours.
 
-    Its local energy is `-s sum J_k s_k`.
-
-    The couplings are constant states of every site, so a bond between two sites is stored at both of them with the same
-    value. A `BondSamplingInteraction` flips the spins by Metropolis Monte Carlo at the temperature `T`, with the energy
-    `-sum_<ij> J_ij s_i s_j - h sum_i s_i`.
+    A `BondSamplingInteraction` holds the couplings and flips the spins by Metropolis Monte Carlo at its
+    temperature, with the energy `-sum_<ij> J_ij s_i s_j - h sum_i s_i` and its field `h`.
 
     Args:
         label:
@@ -44,138 +42,51 @@ class BondSpinElement(Element):
 
         spin:
             The initial spin, 1 or -1.
-
-        J_up:
-            The coupling to the upper neighbour.
-
-        J_left:
-            The coupling to the left neighbour.
-
-        J_right:
-            The coupling to the right neighbour.
-
-        J_down:
-            The coupling to the lower neighbour.
-
-        h:
-            The external field.
-
-        temperature:
-            The temperature.
 
         space:
             The lattice of the spins, or `None` for one spin.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import BondSpinElement
-        >>> BondSpinElement('spin', J_left=-1.0).J_left
+        >>> BondSpinElement('spin', spin=-1.0).spin
         -1.0
     """
 
-    visual = VisualSpec('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
+    _visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
 
     def __init__(
         self,
         label: str,
         *,
         spin: object = 1.0,
-        J_up: object = 1.0,
-        J_left: object = 1.0,
-        J_right: object = 1.0,
-        J_down: object = 1.0,
-        h: float = 0.0,
-        temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.spin = spin
-        self.J_up = J_up
-        self.J_left = J_left
-        self.J_right = J_right
-        self.J_down = J_down
-        self.h = h
-        self.temperature = temperature
 
 
 class MattisSpinElement(BondSpinElement):
-    """Spin of the Mattis system.
+    """Spin of the Mattis system, drawn without its states.
 
-    The bond spin also holds its quenched pattern `xi`, with couplings `J xi_i xi_j`.
-
-    Args:
-        label:
-            The label of the spin or the lattice group.
-
-        spin:
-            The initial spin, 1 or -1.
-
-        J_up:
-            The coupling to the upper neighbour.
-
-        J_left:
-            The coupling to the left neighbour.
-
-        J_right:
-            The coupling to the right neighbour.
-
-        J_down:
-            The coupling to the lower neighbour.
-
-        h:
-            The external field.
-
-        temperature:
-            The temperature.
-
-        pattern:
-            The quenched pattern `xi`, 1 or -1.
-
-        space:
-            The lattice of the spins, or `None` for one spin.
+    A `MattisSamplingInteraction` holds its quenched pattern `xi` and its couplings `J xi_i xi_j`.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import MattisSpinElement
-        >>> MattisSpinElement('spin', pattern=-1.0).pattern
+        >>> MattisSpinElement('spin', spin=-1.0).spin
         -1.0
     """
 
-    visual = VisualSpec('image', {'states': ()})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        spin: object = 1.0,
-        J_up: object = 1.0,
-        J_left: object = 1.0,
-        J_right: object = 1.0,
-        J_down: object = 1.0,
-        h: float = 0.0,
-        temperature: float = 1.0,
-        pattern: object = 1.0,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(
-            label,
-            spin=spin,
-            J_up=J_up,
-            J_left=J_left,
-            J_right=J_right,
-            J_down=J_down,
-            h=h,
-            temperature=temperature,
-            space=space,
-        )
-        self.pattern = pattern
+    _visual = ('image', {'states': ()})
 
 
-class BondSamplingInteraction(SpinSamplingInteraction):
+class BondSamplingInteraction(ThermalSamplingInteraction):
     """Metropolis sweeps of Ising spins with quenched couplings to their neighbours.
 
     The local energy is `-s (sum J_k s_k + h)`.
 
-    The couplings `J_up`, `J_left`, `J_right`, and `J_down` are constant states of every spin, in the order of the
-    offsets of the von Neumann neighbourhood, and the field `h` and the temperature are its parameters.
+    The couplings `J_up`, `J_left`, `J_right`, and `J_down` are quenched values of every spin, in the order of the
+    offsets of the von Neumann neighbourhood, so a bond between two sites is held at both of them with the same
+    value. They, the field `h`, and the temperature are parameters of the interaction.
 
     Args:
         label:
@@ -184,21 +95,123 @@ class BondSamplingInteraction(SpinSamplingInteraction):
         target:
             The path of the lattice group of spins.
 
+        h:
+            The external field.
+
+        temperature:
+            The temperature, which a schedule can change during a run.
+
+        J_up:
+            The coupling of every spin to its upper neighbour, or one number for all.
+
+        J_left:
+            The coupling of every spin to its left neighbour.
+
+        J_right:
+            The coupling of every spin to its right neighbour.
+
+        J_down:
+            The coupling of every spin to its lower neighbour.
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import BondSamplingInteraction
         >>> BondSamplingInteraction('sampling', target='spins').state
         'spin'
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label, target=target, state='spin', energy=self._get_energy)
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        h: float = 0.0,
+        temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        J_up: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_left: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_right: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_down: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+    ) -> None:
+        super().__init__(label, target=target, state='spin', energy=self._get_energy, temperature=temperature)
+        self.h = h
+        self.J_up = J_up
+        self.J_left = J_left
+        self.J_right = J_right
+        self.J_down = J_down
 
     def _get_energy(self, namespace: SimpleNamespace) -> Expression:
         """Return the local energy `-s (sum_k J_k s_k + h)` of a spin."""
         s = namespace.target
-        couplings = (s.J_up, s.J_left, s.J_right, s.J_down)
-        neighbours = neighbors(s.spin, NEAREST, reduce='each')
-        return -s.spin * (sum(coupling * other for coupling, other in zip(couplings, neighbours, strict=True)) + s.h)
+        couplings = (namespace.J_up, namespace.J_left, namespace.J_right, namespace.J_down)
+        neighbours = neighbors(s.spin, kind='each', neighborhood=NEAREST)
+        return -s.spin * (
+            sum(coupling * other for coupling, other in zip(couplings, neighbours, strict=True)) + namespace.h
+        )
+
+
+class MattisSamplingInteraction(BondSamplingInteraction):
+    """Metropolis sweeps of the Mattis spin glass, whose couplings follow a quenched pattern `xi`.
+
+    It holds the pattern of every spin beside the couplings `J xi_i xi_j`, so the overlap of the spins with the
+    pattern reads it as `s.<label>.pattern`.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the lattice group of spins.
+
+        h:
+            The external field.
+
+        temperature:
+            The temperature, which a schedule can change during a run.
+
+        J_up:
+            The coupling of every spin to its upper neighbour, or one number for all.
+
+        J_left:
+            The coupling of every spin to its left neighbour.
+
+        J_right:
+            The coupling of every spin to its right neighbour.
+
+        J_down:
+            The coupling of every spin to its lower neighbour.
+
+        pattern:
+            The quenched pattern `xi` of every spin, 1 or -1.
+
+    Examples:
+        >>> from skcomplex.systems.physics.statistical_mechanics import MattisSamplingInteraction
+        >>> MattisSamplingInteraction('sampling', target='spins', pattern=-1.0).pattern
+        -1.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        h: float = 0.0,
+        temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        J_up: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_left: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_right: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_down: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        pattern: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+    ) -> None:
+        super().__init__(
+            label,
+            target=target,
+            h=h,
+            temperature=temperature,
+            J_up=J_up,
+            J_left=J_left,
+            J_right=J_right,
+            J_down=J_down,
+        )
+        self.pattern = pattern
 
 
 class EdwardsAndersonSystem(systems.BaseSystem):
@@ -210,10 +223,11 @@ class EdwardsAndersonSystem(systems.BaseSystem):
     deviation `J`, drawn once. The magnetization stays near zero at every temperature, while at low temperature the
     spins freeze in random directions and the energy per spin approaches the ground-state energy, about `-1.40 J` for
     `+J` and `-J` bonds. One unit of time is one sweep of Metropolis updates. The system has the spins `spins.spin`, the
-    couplings `spins.J_right` and `spins.J_down` of the bonds to the right and down, and the observable `magnetization`.
+    couplings `sampling.J_right` and `sampling.J_down` of the bonds to the right and down, and the observable
+    `magnetization`.
 
     Args:
-        size:
+        shape:
             The side of the square lattice, or its two sides.
 
         temperature:
@@ -228,42 +242,91 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         disorder:
             `'bimodal'` for couplings `+J` and `-J`, or `'gaussian'` for Gaussian couplings.
 
-        random_state:
-            The seed or generator of the couplings and of the random initial spins.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the couplings and of the random initial spins.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The disorder is neither `'bimodal'` nor `'gaussian'`.
 
+    References:
+        - Edwards and Anderson 1975
+        - Bertin 2021
+        - Binder and Young 1986
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EdwardsAndersonSystem
-        >>> sorted(set(EdwardsAndersonSystem(8).prepare().system_.elements[0].J_right.tolist()))
+        >>> sorted(set(EdwardsAndersonSystem(shape=8).prepare().system_.interactions[0].J_right.tolist()))
         [-1.0, 1.0]
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
-    references = ('Edwards and Anderson 1975', 'Bertin 2021', 'Binder and Young 1986')
-    until = 500
-    dt = 5
-    observables = (Observable('magnetization', group='spins', variable='spin'),)
+    _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
 
     @staticmethod
-    def _get_square(size: int | Sequence[int]) -> tuple[int, int]:
+    def _get_square(shape: int | Sequence[int]) -> tuple[int, int]:
         """Return the shape of a square lattice of a side, or a given shape of two sides."""
-        if isinstance(size, Sequence):
-            rows, columns = (int(item) for item in size)
+        if isinstance(shape, Sequence):
+            rows, columns = (int(item) for item in shape)
             return rows, columns
-        return int(size), int(size)
+        return int(shape), int(shape)
+
+    @staticmethod
+    def _check_shape(owner: str, shape: object) -> None:
+        """Raise an error for a shape that is not a positive side or two positive sides.
+
+        Raises:
+            ValidationError:
+                The shape is invalid, named in the message.
+        """
+        sides = shape if isinstance(shape, Sequence) else (shape,)
+        if len(sides) not in (1, 2) or not all(isinstance(side, int) and side > 0 for side in sides):
+            error_msg = f'The shape of {owner} is {shape!r}. Give a positive side or two positive sides.'
+            raise ValidationError(error_msg)
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The shape or the disorder is invalid, named in the message.
+        """
+        super()._check()
+        EdwardsAndersonSystem._check_shape(self._get_owner(), self.shape)
+        if self.disorder not in DISORDERS:
+            error_msg = (
+                f'The disorder of {self._get_owner()} is {self.disorder!r}. Use one of '
+                f'{", ".join(map(repr, DISORDERS))}.'
+            )
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _get_bond_states(
@@ -283,63 +346,59 @@ class EdwardsAndersonSystem(systems.BaseSystem):
 
     def __init__(
         self,
-        size: int | Sequence[int] = 48,
         *,
+        shape: int | Sequence[int] = 48,
         temperature: float = 0.8,
         J: float = 1.0,
         h: float = 0.0,
         disorder: str = 'bimodal',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 5,
+        observables: Sequence[Observable] = (Observable('magnetization', group='spins', variable='spin'),),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = METROPOLIS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.temperature = temperature
         self.J = J
         self.h = h
         self.disorder = disorder
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Edwards-Anderson spin glass on a periodic square lattice, with quenched random bonds.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        shape = EdwardsAndersonSystem._get_square(self.size)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> systems.System:
+        """Return the Edwards-Anderson spin glass on a periodic square lattice, with quenched random bonds."""
+        shape = EdwardsAndersonSystem._get_square(self.shape)
+        rng = check_random_state(self.random_state)
         if self.disorder == 'bimodal':
             right, down = self.J * rng.choice([-1.0, 1.0], size=(2, *shape))
-        elif self.disorder == 'gaussian':
-            right, down = self.J * rng.standard_normal((2, *shape))
         else:
-            error_msg = f"The disorder is 'bimodal' or 'gaussian', not {self.disorder!r}."
-            raise ValidationError(error_msg)
+            right, down = self.J * rng.standard_normal((2, *shape))
         spins = rng.choice([-1.0, 1.0], size=shape)
         bonds = {name: np.ravel(value) for name, value in EdwardsAndersonSystem._get_bond_states(right, down).items()}
-        group = BondSpinElement(
-            'spins',
-            spin=spins.ravel(),
-            h=self.h,
-            temperature=self.temperature,
-            space=LatticeSpace(shape),
-            **bonds,
-        )
-        self.system_ = systems.System(
-            self.label,
-            elements=[group],
-            interactions=[BondSamplingInteraction('sampling', target='spins')],
-            solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST),
-        )
+        group = BondSpinElement('spins', spin=spins.ravel(), space=LatticeSpace(shape))
+        sampling = BondSamplingInteraction('sampling', target='spins', h=self.h, temperature=self.temperature, **bonds)
+        return systems.System(self.label, elements=[group], interactions=[sampling])
 
 
 def _get_overlap(member: SimpleNamespace) -> Expression:
     """Return the overlap of a spin with its quenched pattern."""
-    return member.spin * member.pattern
+    return member.spin * member.sampling.pattern
 
 
 class MattisSpinGlassSystem(systems.BaseSystem):
@@ -350,10 +409,10 @@ class MattisSpinGlassSystem(systems.BaseSystem):
     The gauge change `sigma_i = xi_i s_i` maps the system at `h = 0` to the Ising system, so the overlap `m_xi = sum_i
     xi_i s_i / N` orders below the Ising critical temperature `2 J / ln(1 + sqrt 2)` while the magnetization averages to
     zero over the disorder. One unit of time is one sweep of Metropolis updates. The system has the spins `spins.spin`,
-    the pattern `spins.pattern`, and the observables `magnetization` and `overlap`.
+    the pattern `sampling.pattern`, and the observables `magnetization` and `overlap`.
 
     Args:
-        size:
+        shape:
             The side of the square lattice, or its two sides.
 
         temperature:
@@ -365,83 +424,107 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         h:
             The external field.
 
-        random_state:
-            The seed or generator of the pattern and of the random initial spins.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the pattern and of the random initial spins.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Mattis 1976
+        - Bertin 2021
 
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.physics.statistical_mechanics import MattisSpinGlassSystem
-        >>> spins = MattisSpinGlassSystem(8).prepare().system_.elements[0]
-        >>> pattern = spins.pattern.reshape(8, 8)
-        >>> bool(np.array_equal(spins.J_right.reshape(8, 8), pattern * np.roll(pattern, -1, axis=1)))
+        >>> sampling = MattisSpinGlassSystem(shape=8).prepare().system_.interactions[0]
+        >>> pattern = sampling.pattern.reshape(8, 8)
+        >>> bool(np.array_equal(sampling.J_right.reshape(8, 8), pattern * np.roll(pattern, -1, axis=1)))
         True
     """
 
-    field = 'physics/statistical_mechanics'
-    topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
-    references = ('Mattis 1976', 'Bertin 2021')
-    until = 300
-    dt = 2
-    observables = (
-        Observable('magnetization', group='spins', variable='spin'),
-        Observable('overlap', _get_overlap, group='spins'),
-    )
+    _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
 
     def __init__(
         self,
-        size: int | Sequence[int] = 48,
         *,
+        shape: int | Sequence[int] = 48,
         temperature: float = 1.5,
         J: float = 1.0,
         h: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 2,
+        observables: Sequence[Observable] = (
+            Observable('magnetization', group='spins', variable='spin'),
+            Observable('overlap', _get_overlap, group='spins'),
+        ),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = METROPOLIS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.temperature = temperature
         self.J = J
         self.h = h
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Mattis spin glass, whose bonds follow a quenched pattern.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        shape = EdwardsAndersonSystem._get_square(self.size)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> systems.System:
+        """Return the Mattis spin glass, whose bonds follow a quenched pattern."""
+        shape = EdwardsAndersonSystem._get_square(self.shape)
+        rng = check_random_state(self.random_state)
         pattern = rng.choice([-1.0, 1.0], size=shape)
         right = self.J * pattern * np.roll(pattern, -1, axis=1)
         down = self.J * pattern * np.roll(pattern, -1, axis=0)
         spins = rng.choice([-1.0, 1.0], size=shape)
         bonds = {name: np.ravel(value) for name, value in EdwardsAndersonSystem._get_bond_states(right, down).items()}
-        group = MattisSpinElement(
-            'spins',
-            spin=spins.ravel(),
-            pattern=pattern.ravel(),
+        group = MattisSpinElement('spins', spin=spins.ravel(), space=LatticeSpace(shape))
+        sampling = MattisSamplingInteraction(
+            'sampling',
+            target='spins',
             h=self.h,
             temperature=self.temperature,
-            space=LatticeSpace(shape),
+            pattern=pattern.ravel(),
             **bonds,
         )
-        self.system_ = systems.System(
-            self.label,
-            elements=[group],
-            interactions=[BondSamplingInteraction('sampling', target='spins')],
-            solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST),
-        )
+        return systems.System(self.label, elements=[group], interactions=[sampling])

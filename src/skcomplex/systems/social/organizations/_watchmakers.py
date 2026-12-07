@@ -6,14 +6,15 @@ They assemble watches with and without stable subassemblies.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
+import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -21,26 +22,21 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, PerMember, Role
 
 
 class WatchmakerView(AgentViewProtocol, Protocol):
-    """View of a watchmaker of the Hora and Tempus fable.
-
-    Its states and parameters are attributes.
-    """
+    """View of a watchmaker of the Hora and Tempus fable, with its `progress`, `done` tasks, and `watches`."""
 
     progress: float
     done: float
     watches: float
-    task_size: float
-    tasks: float
 
 
 class WatchmakerElement(Element):
     """Watchmaker who assembles a watch.
 
-    The watch is a number of tasks of a number of actions each.
+    The watch is a number of tasks of a number of actions each, which the assembly holds for every watchmaker.
 
     Args:
         label:
@@ -55,19 +51,13 @@ class WatchmakerElement(Element):
         watches:
             The number of finished watches.
 
-        task_size:
-            The number of actions of a task, the parts or subassemblies put together into a stable assembly.
-
-        tasks:
-            The number of tasks of a watch.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import WatchmakerElement
-        >>> WatchmakerElement('tempus', task_size=1000.0, tasks=1.0).task_size
-        1000.0
+        >>> WatchmakerElement('watchmakers', n_members=2).n_members
+        2
     """
 
     def __init__(
@@ -77,16 +67,12 @@ class WatchmakerElement(Element):
         progress: Annotated[object, NN] = 0.0,
         done: Annotated[object, NN] = 0.0,
         watches: Annotated[object, NN] = 0.0,
-        task_size: Annotated[object, NN] = 10.0,
-        tasks: Annotated[object, NN] = 111.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.progress = progress
         self.done = done
         self.watches = watches
-        self.task_size = task_size
-        self.tasks = tasks
 
 
 class AssemblyInteraction(Interaction):
@@ -106,13 +92,20 @@ class AssemblyInteraction(Interaction):
         interruption:
             The probability that a watchmaker is interrupted at an action.
 
+        task_size:
+            The number of actions of a task of every watchmaker, the parts or subassemblies put together into a stable
+            assembly.
+
+        tasks:
+            The number of tasks of a watch of every watchmaker.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import AssemblyInteraction
         >>> AssemblyInteraction('assembly', target='watchmakers').interruption
         0.01
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -120,10 +113,14 @@ class AssemblyInteraction(Interaction):
         *,
         target: Role,
         interruption: Annotated[float, RealSet.closed(0, 1)] = 0.01,
+        task_size: Annotated[npt.ArrayLike, PerMember('target'), NN] = 10.0,
+        tasks: Annotated[npt.ArrayLike, PerMember('target'), NN] = 111.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.interruption = interruption
+        self.task_size = task_size
+        self.tasks = tasks
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the assembly rule.
@@ -133,9 +130,9 @@ class AssemblyInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.assemble)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._assemble)]
 
-    def assemble(self, system: SystemView) -> None:
+    def _assemble(self, system: SystemView) -> None:
         """Take one action of every watchmaker.
 
         An interruption undoes the task in hand instead.
@@ -144,16 +141,17 @@ class AssemblyInteraction(Interaction):
             system:
                 The system.
         """
+        interruption = system.get_parameter('interruption')
         for watchmaker in cast(list[WatchmakerView], system.get_agents(self.target)):
-            if system.rng.random() < self.interruption:
+            if system.random_state.random() < interruption:
                 watchmaker.progress = 0.0
                 continue
             watchmaker.progress += 1.0
-            if watchmaker.progress < watchmaker.task_size:
+            if watchmaker.progress < system.get_parameter('task_size', watchmaker):
                 continue
             watchmaker.progress = 0.0
             watchmaker.done += 1.0
-            if watchmaker.done >= watchmaker.tasks:
+            if watchmaker.done >= system.get_parameter('tasks', watchmaker):
                 watchmaker.done = 0.0
                 watchmaker.watches += 1.0
 
@@ -185,50 +183,92 @@ class WatchmakersSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Simon 1962
+        - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.social.organizations import WatchmakersSystem
-        >>> WatchmakersSystem().prepare().system_.elements[0].size
+        >>> WatchmakersSystem().prepare().system_.elements[0].n_members
         2
     """
 
-    field = 'social/organizations'
-    topics = ('hierarchy', 'agents', 'stable intermediate forms', 'interruptions')
-    references = ('Simon 1962', 'Meadows 2008')
-    until = 5000
+    _topics = ('hierarchy', 'agents', 'stable intermediate forms', 'interruptions')
 
     def __init__(
         self,
-        parts: int = 1000,
         *,
+        parts: int = 1000,
         subassembly: int = 10,
         interruption: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5000,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.parts = parts
         self.subassembly = subassembly
         self.interruption = interruption
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the elements and interactions of the system."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the elements and interactions of the system."""
         hora_tasks = (self.parts - 1) // (self.subassembly - 1)
-        group = WatchmakerElement(
-            'watchmakers',
+        assembly = AssemblyInteraction(
+            'assembly',
+            target='watchmakers',
+            interruption=self.interruption,
             task_size=[float(self.subassembly), float(self.parts)],
             tasks=[float(hora_tasks), 1.0],
-            size=2,
         )
-        self.system_ = System(
+        return System(
             self.label,
-            elements=[group],
-            interactions=[AssemblyInteraction('assembly', target='watchmakers', interruption=self.interruption)],
+            elements=[WatchmakerElement('watchmakers', n_members=2)],
+            interactions=[assembly],
         )

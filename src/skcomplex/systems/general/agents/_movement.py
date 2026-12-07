@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -107,6 +107,15 @@ class MovementInteraction(Interaction):
             The cell the step `'best'` takes among cells of equal highest score, `'random'`, `'first'`, or `'nearest'`,
             or `None` for `'random'` without a vision and `'nearest'` with one.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
+            `system.get_parameter(name, agent)`.
+
     Raises:
         ValidationError:
             The step, the schedule, or the ties are unknown, the rate is not positive, a function is not callable, or
@@ -118,14 +127,14 @@ class MovementInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.agents import MovementInteraction
         >>> space = LatticeSpace((5, 5), metric='manhattan')
-        >>> walkers = Element('walkers', values={'x': [2, 2], 'y': [2, 2]}, size=2, space=space)
+        >>> walkers = Element('walkers', values={'x': [2, 2], 'y': [2, 2]}, n_members=2, space=space)
         >>> walk = MovementInteraction('walk', target='walkers', step='neighbor')
-        >>> trajectory = System(elements=[walkers], interactions=[walk]).prepare().simulate(until=1, random_state=0)
+        >>> trajectory = System(elements=[walkers], interactions=[walk], random_state=0, until=1).prepare().simulate()
         >>> [bool(abs(cell - 2).sum() == 1) for cell in trajectory.get_agents('walkers', 1).locations]
         [True, True]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the movement draws.
@@ -157,8 +166,10 @@ class MovementInteraction(Interaction):
         schedule: str = 'random-sequential',
         phase: str | None = None,
         ties: str | None = None,
+        params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.step = step
         self.probability = probability
@@ -177,8 +188,12 @@ class MovementInteraction(Interaction):
 
     def _check_functions(self) -> None:
         """Raise an error for a condition, acceptance, score, or cost that is not callable."""
-        for name in ('condition', 'accept', 'score', 'cost'):
-            value = getattr(self, name)
+        for name, value in {
+            'condition': self.condition,
+            'accept': self.accept,
+            'score': self.score,
+            'cost': self.cost,
+        }.items():
             if value is not None and not callable(value):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function, or None.'
                 raise ValidationError(error_msg)
@@ -188,7 +203,7 @@ class MovementInteraction(Interaction):
         if isinstance(self.step, str) and self.step in GRID_STEPS:
             self._check_grid('step', self.step, space, "step='gaussian' or step='levy', or a step function")
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown step, a rate not positive, or a bad function.
 
         Raises:
@@ -196,7 +211,7 @@ class MovementInteraction(Interaction):
                 The step, the schedule, or the ties are unknown, the rate is not positive, a function is not callable,
                 or the step `'best'` has no score.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variant('step', self.step, STEPS, functions=True)
         if self.rate is not None and (isinstance(self.rate, bool) or not self.rate > 0):
             error_msg = f'The rate of {self.label!r} is {self.rate!r}. Give a positive number, or None.'
@@ -226,7 +241,7 @@ class MovementInteraction(Interaction):
 
     def _count_attempts(self, system: SystemViewProtocol) -> int:
         """Return the number of steps an agent attempts in one step of time."""
-        return 1 if self.rate is None else int(system.rng.poisson(self.rate))
+        return 1 if self.rate is None else int(system.random_state.poisson(self.rate))
 
     def _get_cells(self, agent: AgentViewProtocol, occupied: set[object]) -> list[object]:
         """Return the cells or nodes around an agent that it may move to."""
@@ -301,7 +316,7 @@ class MovementInteraction(Interaction):
 
     def _get_destination(self, agent: AgentViewProtocol, system: SystemViewProtocol, occupied: set[object]) -> object:
         """Return the location a step of an agent leads to, or `None` to stay."""
-        rng = system.rng
+        rng = system.random_state
         if callable(self.step):
             return self.step(agent, system)
         if self.step == 'best' and self.vision is not None:
@@ -355,12 +370,12 @@ class MovementInteraction(Interaction):
         Each step has its probability and acceptance, and every step is charged.
         """
         for _ in range(self._count_attempts(system)):
-            if probability < 1.0 and system.rng.random() >= probability:
+            if probability < 1.0 and system.random_state.random() >= probability:
                 continue
             destination = self._get_destination(agent, system, occupied)
             if destination is None:
                 continue
-            if self.accept is not None and system.rng.random() >= self.accept(agent, destination, system):
+            if self.accept is not None and system.random_state.random() >= self.accept(agent, destination, system):
                 continue
             if self._take(agent, destination, occupied):
                 self._charge(agent, system)
@@ -383,7 +398,9 @@ class MovementInteraction(Interaction):
         agents = system.get_agents(self._get_role('target'))
         occupied = {agent.location_key for agent in agents} if self.exclusive else set()
         probability = self._get_parameter_value('probability', system)
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             agent = agents[int(index)]
             if agent.alive and (self.condition is None or self.condition(agent, system)):

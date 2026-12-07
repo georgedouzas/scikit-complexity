@@ -15,15 +15,15 @@ import numpy as np
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import LinearRuleSpec, UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import LinearRingAutomatonSystem
 
 SYSTEM = 'linear_ring_automaton'
 
-system = LinearRingAutomatonSystem(size=101, modulus=3)
+system = LinearRingAutomatonSystem(n_cells=101, modulus=3)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = system.prepare().simulate(observers=[observer])
 
@@ -38,19 +38,21 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 values = trajectory.get_values('cells.value')
 steps = np.arange(values.shape[0])
-ring = LatticeNeighborhood(((-1,), (0,), (1,)))
+ring = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 laplacian = System(
     elements=[Element('cells', values={'value': 0}, space=LatticeSpace(101))],
     interactions=[
         Interaction(
             'laplacian',
             roles={'target': 'cells'},
-            laws=lambda s: [UpdateLaw(s.target.value, LinearRuleSpec((1, -2, 1), 'GF(3)'), neighborhood=ring)],
+            laws=lambda s: [
+                UpdateLaw(s.target.value, (1, -2, 1), neighborhood=ring, rule='linear', rule_params={'field': 'GF(3)'}),
+            ],
         ),
     ],
 )
 invertible = automaton(laplacian, kind='injective').injective
-surjective = automaton(laplacian, kind='surjective', infinite=True).surjective
+surjective = automaton(laplacian, kind='surjective', kind_params={'infinite': True}).surjective
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(steps, (values != 0).sum(axis=1), 'o-', label='nonzero cells')
 ax.plot(steps, 2 * steps + 1, '--', label='light cone $2t + 1$')

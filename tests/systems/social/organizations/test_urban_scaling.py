@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import scaling
-from skcomplex.core.components import Observable
 from skcomplex.core.experiments import sweep
+from skcomplex.core.types import Observable
 from skcomplex.systems.social.organizations import GravityUrbanScalingSystem
 
 POPULATIONS = [100, 200, 400, 800, 1600]
@@ -13,22 +13,21 @@ POPULATIONS = [100, 200, 400, 800, 1600]
 
 def _totals(alpha: float, gamma: float, seeds: list[int]) -> np.ndarray:
     """Return the total interaction of every population, averaged over seeds."""
-    total = Observable('total_contacts', group='residents', variable='contacts', reduce='sum')
+    total = Observable('total_contacts', group='residents', variable='contacts', kind='sum')
     bounds = {'population': POPULATIONS, 'alpha': [alpha], 'gamma': [gamma], 'random_state': seeds}
     result = sweep(
-        lambda **arguments: GravityUrbanScalingSystem(**arguments).prepare().system_,
+        lambda **arguments: GravityUrbanScalingSystem(**arguments).prepare().system_.set_params(observables=[total]),
         bounds,
         until=1.0,
-        outputs=['total_contacts'],
-        observables=[total],
+        scoring={'total': lambda trajectory: float(np.ravel(trajectory.get_values('total_contacts'))[0])},
     )
-    series = result.get_series('total_contacts')[:, 0]
+    series = result['score_total']
     return series.reshape(len(POPULATIONS), len(seeds)).mean(axis=1)
 
 
 def _exponent(totals: np.ndarray) -> float:
     """Return the exponent of the total interaction against the population."""
-    fit = scaling(totals, kind='power', parameters=POPULATIONS, critical=0.0, above=True)
+    fit = scaling(totals, kind='power', kind_params={'control_values': POPULATIONS, 'critical': 0.0, 'above': True})
     return float(np.ravel(fit.exponent)[0])
 
 

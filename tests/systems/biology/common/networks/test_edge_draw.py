@@ -16,8 +16,8 @@ def _weights(noise, fresh, until=3):
     nodes = Element('nodes', space=space)
     edges = WeightedEdgeElement('edges', w=np.full(6, 5.0), fresh=fresh, space=space, on='edges')
     draw = EdgeDrawInteraction('draw', among='nodes', noise=noise)
-    system = System(elements=[nodes, edges], interactions=[draw]).prepare()
-    trajectory = system.simulate(until, random_state=0)
+    system = System(elements=[nodes, edges], interactions=[draw], random_state=0).prepare()
+    trajectory = system.simulate(until)
     return np.asarray(trajectory.get_values('edges.w'))
 
 

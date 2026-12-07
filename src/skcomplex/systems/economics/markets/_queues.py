@@ -3,14 +3,14 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 WASH = 0
 VALET = 1
@@ -53,12 +53,12 @@ class CarElement(Element):
         crew:
             The number of workers on the car in the current second.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarElement
-        >>> CarElement('cars', size=1).size
+        >>> CarElement('cars', n_members=1).n_members
         1
     """
 
@@ -69,9 +69,9 @@ class CarElement(Element):
         stage: Annotated[object, NN] = WASH,
         work: object = 525.0,
         crew: Annotated[object, NN] = 0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.stage = stage
         self.work = work
         self.crew = crew
@@ -84,17 +84,17 @@ class WasherElement(Element):
         label:
             The label of the agent or group.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import WasherElement
-        >>> WasherElement('workers', size=4).size
+        >>> WasherElement('workers', n_members=4).n_members
         4
     """
 
-    def __init__(self, label: str, *, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
 
 
 class WashingInteraction(Interaction):
@@ -119,8 +119,8 @@ class WashingInteraction(Interaction):
         'cars'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, cars: Role) -> None:
         super().__init__(label)
@@ -135,9 +135,9 @@ class WashingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.work)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._work)]
 
-    def work(self, agent: AgentViewProtocol, system: SystemView) -> None:
+    def _work(self, agent: AgentViewProtocol, system: SystemView) -> None:
         """Work one second on the front car of an area.
 
         Args:
@@ -156,7 +156,7 @@ class WashingInteraction(Interaction):
         if not fronts:
             return
         short = [car for car in fronts if car.crew < CREW_SIZE]
-        car = short[0] if short else fronts[int(system.rng.integers(len(fronts)))]
+        car = short[0] if short else fronts[int(system.random_state.integers(len(fronts)))]
         car.crew += 1
         car.work -= 1.0
 
@@ -203,12 +203,12 @@ class TillElement(Element):
         turned_away:
             The number of drivers who did not turn in because of the queue.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import TillElement
-        >>> TillElement('till', size=1).size
+        >>> TillElement('till', n_members=1).n_members
         1
     """
 
@@ -220,9 +220,9 @@ class TillElement(Element):
         washes: Annotated[object, NN] = 0,
         valets: Annotated[object, NN] = 0,
         turned_away: Annotated[object, NN] = 0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.revenue = revenue
         self.washes = washes
         self.valets = valets
@@ -275,7 +275,7 @@ class CarWashOperationInteraction(Interaction):
         0.01
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -309,7 +309,7 @@ class CarWashOperationInteraction(Interaction):
 
         Otherwise, take its payment and let it leave.
         """
-        if car.stage == WASH and system.rng.random() < values['p_valet']:
+        if car.stage == WASH and system.random_state.random() < values['p_valet']:
             car.stage, car.work = VALET, values['valet_work']
             return
         if car.stage == WASH:
@@ -328,9 +328,9 @@ class CarWashOperationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.operate)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._operate)]
 
-    def operate(self, system: SystemView) -> None:
+    def _operate(self, system: SystemView) -> None:
         """Finish the cars whose work is done and reset the crews.
 
         Then a passing car turns in or drives on.
@@ -345,7 +345,7 @@ class CarWashOperationInteraction(Interaction):
             car.crew = 0
             if car.work <= 0:
                 self._finish(car, till, system, values)
-        if system.rng.random() >= values['p_pass'] * values['p_enter']:
+        if system.random_state.random() >= values['p_pass'] * values['p_enter']:
             return
         if sum(car.stage == WASH for car in cast(list[CarView], system.get_agents('cars'))) >= values['balk']:
             till.turned_away += 1
@@ -395,28 +395,51 @@ class CarWashSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Chesney 2021
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarWashSystem
-        >>> CarWashSystem(5).prepare().system_.elements[0].size
+        >>> CarWashSystem(n_workers=5).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'economics/markets'
-    topics = ('queue', 'agents', 'labour')
-    references = ('Chesney 2021',)
-    until = 600
+    _topics = ('queue', 'agents', 'labour')
 
     def __init__(
         self,
+        *,
         n_workers: int = 4,
         n_cars: int = 1,
-        *,
         p_pass: float = 0.33,
         p_enter: float = 0.005,
         p_valet: float = 0.5,
@@ -426,10 +449,28 @@ class CarWashSystem(BaseSystem):
         valet_price: float = 10.0,
         balk: int = 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 600.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_workers = n_workers
         self.n_cars = n_cars
         self.p_pass = p_pass
@@ -441,9 +482,8 @@ class CarWashSystem(BaseSystem):
         self.valet_price = valet_price
         self.balk = balk
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         operation = CarWashOperationInteraction(
             'wash',
             cars='cars',
@@ -457,12 +497,12 @@ class CarWashSystem(BaseSystem):
             valet_price=self.valet_price,
             balk=float(self.balk),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
-                WasherElement('workers', size=self.n_workers),
-                CarElement('cars', work=self.wash_work, size=self.n_cars),
-                TillElement('till', size=1),
+                WasherElement('workers', n_members=self.n_workers),
+                CarElement('cars', work=self.wash_work, n_members=self.n_cars),
+                TillElement('till', n_members=1),
             ],
             interactions=[WashingInteraction('washing', target='workers', cars='cars'), operation],
         )

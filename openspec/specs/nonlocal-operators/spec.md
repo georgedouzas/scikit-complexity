@@ -9,7 +9,7 @@ neighbours of a field lower on the field.
 ## Requirements
 
 ### Requirement: Fields convolve with kernels
-Laws of a `FieldElement` on a lattice SHALL convolve an expression of the field's states with a kernel written as a
+Laws of a field, an `Element` given a lattice as its `space`, SHALL convolve an expression of the field's states with a kernel written as a
 symbolic function of the displacement, whose free symbols are the displacement and parameters of the system. The
 convolution SHALL approximate the integral over the domain by the sum over sites weighted by the cell volume, and a
 kernel MAY declare a radius beyond which it is zero.
@@ -118,7 +118,7 @@ a lattice without periodic edges, or an operator whose operand reads fields of m
 - **THEN** running the compiler raises one `ValidationError` that lists both issues, each with its law's path
 
 ### Requirement: Couplings lower on fields
-`CouplingInteraction` with a `FieldElement` target SHALL lower its reduction over the neighbours of every site to
+An `Interaction` bound along the neighbours of a field, an `Element` given a space, SHALL lower its reduction over the neighbours of every site to
 whole-site shifted reads on a lattice and to a gather over the neighbour table on a network, and SHALL lower a constant
 times the difference of the ends to `laplacian`.
 

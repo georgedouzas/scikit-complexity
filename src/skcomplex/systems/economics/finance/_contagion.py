@@ -3,15 +3,15 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -19,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 UNDISTRESSED = 0
 DISTRESSED = 1
@@ -29,18 +29,17 @@ INACTIVE = 2
 class InterbankView(AgentViewProtocol, Protocol):
     """Bank as the cascade sees it.
 
-    It holds its distress `h`, its `status`, and its economic `value`.
+    It holds its distress `h` and its `status`.
     """
 
     h: float
     status: float
-    value: float
 
 
 class InterbankElement(Element):
     """Bank of the DebtRank cascade.
 
-    It holds its level of distress, its state, and its economic value.
+    It holds its level of distress and its state. The cascade holds its economic value.
 
     Args:
         label:
@@ -52,15 +51,12 @@ class InterbankElement(Element):
         status:
             0 for undistressed, 1 for distressed, and 2 for inactive.
 
-        value:
-            The economic value, the bank's share of all interbank lending.
-
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import InterbankElement
-        >>> InterbankElement('banks', h=[1.0, 0.0, 0.0], size=3).size
+        >>> InterbankElement('banks', h=[1.0, 0.0, 0.0], n_members=3).n_members
         3
     """
 
@@ -70,13 +66,11 @@ class InterbankElement(Element):
         *,
         h: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         status: Annotated[object, NN] = float(UNDISTRESSED),
-        value: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.h = h
         self.status = status
-        self.value = value
 
 
 class DebtRankCascadeInteraction(Interaction):
@@ -95,13 +89,16 @@ class DebtRankCascadeInteraction(Interaction):
         impact:
             The impact matrix, `impact[i][j]` the relative loss of `j` when `i` defaults.
 
+        value:
+            The economic value of every bank, its share of all interbank lending.
+
     Examples:
         >>> from skcomplex.systems.economics.finance import DebtRankCascadeInteraction
         >>> DebtRankCascadeInteraction('cascade', banks='banks', impact=[[0.0, 0.5], [0.0, 0.0]]).impact
         [[0.0, 0.5], [0.0, 0.0]]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -109,10 +106,12 @@ class DebtRankCascadeInteraction(Interaction):
         *,
         banks: Role,
         impact: Sequence[Sequence[float]] = (),
+        value: Annotated[npt.ArrayLike, PerMember('banks'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.banks = banks
         self.impact = impact
+        self.value = value
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rules of the system as the laws.
@@ -122,9 +121,9 @@ class DebtRankCascadeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.spread)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._spread)]
 
-    def spread(self, system: SystemView) -> None:
+    def _spread(self, system: SystemView) -> None:
         """Advance the distress and the states of every bank by one step.
 
         Args:
@@ -142,9 +141,12 @@ class DebtRankCascadeInteraction(Interaction):
             bank.h, bank.status = float(level), float(code)
 
 
-def _get_value_at_risk(agent: InterbankView) -> float:
-    """Return the distress of a bank weighted by its economic value."""
-    return float(agent.h * agent.value)
+def _get_value_at_risk(s: SimpleNamespace) -> float:
+    """Return the distress of a bank weighted by its economic value, which the cascade holds."""
+    return float(s.h * s.cascade.value)
+
+
+OBSERVABLES = (Observable('value_at_risk', _get_value_at_risk, group='banks', kind='sum'),)
 
 
 class DebtrankSystem(BaseSystem):
@@ -153,7 +155,8 @@ class DebtrankSystem(BaseSystem):
     The distress spreads through their interbank loans. `liabilities[i][j]` is the loan from bank `j` to bank `i`, which
     `j` loses when `i` defaults, and the impact of `i` on `j` is `min(1, liabilities[i][j] / capital[j])`. The banks in
     `distressed` start with distress `psi`. The DebtRank is the final value at risk minus the initial one. The system
-    has the group `banks` and the distress weighted by economic value `value_at_risk`.
+    has the group `banks`, the economic value `cascade.value` of every bank, and the distress weighted by it
+    `value_at_risk`.
 
     Args:
         liabilities:
@@ -174,52 +177,98 @@ class DebtrankSystem(BaseSystem):
         density:
             The probability of a loan between two banks of a random network.
 
-        random_state:
-            The seed or generator of a random network.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    Attributes:
+        liabilities_:
+            The interbank liabilities the cascade uses, given or drawn, set by `prepare`.
+
+        capital_:
+            The capital of every bank the cascade uses, given or drawn, set by `prepare`.
+
+    References:
+        - Thurner et al. 2018
+        - Battiston et al. 2012
 
     Examples:
         >>> from skcomplex.systems.economics.finance import DebtrankSystem
-        >>> DebtrankSystem([[0.0, 5.0], [0.0, 0.0]], [10.0, 10.0]).prepare().system_.elements[0].size
+        >>> system = DebtrankSystem(liabilities=[[0.0, 5.0], [0.0, 0.0]], capital=[10.0, 10.0]).prepare().system_
+        >>> system.elements[0].n_members
         2
+        >>> DebtrankSystem(random_state=1).prepare().liabilities_.shape
+        (10, 10)
     """
 
-    field = 'economics/finance'
-    topics = ('systemic risk', 'network', 'contagion', 'agents')
-    references = ('Thurner et al. 2018', 'Battiston et al. 2012')
-    until = 10
-    observables = (Observable('value_at_risk', _get_value_at_risk, group='banks', reduce='sum'),)
+    _topics = ('systemic risk', 'network', 'contagion', 'agents')
 
     def __init__(
         self,
+        *,
         liabilities: Sequence[Sequence[float]] | None = None,
         capital: Sequence[float] | None = None,
-        *,
         distressed: Sequence[int] = (0,),
         psi: float = 1.0,
         n_banks: int = 10,
         density: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.liabilities = liabilities
         self.capital = capital
         self.distressed = distressed
         self.psi = psi
         self.n_banks = n_banks
         self.density = density
-        self.random_state = random_state
 
     @staticmethod
     def _get_random_exposures(n_banks: int, density: float, rng: np.random.Generator) -> tuple[Array, Array]:
@@ -241,23 +290,23 @@ class DebtrankSystem(BaseSystem):
         lent = np.asarray(liabilities, dtype=float).sum(axis=0)
         return lent / lent.sum()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         if self.liabilities is None or self.capital is None:
             matrix, capitals = self._get_random_exposures(
                 self.n_banks,
                 self.density,
-                np.random.default_rng(self.random_state),
+                check_random_state(self.random_state),
             )
         else:
             matrix, capitals = np.asarray(self.liabilities, dtype=float), np.asarray(self.capital, dtype=float)
+        self.liabilities_, self.capital_ = matrix, capitals
         size = len(matrix)
         h = np.zeros(size)
         h[list(self.distressed)] = self.psi
         status = np.where(h > 0, DISTRESSED, UNDISTRESSED).astype(float)
-        banks = InterbankElement('banks', h=h, status=status, value=self._get_economic_values(matrix), size=size)
-        self.system_ = System(
+        banks = InterbankElement('banks', h=h, status=status, n_members=size)
+        return System(
             self.label,
             elements=[banks],
             interactions=[
@@ -265,6 +314,7 @@ class DebtrankSystem(BaseSystem):
                     'cascade',
                     banks='banks',
                     impact=self._get_impact(matrix, capitals).tolist(),
+                    value=self._get_economic_values(matrix),
                 ),
             ],
         )

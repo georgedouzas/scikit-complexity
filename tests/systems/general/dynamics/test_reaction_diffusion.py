@@ -16,7 +16,7 @@ class DecaySystem(ReactionDiffusionSystem):
         return {'u': 'zero-flux'}
 
     def _get_equation_interactions(self) -> list[EquationInteraction]:
-        return [EquationInteraction('decay', target='medium', state='u', equation=lambda s: -s.target.u)]
+        return [EquationInteraction('decay', target='medium', equations={'u': lambda s: -s.target.u})]
 
 
 def front_position(values: np.ndarray, spacing: float) -> float:
@@ -31,7 +31,7 @@ def test_reaction_diffusion_front_moves_at_the_fisher_speed():
     initial[:20] = 1.0
     system = ReactionDiffusionSystem(
         states={'u': initial},
-        equations={'u': lambda s: s.target.r * s.target.u * (1 - s.target.u)},
+        equations={'u': lambda s: s.r * s.target.u * (1 - s.target.u)},
         diffusivities={'u': D},
         shape=800,
         spacing=spacing,
@@ -61,7 +61,7 @@ def test_reaction_diffusion_takes_boundaries_per_field_and_its_own_kinetics():
     system = DecaySystem(states={'u': 1.0}, diffusivities={'u': 1.0}, shape=8)
     system.prepare()
     assert system.system_.elements[0].space.boundary == {'u': 'zero-flux'}
-    assert [interaction.label for interaction in system.system_.interactions] == ['decay', 'u_diffusion']
+    assert [interaction.label for interaction in system.system_.interactions] == ['decay', 'equations']
     values = system.prepare().simulate(until=1.0, dt=1.0).get_values('medium.u')
     np.testing.assert_allclose(values[-1], np.exp(-1.0), rtol=1e-5)
 
@@ -90,7 +90,7 @@ def test_reaction_diffusion_noise_is_stochastic():
         noises={'u': 0.1},
         shape=8,
     )
-    assert system.get_tags().randomness == 'stochastic'
+    assert system.get_tags().system_tags.randomness == 'stochastic'
 
 
 def test_reaction_diffusion_rejects_the_diffusivity_of_an_unknown_field():

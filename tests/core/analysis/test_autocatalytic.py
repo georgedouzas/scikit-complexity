@@ -8,9 +8,9 @@ from skcomplex.core.analysis import autocatalytic_sets
 from skcomplex.core.analysis._autocatalytic import _closure
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.problems import NetworkSnapshotSpec
+from skcomplex.core.engine.problems import NetworkSnapshotResult
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 
@@ -20,7 +20,7 @@ REACTIONS = np.array([[0, 1, 2, -1], [2, 0, 3, -1], [3, 1, 2, 4], [5, 6, -1, -1]
 def _snapshot(sources, targets):
     """Return seven nodes, four reactions, and catalysis edges from sources to the products they catalyse."""
     sources, targets = np.asarray(sources, dtype=np.intp), np.asarray(targets, dtype=np.intp)
-    return NetworkSnapshotSpec(np.arange(7), sources, targets, np.arange(sources.size), REACTIONS)
+    return NetworkSnapshotResult(np.arange(7), sources, targets, np.arange(sources.size), REACTIONS)
 
 
 def test_largest_raf_holds_the_catalysed_reactions_reachable_from_the_food_set():
@@ -53,10 +53,10 @@ def test_reads_the_frames_of_a_trajectory_and_rejects_other_sources():
     nodes = Element('nodes', space=space)
     links = Element('links', space=space, on='edges')
     groups = Element('functions', space=space, on='hyperedges')
-    request = TopologyRequestSpec('add-node', hyperedge=3, independent=True, direction='both', toward=lambda node: 0.5)
-    growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
-    system = System(elements=[nodes, links, groups], interactions=[growth])
-    trajectory = system.prepare().simulate(until=20, random_state=0)
+    request = {'hyperedge': 3, 'independent': True, 'direction': 'both', 'toward': lambda node: 0.5}
+    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+    system = System(elements=[nodes, links, groups], interactions=[growth], random_state=0)
+    trajectory = system.prepare().simulate(until=20)
     analysis = autocatalytic_sets(trajectory, frames=[0, -1])
     assert analysis.sizes[0] == 0
     assert analysis.sizes[1] > 10

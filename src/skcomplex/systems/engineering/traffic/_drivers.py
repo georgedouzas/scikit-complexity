@@ -14,8 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -24,24 +23,17 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 ROAD_WIDTH = 1.0
 
 
 class MotoristView(AgentViewProtocol, Protocol):
-    """View of a car of Charbonneau's traffic system.
-
-    Its states and parameters are attributes.
-    """
+    """View of a car of Charbonneau's traffic system, with its states as attributes."""
 
     x: float
     v: float
     rank: float
-    safe_distance: float
-    braking: float
-    acceleration: float
-    speed_limit: float
 
 
 class MotoristElement(Element):
@@ -62,6 +54,45 @@ class MotoristElement(Element):
         rank:
             The order of the car along the road, 0 for the last car.
 
+        n_members:
+            The number of cars, or `None` for one.
+
+    Examples:
+        >>> from skcomplex.systems.engineering.traffic import MotoristElement
+        >>> MotoristElement('cars', x=[0.0, 10.0, 20.0], n_members=3).n_members
+        3
+    """
+
+    _visual = ('agents', {'position': 'x', 'color_by': 'v'})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: object = 0.0,
+        v: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        rank: Annotated[object, NN] = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
+        self.x = x
+        self.v = v
+        self.rank = rank
+
+
+class SafeDistanceInteraction(Interaction):
+    """Speed rule of the cars of Charbonneau's traffic system.
+
+    Every step a driver brakes by the braking when the car ahead is closer than the safe distance, and accelerates by
+    the acceleration otherwise, within the speed limit.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the group of cars.
+
         safe_distance:
             The distance to the car ahead below which the driver brakes.
 
@@ -74,64 +105,30 @@ class MotoristElement(Element):
         speed_limit:
             The largest speed.
 
-        size:
-            The number of cars, or `None` for one.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.traffic import MotoristElement
-        >>> MotoristElement('cars', x=[0.0, 10.0, 20.0], size=3).size
-        3
-    """
-
-    visual = VisualSpec('agents', {'position': 'x', 'color_by': 'v'})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: object = 0.0,
-        v: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        rank: Annotated[object, NN] = 0.0,
-        safe_distance: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        braking: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        acceleration: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        speed_limit: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        size: int | None = None,
-    ) -> None:
-        super().__init__(label, size=size)
-        self.x = x
-        self.v = v
-        self.rank = rank
-        self.safe_distance = safe_distance
-        self.braking = braking
-        self.acceleration = acceleration
-        self.speed_limit = speed_limit
-
-
-class SafeDistanceInteraction(Interaction):
-    """Speed rule of the cars of Charbonneau's traffic system.
-
-    Every step a driver brakes by its braking when the car ahead is closer than its safe distance, and accelerates by
-    its acceleration otherwise, within its speed limit.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the group of cars.
-
     Examples:
         >>> from skcomplex.systems.engineering.traffic import SafeDistanceInteraction
         >>> SafeDistanceInteraction('adjust', target='cars').target
         'cars'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        safe_distance: Annotated[float, RealSet.open(0, oo)] = 5.0,
+        braking: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
+        acceleration: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        speed_limit: Annotated[float, RealSet.open(0, oo)] = 10.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.safe_distance = safe_distance
+        self.braking = braking
+        self.acceleration = acceleration
+        self.speed_limit = speed_limit
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the speed rule of every car.
@@ -141,9 +138,9 @@ class SafeDistanceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.adjust)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._adjust)]
 
-    def adjust(self, agent: MotoristView, system: SystemView) -> None:
+    def _adjust(self, agent: MotoristView, system: SystemView) -> None:
         """Brake when the car ahead is too close and accelerate otherwise.
 
         The car brakes when the car ahead is closer than the safe distance. The lead car, which has no car ahead, keeps
@@ -163,20 +160,16 @@ class SafeDistanceInteraction(Interaction):
             distance = agent.x - behind.x if behind is not None else np.inf
         else:
             distance = ahead.x - agent.x
-        change = -agent.braking if distance < agent.safe_distance else agent.acceleration
-        agent.v = float(np.clip(agent.v + change, 0.0, agent.speed_limit))
+        braking, acceleration = system.get_parameter('braking'), system.get_parameter('acceleration')
+        change = -braking if distance < system.get_parameter('safe_distance') else acceleration
+        agent.v = float(np.clip(agent.v + change, 0.0, system.get_parameter('speed_limit')))
 
 
 class DriverView(AgentViewProtocol, Protocol):
-    """View of a driver on a ring road, with its states and parameters as attributes."""
+    """View of a driver on a ring road, with its states as attributes."""
 
     speed: float
     rank: float
-    acceleration: float
-    min_acc: float
-    max_acc: float
-    speed_limit: float
-    eps: float
 
 
 class DriverElement(Element):
@@ -194,25 +187,10 @@ class DriverElement(Element):
         rank:
             The order of the car along the ring.
 
-        acceleration:
-            The acceleration every driver chooses.
-
-        min_acc:
-            The largest braking, as a negative acceleration.
-
-        max_acc:
-            The largest acceleration.
-
-        speed_limit:
-            The largest speed.
-
-        eps:
-            The relative amplitude of the random error of speed.
-
         values:
             Further values by name, such as the position `x` and `y` of every driver on the road.
 
-        size:
+        n_members:
             The number of drivers, or `None` for one.
 
         space:
@@ -220,11 +198,11 @@ class DriverElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import DriverElement
-        >>> DriverElement('drivers', values={'x': [0.0, 10.0], 'y': 0.5}, size=2).size
+        >>> DriverElement('drivers', values={'x': [0.0, 10.0], 'y': 0.5}, n_members=2).n_members
         2
     """
 
-    visual = VisualSpec('agents', {'color_by': 'speed'})
+    _visual = ('agents', {'color_by': 'speed'})
 
     def __init__(
         self,
@@ -232,23 +210,13 @@ class DriverElement(Element):
         *,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         rank: Annotated[object, NN] = 0.0,
-        acceleration: float = 1.0,
-        min_acc: float = -10.0,
-        max_acc: float = 1.0,
-        speed_limit: Annotated[float, RealSet.open(0, oo)] = 40.0,
-        eps: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.speed = speed
         self.rank = rank
-        self.acceleration = acceleration
-        self.min_acc = min_acc
-        self.max_acc = max_acc
-        self.speed_limit = speed_limit
-        self.eps = eps
 
 
 class RingRoadDrivingInteraction(Interaction):
@@ -266,19 +234,49 @@ class RingRoadDrivingInteraction(Interaction):
         target:
             The path of the group of drivers.
 
+        acceleration:
+            The acceleration every driver chooses.
+
+        min_acc:
+            The largest braking, as a negative acceleration.
+
+        max_acc:
+            The largest acceleration.
+
+        speed_limit:
+            The largest speed.
+
+        eps:
+            The relative amplitude of the random error of speed.
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RingRoadDrivingInteraction
         >>> RingRoadDrivingInteraction('drive', target='drivers').target
         'drivers'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        acceleration: float = 1.0,
+        min_acc: float = -10.0,
+        max_acc: float = 1.0,
+        speed_limit: Annotated[float, RealSet.open(0, oo)] = 40.0,
+        eps: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.acceleration = acceleration
+        self.min_acc = min_acc
+        self.max_acc = max_acc
+        self.speed_limit = speed_limit
+        self.eps = eps
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the driving rule of every driver.
@@ -288,9 +286,9 @@ class RingRoadDrivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.drive)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._drive)]
 
-    def drive(self, agent: DriverView, system: SystemView) -> None:
+    def _drive(self, agent: DriverView, system: SystemView) -> None:
         """Choose the speed from the distance to the car ahead and move along the ring.
 
         Args:
@@ -308,9 +306,13 @@ class RingRoadDrivingInteraction(Interaction):
         ahead = self._get_car_ahead(agent, system, len(cars))
         x, y = RingRoadDrivingInteraction._get_position(agent)
         distance = (RingRoadDrivingInteraction._get_position(ahead)[0] - x) % length if ahead is not None else length
-        acceleration = min(max(agent.acceleration, agent.min_acc), agent.max_acc)
-        speed = (agent.speed + acceleration) * system.rng.uniform(1 - agent.eps, 1 + agent.eps)
-        speed = min(max(speed, 0.0), agent.speed_limit)
+        acceleration = min(
+            max(system.get_parameter('acceleration'), system.get_parameter('min_acc')),
+            system.get_parameter('max_acc'),
+        )
+        eps = system.get_parameter('eps')
+        speed = (agent.speed + acceleration) * system.random_state.uniform(1 - eps, 1 + eps)
+        speed = min(max(speed, 0.0), system.get_parameter('speed_limit'))
         agent.speed = 0.0 if speed > distance else speed
         agent.move_to(((x + agent.speed) % length, y))
 
@@ -339,8 +341,8 @@ class RingRoadDrivingInteraction(Interaction):
 class CarelessBrakingInteraction(Interaction):
     """System rule of Charbonneau's traffic system.
 
-    Every step, with probability `probability`, one random driver brakes by the braking of its group whatever the
-    distance to the car ahead. Then every car moves by its speed, but no closer than `gap` to the car ahead.
+    Every step, with probability `probability`, one random driver brakes by `braking` whatever the distance to the car
+    ahead. Then every car moves by its speed, but no closer than `gap` to the car ahead.
 
     Args:
         label:
@@ -355,13 +357,16 @@ class CarelessBrakingInteraction(Interaction):
         gap:
             The smallest distance a car keeps to the car ahead.
 
+        braking:
+            The speed the careless driver loses.
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import CarelessBrakingInteraction
         >>> CarelessBrakingInteraction('bozo', cars='cars').probability
         0.1
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -370,11 +375,13 @@ class CarelessBrakingInteraction(Interaction):
         cars: Role,
         probability: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         gap: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        braking: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
     ) -> None:
         super().__init__(label)
         self.cars = cars
         self.probability = probability
         self.gap = gap
+        self.braking = braking
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of random braking and motion of the whole road.
@@ -384,9 +391,9 @@ class CarelessBrakingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.drive)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._drive)]
 
-    def drive(self, system: SystemView) -> None:
+    def _drive(self, system: SystemView) -> None:
         """Make a random driver brake, then move every car.
 
         The driver brakes with the interaction's probability.
@@ -398,9 +405,9 @@ class CarelessBrakingInteraction(Interaction):
         cars = sorted(cast(list[MotoristView], system.get_agents('cars')), key=lambda car: car.rank)
         if not cars:
             return
-        if system.rng.random() < self.probability:
-            careless = cars[int(system.rng.integers(len(cars)))]
-            careless.v = max(careless.v - careless.braking, 0.0)
+        if system.random_state.random() < self.probability:
+            careless = cars[int(system.random_state.integers(len(cars)))]
+            careless.v = max(careless.v - system.get_parameter('braking'), 0.0)
         gap = self.gap
         positions = [car.x for car in cars]
         for index, car in enumerate(cars):
@@ -429,67 +436,106 @@ class CharbonneauTrafficSystem(BaseSystem):
         speed_limit:
             The largest speed.
 
-        random_state:
-            The seed or generator of the initial spacings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import CharbonneauTrafficSystem
-        >>> CharbonneauTrafficSystem(5).prepare().system_.elements[0].size
+        >>> CharbonneauTrafficSystem(n_cars=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'engineering/traffic'
-    topics = ('traffic', 'jams', 'agents', 'avalanches', 'stochastic')
-    references = ('Charbonneau 2017',)
-    until = 100
+    _topics = ('traffic', 'jams', 'agents', 'avalanches', 'stochastic')
 
     def __init__(
         self,
-        n_cars: int = 100,
         *,
+        n_cars: int = 100,
         probability: float = 0.1,
         safe_distance: float = 5.0,
         speed_limit: float = 10.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cars = n_cars
         self.probability = probability
         self.safe_distance = safe_distance
         self.speed_limit = speed_limit
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        rng = check_random_state(self.random_state)
         positions = np.cumsum(rng.uniform(3.0, 17.0, self.n_cars))
         cars = MotoristElement(
             'cars',
             x=positions,
             v=np.zeros(self.n_cars),
             rank=np.arange(self.n_cars, dtype=float),
+            n_members=self.n_cars,
+        )
+        adjust = SafeDistanceInteraction(
+            'adjust',
+            target='cars',
             safe_distance=self.safe_distance,
             speed_limit=self.speed_limit,
-            size=self.n_cars,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cars],
             interactions=[
-                SafeDistanceInteraction('adjust', target='cars'),
+                adjust,
                 CarelessBrakingInteraction('braking', cars='cars', probability=self.probability),
             ],
         )
@@ -519,57 +565,97 @@ class RingRoadDriversSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Downey 2018
+        - Resnick 1994
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RingRoadDriversSystem
-        >>> RingRoadDriversSystem(10).prepare().system_.space.prepare().extent_[0]
+        >>> RingRoadDriversSystem(n_cars=10).prepare().system_.space.extent[0]
         1000.0
     """
 
-    field = 'engineering/traffic'
-    topics = ('traffic', 'jams', 'agents', 'stochastic')
-    references = ('Downey 2018', 'Resnick 1994')
-    until = 100
+    _topics = ('traffic', 'jams', 'agents', 'stochastic')
 
     def __init__(
         self,
+        *,
         n_cars: int = 30,
         length: float = 1000.0,
-        *,
         eps: float = 0.02,
         speed_limit: float = 40.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_cars = n_cars
         self.length = length
         self.eps = eps
         self.speed_limit = speed_limit
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         positions = np.linspace(0.0, self.length, self.n_cars, endpoint=False)
         road = ContinuousSpace(extent=(self.length, ROAD_WIDTH), boundary='periodic')
         drivers = DriverElement(
             'drivers',
             rank=np.arange(self.n_cars, dtype=float),
-            speed_limit=self.speed_limit,
-            eps=self.eps,
             values={'x': positions, 'y': ROAD_WIDTH / 2},
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=road,
         )
-        self.system_ = System(
+        drive = RingRoadDrivingInteraction('drive', target='drivers', speed_limit=self.speed_limit, eps=self.eps)
+        return System(
             self.label,
             elements=[drivers],
-            interactions=[RingRoadDrivingInteraction('drive', target='drivers')],
+            interactions=[drive],
             space=road,
         )

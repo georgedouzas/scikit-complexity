@@ -26,6 +26,11 @@ from typing import Any, cast, is_typeddict
 SCRIPT = Path('openspec') / 'scripts' / 'check_conventions.py'
 FOLDERS = ('src', 'tests', 'docs')
 SOURCE = Path('src') / 'skcomplex'
+COMPONENT_RECEIVERS = frozenset({'interaction', 'element', 'component', 'system'})
+COMPONENT_BASE = re.compile(
+    r'(Interaction|Element|Space|System|Law|Solver|Backend|Component|Config|Observer)(\[.*\])?$',
+)
+COMPUTED_READ_FOLDERS = ('core', 'systems')
 TESTS = Path('tests')
 README = 'README.md'
 USER_GUIDE = Path('docs') / 'overview' / 'user_guide'
@@ -118,6 +123,7 @@ FIELD_TERMS = (
     'Wolf',
     'Worker',
 )
+RUN_SETTINGS = ('until', 'dt', 'observables', 'invariants')
 MOLECULAR_TERMS = ('rna', 'protein', 'genotype', 'hydrophobicity', 'residue', 'nucleotide')
 ALLOWED_MAGIC_READS = frozenset(
     [
@@ -141,7 +147,6 @@ SUFFIXES = (
     'Solver',
     'Backend',
     'Observer',
-    'Spec',
     'Result',
     'Pass',
     'Error',
@@ -153,7 +158,24 @@ COMPONENT_PACKAGES = (
 )
 SYSTEM_PACKAGES = ('skcomplex.core.systems', SYSTEMS)
 SYSTEM_VERBS = ('prepare', 'simulate')
-COMPONENT_HOOKS = ('run', '_get_laws')
+CONCEPT_ROOTS = {
+    Path('core') / 'components' / 'laws': ('BaseLaw',),
+    Path('core') / 'components' / 'interactions': ('BaseInteraction',),
+    Path('core') / 'components' / 'elements': ('BaseElement',),
+    Path('core') / 'components' / 'spaces': ('BaseSpace', 'BaseNeighborhood'),
+}
+CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
+SOLVERS = Path('core') / 'engine' / 'solvers'
+GUARDED_PACKAGES = ('skcomplex.core', 'skcomplex.systems')
+CORE_DEPTH = 3
+HOOK_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.systems')
+HOOK = 'hook'
+CORE = 'skcomplex.core'
+SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
+COMPONENTS_ROOT = Path('core') / 'components'
+COMPONENTS_TYPES = 'types.py'
+DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
+COMPONENT_HOOKS = ('apply', '_get_laws')
 GENERATED_CLASSES_ALLOWED = {'core/engine/solvers/_mesa.py': 2}
 FIELDS = (
     'biology',
@@ -187,7 +209,6 @@ KEPT_PART_NAMES = frozenset(
         'PartsElement',
         'SECOND_PARTS',
         'TOPOLOGY_PARTS',
-        '_LinearPartsSpec',
         '_compile_part',
         '_count_parts',
         '_get_delay_parts',
@@ -832,7 +853,7 @@ def check_core_components_pages_cover_every_class(root: Path) -> list[str]:
             if isinstance(item, type)
             and not inspect.isabstract(item)
             and item.__name__ not in headings
-            and not item.__name__.endswith('Spec')
+            and not (dataclasses.is_dataclass(item) and item.__bases__ == (object,))
         ]
         for start, block in _python_blocks(path):
             found += [
@@ -947,6 +968,247 @@ def check_core_never_imports_the_systems(root: Path) -> list[str]:
         for path in sorted((source / 'skcomplex' / 'core').rglob('*.py'))
         for line, module in _imported_modules(path, '.'.join(path.relative_to(source).parent.parts))
         if module == SYSTEMS or module.startswith(f'{SYSTEMS}.')
+    ]
+
+
+def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tuple[Path, int, str]]:
+    """Return every private name a module of the packages imports from another package of the core.
+
+    A package of the core is a subpackage of `skcomplex.core` with its own subpackages, such as the engine. The root
+    modules of the core, such as its types, are shared by every package. A module of `skcomplex.systems` belongs to no
+    package of the core, so every private name it imports from one is foreign.
+    """
+    found = []
+    for package in packages:
+        for path in sorted((source / package.replace('.', '/')).rglob('*.py')):
+            parts = path.relative_to(source).parent.parts
+            own = parts[:CORE_DEPTH]
+            for line, module in _imported_modules(path, '.'.join(parts)):
+                pieces = module.split('.')
+                if (
+                    len(pieces) <= CORE_DEPTH
+                    or tuple(pieces[:CORE_DEPTH]) == own
+                    or pieces[:2] != ['skcomplex', 'core']
+                ):
+                    continue
+                if not (source / '/'.join(pieces[:CORE_DEPTH])).is_dir():
+                    continue
+                if _is_private(pieces[-1]) and not (source / '/'.join(pieces)).with_suffix('.py').is_file():
+                    found.append((path, line, module))
+    return found
+
+
+def check_no_package_imports_a_private_name_of_another(root: Path) -> list[str]:
+    """Return every private name a module of the core or of the systems imports from another package of the core."""
+    source = root / 'src'
+    return [
+        f'{path.relative_to(root)}:{line}: imports the private name {module}'
+        for path, line, module in _foreign_private_imports(source, GUARDED_PACKAGES)
+    ]
+
+
+def _package_of(module: str, source: Path) -> str:
+    """Return the package of the library that a dotted name belongs to.
+
+    It is the package of the core that holds it, such as `skcomplex.core.engine`, the core itself for its root modules,
+    `skcomplex.systems` for every module of the systems, and the name itself outside the library.
+    """
+    pieces = module.split('.')
+    if pieces[:2] == ['skcomplex', 'systems']:
+        return SYSTEMS
+    if pieces[:2] != ['skcomplex', 'core']:
+        return module
+    if len(pieces) > CORE_DEPTH - 1 and (source / '/'.join(pieces[:CORE_DEPTH])).is_dir():
+        return '.'.join(pieces[:CORE_DEPTH])
+    return CORE
+
+
+def _class_definitions(tree: ast.Module) -> Iterator[tuple[str, list[str], set[str]]]:
+    """Return every class of a module with the names of its bases and the private names it defines.
+
+    The private names are its methods, its class attributes, and the attributes its methods set on `self`. A protocol
+    describes objects of other libraries, such as the nodes of a reservoir, so it defines none.
+    """
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef) or 'Protocol' in map(_base_name, node.bases):
+            continue
+        names = set()
+        for item in node.body:
+            if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
+                names.add(item.name)
+                names.update(
+                    target.attr
+                    for target in ast.walk(item)
+                    if isinstance(target, ast.Attribute)
+                    and isinstance(target.ctx, ast.Store)
+                    and ast.unparse(target.value) == 'self'
+                )
+            elif isinstance(item, ast.Assign | ast.AnnAssign):
+                targets = item.targets if isinstance(item, ast.Assign) else [item.target]
+                names.update(target.id for target in targets if isinstance(target, ast.Name))
+        yield node.name, [_base_name(base) for base in node.bases], {name for name in names if _is_private(name)}
+
+
+def _hook_classes(classes: dict[str, tuple[str, list[str]]]) -> set[str]:
+    """Return the classes whose private names are hooks: those of the hook packages and every class derived from one.
+
+    The root modules of the core hold the shared bases of every class, so their private names are hooks, but a class
+    derived from them is not a hook class for that.
+    """
+    hooks = {name for name, (package, _) in classes.items() if package in HOOK_PACKAGES}
+    grown = True
+    while grown:
+        added = {name for name, (_, bases) in classes.items() if name not in hooks and hooks.intersection(bases)}
+        hooks |= added
+        grown = bool(added)
+    return hooks
+
+
+def _receiver_name(node: ast.expr) -> str | None:
+    """Return the name a receiver is read from, such as `Layout` of `Layout` and `PassCompiler` of `PassCompiler()`."""
+    if isinstance(node, ast.Call):
+        node = node.func
+    return node.id if isinstance(node, ast.Name) else None
+
+
+def _private_owners(
+    modules: list[tuple[Path, str, ast.Module]],
+    source: Path,
+) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Return the package of every class, `HOOK` for a hook class, and the owners of every private name of a class.
+
+    The private names of the classes users extend, the components and the systems of the core with every class derived
+    from them wherever it lives, and the bases of the root modules of the core, are the hooks through which the library
+    drives what users write, so their owner is `HOOK`.
+    """
+    classes: dict[str, tuple[str, list[str]]] = {}
+    definitions: list[tuple[str, str, set[str]]] = []
+    for _, module, tree in modules:
+        for name, bases, names in _class_definitions(tree):
+            classes[name] = (_package_of(module, source), bases)
+            definitions.append((name, _package_of(module, source), names))
+    hooks = _hook_classes(classes) | {name for name, (package, _) in classes.items() if package == CORE}
+    defined: dict[str, set[str]] = {}
+    for name, package, names in definitions:
+        for item in names:
+            defined.setdefault(item, set()).add(HOOK if name in hooks else package)
+    return {name: HOOK if name in hooks else package for name, (package, _) in classes.items()}, defined
+
+
+def _foreign_private_reads(source: Path, packages: tuple[str, ...]) -> list[tuple[Path, int, str]]:
+    """Return every private attribute a module of the packages reads on a class of another package.
+
+    Hooks may be read by every package, and any other private name of the engine, the analysis, the experiments or the
+    systems only inside its package. A receiver that names an imported class belongs to that class. Any other receiver
+    belongs to the classes that define the name, and is foreign only when none of them is a hook class or a class of
+    the reader's package, so the check reports no read of a name it cannot place.
+    """
+    modules = [
+        (path, _module_name(path, source), _read_tree(path))
+        for package in packages
+        for path in sorted((source / package.replace('.', '/')).rglob('*.py'))
+    ]
+    classes, defined = _private_owners(modules, source)
+    found = []
+    for path, module, tree in modules:
+        own = _package_of(module, source)
+        bindings = _imported_bindings(tree, module, path.name == '__init__.py')
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Attribute) or not _is_private(node.attr):
+                continue
+            if ast.unparse(node.value) in (*OWN_RECEIVERS, 'type(self)'):
+                continue
+            receiver = _receiver_name(node.value)
+            bound = receiver in bindings and receiver in classes
+            owners = {classes[receiver]} if bound else defined.get(node.attr, set())
+            if owners and HOOK not in owners and own not in owners:
+                found.append((path, node.lineno, f'{ast.unparse(node.value)}.{node.attr}'))
+    return found
+
+
+def check_no_package_reads_a_private_attribute_of_another(root: Path) -> list[str]:
+    """Return every private method or attribute a module reads on a class of another package of the library."""
+    return [
+        f'{path.relative_to(root)}:{line}: reads the private attribute {name} of another package'
+        for path, line, name in _foreign_private_reads(root / 'src', GUARDED_PACKAGES)
+    ]
+
+
+def _learned_defaults(path: Path) -> list[tuple[int, str]]:
+    """Return every class attribute of a module that gives a learned attribute, one ending in `_`, a default value.
+
+    An annotation alone declares the type of what `_prepare` sets and is no default.
+    """
+    found = []
+    for node in ast.walk(_read_tree(path)):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        for item in node.body:
+            if isinstance(item, ast.Assign):
+                targets = item.targets
+            elif isinstance(item, ast.AnnAssign) and item.value is not None:
+                targets = [item.target]
+            else:
+                continue
+            found += [
+                (item.lineno, f'{node.name}.{target.id}')
+                for target in targets
+                if isinstance(target, ast.Name) and target.id.endswith('_') and target.id.strip('_')
+                if DUNDER.fullmatch(target.id) is None
+            ]
+    return found
+
+
+def _computed_reads(path: Path) -> list[tuple[int, str]]:
+    """Return every `getattr` of a module that reads a component of the library by a computed name.
+
+    The receiver is `self` in a class derived from a component, a law, or an engine class, named by its suffix, or a
+    variable named for a component, `interaction`, `element`, `component`, or `system`. A literal name, such as
+    `getattr(problem, 'states', None)`, is no computed read, and a view of the agents of a run is no component.
+    """
+    found = []
+    for owner in ast.walk(_read_tree(path)):
+        if not isinstance(owner, ast.Module | ast.ClassDef):
+            continue
+        bases = [ast.unparse(base) for base in owner.bases] if isinstance(owner, ast.ClassDef) else []
+        component = any(COMPONENT_BASE.search(base) for base in bases)
+        nested = [item for item in owner.body if isinstance(item, ast.ClassDef)]
+        calls = [
+            node
+            for item in owner.body
+            if item not in nested
+            for node in ast.walk(item)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
+        ]
+        for node in calls:
+            if len(node.args) < 2 or isinstance(node.args[1], ast.Constant) or not isinstance(node.args[0], ast.Name):
+                continue
+            receiver = node.args[0].id
+            if receiver in COMPONENT_RECEIVERS or (receiver == 'self' and component):
+                found.append((node.lineno, f'{receiver}.{ast.unparse(node.args[1])}'))
+    return found
+
+
+def check_no_component_parameter_is_read_by_a_computed_name(root: Path) -> list[str]:
+    """Return every read of a component of the core or the general systems by a computed attribute name.
+
+    The library reads the parameters of a component through `get_params` or `_get_law_params`, as scikit-learn reads
+    an estimator, never through `getattr` by a name it computes.
+    """
+    return [
+        f'{path.relative_to(root)}:{line}: reads {name} by a computed name, read it through get_params instead'
+        for folder in COMPUTED_READ_FOLDERS
+        for path in sorted((root / SOURCE / folder).rglob('*.py'))
+        for line, name in _computed_reads(path)
+    ]
+
+
+def check_no_class_gives_a_learned_attribute_a_default(root: Path) -> list[str]:
+    """Return every class of the library that gives a learned attribute a default, so it exists before `prepare`."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} has a class default, but only `_prepare` sets a learned attribute'
+        for path in sorted((root / SOURCE).rglob('*.py'))
+        for line, name in _learned_defaults(path)
     ]
 
 
@@ -1228,7 +1490,8 @@ def _reading_parts(node: ast.stmt, module: str) -> list[tuple[ast.AST, str]]:
     """Return the parts of a module statement that read names, each with the reader it stands for.
 
     The methods of a class read as the class. Its other statements run when the class is built, so they read as a value,
-    `module:line`, as a module statement does.
+    `module:line`, as a module statement does, and so do the defaults of the arguments of its methods, such as the
+    default observables of a system, which hold their functions as a class attribute did.
     """
     if isinstance(node, ast.FunctionDef):
         return [(node, f'{module}.{node.name}')]
@@ -1237,7 +1500,9 @@ def _reading_parts(node: ast.stmt, module: str) -> list[tuple[ast.AST, str]]:
     parts: list[tuple[ast.AST, str]] = []
     for child in node.body:
         if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
-            parts.append((child, f'{module}.{node.name}'))
+            defaults = [default for default in [*child.args.defaults, *child.args.kw_defaults] if default is not None]
+            parts += [(default, f'{module}:{default.lineno}') for default in defaults]
+            parts += [(statement, f'{module}.{node.name}') for statement in [*child.decorator_list, *child.body]]
         else:
             parts.append((child, f'{module}:{child.lineno}'))
     return parts
@@ -1450,14 +1715,14 @@ def _reserved_values(module: ModuleType) -> list[str]:
         if '__init__' not in vars(klass):
             continue
         parameters = inspect.signature(klass).parameters
-        for name in ('size', 'space', 'values'):
+        for name in ('n_members', 'space', 'values'):
             if name in parameters and parameters[name].default is not None:
                 found.append(f'{module.__name__}.{klass.__name__} takes {name} as a value of its own')
     return found
 
 
 def check_elements_keep_reserved_names_for_settings(root: Path) -> list[str]:
-    """Return every element class of the systems whose constructor takes `size`, `space`, or `values` as a value."""
+    """Return every element class of the systems whose constructor takes `n_members`, `space`, or `values` as a value."""
     del root
     return [line for module in _library_modules(('skcomplex.systems',)) for line in _reserved_values(module)]
 
@@ -1469,10 +1734,10 @@ def _own_classes(module: ModuleType) -> Iterator[tuple[str, type]]:
             yield name, value
 
 
-def check_components_prepare_and_never_run(root: Path) -> list[str]:
-    """Return every component class that has a public `run` or the old hook `_get_laws`.
+def check_components_prepare_and_never_apply(root: Path) -> list[str]:
+    """Return every component class that has a public `apply` or the old hook `_get_laws`.
 
-    A component, such as an element or an interaction, only prepares. Engine classes, such as solvers, run.
+    A component, such as an element or an interaction, only prepares. Engine classes, such as solvers, also apply.
     """
     component = importlib.import_module('skcomplex.core.components.base').BaseComponent
     return [
@@ -1751,18 +2016,63 @@ def check_every_error_is_raised_in_the_library(root: Path) -> list[str]:
     ]
 
 
-def check_every_dataclass_is_a_frozen_spec_or_result(root: Path) -> list[str]:
-    """Return every dataclass of the core that is not frozen, or no spec and no result a function returns."""
-    spec = importlib.import_module('skcomplex.core.base').BaseSpec
+def check_every_dataclass_is_frozen(root: Path) -> list[str]:
+    """Return every dataclass of the core that is not frozen, and every result that derives from a base."""
     found = []
     for module in _importable_modules('skcomplex.core', lambda _: False):
         for value in vars(module).values():
             own = isinstance(value, type) and value.__module__ == module.__name__
             if not own or not isinstance(value, type) or not dataclasses.is_dataclass(value):
                 continue
-            kind = issubclass(value, spec) or (value.__name__.endswith('Result') and value.__bases__ == (object,))
-            if not (kind and cast(Any, value).__dataclass_params__.frozen):
+            based = value.__name__.endswith('Result') and value.__bases__ != (object,)
+            if based or not cast(Any, value).__dataclass_params__.frozen:
                 found.append(f'{_locate(value, root)}: {module.__name__}.{value.__qualname__}')
+    return found
+
+
+def _record_faults(value: type) -> list[str]:
+    """Return how a private dataclass breaks the rule of private records, as words.
+
+    A private record derives from nothing, has no `_check`, and no `Spec` suffix. A private subclass of a base
+    implements the contract of that base, so it may have a `_check`.
+    """
+    faults = []
+    if value.__bases__ == (object,) and '_check' in vars(value):
+        faults.append('has a _check')
+    if value.__name__.endswith('Spec'):
+        faults.append('has the Spec suffix')
+    return faults
+
+
+def check_private_records_are_plain(root: Path) -> list[str]:
+    """Return every private dataclass of the library with a `_check` of its own or the suffix `Spec`."""
+    return [
+        f'{_locate(value, root)}: {module.__name__}.{value.__qualname__} {", ".join(faults)}'
+        for module in _importable_modules(PACKAGE, lambda _: False)
+        for value in vars(module).values()
+        if isinstance(value, type)
+        and value.__module__ == module.__name__
+        and value.__name__.startswith('_')
+        and dataclasses.is_dataclass(value)
+        and (faults := _record_faults(value))
+    ]
+
+
+def check_no_spec_exists(root: Path) -> list[str]:
+    """Return every class or type alias of the library named with the suffix `Spec`, and a `BaseSpec` in the base.
+
+    The library has no spec. A value is a plain frozen dataclass named for what it is, as in scikit-learn.
+    """
+    found = []
+    for path in sorted((root / SOURCE).rglob('*.py')):
+        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+            name = node.name if isinstance(node, ast.ClassDef) else None
+            if isinstance(node, ast.TypeAlias) and isinstance(node.name, ast.Name):
+                name = node.name.id
+            if name is not None and name.endswith('Spec'):
+                found.append(f'{path.relative_to(root)}:{cast(ast.stmt, node).lineno}: {name} has the suffix Spec')
+    if hasattr(importlib.import_module('skcomplex.core.base'), 'BaseSpec'):
+        found.append(f'{SOURCE / "core" / "base.py"}:1: BaseSpec exists')
     return found
 
 
@@ -1790,10 +2100,10 @@ def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
 def check_every_base_derives_from_the_root(root: Path) -> list[str]:
     """Return every class named `Base*` outside the systems that derives from neither root of the core.
 
-    The roots are `_BaseEstimator`, the root of `BaseConfig` and `BaseComponent`, and `BaseSpec`.
+    The roots are `_BaseEstimator`, the root of `BaseConfig` and `BaseComponent`, and the frozen dataclasses, such as
+    `BaseLaw` and `BaseProblem`, which derive from no base.
     """
     estimator = importlib.import_module('skcomplex.core.base')._BaseEstimator
-    spec = importlib.import_module('skcomplex.core.base').BaseSpec
     return [
         f'{_locate(value, root)}: {module.__name__}.{name}'
         for module in _importable_modules(PACKAGE, lambda name: name.startswith('skcomplex.systems'))
@@ -1801,7 +2111,8 @@ def check_every_base_derives_from_the_root(root: Path) -> list[str]:
         if inspect.isclass(value)
         and value.__module__ == module.__name__
         and name.lstrip('_').startswith('Base')
-        and not issubclass(value, estimator | spec | BaseException)
+        and not issubclass(value, estimator | BaseException)
+        and not (dataclasses.is_dataclass(value) and cast(Any, value).__dataclass_params__.frozen)
     ]
 
 
@@ -1974,17 +2285,90 @@ def _field_imports(path: Path, field: Path) -> set[Path]:
     return {module for module in _relative_imports(path) if module.is_relative_to(field) and module != path}
 
 
-def _defines_field(node: ast.ClassDef) -> bool:
-    """Return whether a class body gives the class variable `field`, which makes the class a system class."""
+def _defines_topics(node: ast.ClassDef) -> bool:
+    """Return whether a class body gives the class variable `_topics`, which makes the class a system class."""
     return any(
-        isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == 'field' for target in item.targets)
+        isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == '_topics' for target in item.targets)
         for item in node.body
     )
 
 
+def _run_setting_attributes(path: Path) -> list[tuple[int, str, str]]:
+    """Return every run setting that a system class of a module gives as a class attribute, with its line and class."""
+    found = []
+    for node in _read_tree(path).body:
+        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
+            continue
+        for item in node.body:
+            if isinstance(item, ast.Assign):
+                targets = item.targets
+            elif isinstance(item, ast.AnnAssign) and item.value is not None:
+                targets = [item.target]
+            else:
+                continue
+            found += [
+                (item.lineno, node.name, target.id)
+                for target in targets
+                if isinstance(target, ast.Name) and target.id in RUN_SETTINGS
+            ]
+    return found
+
+
+def check_systems_take_run_settings_as_parameters(root: Path) -> list[str]:
+    """Return every run setting that a ready-made system gives as a class attribute, not a constructor parameter."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} gives the run setting {setting} as a class attribute'
+        for path in sorted((root / SOURCE / 'systems').rglob('*.py'))
+        for line, name, setting in _run_setting_attributes(path)
+    ]
+
+
+def _system_builds(path: Path) -> list[tuple[int, str, str]]:
+    """Return every system class of a module that defines `prepare` or sets `system_`, with its line and the fault.
+
+    A system class returns the `System` it builds from `_build_system`, which `BaseSystem._prepare` prepares and keeps
+    as `system_`, so it neither writes `prepare` nor sets `system_` itself.
+    """
+    found = []
+    for node in _read_tree(path).body:
+        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
+            continue
+        for item in node.body:
+            if not isinstance(item, ast.FunctionDef):
+                continue
+            if item.name == 'prepare':
+                found.append((item.lineno, node.name, 'defines prepare'))
+            found += [
+                (target.lineno, node.name, f'sets system_ in {item.name}')
+                for statement in ast.walk(item)
+                if isinstance(statement, ast.Assign | ast.AnnAssign | ast.AugAssign)
+                for target in (statement.targets if isinstance(statement, ast.Assign) else [statement.target])
+                if isinstance(target, ast.Attribute)
+                and target.attr == 'system_'
+                and isinstance(target.value, ast.Name)
+                and target.value.id == 'self'
+            ]
+    return found
+
+
+def check_systems_build_only_in_build_system(root: Path) -> list[str]:
+    """Return every system class outside the core that defines `prepare` or sets `system_` instead of returning it.
+
+    A ready-made system returns its `System` from `_build_system`, as the class rules of the systems say.
+    """
+    core = root / SOURCE / 'core'
+    paths = [path for folder in FOLDERS for path in sorted((root / folder).rglob('*.py'))]
+    return [
+        f'{path.relative_to(root)}:{line}: {name} {fault}, but a system returns its System from _build_system'
+        for path in paths
+        if not path.is_relative_to(core) and not path.is_relative_to(root / GENERATED)
+        for line, name, fault in _system_builds(path)
+    ]
+
+
 def _defines_system(path: Path) -> bool:
     """Return whether a module defines a system class."""
-    return any(isinstance(node, ast.ClassDef) and _defines_field(node) for node in ast.parse(path.read_text()).body)
+    return any(isinstance(node, ast.ClassDef) and _defines_topics(node) for node in ast.parse(path.read_text()).body)
 
 
 def _owners(field: Path) -> dict[Path, set[Path]]:
@@ -2102,6 +2486,75 @@ def _mirrored_module(path: Path) -> Path | None:
     return next((module for module in (folder / f'_{name}.py', folder / f'{name}.py') if module.is_file()), None)
 
 
+def _base_name(node: ast.expr) -> str:
+    """Return the name of a base of a class, without its module or its type arguments."""
+    if isinstance(node, ast.Subscript):
+        return _base_name(node.value)
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else ''
+
+
+def _foreign_concept_classes(paths: list[Path], roots: tuple[str, ...]) -> list[tuple[Path, int, str]]:
+    """Return every class of the modules that is neither a root nor derived from a root through classes they define.
+
+    A class counts as derived when one of its bases is a root or a class of the modules that derives from a root.
+    """
+    classes = [(path, node) for path in paths for node in ast.walk(_read_tree(path)) if isinstance(node, ast.ClassDef)]
+    allowed = set(roots)
+    grown = True
+    while grown:
+        known = len(allowed)
+        allowed |= {node.name for _, node in classes if any(_base_name(base) in allowed for base in node.bases)}
+        grown = len(allowed) > known
+    return [(path, node.lineno, node.name) for path, node in classes if node.name not in allowed]
+
+
+def _concept_findings(source: Path) -> list[tuple[Path, int, str]]:
+    """Return every class of a concept package of the components, or of their root, that is not its concept.
+
+    A concept package holds its bases and their subclasses alone, private classes included, and `laws/utils` holds the
+    functions laws are written with. The root of the components holds its bases, the declaration records its base
+    module builds, and its module of types. The solvers hold their base, its solvers, and the views of the Mesa solver,
+    with private helpers in the solver modules aside.
+    """
+    found = []
+    for package, roots in CONCEPT_ROOTS.items():
+        paths = [
+            path
+            for path in sorted((source / package).rglob('*.py'))
+            if not any(path.is_relative_to(source / folder) for folder in CONCEPT_EXCEPTIONS)
+        ]
+        found += _foreign_concept_classes(paths, roots)
+    for path in sorted((source / COMPONENTS_ROOT).glob('*.py')):
+        if path.name == COMPONENTS_TYPES:
+            continue
+        found += [
+            (path, node.lineno, node.name)
+            for node in ast.walk(_read_tree(path))
+            if isinstance(node, ast.ClassDef)
+            and not node.name.startswith('Base')
+            and not (path.name == 'base.py' and node.name in DECLARATION_RECORDS)
+        ]
+    solvers = _foreign_concept_classes(sorted((source / SOLVERS).glob('*.py')), SOLVER_ROOTS)
+    found += [(path, line, name) for path, line, name in solvers if not name.startswith('_')]
+    return found
+
+
+def check_concept_packages_hold_only_their_concept(root: Path) -> list[str]:
+    """Return every class of a concept package of the components that is not its concept.
+
+    The laws hold `BaseLaw` and its laws, the interactions `BaseInteraction` and its interactions, the elements
+    `BaseElement` and its elements, the spaces their bases with the spaces and neighbourhoods, the root of the
+    components its bases, and the solvers `BaseSolver`, its solvers, and the views of the Mesa solver.
+    """
+    source = root / SOURCE
+    return [
+        f'{path.relative_to(root)}:{line}: {name} is not the concept of its package'
+        for path, line, name in _concept_findings(source)
+    ]
+
+
 def check_tests_mirror_the_sources(root: Path) -> list[str]:
     """Return every test file that mirrors no module, as `tests/<package>/test_<module>.py` does `_<module>.py`."""
     return [
@@ -2194,6 +2647,11 @@ def check_unowned_functions_are_named(folder: Path) -> list[str]:
         class Model:
             def fit(self, value):
                 return _helper(value) + TABLE['one'](value)
+        def _of_default(value):
+            return value
+        class Defaulted:
+            def __init__(self, *, reductions=(_of_default,)):
+                self.reductions = reductions
         """,
     )
     expected = [
@@ -2230,6 +2688,51 @@ def check_nonverb_methods_are_named(folder: Path) -> list[str]:
         sys.path.remove(str(folder))
         sys.modules.pop('methods', None)
     return _expected('_nonverb_methods', found, [f'{path}:12: Model._noise'])
+
+
+def check_record_faults_are_named(folder: Path) -> list[str]:
+    """Return a finding unless records with a check or the suffix `Spec` are named, and implementations not."""
+    _write_module(
+        folder,
+        'records',
+        """
+        from dataclasses import dataclass
+        from skcomplex.core.components.laws import BaseLaw
+        @dataclass(frozen=True)
+        class _Checked:
+            size: int
+            def _check(self):
+                return self
+        @dataclass(frozen=True)
+        class _SuffixSpec:
+            size: int
+        @dataclass(frozen=True)
+        class _Plain:
+            size: int
+        @dataclass(frozen=True)
+        class _Implemented(BaseLaw):
+            def _check(self):
+                return self
+        """,
+    )
+    sys.path.insert(0, str(folder))
+    try:
+        module = importlib.import_module('records')
+        found = {
+            name: _record_faults(value)
+            for name, value in vars(module).items()
+            if isinstance(value, type) and value.__module__ == 'records'
+        }
+    finally:
+        sys.path.remove(str(folder))
+        sys.modules.pop('records', None)
+    expected = {
+        '_Checked': ['has a _check'],
+        '_SuffixSpec': ['has the Spec suffix'],
+        '_Plain': [],
+        '_Implemented': [],
+    }
+    return _expected('_record_faults', found, expected)
 
 
 def check_factory_calls_are_named(folder: Path) -> list[str]:
@@ -2304,6 +2807,182 @@ def check_generated_classes_finds_a_planted_signature(folder: Path) -> list[str]
     return _expected('_generated_classes', _generated_classes(folder), {'planted.py': [1, 2, 3]})
 
 
+def check_concept_faults_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a planted record in a concept package and in the components root are named."""
+    laws = folder / 'core' / 'components' / 'laws'
+    (laws / 'utils').mkdir(parents=True)
+    _write_module(
+        laws,
+        '_rate',
+        """
+        class RateLaw(BaseLaw):
+            pass
+
+
+        class _OrderedRateLaw(RateLaw):
+            pass
+
+
+        class _Draw:
+            pass
+        """,
+    )
+    _write_module(laws / 'utils', '_draws', 'class _DrawFunction:\n    pass\n')
+    _write_module(laws.parent, 'base', 'class BaseComponent:\n    pass\n\n\nclass _State:\n    pass\n')
+    _write_module(laws.parent, '_entry', 'class Entry:\n    pass\n')
+    for package in ('interactions', 'elements', 'spaces'):
+        (laws.parent / package).mkdir()
+    found = [(path.relative_to(folder).as_posix(), line, name) for path, line, name in _concept_findings(folder)]
+    expected = [('core/components/laws/_rate.py', 10, '_Draw'), ('core/components/_entry.py', 1, 'Entry')]
+    return _expected('_concept_findings', found, expected)
+
+
+def check_foreign_private_imports_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a private name imported from another package is named, and one of its own package not."""
+    engine = folder / 'skcomplex' / 'core' / 'engine'
+    laws = folder / 'skcomplex' / 'core' / 'components' / 'laws'
+    engine.mkdir(parents=True)
+    laws.mkdir(parents=True)
+    _write_module(laws, '_draws', 'class _DrawFunction:\n    pass\n')
+    path = _write_module(
+        engine,
+        '_mesa',
+        """
+        from ..components.laws._draws import _DrawFunction
+        from ._utils import _helper
+        from ..types import Array
+        """,
+    )
+    expected = [(path, 2, 'skcomplex.core.components.laws._draws._DrawFunction')]
+    return _expected('_foreign_private_imports', _foreign_private_imports(folder, ('skcomplex.core.engine',)), expected)
+
+
+def check_foreign_private_reads_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a private method of another package is named, and hooks and own names are not."""
+    core = folder / 'skcomplex' / 'core'
+    for package in ('engine', 'components', 'analysis'):
+        (core / package).mkdir(parents=True)
+    _write_module(core / 'components', '_laws', 'class BaseLaw:\n    def _get_targets(self):\n        pass\n')
+    _write_module(
+        core / 'engine',
+        '_layout',
+        """
+        from ..components._laws import BaseLaw
+
+
+        class Layout:
+            def _get_name(self):
+                pass
+
+
+        class RuleLaw(BaseLaw):
+            def _get_rule(self):
+                pass
+        """,
+    )
+    path = _write_module(
+        core / 'analysis',
+        '_rules',
+        """
+        from ..engine._layout import Layout, RuleLaw
+
+
+        class Reader:
+            def _get_own(self, law):
+                return Layout()._get_name(), law._get_targets(), RuleLaw._get_rule(law), self._get_own(law)
+        """,
+    )
+    expected = [(path, 7, 'Layout()._get_name')]
+    return _expected('_foreign_private_reads', _foreign_private_reads(folder, ('skcomplex.core',)), expected)
+
+
+def check_computed_reads_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a read of a component by a computed name is named, and a literal name not."""
+    path = _write_module(
+        folder,
+        '_interaction',
+        """
+        class Decay(BaseInteraction):
+            def get_rate(self, name, interaction):
+                rate = getattr(self, name)
+                other = getattr(interaction, name, None)
+                return rate, other, getattr(self, 'k', 1.0), getattr(name, name)
+
+
+        class AgentView:
+            def get_value(self, name):
+                return getattr(self, name)
+        """,
+    )
+    return _expected('_computed_reads', _computed_reads(path), [(4, 'self.name'), (5, 'interaction.name')])
+
+
+def check_learned_defaults_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a learned attribute with a class default is named, and an annotation alone not."""
+    path = _write_module(
+        folder,
+        '_kernel',
+        """
+        class Kernel:
+            values_: list[float]
+            paths_: tuple[int, ...] | None = None
+            _cache = None
+        """,
+    )
+    return _expected('_learned_defaults', _learned_defaults(path), [(4, 'Kernel.paths_')])
+
+
+def check_run_setting_attributes_are_named(folder: Path) -> list[str]:
+    """Return a finding unless the run settings a system class gives as class attributes are named, and no other."""
+    path = _write_module(
+        folder,
+        'planted',
+        """
+        class PendulumSystem:
+            _topics = ('pendulum',)
+            until = 10.0
+            dt: float = 0.1
+
+            def __init__(self, observables=()):
+                self.observables = observables
+
+
+        class PendulumElement:
+            until = 1.0
+        """,
+    )
+    expected = [(4, 'PendulumSystem', 'until'), (5, 'PendulumSystem', 'dt')]
+    return _expected('_run_setting_attributes', _run_setting_attributes(path), expected)
+
+
+def check_system_builds_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a system class that writes `prepare` or sets `system_` is named, and no other."""
+    path = _write_module(
+        folder,
+        'planted',
+        """
+        class TankSystem:
+            def prepare(self, context=None):
+                return self
+
+            def _prepare(self, context=None):
+                self.system_ = None
+
+
+        class PumpSystem:
+            def _build_system(self):
+                return None
+
+
+        class TankElement:
+            def prepare(self, context=None):
+                self.system_ = None
+        """,
+    )
+    expected = [(3, 'TankSystem', 'defines prepare'), (7, 'TankSystem', 'sets system_ in _prepare')]
+    return _expected('_system_builds', _system_builds(path), expected)
+
+
 def check_part_names_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class and a docstring that call a component a part are named, and kept meanings not."""
     path = _write_module(
@@ -2315,7 +2994,7 @@ def check_part_names_are_named(folder: Path) -> list[str]:
                 \"\"\"Return the parts of the system.\"\"\"
                 return [real_part(namespace.z)]
 
-            def _run(self, value):
+            def _apply(self, value):
                 \"\"\"Set its real part.\"\"\"
         """,
     )
@@ -2385,15 +3064,23 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
 
 SELF_CHECKS = (
     check_layout_faults_are_named,
+    check_run_setting_attributes_are_named,
+    check_system_builds_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
     check_unowned_functions_are_named,
     check_nonverb_methods_are_named,
+    check_record_faults_are_named,
     check_factory_calls_are_named,
     check_unnatural_lines_are_named,
     check_private_names_are_named,
     check_generated_classes_finds_a_planted_signature,
     check_part_names_are_named,
+    check_concept_faults_are_named,
+    check_foreign_private_imports_are_named,
+    check_foreign_private_reads_are_named,
+    check_computed_reads_are_named,
+    check_learned_defaults_are_named,
 )
 CHECKS = (
     check_tests_mirror_the_sources,
@@ -2406,8 +3093,13 @@ CHECKS = (
     check_troubleshooting_covers_every_error,
     check_documents_show_only_public_names,
     check_core_never_imports_the_systems,
+    check_no_package_imports_a_private_name_of_another,
+    check_no_package_reads_a_private_attribute_of_another,
+    check_no_class_gives_a_learned_attribute_a_default,
+    check_no_component_parameter_is_read_by_a_computed_name,
     check_shared_packages_hold_only_subpackages,
     check_core_components_obey_the_placement_rule,
+    check_concept_packages_hold_only_their_concept,
     check_module_constants_lead_their_module,
     check_constant_blocks_hold_no_gap,
     check_classes_own_the_functions_they_read,
@@ -2424,7 +3116,9 @@ CHECKS = (
     check_docstrings_follow_the_layout,
     check_examples_are_short,
     check_every_error_is_raised_in_the_library,
-    check_every_dataclass_is_a_frozen_spec_or_result,
+    check_every_dataclass_is_frozen,
+    check_private_records_are_plain,
+    check_no_spec_exists,
     check_enums_and_protocols_live_in_their_modules,
     check_every_base_derives_from_the_root,
     check_library_generates_no_classes_of_components,
@@ -2434,8 +3128,10 @@ CHECKS = (
     check_every_general_module_serves_two_fields,
     check_core_names_no_moved_class,
     check_elements_keep_reserved_names_for_settings,
-    check_components_prepare_and_never_run,
+    check_components_prepare_and_never_apply,
     check_systems_prepare_and_simulate,
+    check_systems_take_run_settings_as_parameters,
+    check_systems_build_only_in_build_system,
 )
 
 

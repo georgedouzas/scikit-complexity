@@ -24,7 +24,7 @@ from skcomplex.systems.physics.active_matter import ActivePassiveFlockingSystem
 SYSTEM = 'active_passive_flocking'
 
 
-system = ActivePassiveFlockingSystem(backend=NumbaBackend()).prepare()
+system = ActivePassiveFlockingSystem(backend=NumbaBackend(), random_state=0).prepare()
 size = system.system_.space.extent[0]
 box = rrb.Spatial2DView(
     origin='/',
@@ -39,7 +39,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.simulate(observers=[observer], random_state=0)
+trajectory = system.simulate(observers=[observer])
 
 # %%
 # Snapshot and mean distances
@@ -51,7 +51,7 @@ trajectory = system.simulate(observers=[observer], random_state=0)
 # is the better guide to the flocks.
 
 positions = trajectory.get_values('agents.x')[-1]
-active = trajectory.get_values('agents.active')[-1] == 1.0
+active = trajectory.get_values('propulsion.active')[-1] == 1.0
 fig, (snapshot, distance) = plt.subplots(1, 2, figsize=(10, 4.5))
 snapshot.scatter(*positions[~active].T, s=14, color='tab:green', label='passive')
 snapshot.scatter(*positions[active].T, s=14, color='tab:red', label='active')
@@ -60,7 +60,7 @@ snapshot.set_ylim(0.0, size)
 snapshot.set_aspect('equal')
 snapshot.set_title('Agents after 50 time units')
 snapshot.legend(loc='upper right')
-without = ActivePassiveFlockingSystem(alpha=0.0, backend=NumbaBackend()).prepare().simulate(random_state=0)
+without = ActivePassiveFlockingSystem(alpha=0.0, backend=NumbaBackend(), random_state=0).prepare().simulate()
 distance.plot(trajectory.times, trajectory.get_values('active_distance'), color='tab:red', label='active, flocking on')
 distance.plot(
     trajectory.times,

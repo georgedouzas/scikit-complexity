@@ -15,21 +15,19 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import clip, sign
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerMatchingSpec
+from ...general.matching import MatchingInteraction
 
 STEPPINGS = ('multiplicative', 'additive')
 SCHEDULES = (None, 'synchronous', 'sequential', 'random-sequential', 'member')
@@ -94,12 +92,12 @@ class PriceAdjustmentInteraction(Interaction):
         >>> search = PriceAdjustmentInteraction(
         ...     'search', target='quote', state='x', signal=lambda s: 2 - s.target.x, step=0.5, upper=2.0
         ... )
-        >>> system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search])
-        >>> system.prepare().simulate(until=3).get_values('quote.x').tolist()
+        >>> system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search], until=3)
+        >>> system.prepare().simulate().get_values('quote.x').tolist()
         [1.0, 1.5, 2.0, 2.0]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -126,14 +124,14 @@ class PriceAdjustmentInteraction(Interaction):
         self.phase = phase
         self.schedule = schedule
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The stepping or the schedule is unknown, or the signal is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         if self.schedule not in SCHEDULES:
             error_msg = f'The schedule of {self.label!r} is {self.schedule!r}. Use one of {SCHEDULES}.'
             raise ValidationError(error_msg)
@@ -155,7 +153,7 @@ class PriceAdjustmentInteraction(Interaction):
         if self.schedule == 'member':
             self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._step_member, phase=self.phase)]
         elif self.schedule is not None:
-            self.laws_ = [UpdateLaw(context, self.step_agents, phase=self.phase)]
+            self.laws_ = [UpdateLaw(context, self._step_agents, phase=self.phase)]
         else:
             self.laws_ = [UpdateLaw(getattr(context.target, self.state), self._get_next(context))]
 
@@ -196,7 +194,7 @@ class PriceAdjustmentInteraction(Interaction):
         if agent.alive:
             setattr(agent, self.state, self._get_agent_next(agent, system))
 
-    def step_agents(self, system: SystemViewProtocol) -> None:
+    def _step_agents(self, system: SystemViewProtocol) -> None:
         """Step the state of every agent by the schedule.
 
         Args:
@@ -209,7 +207,9 @@ class PriceAdjustmentInteraction(Interaction):
             for agent, value in zip(agents, values, strict=True):
                 setattr(agent, self.state, value)
             return
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             self._step_member(agents[int(index)], system)
 
@@ -226,16 +226,13 @@ class PriceAdjustmentInteraction(Interaction):
 class ResidentView(AgentViewProtocol, Protocol):
     """Shopper as the rules see it.
 
-    It holds its `bid`, `demand`, `money`, and `travel`, and its shopping parameters. The parameters are the
-    `distance_cost` of shopping in person and the probability `online` of shopping online.
+    It holds its `bid`, `demand`, `money`, and `travel`.
     """
 
     bid: float
     demand: float
     money: float
     travel: float
-    distance_cost: float
-    online: float
 
 
 @runtime_checkable
@@ -243,8 +240,7 @@ class StoreView(AgentViewProtocol, Protocol):
     """Shop as the rules see it.
 
     The states are the `price`, the `ask` of the step, the `supply` left, the `sales`, the `money`, the `profit`, and
-    the `direction` of the last change of the price. The parameters are the `capacity`, the `unit_cost`, the
-    `fixed_cost`, and the price `adjustment`.
+    the `direction` of the last change of the price.
     """
 
     price: float
@@ -254,10 +250,6 @@ class StoreView(AgentViewProtocol, Protocol):
     money: float
     profit: float
     direction: float
-    capacity: float
-    unit_cost: float
-    fixed_cost: float
-    adjustment: float
 
 
 class ResidentElement(Element):
@@ -281,16 +273,10 @@ class ResidentElement(Element):
         travel:
             The travel cost per cell of the current step, zero online.
 
-        distance_cost:
-            The travel cost per cell of shopping in person.
-
-        online:
-            The probability of shopping online in a step.
-
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -298,11 +284,11 @@ class ResidentElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ResidentElement
-        >>> ResidentElement('shoppers', online=1.0, size=3).size
+        >>> ResidentElement('shoppers', travel=0.0, n_members=3).n_members
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'travel', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'travel', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -312,19 +298,15 @@ class ResidentElement(Element):
         demand: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         money: object = 1000.0,
         travel: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        distance_cost: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        online: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.bid = bid
         self.demand = demand
         self.money = money
         self.travel = travel
-        self.distance_cost = distance_cost
-        self.online = online
 
     @staticmethod
     def get_preference(shopper: object, shop: object) -> float:
@@ -353,9 +335,9 @@ class StoreElement(Element):
     """Shop that offers its capacity at its price.
 
     It searches for the price of the largest profit, and may close. The shop searches for its price by trial and error:
-    it moves the price by `adjustment` in the same direction as long as its profit grows, and turns back when the profit
+    it moves the price by a step in the same direction as long as its profit grows, and turns back when the profit
     falls, never below the unit cost. It pays the unit cost of every unit sold and the fixed cost every step, and closes
-    when its money runs out.
+    when its money runs out. The interactions of `ShopsSystem` hold the capacity, the costs, and the step.
 
     Args:
         label:
@@ -382,22 +364,10 @@ class StoreElement(Element):
         direction:
             The direction of the last change of the price, 1 up or -1 down.
 
-        capacity:
-            The units the shop can sell in a step.
-
-        unit_cost:
-            The cost of a unit sold.
-
-        fixed_cost:
-            The cost of running the shop for a step.
-
-        adjustment:
-            The relative change of the price in a step.
-
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -405,11 +375,11 @@ class StoreElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import StoreElement
-        >>> StoreElement('shops', price=10.0, size=4).size
+        >>> StoreElement('shops', price=10.0, n_members=4).n_members
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'price'})
+    _visual = ('agents', {'color_by': 'price'})
 
     def __init__(
         self,
@@ -422,15 +392,11 @@ class StoreElement(Element):
         money: object = 100.0,
         profit: object = 0.0,
         direction: object = 1.0,
-        capacity: Annotated[object, RealSet.open(0, oo)] = 1000.0,
-        unit_cost: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        fixed_cost: Annotated[object, RealSet.closed_open(0, oo)] = 20.0,
-        adjustment: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.price = price
         self.ask = ask
         self.supply = supply
@@ -438,45 +404,37 @@ class StoreElement(Element):
         self.money = money
         self.profit = profit
         self.direction = direction
-        self.capacity = capacity
-        self.unit_cost = unit_cost
-        self.fixed_cost = fixed_cost
-        self.adjustment = adjustment
 
     @staticmethod
-    def get_profit(agent: StoreView) -> float:
-        """Return the profit of the step, the margin on the units sold less the fixed cost.
-
-        Args:
-            agent:
-                The shop.
-
-        Returns:
-            profit:
-                The profit of the step.
-        """
-        return agent.sales * (agent.ask - agent.unit_cost) - agent.fixed_cost
-
-    @staticmethod
-    def record_sale(match: MatchSpec, system: SystemView) -> None:
+    def record_sale(*, provider: object, quantity: float, **kwargs: object) -> None:
         """Count the units of a purchase in the sales of the shop.
 
         Args:
-            match:
-                The purchase of a shopper, the requester, from a shop, the provider.
+            provider:
+                The shop a shopper buys from.
 
-            system:
-                The system view of the market.
+            quantity:
+                The units of the purchase.
+
+            **kwargs:
+                The other arguments of the match, which the count does not read.
         """
-        shop = match.provider
-        if isinstance(shop, StoreView):
-            shop.sales += match.quantity
+        del kwargs
+        if isinstance(provider, StoreView):
+            provider.sales += quantity
 
 
 def _get_largest_share(sales: object) -> float:
     """Return the share of the sales of the shop that sells the most."""
     values = np.asarray(sales, dtype=float)
     return float(values.max() / values.sum()) if values.size and values.sum() > 0 else 0.0
+
+
+OBSERVABLES = (
+    Observable('open_shops', group='shops', variable='price', kind='count'),
+    Observable('mean_price', group='shops', variable='price', kind='mean'),
+    Observable('concentration', group='shops', variable='sales', kind=_get_largest_share),
+)
 
 
 class ShopsSystem(BaseSystem):
@@ -497,11 +455,8 @@ class ShopsSystem(BaseSystem):
         n_shops:
             The initial number of shops.
 
-        width:
-            The number of columns of the grid, with one shopper per cell.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid, with one shopper per cell.
 
         online:
             The probability that a shopper shops online in a step.
@@ -515,82 +470,154 @@ class ShopsSystem(BaseSystem):
         fixed_cost:
             The cost of running a shop for a step.
 
+        unit_cost:
+            The cost of a unit sold, the lowest price of a shop.
+
+        adjustment:
+            The relative change of the price of a shop in a step.
+
         value:
             The highest price a shopper pays.
-
-        random_state:
-            The seed or generator of the cells and initial prices of the shops.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hamill and Gilbert 2016 sec. 6.3-6.4
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ShopsSystem
-        >>> [group.size for group in ShopsSystem(4, width=5, height=5).prepare().system_.elements]
+        >>> [group.n_members for group in ShopsSystem(n_shops=4, shape=(5, 5)).prepare().system_.elements]
         [25, 4]
     """
 
-    field = 'economics/markets'
-    topics = ('market', 'agents', 'retail', 'digital market', 'grid')
-    references = ('Hamill and Gilbert 2016 sec. 6.3-6.4',)
-    until = 100
-    observables = (
-        Observable('open_shops', group='shops', variable='price', reduce='count'),
-        Observable('mean_price', group='shops', variable='price', reduce='mean'),
-        Observable('concentration', group='shops', variable='sales', reduce=_get_largest_share),
-    )
+    _topics = ('market', 'agents', 'retail', 'digital market', 'grid')
 
     def __init__(
         self,
-        n_shops: int = 16,
         *,
-        width: int = 20,
-        height: int = 20,
+        n_shops: int = 16,
+        shape: Sequence[int] = (20, 20),
         online: float = 0.0,
         distance_cost: float = 1.0,
         capacity: float = 1000.0,
         fixed_cost: float = 20.0,
+        unit_cost: float = 1.0,
+        adjustment: float = 0.05,
         value: float = 20.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_shops = n_shops
-        self.width = width
-        self.height = height
+        self.shape = shape
         self.online = online
         self.distance_cost = distance_cost
         self.capacity = capacity
         self.fixed_cost = fixed_cost
+        self.unit_cost = unit_cost
+        self.adjustment = adjustment
         self.value = value
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a probability, a capacity, or a cost the system cannot take.
+
+        Raises:
+            ValidationError:
+                The probability `online` lies outside `[0, 1]`, the capacity is not positive, or a cost or the
+                adjustment is negative, named in the message.
+        """
+        super()._check()
+        if not 0 <= self.online <= 1:
+            error_msg = f'The online of the system {self.label!r} must lie in [0, 1], not {self.online!r}.'
+            raise ValidationError(error_msg)
+        if self.capacity <= 0:
+            error_msg = f'The capacity of the system {self.label!r} must be positive, not {self.capacity!r}.'
+            raise ValidationError(error_msg)
+        costs = (
+            ('distance_cost', self.distance_cost),
+            ('fixed_cost', self.fixed_cost),
+            ('unit_cost', self.unit_cost),
+            ('adjustment', self.adjustment),
+        )
+        for name, value in costs:
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     @staticmethod
     def _open(system: SystemView) -> None:
         """Open the market, where every shopper wants one unit and every shop offers its capacity.
 
-        A shopper shops online, at no travel cost, with its probability `online`, and in person otherwise.
+        A shopper shops online, at no travel cost, with the probability `online`, and in person otherwise.
         """
         shoppers = cast(list[ResidentView], system.get_agents('shoppers'))
         for shopper in shoppers:
             shopper.demand = 1.0
+        online, distance_cost = system.get_parameter('online'), system.get_parameter('distance_cost')
         for shopper in shoppers:
-            shopper.travel = 0.0 if system.rng.random() < shopper.online else float(shopper.distance_cost)
+            shopper.travel = 0.0 if system.random_state.random() < online else distance_cost
         shops = cast(list[StoreView], system.get_agents('shops'))
         for shop in shops:
-            shop.supply = float(shop.capacity)
+            shop.supply = system.get_parameter('capacity')
         for shop in shops:
             shop.ask = float(shop.price)
         for shop in shops:
             shop.sales = 0.0
+
+    @staticmethod
+    def _get_unit_cost(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
+        """Return the unit cost of the settlement, the lowest price of a shop."""
+        del agent
+        return system.get_parameter('settlement.unit_cost')
 
     @staticmethod
     def _settle(system: SystemView) -> None:
@@ -600,43 +627,41 @@ class ShopsSystem(BaseSystem):
         steps the price by the sign of the direction.
         """
         shops = cast(list[StoreView], system.get_agents('shops'))
+        unit_cost, fixed_cost = system.get_parameter('unit_cost'), system.get_parameter('fixed_cost')
+        profits = [shop.sales * (shop.ask - unit_cost) - fixed_cost for shop in shops]
+        for shop, profit in zip(shops, profits, strict=True):
+            shop.direction = float(-shop.direction if profit < shop.profit else shop.direction)
+        for shop, profit in zip(shops, profits, strict=True):
+            shop.profit = float(profit)
         for shop in shops:
-            shop.direction = float(-shop.direction if StoreElement.get_profit(shop) < shop.profit else shop.direction)
-        for shop in shops:
-            shop.profit = float(StoreElement.get_profit(shop))
-        for shop in shops:
-            shop.money = float(shop.money - shop.sales * shop.unit_cost - shop.fixed_cost)
+            shop.money = float(shop.money - shop.sales * unit_cost - fixed_cost)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         places = rng.choice(len(cells), size=min(self.n_shops, len(cells)), replace=False)
-        space = LatticeSpace((self.width, self.height), boundary='fixed', metric='chebyshev')
+        space = LatticeSpace(tuple(self.shape), boundary='fixed', metric='chebyshev')
         xs, ys = np.array(cells).T
         shoppers = ResidentElement(
             'shoppers',
             bid=self.value,
-            online=self.online,
-            distance_cost=self.distance_cost,
             values={'x': xs, 'y': ys},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
         stores = StoreElement(
             'shops',
             price=rng.uniform(0.25 * self.value, 0.75 * self.value, len(places)),
-            capacity=self.capacity,
-            fixed_cost=self.fixed_cost,
             values={'x': xs[places], 'y': ys[places]},
-            size=len(places),
+            n_members=len(places),
             space=space,
         )
         plan = [
             Interaction(
                 'opening',
                 roles={'shoppers': 'shoppers', 'shops': 'shops'},
+                params={'online': self.online, 'distance_cost': self.distance_cost, 'capacity': self.capacity},
                 laws=lambda s: [UpdateLaw(s, ShopsSystem._open, phase='market')],
             ),
         ]
@@ -644,6 +669,7 @@ class ShopsSystem(BaseSystem):
             Interaction(
                 'settlement',
                 roles={'shops': 'shops'},
+                params={'unit_cost': self.unit_cost, 'fixed_cost': self.fixed_cost},
                 laws=lambda s: [UpdateLaw(s, ShopsSystem._settle, phase='accounts')],
             ),
             PriceAdjustmentInteraction(
@@ -651,8 +677,8 @@ class ShopsSystem(BaseSystem):
                 target='shops',
                 state='price',
                 signal=lambda agent, system: agent.direction,
-                step=lambda agent, system: agent.adjustment,
-                lower=lambda agent, system: agent.unit_cost,
+                step=self.adjustment,
+                lower=ShopsSystem._get_unit_cost,
                 schedule='synchronous',
                 phase='accounts',
             ),
@@ -667,17 +693,18 @@ class ShopsSystem(BaseSystem):
             'shopping',
             requesters='shoppers',
             providers='shops',
-            rule=PartnerMatchingSpec(choice='score', score=ResidentElement.get_preference, value='provider'),
+            rule='partner',
+            rule_params={'choice': 'score', 'score': ResidentElement.get_preference, 'value': 'provider'},
             reserve=('bid', 'ask'),
             quantity=('demand', 'supply'),
             transfers=(('money', -1),),
             phase='market',
             on_match=StoreElement.record_sale,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[shoppers, stores],
             interactions=[*plan, shopping, *settlement],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec('market'), PhaseSpec('accounts')]),
+            solver=MesaSolver(phases={'market': {}, 'accounts': {}}),
         )

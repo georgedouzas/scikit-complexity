@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Annotated, Protocol, cast
 
@@ -13,32 +13,26 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 from scipy import ndimage
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, IntArray, Role
+from ....core.types import AnyArray, IntArray, Observable, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 
 class VillageView(AgentViewProtocol, Protocol):
-    """View of a village of the Axelrod culture system.
-
-    Its states and parameters are attributes.
-    """
+    """View of a village of the Axelrod culture system, with its `culture`."""
 
     culture: float
-    features: float
-    traits: float
 
 
 class VillageElement(Element):
     """Village of Axelrod's system, with a culture of `F` features of `q` traits each.
 
-    The culture is stored as one integer.
+    The culture is stored as one integer, and the influence holds the numbers `F` and `q`.
 
     Args:
         label:
@@ -47,19 +41,13 @@ class VillageElement(Element):
         culture:
             The culture code, the traits of the features as the digits of a number in base `q`.
 
-        features:
-            The number of features `F`.
-
-        traits:
-            The number of traits `q` of every feature.
-
         x:
             The column of the cell of the village on a lattice, one per village or shared.
 
         y:
             The row of the cell of the village on a lattice, one per village or shared.
 
-        size:
+        n_members:
             The number of villages, or `None` for one.
 
         space:
@@ -67,28 +55,24 @@ class VillageElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VillageElement
-        >>> VillageElement('villages', culture=0, features=3, traits=5, size=4).size
+        >>> VillageElement('villages', culture=0, n_members=4).n_members
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'culture'})
+    _visual = ('agents', {'color_by': 'culture'})
 
     def __init__(
         self,
         label: str,
         *,
         culture: Annotated[object, NN] = 0,
-        features: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        traits: Annotated[float, RealSet.open(0, oo)] = 10.0,
         x: object = 0,
         y: object = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.culture = culture
-        self.features = features
-        self.traits = traits
         self.x = x
         self.y = y
 
@@ -136,10 +120,16 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         phase:
             The phase of the step the influence runs in, or `None` for the default phase.
 
+        features:
+            The number of features `F`.
+
+        traits:
+            The number of traits `q` of every feature.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CulturalInfluenceInteraction
-        >>> CulturalInfluenceInteraction('influence', target='villages').target
-        'villages'
+        >>> CulturalInfluenceInteraction('influence', target='villages', traits=3).traits
+        3
     """
 
     def __init__(
@@ -148,10 +138,14 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         *,
         target: Role,
         phase: str | None = None,
+        features: Annotated[int, RealSet.open(0, oo)] = 5,
+        traits: Annotated[int, RealSet.open(0, oo)] = 10,
     ) -> None:
         super().__init__(label, target=target, phase=phase)
+        self.features = features
+        self.traits = traits
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Copy one differing trait of a random neighbour.
 
         The probability is equal to the cultural overlap.
@@ -166,13 +160,13 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         agent, *neighbors = cast(list[VillageView], members)
         if not neighbors:
             return
-        neighbor = neighbors[int(system.rng.integers(len(neighbors)))]
-        features, traits = int(agent.features), int(agent.traits)
+        neighbor = neighbors[int(system.random_state.integers(len(neighbors)))]
+        features, traits = int(system.get_parameter('features')), int(system.get_parameter('traits'))
         own = cultural_traits(agent.culture, features, traits)
         other = cultural_traits(neighbor.culture, features, traits)
         different = np.flatnonzero(own != other)
-        if len(different) and system.rng.random() < 1 - len(different) / features:
-            feature = int(different[int(system.rng.integers(len(different)))])
+        if len(different) and system.random_state.random() < 1 - len(different) / features:
+            feature = int(different[int(system.random_state.integers(len(different)))])
             agent.culture += float((int(other[feature]) - int(own[feature])) * traits**feature)
 
 
@@ -241,8 +235,8 @@ def culture_observables(width: int, height: int) -> list[Observable]:
     locations = [(x, y) for x in range(width) for y in range(height)]
     region = partial(largest_region, locations, width=width, height=height)
     return [
-        Observable('largest_region', group='villages', variable='culture', reduce=region),
-        Observable('cultures', group='villages', variable='culture', reduce=_count_cultures),
+        Observable('largest_region', group='villages', variable='culture', kind=region),
+        Observable('cultures', group='villages', variable='culture', kind=_count_cultures),
     ]
 
 
@@ -255,11 +249,8 @@ class AxelrodSystem(BaseSystem):
     `culture_observables` gives the share of the largest cultural region and the number of cultures.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The number of columns and rows of the grid.
 
         features:
             The number of cultural features `F`.
@@ -267,70 +258,110 @@ class AxelrodSystem(BaseSystem):
         traits:
             The number of traits `q` of every feature.
 
-        random_state:
-            The seed or generator of the initial cultures.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Axelrod 1997
+        - Castellano, Fortunato, and Loreto 2009
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
-        >>> AxelrodSystem(5, 4).prepare().system_.elements[0].size
+        >>> AxelrodSystem(shape=(5, 4), random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
-    field = 'social/opinion_dynamics'
-    topics = ('culture', 'agents', 'grid', 'social influence', 'phase transition')
-    references = ('Axelrod 1997', 'Castellano, Fortunato, and Loreto 2009')
-    until = 200
+    _topics = ('culture', 'agents', 'grid', 'social influence', 'phase transition')
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: Sequence[int] = (20, 20),
         features: int = 5,
         traits: int = 10,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.features = features
         self.traits = traits
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        size = self.width * self.height
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
+        size = self.shape[0] * self.shape[1]
         digits = rng.integers(self.traits, size=(size, self.features))
         cultures = (digits * self.traits ** np.arange(self.features)).sum(axis=1).astype(float)
-        columns, rows = np.divmod(np.arange(size), self.height)
+        columns, rows = np.divmod(np.arange(size), self.shape[1])
         villages = VillageElement(
             'villages',
             culture=cultures,
-            features=self.features,
-            traits=self.traits,
             x=columns,
             y=rows,
-            size=size,
-            space=LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan', capacity=1),
+            n_members=size,
+            space=LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', metric='manhattan', capacity=1),
         )
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[villages],
-            interactions=[CulturalInfluenceInteraction('influence', target='villages')],
+            interactions=[
+                CulturalInfluenceInteraction(
+                    'influence',
+                    target='villages',
+                    features=self.features,
+                    traits=self.traits,
+                ),
+            ],
         )
-        if not self.observables_:
-            self.observables_ = tuple(culture_observables(self.width, self.height))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(culture_observables(self.shape[0], self.shape[1])))

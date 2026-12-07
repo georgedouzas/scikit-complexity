@@ -23,8 +23,8 @@ SYSTEM = 'phone_adoption'
 THRESHOLD, YEARS = 1.2, 50
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = PhoneAdoptionSystem(random_state=0)
-trajectory = system.prepare().simulate(until=18, observers=[observer], random_state=0)
+system = PhoneAdoptionSystem(random_state=0, until=18)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Adoption against affordability
@@ -33,11 +33,11 @@ trajectory = system.prepare().simulate(until=18, observers=[observer], random_st
 # a phone should rise along an S-curve below the share that can afford one, starting with the upper class, and the lag
 # should be longest for the lower class, whose quarter the phones reach last.
 
-system = PhoneAdoptionSystem(random_state=0)
-trajectory = system.prepare().simulate(until=YEARS, random_state=0)
+system = PhoneAdoptionSystem(random_state=0, until=YEARS)
+trajectory = system.prepare().simulate()
 frames = range(len(trajectory.times))
 households = [trajectory.get_agents('households', frame).values for frame in frames]
-classes = households[0]['social_class']
+classes = system.system_.get_params()['adoption__social_class']
 fig, (by_class, overall) = plt.subplots(1, 2, figsize=(10, 4))
 for index, name in enumerate(np.unique(classes)):
     members = classes == name

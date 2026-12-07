@@ -9,7 +9,7 @@ from scipy.signal import find_peaks
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import RK4Solver, ScipyODESolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver
 from skcomplex.core.systems import System
 from skcomplex.systems.engineering.circuits import ChuaSystem
 from skcomplex.systems.engineering.common.electrical import (
@@ -72,7 +72,7 @@ def _component_chua(solver='auto'):
     )
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver(), RK4Solver(dt=1e-3)], ids=['scipy', 'rk4'])
+@pytest.mark.parametrize('solver', [ScipyODESolver(), RungeKuttaSolver(dt=1e-3)], ids=['scipy', 'rk4'])
 def test_series_rlc_oscillates_at_its_resonance(solver):
     """Test that the capacitor voltage of a series RLC circuit oscillates within 1% of `1 / (2 pi sqrt(L C))`."""
     trajectory = _series_rlc(solver).prepare().simulate(until=10.0, dt=0.005)

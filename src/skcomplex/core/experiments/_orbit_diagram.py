@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import functools
 from collections.abc import Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass
@@ -10,11 +11,13 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
+from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import ValidationError
 from ..types import Array
 from ._replicate import _run_replicated
-from ._runs import _check_count, _check_source, _run_experiment
-from ._scenario_spec import ScenarioSpec
+from ._runs import TIME_TOLERANCE, _check_count, _check_source, _run_experiment, _Scenario
+from ._utils import _check_experiment, check_executor, set_verbosity
 from .types import SystemSource
 
 
@@ -22,9 +25,10 @@ from .types import SystemSource
 class OrbitDiagramResult:
     """A result of `orbit_diagram`, the values visited for every value of a parameter.
 
-    It holds the values a run keeps visiting after it settles, for every value of the parameter, and how many distinct
-    values each run visits, so a period of 2 means a cycle between two values. It shows the period doubling of a
-    population, the route to chaos of a forced pendulum, and the pulses of a laser.
+    It holds the values a run keeps visiting after it settles, for every value of the parameter, and the period of
+    each orbit, so a period of 2 means a cycle between two values and 0 an orbit that does not repeat within the kept
+    values. It shows the period doubling of a population, the route to chaos of a forced pendulum, and the pulses of a
+    laser.
 
     Read more in the user guide, under Run experiments.
 
@@ -33,7 +37,8 @@ class OrbitDiagramResult:
             The kept values of the observable for every value of the parameter.
 
         periods:
-            The number of distinct kept values for every value of the parameter, the period of periodic orbits.
+            The period of the orbit for every value of the parameter, the smallest shift after which the rounded kept
+            values repeat at least once in full, or 0 when they never do, as for a chaotic orbit.
 
     See Also:
         orbit_diagram: Returns this result.
@@ -49,6 +54,7 @@ class OrbitDiagramResult:
     periods: npt.NDArray[np.int64]
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def orbit_diagram(
     system: SystemSource,
     parameter: str,
@@ -59,9 +65,10 @@ def orbit_diagram(
     keep: int,
     dt: float | None = None,
     decimals: int = 6,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     vectorized: bool = False,
+    verbose: int = 0,
 ) -> OrbitDiagramResult:
     """Return the values an observable visits after a transient, per parameter value.
 
@@ -78,7 +85,7 @@ def orbit_diagram(
 
         parameter:
             The parameter to sweep, a name `set_params` takes such as `r` or `growth__r`, or a dotted path such as
-            `map.r`, which runs one prepared clone.
+            `logistic.r`, which runs one prepared clone.
 
         values:
             The values of the parameter.
@@ -97,16 +104,22 @@ def orbit_diagram(
             `dt`, or of 1, the step of maps, when it is `None`.
 
         decimals:
-            The decimals the kept values are rounded to before counting the period of every orbit.
+            The decimals the kept values are rounded to before the period of every orbit is found.
 
         random_state:
-            The seed of stochastic runs.
+            The seed or the generator of stochastic runs.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the separate runs.
 
         vectorized:
-            Whether to run every value as a member of one simulation of the replicated system.
+            Whether to run every value as a member of one simulation of the replicated system, with `parameter` a
+            dotted path such as `'logistic.r'`. It is much faster for many values, such as a scan of a map over 1200
+            values in about a second.
+
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
 
     Returns:
         result:
@@ -130,34 +143,46 @@ def orbit_diagram(
         >>> diagram.periods.tolist()
         [1, 2]
     """
-    _check_source(system)
-    if not len(values):
-        error_msg = 'An orbit diagram needs at least one value of the parameter.'
-        raise ValidationError(error_msg)
-    _check_count('keep', keep)
-    step = dt if dt is not None else 1.0
-    until = transient + (keep - 1) * step
-    if vectorized:
-        trajectory, _ = _run_replicated(system, {parameter: list(values)}, until, step, random_state)
-        observed = np.asarray(trajectory.get_values(observable), dtype=np.float64)
-        series = observed[np.asarray(trajectory.times) >= transient - 1e-9]
-        points = [series[:, index] for index in range(len(values))]
-    else:
-        result = _run_experiment(
-            system,
-            [{parameter: value} for value in values],
-            [ScenarioSpec()],
-            1,
-            analyses=None,
-            until=until,
-            dt=dt,
-            solver=None,
-            outputs=[observable],
-            warmup=transient,
-            observables=(),
-            random_state=random_state,
-            executor=executor,
-        )
-        points = [np.asarray(run.series[observable], dtype=float) for run in result.runs]
-    periods = np.asarray([np.unique(np.round(series, decimals)).size for series in points], dtype=np.int64)
-    return OrbitDiagramResult(points, periods)
+    with set_verbosity(verbose):
+        _check_experiment(orbit_diagram, _check_source(system))
+        check_executor(executor)
+        if not len(values):
+            error_msg = 'An orbit diagram needs at least one value of the parameter.'
+            raise ValidationError(error_msg)
+        _check_count('keep', keep)
+        step = dt if dt is not None else 1.0
+        until = transient + (keep - 1) * step
+        if vectorized:
+            trajectory, _ = _run_replicated(system, {parameter: list(values)}, until, step, random_state)
+            observed = np.asarray(trajectory.get_values(observable), dtype=np.float64)
+            series = observed[np.asarray(trajectory.times) >= transient - 1e-9]
+            points = [series[:, index] for index in range(len(values))]
+        else:
+            result = _run_experiment(
+                system,
+                [{parameter: value} for value in values],
+                [_Scenario()],
+                1,
+                scoring={'points': functools.partial(_get_points, observable=observable, transient=transient)},
+                until=until,
+                dt=dt,
+                random_state=random_state,
+                executor=executor,
+            )
+            points = [np.asarray(series, dtype=float) for series in result['score_points']]
+        periods = np.asarray([_get_period(np.round(series, decimals)) for series in points], dtype=np.int64)
+        return OrbitDiagramResult(points, periods)
+
+
+def _get_points(trajectory: TrajectoryResult, observable: str, transient: float) -> Array:
+    """Return the values of an observable of a run from the transient on."""
+    keep = np.asarray(trajectory.times) >= transient - TIME_TOLERANCE
+    return np.asarray(trajectory.get_values(observable), dtype=float)[keep]
+
+
+def _get_period(series: Array) -> int:
+    """Return the smallest shift after which a series repeats in full, or 0."""
+    for shift in range(1, len(series) // 2 + 1):
+        if np.array_equal(series[shift:], series[:-shift]):
+            return shift
+    return 0

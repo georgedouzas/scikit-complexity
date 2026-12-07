@@ -3,13 +3,12 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.errors import SimulationError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.economics.common.policy import PolicyRuleInteraction
 
 
@@ -33,22 +32,21 @@ class CountInteraction(Interaction):
 class ControllerInteraction(PolicyRuleInteraction):
     """Feedback that raises its rate whenever the total level exceeds the target."""
 
-    reports = ('total',)
+    _reports = ('total',)
 
     def __init__(
         self,
         label: str,
         *,
-        rule=None,
         phase: str | None = None,
         rate: float = 0.0,
         target: float = 5.0,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.rate = rate
         self.target = target
 
-    def act(self, system):
+    def _act(self, system):
         """Report the total and raise the rate when it exceeds the target."""
         total = system.get_observable('total')
         system.report('total', total)
@@ -64,11 +62,11 @@ def _report_total(system):
 def test_act_changes_a_parameter_only_above_the_target():
     """Test that the rate changes only at the rounds where the observable exceeds the target."""
     system = System(
-        elements=[Element('counters', values={'level': 0.0}, size=1)],
+        elements=[Element('counters', values={'level': 0.0}, n_members=1)],
         interactions=[CountInteraction('count'), ControllerInteraction('controller')],
     )
-    observables = [Observable('total', group='counters', variable='level', reduce='sum')]
-    trajectory = system.prepare().simulate(until=10, random_state=0, observables=observables)
+    observables = [Observable('total', group='counters', variable='level', kind='sum')]
+    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(until=10)
     totals = trajectory.get_values('controller.total')[1:]
     changes = np.diff(trajectory.get_values('controller.rate'))
     np.testing.assert_array_equal(changes, (totals > 5.0).astype(float))
@@ -77,7 +75,7 @@ def test_act_changes_a_parameter_only_above_the_target():
 def test_act_raises_for_an_undeclared_report():
     """Test that reporting a name the feedback does not declare raises an error."""
     system = System(
-        elements=[Element('participants', values={'level': 0.0}, size=1)],
+        elements=[Element('participants', values={'level': 0.0}, n_members=1)],
         interactions=[
             CountInteraction('count', target='participants'),
             PolicyRuleInteraction('reader', rule=_report_total),
@@ -88,9 +86,9 @@ def test_act_raises_for_an_undeclared_report():
 
 
 def test_act_raises_without_a_rule():
-    """Test that a feedback with neither a rule nor its own `act` raises an error."""
+    """Test that a feedback with neither a rule nor its own `_act` raises an error."""
     system = System(
-        elements=[Element('participants', values={'level': 0.0}, size=1)],
+        elements=[Element('participants', values={'level': 0.0}, n_members=1)],
         interactions=[CountInteraction('count', target='participants'), PolicyRuleInteraction('reader')],
     )
     with pytest.raises(ValidationError, match='no rule'):

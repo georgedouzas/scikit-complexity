@@ -13,16 +13,15 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 BUSY_BEAVER = {
     ('A', 0): (1, 'R', 'B'),
@@ -34,7 +33,7 @@ BUSY_BEAVER = {
 }
 HALT = 'H'
 MOVES = {'L': -1, 'N': 0, 'R': 1}
-THREE_CELLS = LatticeNeighborhood(((-1,), (0,), (1,)))
+THREE_CELLS = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 class TapeCellElement(Element):
@@ -172,7 +171,7 @@ class TuringMachineSystem(BaseSystem):
     of the states of the table, on its cell, that index plus one when the head has halted, and -1 elsewhere.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring of tape, large enough that the head never wraps around.
 
         table:
@@ -184,55 +183,98 @@ class TuringMachineSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
             The start is not a state of the table, or a move is not `'L'`, `'R'`, or `'N'`.
 
+    References:
+        - Turing 1936
+        - Radó 1962
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import TuringMachineSystem
-        >>> int(TuringMachineSystem(11).prepare().system_.elements[0].head[5])
+        >>> int(TuringMachineSystem(n_cells=11).prepare().system_.elements[0].head[5])
         0
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'turing machine', 'busy beaver', 'computation')
-    references = ('Turing 1936', 'Radó 1962', 'Downey 2018')
-    until = 20
-    dt = 1
+    _topics = ('lattice', 'turing machine', 'busy beaver', 'computation')
 
     def __init__(
         self,
-        size: int = 21,
         *,
+        n_cells: int = 21,
         table: Mapping[tuple[str, int], tuple[int, str, str]] | None = None,
         start: str = 'A',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.table = table
         self.start = start
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a blank tape with the head on its middle cell and the machine."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a blank tape with the head on its middle cell and the machine."""
         actions = BUSY_BEAVER if self.table is None else self.table
         states = sorted({state for state, _ in actions})
         if self.start not in states or any(move not in MOVES for _, move, _ in actions.values()):
             error_msg = f'The start {self.start!r} needs to be a state of the table, and every move one of L, R, or N.'
             raise ParameterError(error_msg)
-        head = np.full(self.size, -1.0)
-        head[self.size // 2] = states.index(self.start)
-        self.system_ = System(
+        head = np.full(self.n_cells, -1.0)
+        head[self.n_cells // 2] = states.index(self.start)
+        return System(
             self.label,
-            elements=[TapeCellElement('tape', symbol=np.zeros(self.size), head=head, space=LatticeSpace(self.size))],
+            elements=[
+                TapeCellElement('tape', symbol=np.zeros(self.n_cells), head=head, space=LatticeSpace(self.n_cells)),
+            ],
             interactions=[TuringMachineInteraction('machine', target='tape', table=self.table)],
         )

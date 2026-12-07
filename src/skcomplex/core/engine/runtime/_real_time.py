@@ -34,7 +34,7 @@ class RealTimeClock(BaseClock):
 
     Examples:
         >>> from skcomplex.core.engine.runtime import RealTimeClock
-        >>> clock = RealTimeClock(speed=100.0).prepare().run(1.0)
+        >>> clock = RealTimeClock(speed=100.0).prepare().apply(1.0)
         >>> clock.max_lag_ < 0.1
         True
     """
@@ -42,14 +42,19 @@ class RealTimeClock(BaseClock):
     def __init__(self, speed: float = 1.0) -> None:
         self.speed = speed
 
-    def _prepare(self, context: None) -> None:
-        """Raise an error unless the speed is a positive number."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error unless the speed is a positive number.
+
+        Raises:
+            ValidationError:
+                The speed is no positive number.
+        """
+        super()._check()
         if not isinstance(self.speed, int | float) or isinstance(self.speed, bool) or not self.speed > 0:
-            error_msg = f'speed = {self.speed!r} must be a positive number.'
+            error_msg = f'The speed of RealTimeClock is {self.speed!r}. Give a positive number.'
             raise ValidationError(error_msg)
 
-    def _run(self, inputs: float | None) -> None:
+    def _apply(self, inputs: float | None) -> None:
         """Sleep until the frame is due, or record the lag when the run is behind.
 
         Args:
@@ -61,7 +66,7 @@ class RealTimeClock(BaseClock):
                 No simulated time is passed.
         """
         if inputs is None:
-            error_msg = 'A clock runs on the simulated time since the start of the run. Pass it to `run`.'
+            error_msg = 'A clock runs on the simulated time since the start of the run. Pass it to `apply`.'
             raise ValidationError(error_msg)
         delay = self.started_ + inputs / self.speed - time.perf_counter()
         if delay > 0:

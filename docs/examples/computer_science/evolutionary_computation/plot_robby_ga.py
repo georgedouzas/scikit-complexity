@@ -31,7 +31,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = RobbyGASystem(n_strategies=200, mutation=0.005, random_state=0)
-trajectory = system.prepare().simulate(until=290, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=290, dt=1, observers=[observer])
 scores = np.array(
     [trajectory.get_agents('strategies', frame).values['score'] for frame in range(len(trajectory.times))],
 )

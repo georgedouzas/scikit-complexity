@@ -6,7 +6,7 @@ Their random keystrokes give a power law of word frequencies.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -14,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -22,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class TypedWordView(AgentViewProtocol, Protocol):
@@ -54,7 +53,7 @@ class TypedWordElement(Element):
         code:
             The word as a number, its letters `k_1, ..., k_L` from 0 read as the digits `k_i + 1` of base `letters`.
 
-        size:
+        n_members:
             The number of words, or `None` for one.
 
     Examples:
@@ -70,9 +69,9 @@ class TypedWordElement(Element):
         count: Annotated[object, NN] = 1.0,
         length: Annotated[object, NN] = 1.0,
         code: Annotated[object, NN] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.count = count
         self.length = length
         self.code = code
@@ -109,9 +108,9 @@ class TypingInteraction(Interaction):
         5
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -136,9 +135,9 @@ class TypingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.type_keys)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._type_keys)]
 
-    def type_keys(self, system: SystemView) -> None:
+    def _type_keys(self, system: SystemView) -> None:
         """Type the keystrokes of one step and count the words they end.
 
         Args:
@@ -151,8 +150,8 @@ class TypingInteraction(Interaction):
         words, code, length = storage['words'], storage.get('code', 0), storage.get('length', 0)
         if not isinstance(words, dict) or not isinstance(code, int) or not isinstance(length, int):
             return
-        spaces = system.rng.random(int(self.keystrokes)) < self.space_bar
-        keys = system.rng.integers(int(self.letters), size=int(self.keystrokes))
+        spaces = system.random_state.random(int(self.keystrokes)) < self.space_bar
+        keys = system.random_state.integers(int(self.letters), size=int(self.keystrokes))
         new: dict[tuple[int, int], int] = {}
         for is_space, key in zip(spaces.tolist(), keys.tolist(), strict=True):
             if not is_space:
@@ -191,54 +190,90 @@ class RandomTypewritingSystem(BaseSystem):
         keystrokes:
             The number of keystrokes per step.
 
-        random_state:
-            The seed or generator of the first word of the text.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Miller 1957
+        - Thurner, Hanel, and Klimek 2018
 
     Examples:
         >>> from skcomplex.systems.social.language import RandomTypewritingSystem
-        >>> RandomTypewritingSystem().prepare().system_.elements[0].size
+        >>> RandomTypewritingSystem(random_state=0).prepare().system_.elements[0].n_members
         1
     """
 
-    field = 'social/language'
-    topics = ('agents', 'power law', 'zipf', 'language')
-    references = ('Miller 1957', 'Thurner, Hanel, and Klimek 2018')
-    until = 50
+    _topics = ('agents', 'power law', 'zipf', 'language')
 
     def __init__(
         self,
-        letters: int = 5,
         *,
+        letters: int = 5,
         space: float = 0.2,
         keystrokes: int = 1000,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.letters = letters
         self.space = space
         self.keystrokes = keystrokes
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         code, length = 0, 0
         while length == 0 or rng.random() >= self.space:
             code, length = code * self.letters + int(rng.integers(self.letters)) + 1, length + 1
-        words = TypedWordElement('words', count=1.0, length=float(length), code=float(code), size=1)
+        words = TypedWordElement('words', count=1.0, length=float(length), code=float(code), n_members=1)
         typing = TypingInteraction(
             'typing',
             target='words',
@@ -246,4 +281,4 @@ class RandomTypewritingSystem(BaseSystem):
             space_bar=self.space,
             keystrokes=self.keystrokes,
         )
-        self.system_ = System(self.label, elements=[words], interactions=[typing])
+        return System(self.label, elements=[words], interactions=[typing])

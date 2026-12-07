@@ -21,7 +21,7 @@ ALPHA, BETA = 1 / 3, 0.95
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = BrockMirmanGrowthSystem().prepare().simulate(observers=[observer])
-long_run = BrockMirmanGrowthSystem().prepare().simulate(until=5000)
+long_run = BrockMirmanGrowthSystem(until=5000).prepare().simulate()
 
 # %%
 # Consumption rule and the stationary capital

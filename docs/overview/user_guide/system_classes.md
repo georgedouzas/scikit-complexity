@@ -50,7 +50,8 @@ two things.
 
 - Its `__init__` takes the parameters of the model and stores each under its own name, and nothing else, as in
   scikit-learn. So `get_params`, `set_params`, and `clone` work on them.
-- Its hook `_prepare` sets `system_`, the `System` of its components, written in terms of these parameters.
+- Its hook `_build_system` returns the `System` of its components, written in terms of these parameters, which
+  `prepare` prepares as `system_`.
 
 The example is a tank that drains at a rate proportional to its level, written with an
 [`Element`](core_components/elements.md#element) that holds the level and a one-off
@@ -64,16 +65,38 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class DrainingTankSystem(BaseSystem):
-    until = 10.0
-    dt = 0.1
-
-    def __init__(self, level=1.0, *, k=0.5, label='system'):
-        super().__init__(label)
+    def __init__(
+        self,
+        *,
+        level=1.0,
+        k=0.5,
+        label='system',
+        random_state=None,
+        until=10.0,
+        dt=0.1,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        solver_params=None,
+        backend='auto',
+        backend_params=None,
+    ):
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.level = level
         self.k = k
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         k = self.k
         tank = Element('tank', values={'level': self.level})
 
@@ -81,14 +104,14 @@ class DrainingTankSystem(BaseSystem):
             return [RateLaw(s.target.level, -k * s.target.level)]
 
         drain = Interaction('drain', roles={'target': 'tank'}, laws=outflow)
-        self.system_ = System(self.label, elements=[tank], interactions=[drain])
+        return System(self.label, elements=[tank], interactions=[drain])
 
 
 tank = DrainingTankSystem(k=0.2).prepare()
 tank.get_params(), tank.states_, tank.form_
 ```
 
-`get_params` returns `k=0.2`, the label, and `level=1.0`. The level is the one state, and the system is an ordinary
+`get_params` returns `k=0.2`, the label, `level=1.0`, and the run settings. The level is the one state, and the system is an ordinary
 differential equation. The class runs like any system.
 
 ```python continuation
@@ -99,7 +122,7 @@ The level falls to 0.135 at time 10, which is `exp(-0.2 * 10)`. `prepare` builds
 parameters, keeps them as `system_`, and compiles them once. After `set_params(k=0.4)` the system must be prepared
 again before it simulates, and the next `prepare` builds the components with the new rate.
 
-The class attributes `until` and `dt` above are tuned run settings, which `simulate` reads when a call leaves them
+The parameters `until` and `dt` above default to tuned run settings, which `simulate` reads when a call leaves them
 out. The solver and the backend are the settings `solver=` and `backend=` of a system, as for `System`.
 
 ## Field realizations
@@ -122,21 +145,43 @@ from skcomplex.systems.biology.epidemiology import SIRSystem
 
 
 class VaccinatedSIRSystem(SIRSystem):
-    until = 100.0
-
     def __init__(
         self,
+        *,
         susceptible=990.0,
         infected=10.0,
         recovered=0.0,
-        *,
         beta=0.0003,
         gamma=0.1,
         nu=0.02,
-        stochastic=False,
+        mode='rate',
+        mode_params=None,
         label='system',
+        random_state=None,
+        until=100.0,
+        dt=1.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
     ):
-        super().__init__(susceptible, infected, recovered, beta=beta, gamma=gamma, stochastic=stochastic, label=label)
+        super().__init__(
+            susceptible=susceptible,
+            infected=infected,
+            recovered=recovered,
+            beta=beta,
+            gamma=gamma,
+            mode=mode,
+            mode_params=mode_params,
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.nu = nu
 
     def _get_interactions(self):
@@ -145,7 +190,7 @@ class VaccinatedSIRSystem(SIRSystem):
             reactants={('S', 'x'): 1},
             products={('R', 'x'): 1},
             k=self.nu,
-            mode='jump' if self.stochastic else 'rate',
+            mode=self.mode,
         )
         return [*super()._get_interactions(), vaccination]
 
@@ -156,7 +201,7 @@ vaccinated = VaccinatedSIRSystem()
 
 The components hold the interactions `infection`, `recovery`, and `vaccination`. The subclass repeats the arguments of
 its parent in its `__init__`, since `get_params` reads the signature of the class, as in scikit-learn. It overrides one
-hook and calls the parent for the rest, so the infection, the recovery, the stochastic mode, and the tuned time step
+hook and calls the parent for the rest, so the infection, the recovery, the modes `rate`, `jump` and `langevin`, and the tuned time step
 keep working.
 
 ```python continuation
@@ -167,10 +212,10 @@ Vaccination lowers the peak of the epidemic from 304 to 132 infected people. The
 parent, so every function of the library takes it.
 
 ```python continuation
-stochastic = vaccinated.set_params(stochastic=True)
-stochastic.get_tags().randomness, stochastic.prepare().simulate(random_state=0).get_values('I.x').max()
+stochastic = vaccinated.set_params(mode='jump')
+stochastic.get_tags().system_tags.randomness, stochastic.set_params(random_state=0).prepare().simulate().get_values('I.x').max()
 ```
 
-With `stochastic=True` the system is `'stochastic'`, and the run with the seed 0 peaks at 110 infected people. The
+With `mode='jump'` the system is `'stochastic'`, and the run with the seed 0 peaks at 110 infected people. The
 [contributing guide](../../development/contributing.md#adding-a-system-to-the-catalog) shows how a system class of
 your own joins the catalog, with its field, topics, references, tests, and gallery example.

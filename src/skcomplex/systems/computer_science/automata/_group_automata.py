@@ -6,33 +6,32 @@ The linear rule is the discrete Laplacian. The majority and parity rules run on 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable, SubshiftSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TotalisticSpec, UpdateLaw
-from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.laws import BaseLaw, UpdateLaw
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, Subshift, check_random_state
 from ..common.automata import CayleySpace, MemoryNeighborhood
 from ._binary_cell import BinaryCellElement
 from ._generator_neighborhood import GeneratorNeighborhood
 from ._groups import baumslag_solitar, free_group, grigorchuk_group, heisenberg, lamplighter
 
-GOLDEN_MEAN = SubshiftSpec(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+GOLDEN_MEAN = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
 GRIGORCHUK_MEMORY = MemoryNeighborhood(('1', 'a', 'b', 'c', 'd'))
 LAMPLIGHTER_MEMORY = MemoryNeighborhood(('1', 'a', 'b'))
 FLIP_PROBABILITY = 0.5
 FREE_GENERATORS = GeneratorNeighborhood(('a', 'b'))
-THREE_CELLS = LatticeNeighborhood(((-1,), (0,), (1,)))
+THREE_CELLS = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 class GoldenCellElement(Element):
@@ -190,10 +189,10 @@ class ParityRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        parity = TotalisticSpec({total: total % 2 for total in range(len(self.neighborhood.elements) + 1)})
+        parity = {total: total % 2 for total in range(len(self.neighborhood.elements) + 1)}
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(alive, parity, neighborhood=self.neighborhood, label=self.label),
+            UpdateLaw(alive, parity, neighborhood=self.neighborhood, rule='totalistic', label=self.label),
         ]
 
 
@@ -312,59 +311,94 @@ class FreeGroupAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
-        >>> FreeGroupAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> FreeGroupAutomatonSystem(
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 53)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'majority', 'free group')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('group', 'cellular automaton', 'majority', 'free group')
 
     def __init__(
         self,
-        rank: int = 2,
         *,
+        rank: int = 2,
         radius: int = 6,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.rank = rank
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(free_group(self.rank), ball=self.radius)
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
@@ -385,55 +419,91 @@ class LamplighterAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Grigorchuk and Zuk 2001
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LamplighterAutomatonSystem
-        >>> LamplighterAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> LamplighterAutomatonSystem(
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 39)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk and Zuk 2001')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
 
     def __init__(
         self,
         *,
         radius: int = 7,
         density: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of random cells on a ball of the lamplighter group and their parity rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the lamplighter group and their parity rule."""
         space = CayleySpace(lamplighter(), ball=self.radius)
         cells = np.asarray(
-            np.random.default_rng(self.random_state).random(space.prepare().size_) < self.density,
+            check_random_state(self.random_state).random(space.prepare().size_) < self.density,
             dtype=float,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=space)],
             interactions=[ParityRuleInteraction('parity', target='cells', neighborhood=LAMPLIGHTER_MEMORY)],
@@ -453,57 +523,92 @@ class HeisenbergAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import HeisenbergAutomatonSystem
-        >>> HeisenbergAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> HeisenbergAutomatonSystem(
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 17)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
 
     def __init__(
         self,
         *,
         radius: int = 5,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(heisenberg(), ball=self.radius)
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
@@ -530,61 +635,97 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Baumslag and Solitar 1962
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import BaumslagSolitarAutomatonSystem
-        >>> BaumslagSolitarAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> BaumslagSolitarAutomatonSystem(
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 17)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'majority', 'solvable')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Baumslag and Solitar 1962')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('group', 'cellular automaton', 'majority', 'solvable')
 
     def __init__(
         self,
+        *,
         m: int = 1,
         n: int = 2,
-        *,
         radius: int = 6,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.m = m
         self.n = n
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(baumslag_solitar(self.m, self.n), ball=self.radius)
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
@@ -596,13 +737,13 @@ class LinearRingAutomatonSystem(BaseSystem):
 
     It runs over the field of `modulus` elements.
 
-    The ring is the cyclic group of order `size`, a periodic lattice, and every cell becomes `x(g - 1) + x(g + 1) - 2
+    The ring is the cyclic group of order `n_cells`, a periodic lattice, and every cell becomes `x(g - 1) + x(g + 1) - 2
     x(g)` modulo the field size, the element `a^-1 + a - 2` of the group ring. From a single 1 in the middle the values
     spread as binomial coefficients reduced modulo the field size, a self-similar triangle. The system has the cells
     `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The order of the cyclic group, the number of cells of the ring.
 
         modulus:
@@ -611,46 +752,84 @@ class LinearRingAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LinearRingAutomatonSystem
-        >>> LinearRingAutomatonSystem(11).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> LinearRingAutomatonSystem(n_cells=11, until=1).prepare().simulate().get_values('cells.value').shape
         (2, 11)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'linear', 'Laplacian')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
-    until = 40
-    dt = 1
-    observables = (Observable('mean', group='cells', variable='value'),)
+    _topics = ('group', 'cellular automaton', 'linear', 'Laplacian')
 
     def __init__(
         self,
-        size: int = 101,
         *,
+        n_cells: int = 101,
         modulus: int = 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('mean', group='cells', variable='value'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
         self.modulus = modulus
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring with a single 1 in the middle and the Laplacian."""
-        super()._prepare(context)
-        values = np.zeros(self.size)
-        values[self.size // 2] = 1.0
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a ring with a single 1 in the middle and the Laplacian."""
+        values = np.zeros(self.n_cells)
+        values[self.n_cells // 2] = 1.0
+        return System(
             self.label,
-            elements=[LaplacianCellElement('cells', value=values, space=LatticeSpace(self.size))],
+            elements=[LaplacianCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[LaplacianRuleInteraction('laplacian', target='cells', modulus=self.modulus)],
         )
 
@@ -660,54 +839,93 @@ class SubshiftsSystem(BaseSystem):
 
     The shift holds the configurations of a ring that never hold two adjacent ones.
 
-    The ring is the cyclic group of order `size`, a periodic lattice. It starts empty, and every step proposes to flip
-    every cell in a random order, rejecting the flips that would put two ones side by side. The chain samples the
+    The ring is the cyclic group of order `n_cells`, a periodic lattice. It starts empty, and every step proposes to
+    flip every cell in a random order, rejecting the flips that would put two ones side by side. The chain samples the
     admissible configurations, whose number grows as the power of the golden ratio. The system has the cells
     `cells.alive`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring, the order of the cyclic group.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Lind and Marcus 1995
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubshiftsSystem
-        >>> SubshiftsSystem(10).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> SubshiftsSystem(n_cells=10, until=1).prepare().simulate().get_values('cells.alive').shape
         (2, 10)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'subshift', 'golden mean', 'Markov chain')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Lind and Marcus 1995')
-    until = 50
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('group', 'subshift', 'golden mean', 'Markov chain')
 
     def __init__(
         self,
-        size: int = 200,
         *,
+        n_cells: int = 200,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of an empty ring of the golden mean shift and its random flips."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of an empty ring of the golden mean shift and its random flips."""
+        return System(
             self.label,
-            elements=[GoldenCellElement('cells', space=LatticeSpace(self.size))],
+            elements=[GoldenCellElement('cells', space=LatticeSpace(self.n_cells))],
             interactions=[GoldenMeanMoveInteraction('flips', target='cells')],
         )
 
@@ -726,57 +944,93 @@ class GrigorchukAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Grigorchuk 1984
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSystem
-        >>> GrigorchukAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> GrigorchukAutomatonSystem(
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 23)
     """
 
-    field = 'computer_science/automata'
-    topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk 1984')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    _topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
 
     def __init__(
         self,
         *,
         radius: int = 8,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(grigorchuk_group(), ball=self.radius)
         neighborhood = GRIGORCHUK_MEMORY
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],

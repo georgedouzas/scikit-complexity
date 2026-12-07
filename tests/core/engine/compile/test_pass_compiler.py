@@ -14,16 +14,15 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, cos, identity_matri
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Tensor, VisualSpec
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core import LawTags, Tags
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
     JumpLaw,
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    RequirementSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import (
@@ -38,37 +37,35 @@ from skcomplex.core.components.laws.utils import (
     integration_variable,
     inverse_helmholtz,
     laplacian,
-    mean,
     mod,
     neighbors,
+    reduction,
     tensor_divergence,
-    variance,
 )
 from skcomplex.core.components.spaces import (
-    AxisSpec,
     BaseSpace,
     CellComplexSpace,
-    CofaceNeighborhood,
     ContinuousSpace,
     LatticeSpace,
+    Neighborhood,
     NetworkSpace,
     PhaseSpace,
-    RadiusNeighborhood,
 )
 from skcomplex.core.engine._utils import domain_of, symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile import BasePass, IssueSpec, ValidationReportSpec
+from skcomplex.core.engine.compile import BasePass, Issue
+from skcomplex.core.engine.compile._base import _ValidationReport
+from skcomplex.core.engine.compile._flatten import FlattenPass
+from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.compile.passes._flatten import FlattenPass
-from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.problems import ProblemSpec
+from skcomplex.core.engine.problems import Problem
 from skcomplex.core.engine.solvers import (
     GillespieSolver,
     LammpsSolver,
     MetropolisSolver,
-    MilsteinSolver,
-    PontryaginSolver,
-    RK4Solver,
+    OptimalControlSolver,
+    RungeKuttaSolver,
+    SDESolver,
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import FormKind, NoiseKind
@@ -78,25 +75,26 @@ from skcomplex.core.errors import (
     PipelineError,
     RoleElementError,
     RoleError,
-    SolverError,
     SpaceError,
+    TagError,
     UnregisteredLawError,
     ValidationError,
 )
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role, Tensor, WienerProcess
 from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     LogisticGrowthInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem, PredationInteraction
+from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
 from skcomplex.systems.computer_science.common.automata import CayleySpace, CayleyVisual, MemoryNeighborhood
-from skcomplex.systems.economics.finance import AssetElement, GeometricBrownianMotionInteraction
+from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction
+from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 from skcomplex.systems.physics.common.quantum import QubitElement
 from skcomplex.systems.physics.statistical_mechanics import ZeroRangeHopInteraction
 from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
@@ -125,9 +123,9 @@ class AmountElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -155,12 +153,12 @@ def _pass(name, reads, writes, log=None):
         """Return the fields the pass writes."""
         return writes
 
-    def _run(self, inputs=None):
+    def _apply(self, inputs=None):
         """Record the run."""
         if log is not None:
             log.append(name)
 
-    namespace = {'_get_reads': _get_reads, '_get_writes': _get_writes, '_run': _run, '__doc__': name}
+    namespace = {'_get_reads': _get_reads, '_get_writes': _get_writes, '_apply': _apply, '__doc__': name}
     return type(name, (BasePass,), namespace)()
 
 
@@ -226,9 +224,9 @@ class DecayLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls):
-        """Return no requirement of a system."""
-        return RequirementSpec()
+    def _get_tags(cls):
+        """Return the tags of an update of a form no solver runs."""
+        return Tags('law', law_tags=LawTags('update', 'decay'))
 
 
 class PlantElement(Element):
@@ -261,7 +259,7 @@ def _plant(*, noisy: bool = False) -> Interaction:
 class MisuseInteraction(Interaction):
     """Rate law that uses the handle of a Wiener process as a value."""
 
-    def __init__(self, label: str, *, target: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, target: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.noise = noise
@@ -275,7 +273,7 @@ class MisuseInteraction(Interaction):
 class CoupledInteraction(Interaction):
     """Stratonovich noise on a value, through a Wiener process another component also draws."""
 
-    def __init__(self, label: str, *, target: Role, other: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, target: Role, other: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.other = other
@@ -291,7 +289,7 @@ class CoupledInteraction(Interaction):
 class SingleInteraction(Interaction):
     """Itô noise on one element from a Wiener process."""
 
-    def __init__(self, label: str, *, target: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, target: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.noise = noise
@@ -302,12 +300,13 @@ class SingleInteraction(Interaction):
         self.laws_ = [NoiseLaw(context.target.n, 1.0, process=context.noise.dW)]
 
 
-def _spread(layer: str | bool = True) -> Interaction:
+def _spread(layer: str | None = None) -> Interaction:
     """Return the spread of the value of a node to its neighbours along the edges of a layer."""
     return Interaction(
         'spread',
         among='nodes',
-        along=layer,
+        along='edges',
+        along_params=None if layer is None else {'layer': layer},
         laws=lambda s: [RateLaw(s.target.x, s.source.x - s.target.x)],
     )
 
@@ -318,13 +317,13 @@ def _consensus() -> Interaction:
         'consensus',
         among='nodes',
         along='hyperedges',
-        laws=lambda s: [RateLaw(s.member.x, mean(s.members.x, over=s.members) - s.member.x)],
+        laws=lambda s: [RateLaw(s.member.x, reduction(s.members.x, kind='mean', over=s.members) - s.member.x)],
     )
 
 
 def _bindings(interaction, space):
     """Return the binding issues of a group of four nodes on a space, coupled by an interaction."""
-    nodes = NodeElement('nodes', x=np.zeros(4), size=4, space=space)
+    nodes = NodeElement('nodes', x=np.zeros(4), n_members=4, space=space)
     system = System(elements=[nodes], interactions=[interaction], space=space)
     report = PassCompiler().prepare(system).report_
     issues = report.issues
@@ -344,27 +343,58 @@ class TankElement(Element):
         self.level = level
 
 
-def _role_issues(system: System) -> list[IssueSpec]:
+def _role_issues(system: System) -> list[Issue]:
     """Return the `role-element` issues of a system."""
     return [issue for issue in PassCompiler().prepare(system).report_.issues if issue.code == 'role-element']
 
 
 def test_compiler_prepares_its_report_and_runs_to_the_problem():
-    """Test that `prepare` sets the report of a system and `run` sets its problem."""
+    """Test that `prepare` sets the report of a system and `apply` sets its problem."""
     compiler = PassCompiler().prepare(_growth())
-    assert isinstance(compiler.report_, ValidationReportSpec)
+    assert isinstance(compiler.report_, _ValidationReport)
     assert compiler.report_.ok
-    problem = compiler.run({'rabbits.x': 20}).problem_
-    assert isinstance(problem, ProblemSpec)
+    problem = compiler.apply({'rabbits.x': 20}).problem_
+    assert isinstance(problem, Problem)
     assert problem.initial_state.tolist() == [20.0]
 
 
+def _traders():
+    """Return a group of three traders whose rule spends one unit of wealth per step."""
+    traders = Element('traders', values={'wealth': 1.0}, n_members=3)
+    spend = Interaction(
+        'spend',
+        roles={'target': 'traders'},
+        laws=lambda s: [UpdateLaw(s.target, lambda agent, system: None)],
+    )
+    return System(elements=[traders], interactions=[spend])
+
+
+def test_compiler_run_sets_the_initial_values_of_an_agent_group():
+    """Test that `apply` replaces the initial values of an agent state by its dotted name, per agent or shared."""
+    compiler = PassCompiler().prepare(_traders())
+    problem = compiler.apply({'traders.wealth': [1.0, 2.0, 3.0]}).problem_
+    assert problem.agents[0].values['wealth'] == [1.0, 2.0, 3.0]
+    assert compiler.apply({'traders.wealth': 5.0}).problem_.agents[0].values['wealth'] == 5.0
+
+
+def test_compiler_run_refuses_agent_values_of_the_wrong_length():
+    """Test that a value with neither one entry per agent nor one shared value names the state and the group size."""
+    with pytest.raises(ValidationError, match=r'traders\.wealth has 2 entries.*3 agents'):
+        PassCompiler().prepare(_traders()).apply({'traders.wealth': [1.0, 2.0]})
+
+
+def test_compiler_run_lists_the_agent_states_for_an_unknown_name():
+    """Test that an unknown name raises an error that lists the dotted names of the agent states."""
+    with pytest.raises(ValidationError, match=r'traders\.cash.*such as traders\.wealth'):
+        PassCompiler().prepare(_traders()).apply({'traders.cash': 1.0})
+
+
 def test_compiler_run_raises_the_errors_of_its_report():
-    """Test that `run` raises the errors that `prepare` found, after `prepare` reported them."""
+    """Test that `apply` raises the errors that `prepare` found, after `prepare` reported them."""
     compiler = PassCompiler(solver=GillespieSolver()).prepare(_growth())
     assert [issue.code for issue in compiler.report_.errors] == ['solver-unsupported']
-    with pytest.raises(SolverError, match='solver-unsupported'):
-        compiler.run()
+    with pytest.raises(TagError, match='solver-unsupported'):
+        compiler.apply()
 
 
 @pytest.mark.parametrize(
@@ -390,7 +420,7 @@ def test_general_compiler_names_the_compiler_of_a_operator_system():
     compiler = PassCompiler().prepare(system)
     assert not compiler.report_.ok
     with pytest.raises(ValidationError, match='compiles it with OperatorCompiler'):
-        compiler.run()
+        compiler.apply()
 
 
 def test_compiler_reports_an_observable_of_a_missing_system():
@@ -425,12 +455,12 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
     )
     herds = System(
         'herds',
-        elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, size=3)],
+        elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3)],
         interactions=[Interaction('growth', roles={'target': 'herd'}, laws=lambda s: [RateLaw(s.target.x, 0.0)])],
     )
     ledger = System('ledger', elements=[Element('tally', values={'k': 0.0})])
-    largest = Observable('herds/largest', group='herd', reduce=np.max, variable='x')
-    system = System(systems=[ledger, herds], interactions=[copy]).prepare([largest])
+    largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
+    system = System(systems=[ledger, herds], interactions=[copy], observables=[largest]).prepare()
     assert system.simulate(until=1, dt=1).get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
 
 
@@ -473,7 +503,7 @@ def test_compiler_reports_a_kernel_that_reads_a_state():
 
 def test_compiler_reports_a_two_point_kernel_that_reads_a_state():
     """Test that a two-point kernel that reads a state is a `kernel-state` issue naming the state."""
-    space = PhaseSpace(LatticeSpace((1,)), [AxisSpec('z', 8, 0.0, 1.0)])
+    space = PhaseSpace(LatticeSpace((1,)), [('z', 8, 0.0, 1.0, False)])
     field = _nonlocal_field('m', lambda s: integral_transform(s.u, s.u * integration_variable('z'), ('z',)), space)
     report = _nonlocal_report(field)
     assert [(issue.code, issue.path) for issue in report.errors] == [('kernel-state', 'm_rate')]
@@ -499,7 +529,7 @@ def test_compiler_reports_a_cumulative_integral_on_a_network():
 
 def test_compiler_reports_a_local_operator_on_a_simplex():
     """Test that a Laplacian of a field on a simplex is a `law-space` issue asking for finite-volume fluxes."""
-    space = SimplexSpace(LatticeSpace((1,)), [AxisSpec('x', 6, 0.0, 1.0), AxisSpec('y', 6, 0.0, 1.0)])
+    space = SimplexSpace(LatticeSpace((1,)), [('x', 6, 0.0, 1.0, False), ('y', 6, 0.0, 1.0, False)])
     report = _nonlocal_report(_nonlocal_field('m', lambda s: laplacian(s.u) * coordinate('x'), space))
     assert [(issue.code, issue.path) for issue in report.errors] == [('law-space', 'm_rate')]
     assert 'finite-volume' in report.errors[0].message
@@ -541,7 +571,7 @@ def test_compiler_raises_every_nonlocal_issue_at_once():
     system = System(elements=[network[0], lattice[0]], interactions=[network[1], lattice[1]])
     compiler = PassCompiler().prepare(system)
     with pytest.raises(ValidationError, match=r'(?s)net_rate: .*law-space.*grid_rate: .*screening'):
-        compiler.run()
+        compiler.apply()
 
 
 class _TensorElement(Element):
@@ -674,7 +704,7 @@ def test_report_holds_no_degree_issue_for_a_group_mean_of_another_degree():
         'scaled',
         'links',
         'a',
-        lambda s: mean(cos(exterior_derivative(s.target.a)), over=s.source) * s.target.a,
+        lambda s: reduction(cos(exterior_derivative(s.target.a)), kind='mean', over=s.source) * s.target.a,
         source='faces',
     )
     issues = _report_of(System(elements=_cell_groups(), interactions=[rate])).issues
@@ -683,7 +713,7 @@ def test_report_holds_no_degree_issue_for_a_group_mean_of_another_degree():
 
 def test_report_holds_a_degree_issue_for_a_misapplied_operation_inside_a_group_mean():
     """Test that a codifferential of a site state inside a group mean is still reported."""
-    rate = _cell_rate('scaled', 'sites', 'u', lambda s: mean(codifferential(s.target.u)) * s.target.u)
+    rate = _cell_rate('scaled', 'sites', 'u', lambda s: reduction(codifferential(s.target.u), kind='mean') * s.target.u)
     issues = _report_of(System(elements=_cell_groups(), interactions=[rate])).issues
     assert [issue.path for issue in issues if issue.code == 'law-degree'] == ['scaled']
 
@@ -692,8 +722,8 @@ def test_report_holds_a_space_issue_for_cofaces_outside_a_cell_complex():
     """Test that a coface reduction of a rate or of a sampling outside a cell complex is a law-space issue."""
     space = NetworkSpace(nx.cycle_graph(4))
     sites = Element('sites', values={'u': 0.0}, space=space)
-    rate = _cell_rate('rate', 'sites', 'u', lambda s: neighbors(s.target.u, over=CofaceNeighborhood()))
-    sampling = _sampling('sites', 'u', lambda s: neighbors(s.target.u, over=CofaceNeighborhood()))
+    rate = _cell_rate('rate', 'sites', 'u', lambda s: neighbors(s.target.u, neighborhood=Neighborhood('coface')))
+    sampling = _sampling('sites', 'u', lambda s: neighbors(s.target.u, neighborhood=Neighborhood('coface')))
     issues = _report_of(System(elements=[sites], interactions=[rate])).issues
     assert [issue.code for issue in issues if issue.path == 'rate'] == ['law-space']
     solver = MetropolisSolver(moves={'sites.u': 'gaussian'}, schedule='colored')
@@ -723,7 +753,7 @@ def _ecology(growth):
 def _hub_and_sites(interaction):
     """Return a hub and a group of five sites with values 0 to 4, coupled by an interaction."""
     return System(
-        elements=[NodeElement('sites', x=np.arange(5.0), size=5), Element('hub', values={'y': 0.0})],
+        elements=[NodeElement('sites', x=np.arange(5.0), n_members=5), Element('hub', values={'y': 0.0})],
         interactions=[interaction],
     )
 
@@ -758,7 +788,7 @@ def _compile_time(n_links):
     durations = []
     for _ in range(2):
         start = time.perf_counter()
-        PassCompiler(backend=NumpyBackend()).prepare(system).run()
+        PassCompiler(backend=NumpyBackend()).prepare(system).apply()
         durations.append(time.perf_counter() - start)
     return min(durations)
 
@@ -776,7 +806,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=RadiusNeighborhood(cutoff))
+        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -803,7 +833,7 @@ def _lennard_jones_gas(n, seed=0):
     space = ContinuousSpace(n_dim=2)
     values = {'x': grid + rng.normal(0, 0.05, (n, 2)), "x'": rng.normal(0, 0.5, (n, 2))}
     return System(
-        elements=[BodyElement('gas', values=values, size=n, space=space)],
+        elements=[BodyElement('gas', values=values, n_members=n, space=space)],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
         space=space,
     )
@@ -837,7 +867,7 @@ class RecorderInteraction(Interaction):
         (
             System(
                 elements=[AmountElement('I', x=5), AmountElement('R')],
-                interactions=[RecoveryInteraction('rec', infected='I', recovered='R', stochastic=True)],
+                interactions=[RecoveryInteraction('rec', infected='I', recovered='R', mode='jump')],
             ),
             FormKind.JUMP,
         ),
@@ -850,7 +880,7 @@ class RecorderInteraction(Interaction):
 )
 def test_compiler_infers_form(system, form):
     """Test that the form follows from the law kinds."""
-    assert PassCompiler().prepare(system).run().problem_.form == form
+    assert PassCompiler().prepare(system).apply().problem_.form == form
 
 
 def test_compiler_mixed_kinds_raises_error():
@@ -860,14 +890,14 @@ def test_compiler_mixed_kinds_raises_error():
         interactions=[CobwebInteraction('c', target='m'), ExponentialGrowthInteraction('g', target='a')],
     )
     with pytest.raises(IncompatibleLawsError, match='RateLaw: a; UpdateLaw: m'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compiler_names_nested_states_by_path():
     """Test that nested states are named by their path."""
     still = _rule('still', 'rabbits', lambda s: [RateLaw(s.target.x, 0)])
     system = System(systems=[System('meadow', elements=[AmountElement('rabbits', x=3)], interactions=[still])])
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.states.names == ['meadow/rabbits.x']
     assert problem.initial_state.tolist() == [3.0]
 
@@ -881,7 +911,7 @@ def test_compiler_couples_subsystems():
         ],
         interactions=[PredationInteraction('hunt', predator='forest/foxes', prey='meadow/rabbits', a=1.0, b=0.5)],
     )
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     assert drift.tolist() == [5.0, -10.0]
 
@@ -889,7 +919,7 @@ def test_compiler_couples_subsystems():
 def test_compiler_drift_takes_parameters():
     """Test that the drift reflects the parameter vector it receives."""
     system = _ecology(ExponentialGrowthInteraction('growth', target='rabbits', r=1.0))
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     x = problem.initial_state
     assert problem.drift(0.0, x, np.array([1.0])).tolist() == [10.0]
     assert problem.drift(0.0, x, np.array([2.0])).tolist() == [20.0]
@@ -899,7 +929,7 @@ def test_compiler_callable_law_is_evaluated():
     """Test that a callable rate is added to the drift and left out of the equations."""
     growth = CallableGrowthInteraction('growth', target='rabbits', r=3.0)
     system = System(elements=[HoldingElement('rabbits', n=10.0)], interactions=[growth])
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [30.0]
     assert problem.has_callables
     assert problem.equations == {}
@@ -909,14 +939,15 @@ def test_compiler_rates_add_up():
     """Test that two forces on one particle add up."""
     space = ContinuousSpace(n_dim=1)
     system = System(
-        elements=[BodyElement('p', x=[1.0], m=2.0)],
+        elements=[BodyElement('p', x=[1.0])],
         interactions=[
+            InertiaInteraction('inertia', target='p', mass=2.0),
             ConstantForceInteraction('push', target='p', F=4.0),
             HarmonicPotentialInteraction('trap', target='p', k=6.0),
         ],
         space=space,
     )
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [0.0, -1.0]
 
 
@@ -925,13 +956,13 @@ def test_compiler_keeps_oscillator_equations():
     space = ContinuousSpace(n_dim=1)
     system = System(
         elements=[BodyElement('p', x=[0.0])],
-        interactions=[HarmonicPotentialInteraction('trap', target='p')],
+        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
         space=space,
     )
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     x, v = problem.state_symbols
     k = problem.symbols['trap.k']
-    m = problem.symbols['p.m']
+    m = problem.symbols['inertia.mass']
     center = problem.symbols['trap.center']
     assert problem.equations['p.x[0]'] == v
     assert (problem.equations['p.x_d1[0]'] + k * (x - center) / m).simplify_full() == 0
@@ -941,7 +972,7 @@ def test_compiler_vector_state_takes_space_dimension():
     """Test that vector states have one component per dimension."""
     rest = _rule('rest', 'p', lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)])
     system = System(elements=[BodyElement('p', x=[0.0, 0.0])], interactions=[rest], space=ContinuousSpace(n_dim=2))
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.states.component_names == ['p.x[0]', 'p.x[1]', 'p.x_d1[0]', 'p.x_d1[1]']
 
 
@@ -949,7 +980,7 @@ def test_compiler_vector_state_without_space_raises_error():
     """Test that a vector or tensor state needs a space."""
     relax = _rule('relax', 'film', lambda s: [RateLaw(s.target.Q, -s.target.Q)])
     with pytest.raises(SpaceError, match='must have a space'):
-        PassCompiler().prepare(System(elements=[_TensorElement('film')], interactions=[relax])).run()
+        PassCompiler().prepare(System(elements=[_TensorElement('film')], interactions=[relax])).apply()
 
 
 @pytest.mark.parametrize('m', [-2.0, 0.0, 'm'])
@@ -958,7 +989,7 @@ def test_compiler_value_outside_domain_raises_error(m):
     space = ContinuousSpace(n_dim=1)
     system = System(elements=[BodyElement('p', x=[0.0], m=m)], space=space)
     with pytest.raises(ValidationError, match=r'p\.m'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compiler_wrong_shape_raises_error():
@@ -967,34 +998,34 @@ def test_compiler_wrong_shape_raises_error():
     rest = _rule('rest', 'p', lambda s: [RateLaw(s.target.x, 0 * s.target.x)])
     system = System(elements=[BodyElement('p', x=[1, 2, 3])], interactions=[rest], space=space)
     with pytest.raises(ValidationError, match='shape'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compiler_unknown_role_raises_error():
     """Test that a role must name an element."""
     system = _ecology(LogisticGrowthInteraction('growth', target='foxes'))
     with pytest.raises(RoleError, match="'target' to 'foxes'"):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compiler_duplicate_label_raises_error():
     """Test that siblings must have distinct labels."""
     system = System(elements=[PopulationElement('a'), PopulationElement('a')])
     with pytest.raises(LabelError, match="'a'"):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compiler_invalid_label_raises_error():
     """Test that labels must be words."""
     with pytest.raises(LabelError, match='not valid'):
-        PassCompiler().prepare(System(elements=[PopulationElement('a.b')])).run()
+        PassCompiler().prepare(System(elements=[PopulationElement('a.b')])).apply()
 
 
 def test_compiler_undeclared_symbol_raises_error():
     """Test that laws may only use declared symbols."""
     undeclared = _rule('bad', 'rabbits', lambda s: [RateLaw(s.target.x, symbol('k') * s.target.x)])
     with pytest.raises(ValidationError, match='symbols k'):
-        PassCompiler().prepare(_ecology(undeclared)).run()
+        PassCompiler().prepare(_ecology(undeclared)).apply()
 
 
 def test_compiler_double_update_raises_error():
@@ -1002,16 +1033,16 @@ def test_compiler_double_update_raises_error():
     twice = _rule('bad', 'm', lambda s: [UpdateLaw(s.target.price, 1), UpdateLaw(s.target.price, 2)])
     system = System(elements=[MarketElement('m')], interactions=[twice])
     with pytest.raises(ValidationError, match='second time'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compiler_jump_stoichiometry():
     """Test that jump changes become rows of the stoichiometry matrix."""
     system = System(
         elements=[AmountElement('S', x=9), AmountElement('I', x=1)],
-        interactions=[InfectionInteraction('inf', susceptible='S', infected='I', beta=0.5, stochastic=True)],
+        interactions=[InfectionInteraction('inf', susceptible='S', infected='I', beta=0.5, mode='jump')],
     )
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.stoichiometry.tolist() == [[-1.0, 1.0]]
     assert problem.propensities(0.0, problem.initial_state, problem.initial_parameters).tolist() == [4.5]
 
@@ -1019,7 +1050,7 @@ def test_compiler_jump_stoichiometry():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_compile_variadic_role_sums_any_number_of_inputs(backend):
     """Test that a variadic role binds a sequence of elements that laws read as a tuple of namespaces."""
-    problem = PassCompiler(backend=backend()).prepare(_summed(['a', 'b', 'c'])).run().problem_
+    problem = PassCompiler(backend=backend()).prepare(_summed(['a', 'b', 'c'])).apply().problem_
     state = problem.update(0.0, problem.initial_state, problem.initial_parameters)
     assert problem.states.read(state, 'target.x') == 7.0
     assert problem.interactions[0].roles['inputs'] == ('a', 'b', 'c')
@@ -1028,7 +1059,7 @@ def test_compile_variadic_role_sums_any_number_of_inputs(backend):
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_compile_variadic_member_reference_reads_one_member(backend):
     """Test that a member reference of a variadic role reads the states of that member of a group."""
-    problem = PassCompiler(backend=backend()).prepare(_summed(['hub', 'nodes[3]'], weights=[0.0, 1.0])).run().problem_
+    problem = PassCompiler(backend=backend()).prepare(_summed(['hub', 'nodes[3]'], weights=[0.0, 1.0])).apply().problem_
     state = problem.update(0.0, problem.initial_state, problem.initial_parameters)
     assert problem.states.read(state, 'target.x') == 3.0
 
@@ -1044,20 +1075,20 @@ def test_compile_variadic_member_reference_reads_one_member(backend):
 def test_compile_variadic_role_with_wrong_entry_raises_error(inputs, match):
     """Test that a variadic entry naming a missing member or no element raises a role error."""
     with pytest.raises(RoleError, match=match):
-        PassCompiler().prepare(_summed(inputs)).run()
+        PassCompiler().prepare(_summed(inputs)).apply()
 
 
 def test_compile_variadic_group_entry_gives_symbolic_laws_no_states():
     """Test that a variadic entry naming a whole group, which binds its agents, gives symbolic laws no states."""
     with pytest.raises(RoleElementError, match="reads the state 'x'"):
-        PassCompiler().prepare(_summed(['a', 'nodes'])).run()
+        PassCompiler().prepare(_summed(['a', 'nodes'])).apply()
 
 
 def test_compile_plain_role_binds_one_group_member():
     """Test that a plain role bound to a member reference reads that member like a variadic entry does."""
-    plain = PassCompiler().prepare(_hub_and_sites(_site_drive('sites[3]'))).run().problem_
+    plain = PassCompiler().prepare(_hub_and_sites(_site_drive('sites[3]'))).apply().problem_
     system = _hub_and_sites(SitesDriveInteraction('link', hub='hub', sites=('sites[3]',)))
-    variadic = PassCompiler().prepare(system).run().problem_
+    variadic = PassCompiler().prepare(system).apply().problem_
     for problem in (plain, variadic):
         drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
         assert problem.states.read(drift, 'hub.y') == 3.0
@@ -1067,12 +1098,12 @@ def test_compile_plain_role_binds_one_group_member():
 def test_compile_plain_role_past_group_end_raises_error():
     """Test that a plain role bound past the end of a group names the interaction, role, reference, and size."""
     with pytest.raises(RoleError, match=r"link binds 'sites\[7\]' to its role 'site', but sites holds 5 members"):
-        PassCompiler().prepare(_hub_and_sites(_site_drive('sites[7]'))).run()
+        PassCompiler().prepare(_hub_and_sites(_site_drive('sites[7]'))).apply()
 
 
 def test_compile_per_entry_parameter_has_one_component_per_entry():
     """Test that a per-entry parameter is laid out with one addressable component per entry."""
-    problem = PassCompiler().prepare(_summed(['a', 'b', 'c'], weights=[1.0, 2.0, 3.0])).run().problem_
+    problem = PassCompiler().prepare(_summed(['a', 'b', 'c'], weights=[1.0, 2.0, 3.0])).apply().problem_
     names = [name for name in problem.parameters.component_names if name.startswith('sum.')]
     assert names == ['sum.weights[0]', 'sum.weights[1]', 'sum.weights[2]']
 
@@ -1086,7 +1117,7 @@ def test_compiler_time_grows_linearly_with_interactions():
 def _gas(n, values=None, boundary='reflecting'):
     """Return a gas of `n` bodies at rest in a unit box with a boundary, whose positions move at their velocity."""
     space = ContinuousSpace(extent=(1.0, 1.0), boundary=boundary)
-    gas = BodyElement('gas', values=values or {'x': np.full((n, 2), 0.5)}, size=n, space=space)
+    gas = BodyElement('gas', values=values or {'x': np.full((n, 2), 0.5)}, n_members=n, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)])
     return System(elements=[gas], interactions=[rest], space=space)
 
@@ -1097,7 +1128,7 @@ def test_compile_group_time_does_not_grow_with_size():
 
     def compile_time(n):
         start = time.perf_counter()
-        PassCompiler().prepare(_gas(n)).run()
+        PassCompiler().prepare(_gas(n)).apply()
         return time.perf_counter() - start
 
     compile_time(10)
@@ -1107,16 +1138,16 @@ def test_compile_group_time_does_not_grow_with_size():
 def test_compile_group_names_states_by_group_path():
     """Test that a group state is named by its group path with the group shape."""
     space = ContinuousSpace(n_dim=2)
-    gas = BodyElement('gas', values={'x': np.zeros((500, 2))}, size=500, space=space)
+    gas = BodyElement('gas', values={'x': np.zeros((500, 2))}, n_members=500, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)])
-    problem = PassCompiler().prepare(System(elements=[gas], interactions=[rest], space=space)).run().problem_
+    problem = PassCompiler().prepare(System(elements=[gas], interactions=[rest], space=space)).apply().problem_
     assert problem.states.get_entry('gas.x').shape == (500, 2)
     assert problem.equations['gas.x[i, 0]'] == problem.symbols['gas.x_d1'][0]
 
 
 def test_compile_pair_forces_match_brute_force_sum():
     """Test that pair forces equal the sum over members closer than the cutoff."""
-    problem = PassCompiler().prepare(_lennard_jones_gas(60)).run().problem_
+    problem = PassCompiler().prepare(_lennard_jones_gas(60)).apply().problem_
     x, p = problem.initial_state, problem.initial_parameters
     positions = problem.states.read(x, 'gas.x')
     accelerations = problem.states.read(problem.drift(0.0, x, p), 'gas.x_d1')
@@ -1135,13 +1166,13 @@ def test_compile_pair_forces_between_two_groups():
     space = ContinuousSpace(n_dim=2)
     system = System(
         elements=[
-            BodyElement('a', values={'x': [[0.0, 0.0]]}, size=1, space=space),
-            BodyElement('b', values={'x': [[1.5, 0.0]]}, size=1, space=space),
+            BodyElement('a', values={'x': [[0.0, 0.0]]}, n_members=1, space=space),
+            BodyElement('b', values={'x': [[1.5, 0.0]]}, n_members=1, space=space),
         ],
         interactions=[LennardJonesInteraction('lj', first='a', second='b', cutoff=CUTOFF)],
         space=space,
     )
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     a, b = problem.states.read(drift, 'a.x_d1'), problem.states.read(drift, 'b.x_d1')
     assert a[0, 0] > 0
@@ -1152,11 +1183,11 @@ def test_compile_pair_forces_use_minimum_image():
     """Test that periodic pair interactions use minimum image distances."""
     space = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
     system = System(
-        elements=[BodyElement('gas', values={'x': [[0.1, 0.5], [9.6, 0.5]]}, size=2, space=space)],
+        elements=[BodyElement('gas', values={'x': [[0.1, 0.5], [9.6, 0.5]]}, n_members=2, space=space)],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
         space=space,
     )
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     accelerations = problem.states.read(
         problem.drift(0.0, problem.initial_state, problem.initial_parameters),
         'gas.x_d1',
@@ -1167,7 +1198,7 @@ def test_compile_pair_forces_use_minimum_image():
 
 def test_compile_reflecting_box_keeps_ode_form():
     """Test that a reflecting box adds boundary laws without changing the form."""
-    problem = PassCompiler().prepare(_gas(4)).run().problem_
+    problem = PassCompiler().prepare(_gas(4)).apply().problem_
     assert problem.form.name == 'ODE'
     assert problem.boundary is not None
 
@@ -1176,9 +1207,9 @@ def test_compile_reflecting_box_keeps_ode_form():
 def test_compile_periodic_box_wraps_places_named_after_its_axes(name, wrapped):
     """Test that a periodic box wraps a vector value named after its axes, a position, and no other."""
     space = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
-    gas = Element('gas', values={name: [[1.25, 0.5]]}, size=1, space=space)
+    gas = Element('gas', values={name: [[1.25, 0.5]]}, n_members=1, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(getattr(s.target, name), 0.0 * getattr(s.target, name))])
-    problem = PassCompiler().prepare(System(elements=[gas], interactions=[rest], space=space)).run().problem_
+    problem = PassCompiler().prepare(System(elements=[gas], interactions=[rest], space=space)).apply().problem_
     state = problem.initial_state
     if problem.boundary is not None:
         state = problem.boundary(0.0, state, problem.initial_parameters)
@@ -1187,7 +1218,7 @@ def test_compile_periodic_box_wraps_places_named_after_its_axes(name, wrapped):
 
 def test_compile_periodic_box_wraps_positions():
     """Test that a periodic box wraps a position that left the box."""
-    problem = PassCompiler().prepare(_gas(1, {'x': [[1.25, 0.5]], "x'": [[1.0, 0.0]]}, 'periodic')).run().problem_
+    problem = PassCompiler().prepare(_gas(1, {'x': [[1.25, 0.5]], "x'": [[1.0, 0.0]]}, 'periodic')).apply().problem_
     state = problem.boundary(0.0, problem.initial_state, problem.initial_parameters)
     assert np.allclose(problem.states.read(state, 'gas.x'), [[0.25, 0.5]])
     assert np.allclose(problem.states.read(state, 'gas.x_d1'), [[1.0, 0.0]])
@@ -1195,28 +1226,28 @@ def test_compile_periodic_box_wraps_positions():
 
 def _herds(make, x=(1.0, 2.0, 3.0)):
     """Return a group of herds whose amounts take the laws `make` returns from the namespace."""
-    herds = AmountElement('herds', x=np.asarray(x), size=len(x))
+    herds = AmountElement('herds', x=np.asarray(x), n_members=len(x))
     return System(elements=[herds], interactions=[_rule('law', 'herds', make)])
 
 
 def test_compile_group_callable_rate():
     """Test that a callable law over a group returns one value per member."""
     problem = PassCompiler().prepare(_herds(lambda s: [RateLaw(s.target.x, lambda t, values: 2 * values['herds.x'])]))
-    problem = problem.run().problem_
+    problem = problem.apply().problem_
     assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [2.0, 4.0, 6.0]
     assert problem.has_callables
 
 
 def test_compile_group_jumps_have_one_channel_per_member():
     """Test that a jump law over a group has one channel per member."""
-    problem = PassCompiler().prepare(_herds(lambda s: [JumpLaw(1.0 * s.target.x, {s.target.x: 1})])).run().problem_
+    problem = PassCompiler().prepare(_herds(lambda s: [JumpLaw(1.0 * s.target.x, {s.target.x: 1})])).apply().problem_
     assert problem.propensities(0.0, problem.initial_state, problem.initial_parameters).tolist() == [1.0, 2.0, 3.0]
     assert problem.stoichiometry.tolist() == np.eye(3).tolist()
 
 
 def test_compile_group_noise_has_one_process_per_member():
     """Test that a noise law over a group drives every member with its own process."""
-    problem = PassCompiler().prepare(_herds(lambda s: [NoiseLaw(s.target.x, s.target.x)])).run().problem_
+    problem = PassCompiler().prepare(_herds(lambda s: [NoiseLaw(s.target.x, s.target.x)])).apply().problem_
     assert problem.noise_rows.tolist() == [0, 1, 2]
     assert problem.diffusion(0.0, problem.initial_state, problem.initial_parameters).tolist() == [1.0, 2.0, 3.0]
 
@@ -1224,7 +1255,7 @@ def test_compile_group_noise_has_one_process_per_member():
 def test_compile_group_updates_every_member():
     """Test that a discrete update over a group updates every member."""
     system = _herds(lambda s: [UpdateLaw(s.target.x, s.target.x / 2)], x=(4.0, 8.0))
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.update(0.0, problem.initial_state, problem.initial_parameters).tolist() == [2.0, 4.0]
     assert problem.equations['herds.x[i]'] == problem.symbols['herds.x'] / 2
 
@@ -1237,29 +1268,29 @@ def test_compile_update_of_single_element_from_group_raises_error():
         laws=lambda s: [UpdateLaw(s.total.x, s.target.x)],
     )
     system = System(
-        elements=[AmountElement('herds', x=np.zeros(2), size=2), AmountElement('total')],
+        elements=[AmountElement('herds', x=np.zeros(2), n_members=2), AmountElement('total')],
         interactions=[update],
     )
     with pytest.raises(ValidationError, match='single element from a group'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compile_correction_twice_raises_error():
     """Test that a value takes one correction after each step."""
     wrap = _rule('wrap', 'gas', lambda s: [UpdateLaw(s.target.x[0], mod(s.target.x[0], 1))])
     space = ContinuousSpace(extent=(1.0,), boundary='reflecting')
-    gas = BodyElement('gas', values={'x': np.full((2, 1), 0.5)}, size=2, space=space)
+    gas = BodyElement('gas', values={'x': np.full((2, 1), 0.5)}, n_members=2, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)])
     system = System(elements=[gas], interactions=[rest, wrap], space=space)
     with pytest.raises(ValidationError, match='second time'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_compiler_without_processes_keeps_identity_columns():
     """Test that noise laws that name no process get one process per amplitude and no correlated block."""
-    walkers = Element('walkers', values={'x': np.zeros(3)}, size=3)
+    walkers = Element('walkers', values={'x': np.zeros(3)}, n_members=3)
     walk = _rule('walk', 'walkers', lambda s: [NoiseLaw(s.target.x, 1.0), NoiseLaw(s.target.x, 2.0)])
-    problem = PassCompiler().prepare(System(elements=[walkers], interactions=[walk])).run().problem_
+    problem = PassCompiler().prepare(System(elements=[walkers], interactions=[walk])).apply().problem_
     np.testing.assert_array_equal(problem.noise_columns, np.arange(6))
     assert problem.n_processes == 6
     assert problem.noise_blocks == ()
@@ -1267,20 +1298,20 @@ def test_compiler_without_processes_keeps_identity_columns():
 
 def test_compiler_shares_local_process():
     """Test that two laws of one element on one local process share one column."""
-    problem = PassCompiler().prepare(pair_system()).run().problem_
+    problem = PassCompiler().prepare(pair_system()).apply().problem_
     np.testing.assert_array_equal(problem.noise_columns, [0, 0])
     assert problem.n_processes == 1
 
 
 def test_compiler_gives_members_their_own_local_process():
     """Test that a local process of a group law gives every member its own process."""
-    problem = PassCompiler().prepare(pair_system(size=3)).run().problem_
+    problem = PassCompiler().prepare(pair_system(size=3)).apply().problem_
     np.testing.assert_array_equal(problem.noise_columns, [0, 1, 2, 0, 1, 2])
 
 
 def test_compiler_factors_covariance():
-    """Test that a `WienerProcessSpec` with a covariance lowers to one block whose factor reproduces it."""
-    problem = PassCompiler().prepare(_correlated([[1.0, 0.6], [0.6, 2.0]])).run().problem_
+    """Test that Wiener processes with a covariance lowers to one block whose factor reproduces it."""
+    problem = PassCompiler().prepare(_correlated([[1.0, 0.6], [0.6, 2.0]])).apply().problem_
     (block,) = problem.noise_blocks
     assert (block.start, block.size) == (0, 2)
     np.testing.assert_allclose(block.factor @ block.factor.T, [[1.0, 0.6], [0.6, 2.0]])
@@ -1288,14 +1319,14 @@ def test_compiler_factors_covariance():
 
 def test_compiler_factors_singular_covariance():
     """Test that perfectly correlated processes compile with an eigenvalue factor."""
-    (block,) = PassCompiler().prepare(_correlated([[1.0, 1.0], [1.0, 1.0]])).run().problem_.noise_blocks
+    (block,) = PassCompiler().prepare(_correlated([[1.0, 1.0], [1.0, 1.0]])).apply().problem_.noise_blocks
     np.testing.assert_allclose(block.factor @ block.factor.T, np.ones((2, 2)), atol=1e-12)
 
 
 def test_stratonovich_correction_covers_cross_terms():
     """Test that a shared Stratonovich process adds the cross terms `C G_kl dG_ij/dx_k` to the drift."""
     system = pair_system(conventions=('stratonovich', 'stratonovich'))
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     drift = problem.drift(0.0, np.asarray([2.0, 3.0]), problem.initial_parameters)
     np.testing.assert_allclose(drift, [0.5 * 0.5 * 0.5 * 2.0, 0.5 * 0.5 * 0.5 * 3.0])
 
@@ -1311,7 +1342,7 @@ def test_stratonovich_correction_of_several_laws_adds_up():
         ],
     )
     system = System(elements=[Element('twice', values={'x': 1.0})], interactions=[twice])
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     drift = problem.drift(0.0, np.asarray([2.0]), problem.initial_parameters)
     assert drift[0] == pytest.approx(0.5 * 2.0 + 0.5 * 4 * 2.0)
 
@@ -1325,7 +1356,7 @@ def test_stratonovich_callable_amplitude_raises_an_error_naming_the_drift_correc
     )
     system = System(elements=[Element('noisy', values={'x': 1.0})], interactions=[noise])
     with pytest.raises(ValidationError, match='drift correction'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_components_receive_sage_symbols_and_vectors():
@@ -1336,7 +1367,7 @@ def test_components_receive_sage_symbols_and_vectors():
         interactions=[RecorderInteraction('record', target='p')],
         space=space,
     )
-    PassCompiler().prepare(system).run()
+    PassCompiler().prepare(system).apply()
     assert isinstance(RECEIVED['x'], FreeModuleElement)
     assert len(RECEIVED['x']) == 3
     assert all(isinstance(component, Expression) for component in RECEIVED['x'])
@@ -1351,7 +1382,7 @@ def test_small_system_drift_is_fast():
         elements=[PopulationElement(f'p{index}', x=1.0 + index) for index in range(20)],
         interactions=[LogisticGrowthInteraction(f'g{index}', target=f'p{index}', r=1.0, K=100) for index in range(20)],
     )
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     x, p = problem.initial_state, problem.initial_parameters
     expected = x * (1 - x / 100)
     assert problem.drift(0.0, x, p) == pytest.approx(expected)
@@ -1449,15 +1480,15 @@ def test_passes_run_only_what_a_field_needs():
 def test_compiler_flattens_the_system_once(monkeypatch):
     """Test that validating and compiling a system whose values are declared flattens its tree once."""
     calls = []
-    flatten = FlattenPass._flatten_system
+    flatten = FlattenPass.flatten_system
 
     def counted(*args, **kwargs):
         calls.append(args[0])
         return flatten(*args, **kwargs)
 
     system = LotkaVolterraSystem().prepare().system_
-    monkeypatch.setattr(FlattenPass, '_flatten_system', staticmethod(counted))
-    PassCompiler(backend=NumpyBackend()).prepare(system).run()
+    monkeypatch.setattr(FlattenPass, 'flatten_system', staticmethod(counted))
+    PassCompiler(backend=NumpyBackend()).prepare(system).apply()
     assert len(calls) == 1
 
 
@@ -1489,13 +1520,12 @@ def _count_steps(agent, system):
 
 def test_unsupported_solver_lists_capable_solvers():
     """Test that agents validated with RK4 report the unsupported components and capable solvers."""
-    ants = Element('ants', values={'steps': np.zeros(3)}, size=3)
+    ants = Element('ants', values={'steps': np.zeros(3)}, n_members=3)
     walk = _rule('walk', 'ants', lambda s: [UpdateLaw(s.target, _count_steps)])
-    report = PassCompiler(solver=RK4Solver()).prepare(System(elements=[ants], interactions=[walk])).report_
-    issue = next(issue for issue in report.errors if 'laws' in issue.message)
-    assert issue.code == 'solver-unsupported'
-    assert 'UpdateLaw' in issue.message
-    assert 'UpdateLaw' in issue.fix
+    report = PassCompiler(solver=RungeKuttaSolver()).prepare(System(elements=[ants], interactions=[walk])).report_
+    issue = next(issue for issue in report.errors if issue.code == 'solver-unsupported')
+    assert 'RungeKuttaSolver' in issue.message
+    assert 'Pass a solver whose tags fit' in issue.fix
 
 
 def test_mixed_laws_suggest_partitions():
@@ -1521,7 +1551,7 @@ def test_law_of_a_class_with_no_form_names_its_class():
     (issue,) = PassCompiler().prepare(system).report_.errors
     assert (issue.code, issue.error) == ('law-unregistered', UnregisteredLawError)
     with pytest.raises(UnregisteredLawError, match=r'rabbits: The law class DecayLaw has no form'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_mixed_laws_in_nested_systems_are_valid():
@@ -1542,7 +1572,7 @@ def test_mixed_laws_in_nested_systems_are_valid():
 def test_validate_control_outside_bounds():
     """Test that a control starting outside its bounds is one error at the control, naming its bounds."""
     system = System(elements=[PlantElement('plant', u=2.0)], interactions=[_plant()])
-    (issue,) = PassCompiler(solver=PontryaginSolver()).prepare(system).report_.errors
+    (issue,) = PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.errors
     assert issue.path == 'plant.u'
     assert issue.code == 'parameter-bounds'
     assert re.search(r'\(0(\.0)?, 1(\.0)?\)', issue.fix)
@@ -1551,15 +1581,15 @@ def test_validate_control_outside_bounds():
 def test_validate_controls_with_an_optimal_control_solver():
     """Test that a system with bounded controls is valid for an optimal control solver."""
     system = System(elements=[PlantElement('plant')], interactions=[_plant()])
-    assert PassCompiler(solver=PontryaginSolver()).prepare(system).report_.ok
+    assert PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.ok
 
 
 def test_validate_noise_with_an_optimal_control_solver():
     """Test that a system with a noise law validated with Pontryagin reports that the solver lacks noise laws."""
     system = System(elements=[PlantElement('plant')], interactions=[_plant(noisy=True)])
-    issues = PassCompiler(solver=PontryaginSolver()).prepare(system).report_.errors
+    issues = PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.errors
     issue = next(issue for issue in issues if issue.code == 'solver-unsupported')
-    assert 'PontryaginSolver does not support the laws NoiseLaw' in issue.message
+    assert "OptimalControlSolver(method='pontryagin') does not fit the law forms noise" in issue.message
 
 
 class SpinElement(Element):
@@ -1586,7 +1616,7 @@ def _ferromagnet(label: str = 'ferromagnet') -> Interaction:
         """Return the energy over the temperature."""
         memory = MemoryNeighborhood(('a', 'a^-1', 'b', 'b^-1'))
         spin = s.target.spin
-        energy = -spin * sum(neighbors(spin, memory, reduce='each'))
+        energy = -spin * sum(neighbors(spin, kind='each', neighborhood=memory))
         return [ObjectiveLaw(energy / s.target.T, spin)]
 
     return _rule(label, 'spins', laws)
@@ -1596,7 +1626,8 @@ def test_group_space_reports_the_checkerboard_schedule():
     """Test that a sample with the checkerboard schedule on a group space is one issue naming the other schedules."""
     space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=2)
     system = System(elements=[SpinElement('spins', space=space)], interactions=[_ferromagnet()])
-    report = PassCompiler(solver=MetropolisSolver(rule='glauber', moves={'spins.spin': 'flip'})).prepare(system).report_
+    solver = MetropolisSolver(rule='glauber', moves={'spins.spin': 'flip'}, schedule='checkerboard')
+    report = PassCompiler(solver=solver).prepare(system).report_
     (issue,) = [issue for issue in report.issues if issue.code == 'schedule-unsupported']
     assert issue.path == 'ferromagnet'
     assert "'synchronous'" in issue.fix
@@ -1609,12 +1640,12 @@ def test_group_space_draws_an_image_member_as_the_group_space():
     class ImageSpinElement(SpinElement):
         """Spin drawn as an image."""
 
-        visual = VisualSpec('image')
+        _visual = ('image', {})
 
     space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=2)
     compiler = PassCompiler().prepare(System(elements=[ImageSpinElement('spins', space=space)]))
     assert not [issue for issue in compiler.report_.issues if 'visual' in issue.code]
-    assert compiler.run().problem_.elements[0].visual.kind is CayleyVisual
+    assert compiler.apply().problem_.elements[0].visual[0] is CayleyVisual
 
 
 def test_group_space_reports_a_ball_above_the_site_limit():
@@ -1635,7 +1666,9 @@ def test_lattice_with_a_bad_boundary_is_reported():
 
 
 def test_invalid_space_among_other_errors_is_reported():
-    """Test that an invalid lattice and an unbound role are both reported, and compiling raises the validation error."""
+    """Test that an invalid lattice and an unbound role are both reported, and compiling raises the validation
+    error.
+    """
     system = System(
         elements=[StockElement('rabbits')],
         interactions=[GrowthInteraction('growth', target='hares')],
@@ -1643,7 +1676,7 @@ def test_invalid_space_among_other_errors_is_reported():
     )
     assert {issue.code for issue in PassCompiler().prepare(system).report_.errors} == {'space-invalid', 'role'}
     with pytest.raises(ValidationError, match='space-invalid'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_validation_keeps_the_planned_compilation():
@@ -1651,7 +1684,7 @@ def test_validation_keeps_the_planned_compilation():
     system = System(elements=[StockElement('rabbits')], interactions=[GrowthInteraction('growth', target='rabbits')])
     compilation = PassCompiler().prepare(system).compilation_
     assert [node.path for node in compilation.nodes] == ['rabbits', 'growth']
-    assert [partition.name for partition in compilation.plan.partitions] == [system.label]
+    assert [partition.name for partition in compilation.plan[0]] == [system.label]
 
 
 def test_validate_reports_mixed_conventions():
@@ -1669,8 +1702,8 @@ def test_validate_reports_correction_out_of_scope():
     system = System(
         elements=[HoldingElement('a'), HoldingElement('b', n=1.0)],
         interactions=[
-            CoupledInteraction('coupled', target='a', other='b', noise=WienerProcessSpec('market')),
-            SingleInteraction('single', target='b', noise=WienerProcessSpec('market')),
+            CoupledInteraction('coupled', target='a', other='b', noise=('market', 1, None)),
+            SingleInteraction('single', target='b', noise=('market', 1, None)),
         ],
     )
     report = PassCompiler().prepare(system).report_
@@ -1702,7 +1735,7 @@ def test_validate_reports_handle_as_value():
     """Test that a Wiener handle used inside a rate law is reported with the law."""
     system = System(
         elements=[HoldingElement('a')],
-        interactions=[MisuseInteraction('misuse', target='a', noise=WienerProcessSpec('market'))],
+        interactions=[MisuseInteraction('misuse', target='a', noise=('market', 1, None))],
     )
     report = PassCompiler().prepare(system).report_
     (issue,) = [issue for issue in report.issues if issue.code == 'wiener-handle']
@@ -1712,26 +1745,25 @@ def test_validate_reports_handle_as_value():
 
 def test_validate_reports_milstein_with_shared_process():
     """Test that Milstein with a shared process gives one error that names the law and suggests other solvers."""
-    report = PassCompiler(solver=MilsteinSolver()).prepare(pair_system()).report_
+    report = PassCompiler(solver=SDESolver(method='milstein')).prepare(pair_system()).report_
     (issue,) = report.issues
-    assert issue.code == 'noise-unsupported'
-    assert 'NoiseLaw of noise' in issue.message
-    assert 'MilsteinSolver' in issue.message
-    assert 'shared noise' in issue.fix
+    assert issue.code == 'solver-unsupported'
+    assert 'noise shared' in issue.message
+    assert "SDESolver(method='milstein')" in issue.message
 
 
 def test_validate_reports_lammps_with_shared_process():
     """Test that the LAMMPS backend with a shared process is reported with the backends that support it."""
     issues = PassCompiler(solver=LammpsSolver()).prepare(pair_system()).report_.issues
-    (issue,) = [issue for issue in issues if issue.code == 'noise-unsupported']
-    assert 'NoiseLaw of noise' in issue.message
+    (issue,) = [issue for issue in issues if issue.code == 'solver-unsupported']
+    assert 'noise shared' in issue.message
     assert 'LammpsSolver' in issue.message
 
 
 def test_validate_accepts_correlated_noise_with_automatic_solver():
     """Test that the automatic SDE solver declares correlated noise, so validation accepts it."""
     assert PassCompiler().prepare(_correlated([[1.0, 0.5], [0.5, 1.0]])).report_.ok
-    assert NoiseKind.CORRELATED in DEFAULT_SOLVERS[FormKind.SDE]._get_support().noise
+    assert NoiseKind.CORRELATED in DEFAULT_SOLVERS[FormKind.SDE]().get_tags().solver_tags.noise
 
 
 def test_observable_among_the_laws_is_rejected():
@@ -1742,23 +1774,23 @@ def test_observable_among_the_laws_is_rejected():
     assert issue.path == 'mixed'
     assert 'of mixed must be a list of laws' in issue.message
     with pytest.raises(ValidationError, match='mixed'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_neighbor_interaction_without_neighbours_takes_no_laws_per_edge():
     """Test that an interaction over neighbours of members on no lattice or network binds but has no laws per edge."""
     assert _bindings(_spread(), None) == []
-    nodes = NodeElement('nodes', x=np.zeros(4), size=4)
+    nodes = NodeElement('nodes', x=np.zeros(4), n_members=4)
     system = System(elements=[nodes], interactions=[_spread()])
     with pytest.raises(ValidationError, match='laws per edge'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_neighbor_interaction_on_a_missing_layer_is_reported():
     """Test that an interaction over neighbours on a layer the network does not have names the layers it has."""
     (issue,) = _bindings(_spread('work'), NetworkSpace(nx.cycle_graph(4)))
     assert "the layer 'work'" in issue.message
-    assert 'LayerSpec' in issue.fix
+    assert "layers={'work': ...}" in issue.fix
 
 
 def test_neighbor_interaction_on_a_network_is_valid():
@@ -1800,7 +1832,9 @@ def test_role_element_reports_a_missing_state_a_role_declares():
 
 
 def test_role_element_reports_a_missing_state_no_role_declares():
-    """Test that an undeclared read of a missing state gets the same issue, and no `AttributeError` reaches the user."""
+    """Test that an undeclared read of a missing state gets the same issue, and no `AttributeError` reaches the
+    user.
+    """
     system = System(elements=[TankElement('tank')], interactions=[_reading()])
     issues = _role_issues(system)
     assert len(issues) == 1
@@ -1808,7 +1842,7 @@ def test_role_element_reports_a_missing_state_no_role_declares():
     assert "'n'" in issues[0].message
     assert 'level' in issues[0].message
     with pytest.raises(RoleElementError, match=r"reads the state 'n'.*\[role-element\]"):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_role_element_names_a_variadic_role():
@@ -1853,11 +1887,12 @@ def test_role_element_comes_with_the_other_problems():
 
 
 def test_role_element_keeps_a_missing_name_of_the_namespace():
-    """Test that reading a name the namespace itself lacks is not reported as a state of a role."""
+    """Test that reading a name the namespace itself lacks is a label error, not a state of a role."""
     wrong = _rule('read', 'tank', lambda s: [RateLaw(s.target.level, s.undeclared)])
     system = System(elements=[TankElement('tank')], interactions=[wrong])
-    with pytest.raises(AttributeError, match='undeclared'):
-        PassCompiler().prepare(system)
+    (issue,) = PassCompiler().prepare(system).report_.issues
+    assert issue.error is LabelError
+    assert 's.undeclared, which is neither a parameter, a role' in issue.message
 
 
 @pytest.mark.parametrize('error', [ValueError('own error'), AttributeError('own error'), KeyError('own error')])
@@ -1896,7 +1931,7 @@ def _hypergraph_variance() -> System:
         'spread',
         among='nodes',
         along='hyperedges',
-        laws=lambda s: [RateLaw(s.member.x, variance(s.members.x, over=s.members))],
+        laws=lambda s: [RateLaw(s.member.x, reduction(s.members.x, kind='var', over=s.members))],
     )
     return System(elements=[Element('nodes', values={'x': np.zeros(4)}, space=space)], interactions=[rule])
 
@@ -1932,11 +1967,11 @@ def test_nested_rewriting_system_runs_as_a_partition_of_its_own(laws, expected):
 
 def test_pass_compiler_compiles_a_system_of_words_by_the_compiler_its_words_name():
     """Test that the pass compiler hands a system of words to the rewriting compiler and keeps its partitions apart."""
-    alone = PassCompiler().prepare(_pond()).run().problem_
+    alone = PassCompiler().prepare(_pond()).apply().problem_
     assert str(alone.form) == 'rewriting system'
     decay = Interaction('decay', roles={'target': 'probe'}, laws=lambda s: [RateLaw(s.target.y, -s.target.y)])
     beside = System(elements=[Element('probe', values={'y': 1.0})], interactions=[decay], systems=[_pond()])
-    problem = PassCompiler().prepare(beside).run().problem_
+    problem = PassCompiler().prepare(beside).apply().problem_
     assert problem.form == FormKind.COUPLED
     assert [partition.name for partition in problem.partitions] == ['system', 'pond']
     assert problem.states.names == ['probe.y', 'pond/algae.A', 'pond/algae.B', 'pond/algae.size']

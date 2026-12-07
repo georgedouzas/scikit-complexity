@@ -18,9 +18,9 @@ from skcomplex.systems.physics.climate import HasselmannSystem
 
 SYSTEM = 'hasselmann'
 
-system = HasselmannSystem()
+system = HasselmannSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # The Ornstein-Uhlenbeck statistics
@@ -29,15 +29,15 @@ trajectory = system.prepare().simulate(observers=[observer], random_state=0)
 # its values should follow a normal distribution of variance `sigma^2 / (2 lam)`.
 
 lam, sigma = 0.5, 0.3
-run = HasselmannSystem().prepare().simulate(until=2000, random_state=1)
+run = HasselmannSystem(random_state=1).prepare().simulate(until=2000)
 anomaly = run.get_values('ocean.T')[100:]
 lags = np.arange(80) * 0.1
-histogram = distribution(anomaly, kind='histogram', bins=40)
+histogram = distribution(anomaly, kind='histogram', kind_params={'bins': 40})
 edges, density = histogram.edges, histogram.density
 variance = sigma**2 / (2 * lam)
 grid = np.linspace(edges[0], edges[-1], 200)
 fig, (memory, distribution_axes) = plt.subplots(1, 2, figsize=(10, 4))
-autocorrelation = correlation(anomaly, max_lag=79).correlation[0]
+autocorrelation = correlation(anomaly, kind_params={'max_lag': 79}).correlation[0]
 memory.plot(lags, autocorrelation, label='simulation')
 memory.plot(lags, np.exp(-lam * lags), color='black', linestyle='--', label='exp(-lam t)')
 memory.set_xlabel('lag')

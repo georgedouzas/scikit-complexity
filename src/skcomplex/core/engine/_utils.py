@@ -7,26 +7,27 @@ import functools
 import inspect
 import weakref
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import CC, RR, SR, ZZ, Expression, var
 from sage.all__sagemath_symbolics import vector as sage_vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from ..components import EntrySpec, RoleSpec
-from ..components._declared_variable_spec import _DeclaredVariableSpec
-from ..components._parameter_spec import _ParameterSpec
-from ..components._state_spec import _StateSpec
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
 from ..enums import VariableKind
 from ..errors import SkcomplexError
-from .problems._variable_spec import _VariableSpec
+from ..types import Declaration
+from .problems._compiled_element import _Variable
+from .problems._declared_element import DeclaredElement
+from .problems._entry import Entry
 
+WIENER_SIZE = 3
 INSTANCE_VARIABLES: weakref.WeakKeyDictionary[
     BaseComponent,
-    tuple[Mapping[str, _DeclaredVariableSpec], dict[str, tuple[_VariableSpec, object]]],
+    tuple[dict[str, Declaration], dict[str, tuple[_Variable, object]], dict[str, object]],
 ] = weakref.WeakKeyDictionary()
 
 
@@ -63,7 +64,7 @@ def symbol(name: str, domain: object = RR) -> Expression:
     item = SR.symbol(name)
     for previous in ('integer', 'real'):
         item.decl_forget(previous)
-    assumption = EntrySpec._get_sage_assumption(domain)
+    assumption = Entry._get_sage_assumption(domain)
     if assumption != 'complex':
         item.decl_assume('integer' if assumption == 'integer' else 'real')
     return item
@@ -236,7 +237,8 @@ def binding_of(component: object, role: str) -> object:
 
     Returns:
         binding:
-            The label, labels, or entries the role binds, or `None` when it binds nothing.
+            The label, labels, or entries the role binds, the Wiener processes of a tuple `(label, dimension,
+            covariance)` that a noise role binds, or `None` when it binds nothing.
 
     See Also:
         bound_labels: Returns the labels a role binds.
@@ -247,57 +249,66 @@ def binding_of(component: object, role: str) -> object:
         >>> binding_of(Interaction('gravity', roles={'target': 'ball'}), 'target')
         'ball'
     """
-    if isinstance(component, BaseInteraction):
-        return component._get_binding(role)
-    return getattr(component, role, None)
+    if not isinstance(component, BaseInteraction):
+        return component._get_law_params().get(role) if isinstance(component, BaseComponent) else None
+    binding = component._get_binding(role)
+    declaration = declarations_of(component, VariableKind.ROLE).get(role)
+    if declaration is not None and declaration.noise and isinstance(binding, tuple) and len(binding) == WIENER_SIZE:
+        return _WienerProcess(*binding)
+    return binding
 
 
-def _variable_of(spec: _StateSpec | _ParameterSpec | RoleSpec) -> _VariableSpec:
-    """Return the declaration of a spec."""
-    if isinstance(spec, RoleSpec):
-        return _VariableSpec(VariableKind.ROLE, variadic=spec.variadic, noise=spec.noise, optional=spec.optional)
-    if isinstance(spec, _ParameterSpec):
-        return _VariableSpec(
-            VariableKind.STATE if spec.adaptive else VariableKind.PARAMETER,
-            spec.domain,
-            spec.vector,
-            per=spec.per,
-            adaptive=spec.adaptive,
-            bounds=spec.bounds,
-            shape=spec.shape,
-            tensor=spec.tensor,
-            n_dim=spec.n_dim,
+def _variable_of(fields: Declaration) -> _Variable:
+    """Return the variable of a declaration, a dict of its kind and fields."""
+    if fields['kind'] == 'role':
+        return _Variable(
+            VariableKind.ROLE,
+            variadic=fields['variadic'],
+            noise=fields['noise'],
+            optional=fields['optional'],
         )
-    order = int(spec.order) if float(spec.order).is_integer() else float(spec.order)
-    return _VariableSpec(
+    if fields['kind'] == 'parameter':
+        return _Variable(
+            VariableKind.STATE if fields['adaptive'] else VariableKind.PARAMETER,
+            fields['domain'],
+            fields['vector'],
+            per=fields['per'],
+            adaptive=fields['adaptive'],
+            bounds=fields['bounds'],
+            shape=fields['shape'],
+            tensor=fields['tensor'],
+            n_dim=fields['n_dim'],
+        )
+    order = int(fields['order']) if float(fields['order']).is_integer() else float(fields['order'])
+    return _Variable(
         VariableKind.STATE,
-        spec.domain,
-        spec.vector,
+        fields['domain'],
+        fields['vector'],
         order,
-        spec.lags,
-        tuple(spec.initial),
-        spec.period,
-        quantity=spec.quantity,
-        history=spec.history,
-        reference=spec.reference,
-        role=spec.role,
-        tensor=spec.tensor,
-        algebraic=spec.algebraic,
-        group=spec.group,
-        n_dim=spec.n_dim,
+        fields['lags'],
+        tuple(fields['initial']),
+        fields['period'],
+        quantity=fields['quantity'],
+        history=fields['history'],
+        reference=fields['reference'],
+        role=fields['role'],
+        tensor=fields['tensor'],
+        algebraic=fields['algebraic'],
+        group=fields['group'],
+        n_dim=fields['n_dim'],
     )
 
 
-def _companions(name: str, variable: _VariableSpec, default: object) -> dict[str, tuple[_VariableSpec, object]]:
+def _companions(name: str, variable: _Variable, default: object) -> dict[str, tuple[_Variable, object]]:
     """Return the companion states of a state of higher order or with lags.
 
     They are given by name, with their defaults.
     """
-    companions: dict[str, tuple[_VariableSpec, object]] = {}
+    companions: dict[str, tuple[_Variable, object]] = {}
     domain = CC if variable.domain is CC else RR
     for index in range(1, variable.derivatives + 1):
         value = variable.initial[index - 1] if index <= len(variable.initial) else 0.0
-        companion = _VariableSpec(
+        companion = _Variable(
             VariableKind.STATE,
             domain,
             variable.vector,
@@ -309,7 +320,7 @@ def _companions(name: str, variable: _VariableSpec, default: object) -> dict[str
         companions[f'{name}_d{index}'] = (companion, value)
     for index in range(1, variable.lags + 1):
         value = variable.initial[index - 1] if index <= len(variable.initial) else default
-        companion = _VariableSpec(
+        companion = _Variable(
             VariableKind.STATE,
             variable.domain,
             variable.vector,
@@ -322,28 +333,101 @@ def _companions(name: str, variable: _VariableSpec, default: object) -> dict[str
     return companions
 
 
-def _instance_variables(component: BaseComponent) -> dict[str, tuple[_VariableSpec, object]]:
+def declared_value(component: BaseComponent, name: str, fields: Declaration) -> object:
+    """Return the value of a variable a component declares from data.
+
+    A role gives what it binds, an element declared from data the value it holds, and an interaction the value of its
+    argument or of its entry of `params`, a matrix as its entries. It reads the weights of a network, the rates of a
+    reaction, and the members a role binds.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        component:
+            The component instance.
+
+        name:
+            The name of the variable.
+
+        fields:
+            The declaration of the variable, as `get_declarations` gives it.
+
+    Returns:
+        value:
+            The value of the variable.
+
+    See Also:
+        own_declarations: Returns the declarations a component makes from data.
+
+    Examples:
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.engine._utils import declared_value
+        >>> pull = Interaction('pull', roles={'target': 'ball'})
+        >>> declared_value(pull, 'target', pull.get_declarations()['target'])
+        'ball'
+    """
+    if fields['kind'] == 'role':
+        return component._get_binding(name)
+    if isinstance(component, DeclaredElement):
+        return component.get_value(name)
+    tensor = fields.get('tensor')
+    arguments = component._get_law_params() if isinstance(component, BaseInteraction) else component.get_params(False)
+    return component._get_matrix_entries(arguments[name], None if tensor is None else str(tensor))
+
+
+def own_declarations(component: BaseComponent) -> dict[str, Declaration]:
+    """Return the declarations a component makes from data.
+
+    They are those of `get_declarations` that the class does not make in its constructor, such as the roles an
+    `Interaction` takes in `roles` or the numeric arguments of an interaction. It finds the roles of a custom force,
+    the rates of a reaction, and the weights of a network.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        component:
+            The component instance.
+
+    Returns:
+        declarations:
+            The declaration of every variable declared from data, by name.
+
+    See Also:
+        declared_value: Returns the value of one of them.
+
+    Examples:
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.engine._utils import own_declarations
+        >>> list(own_declarations(Interaction('pull', roles={'target': 'ball'})))
+        ['target']
+    """
+    declared = type(component)._get_class_declarations()
+    return {name: fields for name, fields in component.get_declarations().items() if declared.get(name) != fields}
+
+
+def _instance_variables(component: BaseComponent) -> dict[str, tuple[_Variable, object]]:
     """Return the variables of a component instance.
 
-    They are those of its class and those it declares, read once per declaration.
+    They are those of its class and those it declares from data, read once per declaration.
     """
-    declared = component._get_declared()
-    if not declared:
+    own = own_declarations(component)
+    if not own:
         return _class_variables(type(component))
+    values = {name: declared_value(component, name, fields) for name, fields in own.items()}
     known = INSTANCE_VARIABLES.get(component)
-    if known is not None and known[0] is declared:
+    if known is not None and known[0] == own and all(values[name] is known[2][name] for name in own):
         return known[1]
     variables = dict(_class_variables(type(component)))
-    for name, item in declared.items():
-        variable = _variable_of(item.spec)
-        variables[name] = (variable, item.value)
+    for name, fields in own.items():
+        variable = _variable_of(fields)
+        variables[name] = (variable, values[name])
         if variable.kind == VariableKind.STATE:
-            variables.update(_companions(name, variable, item.value))
-    INSTANCE_VARIABLES[component] = (declared, variables)
+            variables.update(_companions(name, variable, values[name]))
+    INSTANCE_VARIABLES[component] = (own, variables, values)
     return variables
 
 
-def declared_variables(component: object) -> dict[str, tuple[_VariableSpec, object]]:
+def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]:
     """Return the declaration and the default of every value a component declares.
 
     A component declares its states, parameters, and roles in the annotations of the arguments of its `__init__`, such
@@ -370,10 +454,10 @@ def declared_variables(component: object) -> dict[str, tuple[_VariableSpec, obje
         default_of: Returns the default of one value.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import TrainingInteraction
+        >>> from skcomplex.systems.general.dynamics import FlowInteraction
         >>> from skcomplex.core.engine._utils import declared_variables
-        >>> declared_variables(TrainingInteraction)['learning_rate'][1]
-        0.001
+        >>> list(declared_variables(FlowInteraction))
+        ['target']
     """
     cls = component if isinstance(component, type) else type(component)
     if not issubclass(cls, BaseComponent):
@@ -383,7 +467,7 @@ def declared_variables(component: object) -> dict[str, tuple[_VariableSpec, obje
 
 
 @functools.cache
-def _class_variables(cls: type[BaseComponent]) -> dict[str, tuple[_VariableSpec, object]]:
+def _class_variables(cls: type[BaseComponent]) -> dict[str, tuple[_Variable, object]]:
     """Return the declaration and the default of every variable of a component class.
 
     They are read once per class. Rules read the declarations of their agents every step, such as the group a reference
@@ -391,9 +475,9 @@ def _class_variables(cls: type[BaseComponent]) -> dict[str, tuple[_VariableSpec,
     `declared_variables`.
     """
     parameters = inspect.signature(cls).parameters
-    variables: dict[str, tuple[_VariableSpec, object]] = {}
-    for name, spec in cls._get_specs().items():
-        variable = _variable_of(spec)
+    variables: dict[str, tuple[_Variable, object]] = {}
+    for name, fields in cls._get_class_declarations().items():
+        variable = _variable_of(fields)
         default = parameters[name].default
         default = 0.0 if default is inspect.Parameter.empty else default
         variables[name] = (variable, default)
@@ -402,7 +486,7 @@ def _class_variables(cls: type[BaseComponent]) -> dict[str, tuple[_VariableSpec,
     return variables
 
 
-def declarations_of(component: object, kind: VariableKind) -> dict[str, _VariableSpec]:
+def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variable]:
     """Return the declarations of one kind of a component, such as its parameters.
 
     It keeps the values of `declared_variables` of one kind, states, parameters, or roles, with the past values and
@@ -426,11 +510,11 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
         declared_variables: Returns every declaration with its default.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import TrainingInteraction
+        >>> from skcomplex.systems.general.dynamics import FlowInteraction
         >>> from skcomplex.core.engine._utils import declarations_of
         >>> from skcomplex.core.enums import VariableKind
-        >>> list(declarations_of(TrainingInteraction, VariableKind.PARAMETER))
-        ['learning_rate', 'momentum', 'beta1', 'beta2']
+        >>> list(declarations_of(FlowInteraction, VariableKind.ROLE))
+        ['target']
     """
     return {name: variable for name, (variable, _) in declared_variables(component).items() if variable.kind == kind}
 
@@ -459,12 +543,46 @@ def default_of(component: object, name: str) -> object:
         declared_variables: Returns every declaration with its default.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import TrainingInteraction
+        >>> from skcomplex.systems.general.dynamics import FlowInteraction
         >>> from skcomplex.core.engine._utils import default_of
-        >>> default_of(TrainingInteraction, 'beta2')
-        0.999
+        >>> default_of(FlowInteraction, 'target')
+        0.0
     """
+    if isinstance(component, BaseComponent):
+        own = own_declarations(component)
+        if name in own:
+            return declared_value(component, name, own[name])
     return declared_variables(component)[name][1]
+
+
+def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
+    """Return the declaration of every variable of a component and its class.
+
+    A declaration is a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and its fields, as `get_declarations`
+    of a component gives it. The declarations of the class come first, and a value declared from data replaces one of
+    the class of the same name. It lists the states of a population, the rate of a reaction, and the target of a
+    force.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        component:
+            The component instance.
+
+    Returns:
+        declarations:
+            The declaration of every variable, by name.
+
+    See Also:
+        declared_variables: Returns every declaration as the engine reads it, with its default.
+
+    Examples:
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.engine._utils import all_declarations_of
+        >>> list(all_declarations_of(Interaction('pull', roles={'target': 'ball'})))
+        ['target']
+    """
+    return component.get_declarations()
 
 
 def _probe_namespace(component: BaseElement | BaseInteraction) -> SimpleNamespace:
@@ -475,10 +593,12 @@ def _probe_namespace(component: BaseElement | BaseInteraction) -> SimpleNamespac
     namespace per role, or an empty tuple for a variadic role, since the names of the bound elements are not known
     before compiling. Both give the time `t`.
     """
-    specs = component._get_component_specs()
-    names = {name: var(name) for name, spec in specs.items() if not isinstance(spec, RoleSpec)}
+    declarations = all_declarations_of(component)
+    names = {name: var(name) for name, fields in declarations.items() if fields['kind'] != 'role'}
     roles = {
-        name: () if spec.variadic else SimpleNamespace() for name, spec in specs.items() if isinstance(spec, RoleSpec)
+        name: () if fields['variadic'] else SimpleNamespace()
+        for name, fields in declarations.items()
+        if fields['kind'] == 'role'
     }
     other = {} if roles else {'other': SimpleNamespace(**names)}
     return SimpleNamespace(**names, **roles, **other, t=var('t'))
@@ -519,3 +639,17 @@ def probe_laws(component: object) -> list[object] | None:
         return list(component._get_laws_of(_probe_namespace(component)))
     except (AttributeError, IndexError, KeyError, TypeError, ValueError, ArithmeticError, RuntimeError, SkcomplexError):
         return None
+
+
+@dataclass(frozen=True)
+class _WienerProcess:
+    """A set of Wiener processes that a noise role binds.
+
+    `binding_of` builds it from the tuple `(label, dimension, covariance)` that the role binds. The steps of the
+    `dimension` processes have the covariance `h C` over a time step `h`, with `C` the covariance, or the identity when
+    it is `None`. Interactions that bind processes of one label share them.
+    """
+
+    label: str
+    dimension: int = 1
+    covariance: object = None

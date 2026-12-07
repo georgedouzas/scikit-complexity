@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -12,16 +12,15 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class CityResidentElement(Element):
@@ -40,7 +39,7 @@ class CityResidentElement(Element):
         contacts:
             The initial guess of the sum of the interactions with the others, which the equation replaces.
 
-        size:
+        n_members:
             The number of residents, or `None` for one.
 
         space:
@@ -59,10 +58,10 @@ class CityResidentElement(Element):
         x: npt.ArrayLike = 0.0,
         y: npt.ArrayLike = 0.0,
         contacts: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.contacts = contacts
@@ -92,7 +91,7 @@ class GravityContactInteraction(Interaction):
         1.5
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -116,7 +115,10 @@ class GravityContactInteraction(Interaction):
         """
         super()._prepare(s)
         dx, dy = s.target.other.x - s.target.x, s.target.other.y - s.target.y
-        contacts = neighbors((dx**2 + dy**2) ** (-s.gamma / 2), over=RadiusNeighborhood(self.reach))
+        contacts = neighbors(
+            (dx**2 + dy**2) ** (-s.gamma / 2),
+            neighborhood=Neighborhood('radius', {'radius': self.reach}),
+        )
         self.laws_: list[BaseLaw] = [ConstraintLaw(s.target.contacts == contacts, target=s.target.contacts)]
 
 
@@ -140,51 +142,89 @@ class GravityUrbanScalingSystem(BaseSystem):
         gamma:
             The decay exponent of an interaction with the distance.
 
-        random_state:
-            The seed or generator of the positions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run, or `None` for none.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ribeiro and Netto 2024, arXiv 2404.02642
+        - Ribeiro et al. 2017
 
     Examples:
         >>> from skcomplex.systems.social.organizations import GravityUrbanScalingSystem
-        >>> GravityUrbanScalingSystem(100).prepare().system_.elements[0].size
+        >>> GravityUrbanScalingSystem(population=100, random_state=0).prepare().system_.elements[0].n_members
         100
     """
 
-    field = 'social/organizations'
-    topics = ('urban scaling', 'gravity system', 'static', 'allometry')
-    references = ('Ribeiro and Netto 2024, arXiv 2404.02642', 'Ribeiro et al. 2017')
-    observables = (Observable('total_contacts', group='residents', variable='contacts', reduce='sum'),)
+    _topics = ('urban scaling', 'gravity system', 'static', 'allometry')
 
     def __init__(
         self,
-        population: int = 400,
         *,
+        population: int = 400,
         alpha: float = 1.0,
         gamma: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('total_contacts', group='residents', variable='contacts', kind='sum'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.population = population
         self.alpha = alpha
         self.gamma = gamma
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         radius = np.sqrt(self.population**self.alpha / np.pi)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         distances = radius * np.sqrt(rng.uniform(size=self.population))
         angles = rng.uniform(0.0, 2 * np.pi, self.population)
         positions = radius + distances[:, None] * np.column_stack([np.cos(angles), np.sin(angles)])
@@ -193,8 +233,8 @@ class GravityUrbanScalingSystem(BaseSystem):
             'residents',
             x=positions[:, 0],
             y=positions[:, 1],
-            size=self.population,
+            n_members=self.population,
             space=space,
         )
         contact = GravityContactInteraction('contact', target='residents', reach=2.0 * radius, gamma=self.gamma)
-        self.system_ = System(self.label, elements=[residents], interactions=[contact], space=space)
+        return System(self.label, elements=[residents], interactions=[contact], space=space)

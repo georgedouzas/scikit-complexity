@@ -52,6 +52,28 @@ def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
         roles={'target': 'stocks'},
         laws=lambda s: [JumpLaw(0.1 * s.target.a, {s.target.a: -1, s.target.b: 1}, label='move')],
     )
-    trajectory = System(elements=[stocks], interactions=[move]).prepare().simulate(until=10, dt=1, random_state=0)
+    trajectory = System(elements=[stocks], interactions=[move], random_state=0).prepare().simulate(until=10, dt=1)
     assert np.all(trajectory.get_values('stocks.a') + trajectory.get_values('stocks.b') == 50.0)
     assert trajectory.get_values('stocks.b')[-1] > 0
+
+
+def test_jump_fires_a_change_of_a_network_given_as_a_pair():
+    """Test that the pair of a kind and its settings is the request of a jump, which changes no value."""
+    law = JumpLaw(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
+    law._check()
+    assert law._get_targets() == ('rewire',)
+
+
+@pytest.mark.parametrize(
+    ('arguments', 'message'),
+    [
+        ({'request': 'rewire', 'request_params': {'side': 'left'}}, "jump law 'rewiring' has the unknown key 'side'"),
+        ({'request': 'split'}, 'Unknown topology request'),
+        ({'request': 'rewire', 'changes': {var('x'): 1}}, 'give it no changes'),
+        ({'request_params': {'keep': 'target'}}, 'has `request_params` but no request'),
+    ],
+)
+def test_jump_check_rejects_a_bad_change_of_a_network(arguments, message):
+    """Test that the jump checks the kind and the settings of the change of a network it fires."""
+    with pytest.raises(ValidationError, match=message):
+        JumpLaw(var('rate'), label='rewiring', **arguments)._check()

@@ -8,16 +8,11 @@ import math
 import numpy as np
 from sage.all__sagemath_symbolics import SR
 
-from ...components.spaces import LatticeSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError
 from ...types import Array, Indices, IntArray
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
-from ..problems._bilinear_law import BilinearLaw
+from ..problems import Problem
 from ..problems._encounter_kernel import EncounterKernel
-from ..problems._kinetic_problem_spec import KineticProblemSpec
 from ._solver import Solver
 
 
@@ -39,12 +34,6 @@ class KineticSolver(Solver):
         dt:
             The largest time step.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     See Also:
         GillespieSolver: Runs jumps of counted units exactly.
 
@@ -55,66 +44,58 @@ class KineticSolver(Solver):
         (1000, 0.1)
     """
 
-    draws = True
-
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
-            time={_ContinuousTime},
-            space={LatticeSpace},
-            laws={BilinearLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'lattice', 'phase space'}),
+                law_forms=frozenset({'bilinear'}),
+                orders=frozenset({'integer'}),
+                draws=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
 
     def __init__(
         self,
         n: int = 10_000,
         dt: float = 0.01,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.n = n
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
-    def _check_problem(self, problem: ProblemSpec) -> KineticProblemSpec:
+    def _check_problem(self, problem: Problem) -> Problem:
         """Return a problem of encounter laws.
 
         An error is raised for laws other than encounters, or no encounter.
         """
-        if not isinstance(problem, KineticProblemSpec) or not problem.encounters:
+        if not problem.encounters:
             error_msg = 'KineticSolver samples encounter laws, but the problem has none. Use an ODE solver.'
             raise SolverError(error_msg)
         if any(encounter.positions > 1 or not encounter.field.size for encounter in problem.encounters):
             error_msg = (
                 'KineticSolver samples encounters of two densities over a lattice of classes, but the problem has '
-                'encounters at every position of a phase space or without a field. Use ScipyODESolver or RK4Solver.'
+                'encounters at every position of a phase space or without a field. Use ScipyODESolver '
+                'or RungeKuttaSolver.'
             )
             raise SolverError(error_msg)
         rates = any(not SR(value).is_zero() for value in problem.equations.values())
         if rates or problem.events or problem.delays or problem.renewals:
             error_msg = (
                 'KineticSolver samples encounter laws alone, but the problem also has rate laws, events, delays, '
-                'or renewals. Use ScipyODESolver or RK4Solver, which run them together.'
+                'or renewals. Use ScipyODESolver or RungeKuttaSolver, which run them together.'
             )
             raise SolverError(error_msg)
         if not (isinstance(self.n, int) and self.n > 0 and self.dt > 0):
             error_msg = (
-                f'KineticSolver needs a positive integer n and a positive dt, not n = {self.n!r} and '
-                f'dt = {self.dt!r}.'
+                f'KineticSolver needs a positive integer n and a positive dt, not n = {self.n!r} and dt = {self.dt!r}.'
             )
             raise SolverError(error_msg)
         return problem
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem and draw the particles of the initial state.
 
         Args:
@@ -148,7 +129,7 @@ class KineticSolver(Solver):
         for indices, total in zip(self.densities_, totals, strict=True):
             count = round(total / self.mass_)
             weights = x[indices] / total if total > 0 else np.full(indices.size, 1 / indices.size)
-            self._counts[tuple(indices.tolist())] = self.rng_.multinomial(count, weights).astype(np.int64)
+            self._counts[tuple(indices.tolist())] = self.random_state_.multinomial(count, weights).astype(np.int64)
 
     def _get_state(self, x: Array) -> Array:
         """Return a state with every density replaced by its empirical density."""
@@ -165,11 +146,11 @@ class KineticSolver(Solver):
         candidates, fields, outcomes = encounter.entries
         rates = encounter.get_weights(p) * field[fields]
         totals = np.bincount(candidates, rates, minlength=counts.size)
-        movers = self.rng_.binomial(counts, -np.expm1(-totals * step))
+        movers = self.random_state_.binomial(counts, -np.expm1(-totals * step))
         bounds = np.searchsorted(candidates, np.arange(counts.size + 1))
         for activity in np.flatnonzero(movers):
             selected = slice(bounds[activity], bounds[activity + 1])
-            shares = self.rng_.multinomial(movers[activity], rates[selected] / totals[activity])
+            shares = self.random_state_.multinomial(movers[activity], rates[selected] / totals[activity])
             counts[activity] -= movers[activity]
             np.add.at(test, outcomes[selected], shares)
 
@@ -179,7 +160,7 @@ class KineticSolver(Solver):
         field = self._counts[tuple(encounter.field.tolist())] * self.mass_
         test = self._counts[tuple(encounter.test.tolist())]
         candidates, fields, outcomes = encounter.entries
-        births = self.rng_.poisson(counts[candidates] * encounter.get_weights(p) * field[fields] * step)
+        births = self.random_state_.poisson(counts[candidates] * encounter.get_weights(p) * field[fields] * step)
         np.add.at(test, outcomes, births)
 
     def _destroy(self, encounter: EncounterKernel, p: Array, step: float) -> None:
@@ -187,7 +168,7 @@ class KineticSolver(Solver):
         counts = self._counts[tuple(encounter.candidate.tolist())]
         field = self._counts[tuple(encounter.field.tolist())] * self.mass_
         totals = -encounter.get_rate_matrix(p) @ field
-        counts -= self.rng_.binomial(counts, -np.expm1(-totals * step))
+        counts -= self.random_state_.binomial(counts, -np.expm1(-totals * step))
 
     def _apply_bilinear(self, encounter: EncounterKernel, p: Array, step: float) -> None:
         """Add the particles of a positive rate, or remove those of a negative rate.

@@ -17,9 +17,14 @@ RUNS = 20_000
 STEP = 0.1
 
 
-def _irreversibility(kind: str, source: object, **settings: object) -> IrreversibilityResult:
+def _irreversibility(
+    kind: str,
+    source: object,
+    random_state: int | None = None,
+    **settings: object,
+) -> IrreversibilityResult:
     """Return the irreversibility analysis of a source for one kind, run."""
-    return irreversibility(source, kind=kind, **settings)
+    return irreversibility(source, kind=kind, kind_params=settings, random_state=random_state)
 
 
 def _chain(matrix: np.ndarray, steps: int, rng: np.random.Generator) -> np.ndarray:
@@ -117,8 +122,8 @@ def test_entropy_production_rejects_one_way_jumps():
         _irreversibility('fluctuation-theorem', [1.0, 2.0])
     with pytest.raises(AnalysisError, match='needs rates'):
         irreversibility([0, 1, 0, 1], kind='jump-entropy-production')
-    with pytest.raises(AnalysisError, match='does not read bins'):
-        irreversibility([0, 1, 0, 1], kind='entropy-production', bins=10)
+    with pytest.raises(AnalysisError, match="does not read 'bins'"):
+        irreversibility([0, 1, 0, 1], kind='entropy-production', kind_params={'bins': 10})
     with pytest.raises(AnalysisError, match='duration'):
         _irreversibility('jump-entropy-production', [0, 1, 0], rates=[[0, 2], [1, 0]])
 
@@ -135,7 +140,7 @@ def _walker_currents(forward, backward, duration, paths, seed):
     system.prepare()
     currents = []
     for index in range(paths):
-        trajectory = system.simulate(until=duration, dt=duration, random_state=seed + index)
+        trajectory = system.set_params(random_state=seed + index).prepare().simulate(until=duration, dt=duration)
         currents.append(trajectory.get_values('walker.ahead')[-1] - trajectory.get_values('walker.behind')[-1])
     return np.asarray(currents)
 
@@ -184,7 +189,7 @@ def test_fluctuation_dissipation_ratio_in_equilibrium():
     rng = np.random.default_rng(0)
     lags = np.arange(31)
     unperturbed = _ornstein_uhlenbeck(rng, 1031, 0.0, 1000)
-    curves = correlation(unperturbed, kind='two-time', waiting=[100, 1000], lags=lags).correlation
+    curves = correlation(unperturbed, kind='two-time', kind_params={'waiting': [100, 1000], 'lags': lags}).correlation
     perturbed = _ornstein_uhlenbeck(np.random.default_rng(0), 1031, 0.1, 1000)
     ratio = _irreversibility(
         'fluctuation-dissipation',

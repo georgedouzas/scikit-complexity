@@ -13,6 +13,7 @@ from SALib.sample import sobol as sobol_sample
 from scipy.stats import qmc
 
 from ..errors import ValidationError
+from ..types import check_random_state
 from .types import Bounds, Row
 
 DESIGNS = ('grid', 'random', 'latin_hypercube', 'sobol')
@@ -23,7 +24,7 @@ def _get_rows(
     parameters: Bounds | Sequence[Mapping[str, object]],
     design: str,
     n: int,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
     integers: Iterable[str] = (),
 ) -> list[Row]:
     """Return the rows of a sweep.
@@ -42,7 +43,7 @@ def _get_rows(
             The number of rows of a sampled design.
 
         random_state:
-            The seed of the samples.
+            The seed or the generator of the samples.
 
         integers:
             The names whose samples are integers, drawn from the integers within their pair of bounds.
@@ -75,7 +76,7 @@ def _get_rows(
         raise ValidationError(error_msg)
     bounds = _check_bounds(parameters)
     if design == 'random':
-        uniform = np.random.default_rng(random_state).random((n, len(bounds)))
+        uniform = check_random_state(random_state).random((n, len(bounds)))
     elif design == 'latin_hypercube':
         uniform = qmc.LatinHypercube(d=len(bounds), seed=random_state).random(n)
     else:
@@ -198,7 +199,12 @@ def _scale(
     return [{name: float(column[row]) for name, column in columns.items()} for row in range(uniform.shape[0])]
 
 
-def _get_sensitivity_rows(bounds: Bounds, method: str, n: int, random_state: int | None) -> list[Row]:
+def _get_sensitivity_rows(
+    bounds: Bounds,
+    method: str,
+    n: int,
+    random_state: int | np.random.Generator | None,
+) -> list[Row]:
     """Return the rows a sensitivity method reads.
 
     SALib gives Morris trajectories and Saltelli's sample. - `'oat'`: two rows per name, at its lower and then at its
@@ -216,7 +222,7 @@ def _get_sensitivity_rows(bounds: Bounds, method: str, n: int, random_state: int
             The number of Morris trajectories or of base points.
 
         random_state:
-            The seed of the samples.
+            The seed or the generator of the samples.
 
     Returns:
         rows:

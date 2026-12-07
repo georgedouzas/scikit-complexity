@@ -6,7 +6,7 @@
 from abc import abstractmethod
 
 from ...errors import BackendError, ContextError
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ._solver import Solver
 
 
@@ -45,7 +45,7 @@ class ExternalSolver(Solver):
         raise NotImplementedError
 
     @abstractmethod
-    def _get_unsupported(self, problem: ProblemSpec) -> list[str]:
+    def _get_unsupported(self, problem: Problem) -> list[str]:
         """Return a description of every component of a problem the library cannot run.
 
         The components are elements, interactions, or laws.
@@ -65,10 +65,10 @@ class ExternalSolver(Solver):
         raise NotImplementedError
 
     @abstractmethod
-    def _build(self, problem: ProblemSpec) -> None:
+    def _build(self, problem: Problem) -> None:
         """Build the library system of a supported problem.
 
-        Its seeds are drawn from the generator `rng_`.
+        Its seeds are drawn from the generator `random_state_`.
 
         Args:
             problem:
@@ -80,7 +80,7 @@ class ExternalSolver(Solver):
         """
         raise NotImplementedError
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Check that the library supports a problem and build its system.
 
         Args:
@@ -95,10 +95,11 @@ class ExternalSolver(Solver):
                 The problem has a form, a complex state, an element, an interaction, or a law the library cannot run.
         """
         if context is None:
-            error_msg = 'A solver prepares on a compiled problem. Pass the problem to `prepare`.'
+            error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
         problem = context
-        forms = {self._get_form(), *self._get_forms()}
+        tags = self.get_tags().solver_tags
+        forms = set() if tags is None else {tags.form, *tags.other_forms}
         unsupported = [] if problem.form in forms else [f'the {problem.form} form']
         unsupported += [f'the complex state {entry.name}' for entry in problem.states.entries if entry.is_complex]
         unsupported += self._get_unsupported(problem)

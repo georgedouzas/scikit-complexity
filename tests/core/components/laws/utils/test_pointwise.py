@@ -33,12 +33,11 @@ def _rate_system(label, state, rate, backend='auto', size=None, **values):
         roles={'target': label},
         laws=lambda s: [RateLaw(getattr(s.target, state).diff(s.t), rate(s))],
     )
-    return System(elements=[Element(label, values=values, size=size)], interactions=[laws], backend=backend)
+    return System(elements=[Element(label, values=values, n_members=size)], interactions=[laws], backend=backend)
 
 
 def _rates(function, backend):
     """Return the rate of every member of a group whose rate is a function of its state."""
-
     system = _rate_system('g', 'x', lambda s: function(s.target.x), backend, VALUES.size, x=VALUES)
     problem = system.prepare()._problem
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
@@ -93,7 +92,7 @@ def test_stop_gradient_stops_gradients_on_jax():
     """Test that the JAX printer lowers `stop_gradient` so the value is kept and its gradient is zero."""
     t, x = var('t'), var('x')
     printer = ExpressionPrinter('jax', time=t, compiled=True).prepare([x])
-    function = ExpressionPrinter._get_function_of(printer.run([x * stop_gradient(x**2)]).code_)
+    function = ExpressionPrinter._get_function_of(printer.apply([x * stop_gradient(x**2)]).code_)
     value, gradient = jax.value_and_grad(lambda y: function(0.0, y)[0])(3.0)
     assert (float(value), float(gradient)) == (27.0, 9.0)
 

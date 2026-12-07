@@ -7,7 +7,7 @@ from skcomplex.systems.computer_science.automata import GameOfLifeSystem, LifeRu
 
 def test_life_rule_runs_a_large_board_in_real_time():
     """Test that a 1000 x 1000 Game of Life runs as one fused lookup at more than 30 steps per second."""
-    system = GameOfLifeSystem((1000, 1000)).prepare()
+    system = GameOfLifeSystem(shape=(1000, 1000), random_state=0).prepare()
     system.simulate(until=2, dt=1)
     start = time.perf_counter()
     system.simulate(until=90, dt=1)
@@ -18,8 +18,8 @@ def test_life_rule_runs_a_large_board_in_real_time():
 
 def test_life_rule_shows_its_label_in_the_equations():
     """Test that the equations name the rule by the label of its interaction."""
-    equations = GameOfLifeSystem((10, 10)).prepare().equations_
-    assert equations == {'cells.alive[i]': "rule(neighbors(cells.alive, reduce='each'))"}
+    equations = GameOfLifeSystem(shape=(10, 10), random_state=0).prepare().equations_
+    assert equations == {'cells.alive[i]': "rule(neighbors(cells.alive, kind='each'))"}
 
 
 def test_life_rule_keeps_its_counts():

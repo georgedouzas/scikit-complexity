@@ -6,22 +6,23 @@ The module holds the Langevin field theory of directed percolation coupled to an
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
+
+DIRECTED_PERCOLATION_LANGEVIN_SOLVER = SDESolver(dt=0.01)
 
 
 class ActiveFieldElement(Element):
@@ -102,7 +103,7 @@ class ActivePercolationInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw, NoiseLaw, RateLaw)
+    _law_classes = (UpdateLaw, NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -190,35 +191,56 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         density:
             The mean initial activity, drawn uniformly between 0 and twice this value.
 
-        random_state:
-            The seed or generator of the initial activity.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial activity.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Tian et al. 2022
+        - Henkel, Hinrichsen, and Lübeck 2008
+        - Bonachela and Muñoz 2009
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import DirectedPercolationLangevinSystem
-        >>> system = DirectedPercolationLangevinSystem((8, 8), energy=0.5).prepare().system_
+        >>> system = DirectedPercolationLangevinSystem(shape=(8, 8), energy=0.5).prepare().system_
         >>> float(system.elements[0].nu.mean())
         0.5
     """
 
-    field = 'physics/criticality'
-    topics = ('field', 'absorbing state', 'directed percolation', 'multiplicative noise', 'spde')
-    references = ('Tian et al. 2022', 'Henkel, Hinrichsen, and Lübeck 2008', 'Bonachela and Muñoz 2009')
-    until = 100.0
-    dt = 1.0
+    _topics = ('field', 'absorbing state', 'directed percolation', 'multiplicative noise', 'spde')
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         a: float = -1.0,
         b: float = 1.0,
         c: float = 1.0,
@@ -228,12 +250,29 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         g: float = 0.0,
         energy: float = 1.2,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DIRECTED_PERCOLATION_LANGEVIN_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.a = a
         self.b = b
@@ -244,18 +283,11 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         self.g = g
         self.energy = energy
         self.density = density
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the activity and the energy on a periodic lattice.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the activity and the energy on a periodic lattice."""
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         neurons = ActiveFieldElement(
             'neurons',
             rho=rng.uniform(0.0, 2 * self.density, shape).ravel(),
@@ -273,9 +305,8 @@ class DirectedPercolationLangevinSystem(BaseSystem):
             f=self.f,
             g=self.g,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[neurons],
             interactions=[percolation],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )

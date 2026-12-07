@@ -15,17 +15,20 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, cos, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, SystemView
+from ....core.engine.solvers import BaseSolver, SDESolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 from ..common.particles import POINTS, ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
+
+SDE_SOLVER = SDESolver(dt=0.01)
+DEPOT_BROWNIAN_PARTICLES_SOLVER = SDESolver(dt=0.001)
+INERTIAL_ACTIVE_BROWNIAN_PARTICLES_SOLVER = SDESolver(dt=0.005)
 
 
 class DepotParticleElement(Element):
@@ -44,7 +47,7 @@ class DepotParticleElement(Element):
         e:
             The initial energy of the depots.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -56,7 +59,7 @@ class DepotParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -65,10 +68,10 @@ class DepotParticleElement(Element):
         x: object = (0.0, 0.0),
         v: object = (0.0, 0.0),
         e: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.v = v
         self.e = e
@@ -112,7 +115,7 @@ class DepotPumpingInteraction(Interaction):
         10.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -164,7 +167,7 @@ class InertialActiveParticleElement(Element):
         theta:
             The initial orientations, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -179,7 +182,7 @@ class InertialActiveParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -187,11 +190,11 @@ class InertialActiveParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
 
@@ -234,7 +237,7 @@ class InertialPropulsionInteraction(Interaction):
         0.5
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -287,7 +290,7 @@ class OrnsteinUhlenbeckParticleElement(Element):
         u:
             The initial propulsion velocities, one row per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -299,7 +302,7 @@ class OrnsteinUhlenbeckParticleElement(Element):
         (1.0, 0.0)
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -307,10 +310,10 @@ class OrnsteinUhlenbeckParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         u: object = (0.0, 0.0),
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.u = u
 
@@ -344,7 +347,7 @@ class OrnsteinUhlenbeckPropulsionInteraction(Interaction):
         1.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -382,7 +385,7 @@ class OrnsteinUhlenbeckPropulsionInteraction(Interaction):
 class TumblerView(AgentViewProtocol, Protocol):
     """Run-and-tumble agent as rules see it.
 
-    The agent has its direction and the parameters of its group.
+    The agent has its point and its direction.
 
     Args:
         agent:
@@ -395,9 +398,6 @@ class TumblerView(AgentViewProtocol, Protocol):
     x: float
     y: float
     theta: float
-    speed: float
-    tumble_rate: float
-    width: float
 
 
 class TumblerElement(Element):
@@ -419,16 +419,7 @@ class TumblerElement(Element):
         theta:
             The initial direction, one per agent or shared.
 
-        speed:
-            The distance run per step.
-
-        tumble_rate:
-            The rate of tumbles per step.
-
-        width:
-            The side of the periodic square.
-
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
         space:
@@ -436,11 +427,11 @@ class TumblerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import TumblerElement
-        >>> TumblerElement('bacterium').speed
-        0.1
+        >>> TumblerElement('bacterium', theta=1.0).theta
+        1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'theta'})
+    _visual = ('agents', {'color_by': 'theta'})
 
     def __init__(
         self,
@@ -449,19 +440,13 @@ class TumblerElement(Element):
         x: object = 0.0,
         y: object = 0.0,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        tumble_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        width: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.theta = theta
-        self.speed = speed
-        self.tumble_rate = tumble_rate
-        self.width = width
 
 
 class RunAndTumbleInteraction(Interaction):
@@ -475,20 +460,40 @@ class RunAndTumbleInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The agents, with the points `x` and `y`, the direction `theta`, and the parameters of the run.
+            The agents, with the points `x` and `y` and the direction `theta`.
+
+        speed:
+            The distance run per step, fixed during a run.
+
+        tumble_rate:
+            The rate of tumbles per step, fixed during a run.
+
+        width:
+            The side of the periodic square, fixed during a run.
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import RunAndTumbleInteraction
-        >>> RunAndTumbleInteraction('run', target='bacteria').target
-        'bacteria'
+        >>> RunAndTumbleInteraction('run', target='bacteria', speed=0.2).speed
+        0.2
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        tumble_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        width: Annotated[float, RealSet.open(0, oo)] = 10.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.speed = speed
+        self.tumble_rate = tumble_rate
+        self.width = width
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the run and tumble of every agent as the rule.
@@ -510,10 +515,10 @@ class RunAndTumbleInteraction(Interaction):
             system:
                 The system.
         """
-        agent.x = float(np.mod(agent.x + agent.speed * math.cos(agent.theta), agent.width))
-        agent.y = float(np.mod(agent.y + agent.speed * math.sin(agent.theta), agent.width))
-        if system.rng.random() < -math.expm1(-agent.tumble_rate):
-            agent.theta = float(system.rng.uniform(0.0, 2 * math.pi))
+        agent.x = float(np.mod(agent.x + self.speed * math.cos(agent.theta), self.width))
+        agent.y = float(np.mod(agent.y + self.speed * math.sin(agent.theta), self.width))
+        if system.random_state.random() < -math.expm1(-self.tumble_rate):
+            agent.theta = float(system.random_state.uniform(0.0, 2 * math.pi))
 
 
 class ActiveBrownianParticlesSystem(BaseSystem):
@@ -541,29 +546,50 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         size:
             The side of the square in which the particles start.
 
-        random_state:
-            The seed or generator of the initial positions and orientations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and orientations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Argun et al. 2021
+        - Bechinger et al. 2016
+        - Volpe, Gigan, and Volpe 2014
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveBrownianParticlesSystem
-        >>> ActiveBrownianParticlesSystem(10).prepare().system_.elements[0].size
+        >>> ActiveBrownianParticlesSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'self-propulsion', 'diffusion')
-    references = ('Argun et al. 2021', 'Bechinger et al. 2016', 'Volpe, Gigan, and Volpe 2014')
-    until = 20.0
-    dt = 0.5
+    _topics = ('active matter', 'sde', 'self-propulsion', 'diffusion')
 
     @staticmethod
     def _get_swimmers(
@@ -572,54 +598,63 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         random_state: int | np.random.Generator | None,
     ) -> tuple[Array, Array]:
         """Return uniform positions in a square and uniform orientations."""
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         return rng.uniform(0.0, size, (n_particles, 2)), rng.uniform(0.0, 2 * math.pi, n_particles)
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         speed: float = 3.0,
         D_t: float = 0.1,
         D_r: float = 1.0,
         size: float = 50.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.speed = speed
         self.D_t = D_t
         self.D_r = D_r
         self.size = size
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of active Brownian particles in the plane.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active Brownian particles in the plane."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_particles, self.size, self.random_state)
         swimmers = ActiveParticleElement(
             'swimmers',
             x=positions,
             theta=angles,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[
                 ActiveDiffusionInteraction('diffusion', target='swimmers', D_t=self.D_t, D_r=self.D_r),
                 SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed),
             ],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )
 
 
@@ -650,67 +685,97 @@ class ChiralActiveParticlesSystem(BaseSystem):
         size:
             The side of the square in which the particles start.
 
-        random_state:
-            The seed or generator of the initial positions and orientations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and orientations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bechinger et al. 2016
+        - van Teeffelen and Löwen 2008
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ChiralActiveParticlesSystem
-        >>> ChiralActiveParticlesSystem(10, omega=1.0).prepare().system_.interactions[0].omega
+        >>> ChiralActiveParticlesSystem(n_particles=10, omega=1.0).prepare().system_.interactions[0].omega
         1.0
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'self-propulsion', 'chirality')
-    references = ('Bechinger et al. 2016', 'van Teeffelen and Löwen 2008')
-    until = 20.0
-    dt = 0.5
+    _topics = ('active matter', 'sde', 'self-propulsion', 'chirality')
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         speed: float = 3.0,
         omega: float = 2.0,
         D_t: float = 0.1,
         D_r: float = 0.1,
         size: float = 50.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.speed = speed
         self.omega = omega
         self.D_t = D_t
         self.D_r = D_r
         self.size = size
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of chiral active particles.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of chiral active particles."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_particles, self.size, self.random_state)
         swimmers = ActiveParticleElement(
             'swimmers',
             x=positions,
             theta=angles,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         diffusion = ActiveDiffusionInteraction(
@@ -720,11 +785,10 @@ class ChiralActiveParticlesSystem(BaseSystem):
             D_r=self.D_r,
             omega=self.omega,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[diffusion, SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed)],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )
 
 
@@ -752,70 +816,100 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         size:
             The side of the square in which the particles start.
 
-        random_state:
-            The seed or generator of the initial positions and propulsions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and propulsions.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bechinger et al. 2016
+        - Fodor et al. 2016
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveOrnsteinUhlenbeckParticlesSystem
-        >>> ActiveOrnsteinUhlenbeckParticlesSystem(10, tau=0.5).prepare().system_.interactions[0].tau
+        >>> ActiveOrnsteinUhlenbeckParticlesSystem(n_particles=10, tau=0.5).prepare().system_.interactions[0].tau
         0.5
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'self-propulsion', 'colored noise')
-    references = ('Bechinger et al. 2016', 'Fodor et al. 2016')
-    until = 20.0
-    dt = 0.5
+    _topics = ('active matter', 'sde', 'self-propulsion', 'colored noise')
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         tau: float = 1.0,
         D: float = 1.0,
         D_t: float = 0.0,
         size: float = 50.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.tau = tau
         self.D = D
         self.D_t = D_t
         self.size = size
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of active Ornstein-Uhlenbeck particles in the plane.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of active Ornstein-Uhlenbeck particles in the plane."""
+        rng = check_random_state(self.random_state)
         positions = rng.uniform(0.0, self.size, (self.n_particles, 2))
         propulsion = rng.normal(0.0, math.sqrt(self.D / self.tau), (self.n_particles, 2))
         swimmers = OrnsteinUhlenbeckParticleElement(
             'swimmers',
             x=positions,
             u=propulsion,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[
@@ -827,7 +921,6 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
                     D_t=self.D_t,
                 ),
             ],
-            solver=EulerMaruyamaSolver(dt=0.01),
         )
 
 
@@ -852,71 +945,104 @@ class RunAndTumbleSystem(BaseSystem):
         size:
             The side of the periodic square.
 
-        random_state:
-            The seed or generator of the initial positions and directions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and directions.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Berg 2004
+        - Bechinger et al. 2016
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import RunAndTumbleSystem
-        >>> RunAndTumbleSystem(10).prepare().system_.elements[0].size
+        >>> RunAndTumbleSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'agents', 'bacteria', 'self-propulsion')
-    references = ('Berg 2004', 'Bechinger et al. 2016')
-    until = 100
-    dt = 1
+    _topics = ('active matter', 'agents', 'bacteria', 'self-propulsion')
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         speed: float = 0.1,
         tumble_rate: float = 0.1,
         size: float = 10.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.speed = speed
         self.tumble_rate = tumble_rate
         self.size = size
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of run-and-tumble agents in a periodic square.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of run-and-tumble agents in a periodic square."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_agents, self.size, self.random_state)
         bacteria = TumblerElement(
             'bacteria',
             x=positions[:, 0],
             y=positions[:, 1],
             theta=angles,
+            n_members=self.n_agents,
+            space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
+        )
+        run = RunAndTumbleInteraction(
+            'run',
+            target='bacteria',
             speed=self.speed,
             tumble_rate=self.tumble_rate,
             width=self.size,
-            size=self.n_agents,
-            space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
-        run = RunAndTumbleInteraction('run', target='bacteria')
-        self.system_ = System(self.label, elements=[bacteria], interactions=[run])
+        return System(self.label, elements=[bacteria], interactions=[run])
 
 
 class DepotBrownianParticlesSystem(BaseSystem):
@@ -945,67 +1071,97 @@ class DepotBrownianParticlesSystem(BaseSystem):
         D:
             The intensity of the velocity noise.
 
-        random_state:
-            The seed or generator of the small initial velocities.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the small initial velocities.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Schweitzer, Ebeling, and Tilch 1998
+        - Helbing 2001
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import DepotBrownianParticlesSystem
-        >>> DepotBrownianParticlesSystem(5).prepare().system_.interactions[0].q
+        >>> DepotBrownianParticlesSystem(n_particles=5).prepare().system_.interactions[0].q
         10.0
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'energy depot', 'self-propulsion')
-    references = ('Schweitzer, Ebeling, and Tilch 1998', 'Helbing 2001')
-    until = 10.0
-    dt = 0.1
+    _topics = ('active matter', 'sde', 'energy depot', 'self-propulsion')
 
     def __init__(
         self,
-        n_particles: int = 50,
         *,
+        n_particles: int = 50,
         gamma: float = 20.0,
         q: float = 10.0,
         c: float = 1.0,
         d: float = 10.0,
         D: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DEPOT_BROWNIAN_PARTICLES_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.gamma = gamma
         self.q = q
         self.c = c
         self.d = d
         self.D = D
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of Brownian particles with energy depots.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        velocities = np.random.default_rng(self.random_state).normal(0.0, 0.01, (self.n_particles, 2))
+    def _build_system(self) -> System:
+        """Return the system of Brownian particles with energy depots."""
+        velocities = check_random_state(self.random_state).normal(0.0, 0.01, (self.n_particles, 2))
         walkers = DepotParticleElement(
             'walkers',
             x=np.zeros((self.n_particles, 2)),
             v=velocities,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         pumping = DepotPumpingInteraction(
@@ -1017,11 +1173,10 @@ class DepotBrownianParticlesSystem(BaseSystem):
             d=self.d,
             D=self.D,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[pumping],
-            solver=EulerMaruyamaSolver(dt=0.001),
         )
 
 
@@ -1061,46 +1216,84 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         size:
             The side of the square in which the particles start.
 
-        random_state:
-            The seed or generator of the initial positions and orientations.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and orientations.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Löwen 2020
+        - Scholz et al. 2018
+        - Bechinger et al. 2016
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import InertialActiveBrownianParticlesSystem
-        >>> InertialActiveBrownianParticlesSystem(10).prepare().system_.elements[0].size
+        >>> InertialActiveBrownianParticlesSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'self-propulsion', 'inertia', 'second order')
-    references = ('Löwen 2020', 'Scholz et al. 2018', 'Bechinger et al. 2016')
-    until = 20.0
-    dt = 0.5
+    _topics = ('active matter', 'sde', 'self-propulsion', 'inertia', 'second order')
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         speed: float = 3.0,
         mass: float = 0.5,
         moment: float = 0.1,
         D_t: float = 0.1,
         D_r: float = 1.0,
         size: float = 50.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = INERTIAL_ACTIVE_BROWNIAN_PARTICLES_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.speed = speed
         self.mass = mass
@@ -1108,22 +1301,15 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         self.D_t = D_t
         self.D_r = D_r
         self.size = size
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of active Brownian particles with inertia.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active Brownian particles with inertia."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_particles, self.size, self.random_state)
         swimmers = InertialActiveParticleElement(
             'swimmers',
             x=positions,
             theta=angles,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         propulsion = InertialPropulsionInteraction(
@@ -1135,9 +1321,8 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
             D_t=self.D_t,
             D_r=self.D_r,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[propulsion],
-            solver=EulerMaruyamaSolver(dt=0.005),
         )

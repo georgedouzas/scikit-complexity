@@ -6,29 +6,32 @@ It is set against the food a growing population needs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, Quantity
 
 
 class RiceBalanceElement(Element):
     """Rice land and population of a region.
 
-    It holds the land available for rice and the rice each person needs. The area cultivated grows towards the land
-    available over a planning time and loses a fraction to housing, roads, and industry, and the population grows by
-    births and falls by deaths, through labelled flows of the system.
+    The area cultivated grows towards the land available over a planning time and loses a fraction to housing, roads,
+    and industry, and the population grows by births and falls by deaths, through labelled flows of the system, which
+    hold the rates. The flows of the land hold the yield of rice and those of the people the rice each person needs,
+    which the observables read.
 
     Args:
         label:
@@ -40,31 +43,10 @@ class RiceBalanceElement(Element):
         population:
             The population.
 
-        total_land_available:
-            The land suitable for rice, in hectares.
-
-        planning_time:
-            The years over which the land suitable for rice is to be covered.
-
-        land_fraction_lost:
-            The fraction of the area cultivated lost every year.
-
-        crop_yield:
-            The yield of rice, in tonnes per hectare.
-
-        birth_fraction:
-            The births per person and year.
-
-        life_expectancy:
-            The life expectancy, in years.
-
-        food_per_capita:
-            The rice each person needs, in tonnes per year.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import RiceBalanceElement
-        >>> RiceBalanceElement('region', crop_yield=4.0).crop_yield
-        4.0
+        >>> RiceBalanceElement('region', population=1e6).population
+        1000000.0
     """
 
     def __init__(
@@ -73,39 +55,37 @@ class RiceBalanceElement(Element):
         *,
         area_cultivated: Annotated[float, RealSet.closed_open(0, oo), Quantity('land')] = 68000.0,
         population: Annotated[float, RealSet.closed_open(0, oo), Quantity('people')] = 2800000.0,
-        total_land_available: Annotated[float, RealSet.open(0, oo)] = 120000.0,
-        planning_time: Annotated[float, RealSet.open(0, oo)] = 15.0,
-        land_fraction_lost: Annotated[float, RealSet.closed_open(0, oo)] = 0.00085,
-        crop_yield: Annotated[float, RealSet.closed_open(0, oo)] = 3.2,
-        birth_fraction: Annotated[float, RealSet.closed_open(0, oo)] = 0.025,
-        life_expectancy: Annotated[float, RealSet.open(0, oo)] = 65.0,
-        food_per_capita: Annotated[float, RealSet.open(0, oo)] = 0.18,
     ) -> None:
         super().__init__(label)
         self.area_cultivated = area_cultivated
         self.population = population
-        self.total_land_available = total_land_available
-        self.planning_time = planning_time
-        self.land_fraction_lost = land_fraction_lost
-        self.crop_yield = crop_yield
-        self.birth_fraction = birth_fraction
-        self.life_expectancy = life_expectancy
-        self.food_per_capita = food_per_capita
 
 
 def _get_food_available(s: SimpleNamespace) -> Expression:
-    """Return the rice available, the area cultivated times the yield."""
-    return s.area_cultivated * s.crop_yield
+    """Return the rice available, the area cultivated times the yield of the flows of the land."""
+    return s.region.area_cultivated * s.land.crop_yield
 
 
 def _get_food_required(s: SimpleNamespace) -> Expression:
-    """Return the rice required, the population times the rice per capita."""
-    return s.population * s.food_per_capita
+    """Return the rice required, the population times the rice per capita of the flows of the people."""
+    return s.region.population * s.people.food_per_capita
 
 
 def _get_food_security(s: SimpleNamespace) -> Expression:
     """Return the food security level, the rice available over the rice required."""
     return _get_food_available(s) / _get_food_required(s)
+
+
+OBSERVABLES = tuple(
+    [
+        Observable(f'region.{name}', expression)
+        for name, expression in (
+            ('food_available', _get_food_available),
+            ('food_required', _get_food_required),
+            ('food_security', _get_food_security),
+        )
+    ],
+)
 
 
 class RiceFoodBalanceSystem(BaseSystem):
@@ -155,39 +135,51 @@ class RiceFoodBalanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.economics.resources import RiceFoodBalanceSystem
-        >>> RiceFoodBalanceSystem(planning_time=10.0).prepare().system_.elements[0].planning_time
+        >>> RiceFoodBalanceSystem(planning_time=10.0).prepare().system_.get_params()['land__planning_time']
         10.0
     """
 
-    field = 'economics/resources'
-    topics = ('food security', 'agriculture', 'land use', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
-    until = 100.0
-    dt = 0.25
-    observables = tuple(
-        [
-            Observable(name, expression, element='region')
-            for name, expression in (
-                ('food_available', _get_food_available),
-                ('food_required', _get_food_required),
-                ('food_security', _get_food_security),
-            )
-        ],
-    )
+    _topics = ('food security', 'agriculture', 'land use', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
         self,
+        *,
         area_cultivated: float = 68000.0,
         population: float = 2800000.0,
-        *,
         total_land_available: float = 120000.0,
         planning_time: float = 15.0,
         land_fraction_lost: float = 0.00085,
@@ -196,10 +188,28 @@ class RiceFoodBalanceSystem(BaseSystem):
         life_expectancy: float = 65.0,
         food_per_capita: float = 0.18,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.area_cultivated = area_cultivated
         self.population = population
         self.total_land_available = total_land_available
@@ -210,13 +220,30 @@ class RiceFoodBalanceSystem(BaseSystem):
         self.life_expectancy = life_expectancy
         self.food_per_capita = food_per_capita
 
+    def _check(self) -> None:
+        """Raise an error for a negative yield or a rice per capita that is not positive.
+
+        Raises:
+            ValidationError:
+                The yield is negative or the rice per capita is not positive, named in the message.
+        """
+        super()._check()
+        if self.crop_yield < 0:
+            error_msg = f'The crop_yield of the system {self.label!r} must not be negative, not {self.crop_yield!r}.'
+            raise ValidationError(error_msg)
+        if self.food_per_capita <= 0:
+            error_msg = (
+                f'The food_per_capita of the system {self.label!r} must be positive, not {self.food_per_capita!r}.'
+            )
+            raise ValidationError(error_msg)
+
     @staticmethod
     def _get_area_increase(s: SimpleNamespace) -> Expression:
         """Return the area increase rate.
 
         It is `MAX((total_land_available - area_cultivated) / planning_time, 0)`.
         """
-        gap = (s.target.total_land_available - s.target.area_cultivated) / s.target.planning_time
+        gap = (s.total_land_available - s.target.area_cultivated) / s.planning_time
         return where(gap > 0, gap, 0)
 
     @staticmethod
@@ -225,7 +252,7 @@ class RiceFoodBalanceSystem(BaseSystem):
         area = s.target.area_cultivated
         return [
             RateLaw({area: +1}, RiceFoodBalanceSystem._get_area_increase(s), label='area_increase_rate'),
-            RateLaw({area: -1}, area * s.target.land_fraction_lost, label='land_lost'),
+            RateLaw({area: -1}, area * s.land_fraction_lost, label='land_lost'),
         ]
 
     @staticmethod
@@ -233,25 +260,33 @@ class RiceFoodBalanceSystem(BaseSystem):
         """Return the births and the deaths of the population."""
         population = s.target.population
         return [
-            RateLaw({population: +1}, population * s.target.birth_fraction, label='birth_rate'),
-            RateLaw({population: -1}, population / s.target.life_expectancy, label='death_rate'),
+            RateLaw({population: +1}, population * s.birth_fraction, label='birth_rate'),
+            RateLaw({population: -1}, population / s.life_expectancy, label='death_rate'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        region = RiceBalanceElement(
-            'region',
-            area_cultivated=self.area_cultivated,
-            population=self.population,
-            total_land_available=self.total_land_available,
-            planning_time=self.planning_time,
-            land_fraction_lost=self.land_fraction_lost,
-            crop_yield=self.crop_yield,
-            birth_fraction=self.birth_fraction,
-            life_expectancy=self.life_expectancy,
-            food_per_capita=self.food_per_capita,
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        region = RiceBalanceElement('region', area_cultivated=self.area_cultivated, population=self.population)
+        land = Interaction(
+            'land',
+            roles={'target': 'region'},
+            params={
+                'total_land_available': self.total_land_available,
+                'planning_time': self.planning_time,
+                'land_fraction_lost': self.land_fraction_lost,
+                'crop_yield': self.crop_yield,
+            },
+            laws=self._get_land_flows,
         )
-        land = Interaction('land', roles={'target': 'region'}, laws=self._get_land_flows)
-        people = Interaction('people', roles={'target': 'region'}, laws=self._get_people_flows)
-        self.system_ = System(self.label, elements=[region], interactions=[land, people])
+        people = Interaction(
+            'people',
+            roles={'target': 'region'},
+            params={
+                'birth_fraction': self.birth_fraction,
+                'life_expectancy': self.life_expectancy,
+                'food_per_capita': self.food_per_capita,
+            },
+            laws=self._get_people_flows,
+        )
+
+        return System(self.label, elements=[region], interactions=[land, people])

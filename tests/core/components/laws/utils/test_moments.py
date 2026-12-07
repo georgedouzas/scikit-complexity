@@ -8,7 +8,6 @@ import pytest
 from sage.all__sagemath_symbolics import oo, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -18,7 +17,7 @@ from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 
 CLASSES = 9
 ACTIVITIES = np.linspace(0.0, 1.0, CLASSES)
@@ -121,7 +120,7 @@ def _system():
 def test_moment_of_order_zero_is_the_total():
     """Test that the order-0 moment is the total and higher orders weight the members by their coordinates."""
     f = var('f')
-    assert str(moment(f, 0, ACTIVITIES)) == 'total(f)'
+    assert str(moment(f, 0, ACTIVITIES)) == 'reduction(f)'
     assert 'weights' in str(moment(f, 2, ACTIVITIES))
 
 
@@ -134,14 +133,14 @@ def test_moment_rejects_bad_orders_and_coordinates(order, coordinates):
 
 def test_normalised_start_holds_the_profile():
     """Test that a distribution starts at its profile and its order-0 moment equals the profile's sum."""
-    trajectory = _system().prepare().simulate(until=0, observables=OBSERVABLES, dt=1.0)
+    trajectory = _system().set_params(observables=OBSERVABLES).prepare().simulate(until=0, dt=1.0)
     np.testing.assert_allclose(trajectory.get_values('wealth.x')[0], PROFILE)
     assert trajectory.get_values('density')[0] == pytest.approx(PROFILE.sum())
 
 
 def test_mean_activity_is_recorded_at_every_frame():
     """Test that the mean activity moment is the activity-weighted sum divided by the density at every frame."""
-    trajectory = _system().prepare().simulate(until=5, observables=OBSERVABLES, dt=0.5)
+    trajectory = _system().set_params(observables=OBSERVABLES).prepare().simulate(until=5, dt=0.5)
     states = np.asarray(trajectory.get_values('wealth.x'))
     expected = states @ ACTIVITIES / states.sum(axis=1)
     np.testing.assert_allclose(trajectory.get_values('mean_activity'), expected, rtol=1e-12)

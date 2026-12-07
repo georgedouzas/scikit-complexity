@@ -3,8 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, cast
 
@@ -20,123 +19,28 @@ from pymoo.core.termination import NoTermination
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, pi
 from sage.sets.real_set import RealSet
 
-from ....core.base import BaseSpec
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from ....core.components.laws.utils import where
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.components.types import SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 SEEDS = 2**31
 ANNEALING = 'annealing'
 COOLED = 1e-3
 N_DIM = 2
-
-
-@dataclass(frozen=True)
-class DifferentialEvolutionSpec(BaseSpec):
-    """Settings of differential evolution.
-
-    Args:
-        variant:
-            The scheme of pymoo's differential evolution, such as `'DE/best/1/bin'`, its default.
-
-        weight:
-            The differential weight of the mutation, by default that of pymoo.
-
-        crossover:
-            The crossover probability, by default that of pymoo.
-
-    Examples:
-        >>> from skcomplex.systems.computer_science.evolutionary_computation import DifferentialEvolutionSpec
-        >>> DifferentialEvolutionSpec().variant
-        'DE/best/1/bin'
-    """
-
-    variant: str = 'DE/best/1/bin'
-    weight: float = 0.5
-    crossover: float = 0.2
-
-
-@dataclass(frozen=True)
-class ParticleSwarmSpec(BaseSpec):
-    """Settings of particle swarm optimisation.
-
-    Args:
-        inertia:
-            The weight of the previous velocity.
-
-        cognitive:
-            The attraction to the best position of a particle.
-
-        social:
-            The attraction to the best position of the swarm.
-
-    Examples:
-        >>> from skcomplex.systems.computer_science.evolutionary_computation import ParticleSwarmSpec
-        >>> ParticleSwarmSpec().inertia
-        0.9
-    """
-
-    inertia: float = 0.9
-    cognitive: float = 2.0
-    social: float = 2.0
-
-
-@dataclass(frozen=True)
-class EvolutionStrategySpec(BaseSpec):
-    """Settings of an evolution strategy.
-
-    Args:
-        offspring:
-            The number of offspring per generation, or `None` for pymoo's default.
-
-    Examples:
-        >>> from skcomplex.systems.computer_science.evolutionary_computation import EvolutionStrategySpec
-        >>> EvolutionStrategySpec(offspring=200).offspring
-        200
-    """
-
-    offspring: int | None = None
-
-
-@dataclass(frozen=True)
-class CovarianceAdaptationSpec(BaseSpec):
-    """Settings of covariance matrix adaptation.
-
-    Args:
-        sigma:
-            The initial step size, relative to the box of the candidates.
-
-    Examples:
-        >>> from skcomplex.systems.computer_science.evolutionary_computation import CovarianceAdaptationSpec
-        >>> CovarianceAdaptationSpec().sigma
-        0.1
-    """
-
-    sigma: float = 0.1
-
-
-ALGORITHM_SPECS = (DifferentialEvolutionSpec, ParticleSwarmSpec, EvolutionStrategySpec, CovarianceAdaptationSpec)
-ALGORITHMS: dict[
-    str,
-    DifferentialEvolutionSpec | ParticleSwarmSpec | EvolutionStrategySpec | CovarianceAdaptationSpec,
-] = {
-    'differential-evolution': DifferentialEvolutionSpec(),
-    'particle-swarm': ParticleSwarmSpec(),
-    'evolution-strategy': EvolutionStrategySpec(),
-    'covariance-adaptation': CovarianceAdaptationSpec(),
+ALGORITHMS: dict[str, dict[str, object]] = {
+    'differential-evolution': {'variant': 'DE/best/1/bin', 'weight': 0.5, 'crossover': 0.2},
+    'particle-swarm': {'inertia': 0.9, 'cognitive': 2.0, 'social': 2.0},
+    'evolution-strategy': {'offspring': None},
+    'covariance-adaptation': {'sigma': 0.1},
 }
-
-
-type AlgorithmSpec = DifferentialEvolutionSpec | ParticleSwarmSpec | EvolutionStrategySpec | CovarianceAdaptationSpec
 
 
 class OptimizationInteraction(Interaction):
@@ -164,28 +68,46 @@ class OptimizationInteraction(Interaction):
             The lower and the upper bounds of the box, each a number or one number per component.
 
         algorithm:
-            The settings of the algorithm, which select it.
+            The pymoo algorithm, `'differential-evolution'`, `'particle-swarm'`, `'evolution-strategy'`, or
+            `'covariance-adaptation'`.
+
+        algorithm_params:
+            The settings of the algorithm, or `None` for the defaults of `ALGORITHMS`. Differential evolution takes
+            `variant`, the scheme of pymoo such as `'DE/best/1/bin'`, `weight`, the differential weight, and
+            `crossover`, the crossover probability. Particle swarm takes `inertia`, the weight of the previous
+            velocity, and `cognitive` and `social`, the attractions to the best positions of a particle and of the
+            swarm. An evolution strategy takes `offspring`, the number of offspring per generation or `None` for the
+            default of pymoo. Covariance matrix adaptation takes `sigma`, the initial step size relative to the box.
 
         phase:
             The name of the phase of the step the rule runs in, or `None` for the default phase.
 
     Raises:
         ValidationError:
-            The algorithm is not an algorithm spec, or the objective is not callable, raised by `prepare`.
+            The algorithm is unknown, `algorithm_params` holds a key the algorithm does not take, or the objective is
+            not callable, raised by `prepare`.
 
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import OptimizationInteraction
         >>> objective = lambda values: (values**2).sum(axis=1)
-        >>> search = OptimizationInteraction('search', target='swarm', state='x', objective=objective, bounds=(-1, 1))
-        >>> search.label
-        'search'
+        >>> search = OptimizationInteraction(
+        ...     'search',
+        ...     target='swarm',
+        ...     state='x',
+        ...     objective=objective,
+        ...     bounds=(-1, 1),
+        ...     algorithm='particle-swarm',
+        ...     algorithm_params={'inertia': 0.7},
+        ... )
+        >>> search.algorithm
+        'particle-swarm'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('best', 'mean')
+    _reports: ClassVar[tuple[str, ...]] = ('best', 'mean')
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
-    draws = True
+    _draws = True
 
     def __init__(
         self,
@@ -195,7 +117,8 @@ class OptimizationInteraction(Interaction):
         state: str,
         objective: Callable[[Array], npt.ArrayLike],
         bounds: tuple[npt.ArrayLike, npt.ArrayLike],
-        algorithm: AlgorithmSpec = DifferentialEvolutionSpec(),
+        algorithm: str = 'differential-evolution',
+        algorithm_params: Mapping[str, object] | None = None,
         phase: str | None = None,
     ) -> None:
         super().__init__(label)
@@ -204,20 +127,34 @@ class OptimizationInteraction(Interaction):
         self.objective = objective
         self.bounds = bounds
         self.algorithm = algorithm
+        self.algorithm_params = algorithm_params
         self.phase = phase
 
-    def _check_arguments(self) -> None:
-        """Raise an error for an algorithm that is not a spec or an uncallable objective.
+    def _get_setting(self, name: str) -> object:
+        """Return a setting of the algorithm, from `algorithm_params` or else its default."""
+        params = self.algorithm_params if isinstance(self.algorithm_params, Mapping) else {}
+        return params.get(name, ALGORITHMS[self.algorithm][name])
+
+    def _check_algorithm_params(self) -> None:
+        """Raise an error for `algorithm_params` that are no dict or hold a key the algorithm does not take.
 
         Raises:
             ValidationError:
-                The algorithm is not an algorithm spec, or the objective is not callable.
+                The settings are no dict or hold an unknown key.
         """
-        super()._check_arguments()
-        if not isinstance(self.algorithm, ALGORITHM_SPECS):
-            names = ', '.join(item.__name__ for item in ALGORITHM_SPECS)
-            error_msg = f'The algorithm {self.algorithm!r} of {self.label!r} is no algorithm spec. Use one of {names}.'
-            raise ValidationError(error_msg)
+        settings = ALGORITHMS[self.algorithm]
+        self._check_option_params('algorithm_params', self.algorithm_params, 'algorithm', self.algorithm, settings)
+
+    def _check(self) -> None:
+        """Raise an error for an unknown algorithm, bad settings, or an uncallable objective.
+
+        Raises:
+            ValidationError:
+                The algorithm is unknown, its settings are invalid, or the objective is not callable.
+        """
+        super()._check()
+        self._check_variant('algorithm', self.algorithm, ALGORITHMS)
+        self._check_algorithm_params()
         if not callable(self.objective):
             error_msg = f'The objective of {self.label!r} must be a function of the array of candidates.'
             raise ValidationError(error_msg)
@@ -232,50 +169,50 @@ class OptimizationInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._advance, phase=self.phase)]
 
-    def _get_differential_evolution(self, spec: DifferentialEvolutionSpec, candidates: Array) -> Algorithm:
+    def _get_differential_evolution(self, candidates: Array) -> Algorithm:
         """Return differential evolution from the candidates."""
         return DE(
             pop_size=len(candidates),
             sampling=candidates,
-            variant=spec.variant,
-            F=spec.weight,
-            CR=spec.crossover,
+            variant=self._get_setting('variant'),
+            F=self._get_setting('weight'),
+            CR=self._get_setting('crossover'),
         )
 
-    def _get_particle_swarm(self, spec: ParticleSwarmSpec, candidates: Array) -> Algorithm:
+    def _get_particle_swarm(self, candidates: Array) -> Algorithm:
         """Return particle swarm optimisation from the candidates."""
         return PSO(
             pop_size=len(candidates),
             sampling=candidates,
-            w=spec.inertia,
-            c1=spec.cognitive,
-            c2=spec.social,
+            w=self._get_setting('inertia'),
+            c1=self._get_setting('cognitive'),
+            c2=self._get_setting('social'),
             adaptive=False,
         )
 
-    def _get_evolution_strategy(self, spec: EvolutionStrategySpec, candidates: Array) -> Algorithm:
+    def _get_evolution_strategy(self, candidates: Array) -> Algorithm:
         """Return an evolution strategy from the candidates."""
-        return ES(pop_size=len(candidates), n_offsprings=spec.offspring, sampling=candidates)
+        return ES(pop_size=len(candidates), n_offsprings=self._get_setting('offspring'), sampling=candidates)
 
-    def _get_covariance_adaptation(self, spec: CovarianceAdaptationSpec, candidates: Array) -> Algorithm:
+    def _get_covariance_adaptation(self, candidates: Array) -> Algorithm:
         """Return covariance matrix adaptation from the mean of the candidates."""
-        return CMAES(x0=candidates.mean(axis=0), sigma=spec.sigma, pop_size=len(candidates))
+        return CMAES(x0=candidates.mean(axis=0), sigma=self._get_setting('sigma'), pop_size=len(candidates))
 
     def _get_algorithm(self, candidates: Array, seed: int) -> Algorithm:
-        """Return the algorithm of the spec.
+        """Return the named algorithm.
 
         It is set up on the box of the candidates with a seed.
         """
-        makers: dict[type, Callable[..., Algorithm]] = {
-            DifferentialEvolutionSpec: self._get_differential_evolution,
-            ParticleSwarmSpec: self._get_particle_swarm,
-            EvolutionStrategySpec: self._get_evolution_strategy,
-            CovarianceAdaptationSpec: self._get_covariance_adaptation,
+        makers: dict[str, Callable[[Array], Algorithm]] = {
+            'differential-evolution': self._get_differential_evolution,
+            'particle-swarm': self._get_particle_swarm,
+            'evolution-strategy': self._get_evolution_strategy,
+            'covariance-adaptation': self._get_covariance_adaptation,
         }
         size = candidates.shape[1]
         lower, upper = (np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in self.bounds)
         problem = Problem(n_var=size, n_obj=1, xl=lower, xu=upper)
-        algorithm = makers[type(self.algorithm)](self.algorithm, candidates)
+        algorithm = makers[self.algorithm](candidates)
         algorithm.setup(problem, termination=NoTermination(), seed=seed, verbose=False)
         return algorithm
 
@@ -300,7 +237,7 @@ class OptimizationInteraction(Interaction):
         agents = system.get_agents(self.target)
         if 'algorithm' not in system.storage:
             candidates = np.array([getattr(agent, self.state) for agent in agents], dtype=float)
-            seed = int(system.rng.integers(SEEDS))
+            seed = int(system.random_state.integers(SEEDS))
             system.storage.update(algorithm=self._get_algorithm(candidates, seed), best=np.inf)
         algorithm = cast(Algorithm, system.storage['algorithm'])
         if not algorithm.has_next():
@@ -451,7 +388,7 @@ class SearchCandidateElement(Element):
         x:
             The vector of the candidate, one row per candidate.
 
-        size:
+        n_members:
             The number of candidates, or `None` for one.
 
     Examples:
@@ -460,8 +397,8 @@ class SearchCandidateElement(Element):
         (0.0, 1.0)
     """
 
-    def __init__(self, label: str, x: npt.ArrayLike = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, x: npt.ArrayLike = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -486,7 +423,7 @@ class RunningBestInteraction(Interaction):
         'search/lowest'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -577,6 +514,10 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             `'differential-evolution'`, `'particle-swarm'`, `'evolution-strategy'`, `'covariance-adaptation'`, or
             `'annealing'`.
 
+        algorithm_params:
+            The settings of a population optimiser, as `algorithm_params` of `OptimizationInteraction`, or `None` for
+            its defaults. Annealing takes none, and reads `temperature`, `width`, and `generations`.
+
         landscape:
             `'rastrigin'` or `'rosenbrock'`.
 
@@ -589,55 +530,95 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         generations:
             The number of steps over which annealing cools.
 
-        random_state:
-            The seed or generator of the initial candidates.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
-            The algorithm or the landscape is unknown.
+            The algorithm or the landscape is unknown, or annealing is given `algorithm_params`.
+
+    References:
+        - Raman 2021
+        - Storn and Price 1997
+        - Kirkpatrick, Gelatt, and Vecchi 1983
 
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import EvolutionaryOptimisersSystem
-        >>> EvolutionaryOptimisersSystem(10).prepare().system_.interactions[0].label
+        >>> EvolutionaryOptimisersSystem(n_candidates=10, random_state=0).prepare().system_.interactions[0].label
         'search'
     """
 
-    field = 'computer_science/evolutionary_computation'
-    topics = ('optimisation', 'evolutionary algorithm', 'annealing', 'fitness landscape')
-    references = ('Raman 2021', 'Storn and Price 1997', 'Kirkpatrick, Gelatt, and Vecchi 1983')
-    until = 100
+    _topics = ('optimisation', 'evolutionary algorithm', 'annealing', 'fitness landscape')
 
     def __init__(
         self,
-        n_candidates: int = 40,
         *,
+        n_candidates: int = 40,
         algorithm: str = 'differential-evolution',
+        algorithm_params: Mapping[str, object] | None = None,
         landscape: str = 'rastrigin',
         temperature: float = 5.0,
         width: float = 0.5,
         generations: float = 100.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_candidates = n_candidates
         self.algorithm = algorithm
+        self.algorithm_params = algorithm_params
         self.landscape = landscape
         self.temperature = temperature
         self.width = width
         self.generations = generations
-        self.random_state = random_state
 
     def _get_annealing(self, start: Array, energy: Callable[[SimpleNamespace], Expression]) -> System:
         """Return candidates that anneal one state at a time, and the best-energy element.
@@ -665,7 +646,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         solver = MetropolisSolver(
             moves={'candidates.x': 'gaussian', 'candidates.y': 'gaussian'},
             schedule='colored',
-            neighborhood=RadiusNeighborhood(1, metric='manhattan'),
+            neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
             width=self.width,
         )
         return System(
@@ -677,9 +658,8 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             interactions=[RunningBestInteraction('update', target='tracker/record', source='search/lowest')],
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if (self.algorithm not in ALGORITHMS and self.algorithm != ANNEALING) or self.landscape not in LANDSCAPES:
             names = ', '.join((*ALGORITHMS, ANNEALING))
             error_msg = (
@@ -687,20 +667,26 @@ class EvolutionaryOptimisersSystem(BaseSystem):
                 f'Use one of {names}, and one of {", ".join(LANDSCAPES)}.'
             )
             raise ValidationError(error_msg)
+        if self.algorithm == ANNEALING and self.algorithm_params:
+            error_msg = (
+                f'EvolutionaryOptimisersSystem has algorithm_params={self.algorithm_params!r} with annealing. '
+                'Annealing takes no algorithm_params. Set temperature, width, and generations instead.'
+            )
+            raise ValidationError(error_msg)
         energy, objective, bound = LANDSCAPES[self.landscape]
-        start = np.random.default_rng(self.random_state).uniform(-bound, bound, (self.n_candidates, N_DIM))
+        start = check_random_state(self.random_state).uniform(-bound, bound, (self.n_candidates, N_DIM))
         if self.algorithm == ANNEALING:
             member = MEMBER_ENERGIES[self.landscape]
-            self.observables_ = (Observable('search/lowest', member, group='candidates', reduce='min'),)
-            self.system_ = self._get_annealing(start, energy)
-            return
-        candidates = SearchCandidateElement('candidates', x=start, size=self.n_candidates)
+            lowest = Observable('search/lowest', member, group='candidates', kind='min')
+            return self._get_annealing(start, energy).set_params(observables=(lowest,))
+        candidates = SearchCandidateElement('candidates', x=start, n_members=self.n_candidates)
         search = OptimizationInteraction(
             'search',
             target='candidates',
             state='x',
             objective=objective,
             bounds=(-bound, bound),
-            algorithm=ALGORITHMS[self.algorithm],
+            algorithm=self.algorithm,
+            algorithm_params=self.algorithm_params,
         )
-        self.system_ = System(self.label, elements=[candidates], interactions=[search])
+        return System(self.label, elements=[candidates], interactions=[search])

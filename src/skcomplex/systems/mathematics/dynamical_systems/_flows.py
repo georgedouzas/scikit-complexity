@@ -6,20 +6,25 @@ The module covers chaotic and conservative flows, delayed feedback, and singular
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
-from sage.all__sagemath_symbolics import abs_symbolic, sin
+import numpy as np
+from sage.all__sagemath_symbolics import abs_symbolic, oo, sin
+from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.flows._rossler import RosslerInteraction
+
+PAIR = 2
 
 
 class LangfordInteraction(Interaction):
@@ -59,7 +64,7 @@ class LangfordInteraction(Interaction):
         3.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -118,7 +123,7 @@ class MixedFlowInteraction(Interaction):
         'flow'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'flow') -> None:
         super().__init__(label)
@@ -158,7 +163,7 @@ class NoseHooverInteraction(Interaction):
         'oscillator'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'oscillator') -> None:
         super().__init__(label)
@@ -177,7 +182,7 @@ class NoseHooverInteraction(Interaction):
 
 
 class LorenzElement(Element):
-    """An element with the three states of the Lorenz flow and its parameters.
+    """An element with the three states of the Lorenz flow.
 
     `LorenzInteraction` gives the flow `x' = sigma (y - x)`, `y' = x (rho - z) - y`, `z' = x y - beta z`.
 
@@ -194,18 +199,9 @@ class LorenzElement(Element):
         z:
             The initial deviation of the vertical temperature profile.
 
-        sigma:
-            The Prandtl number.
-
-        rho:
-            The Rayleigh number relative to its critical value.
-
-        beta:
-            The geometric factor.
-
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzElement
-        >>> LorenzElement('lorenz', rho=20.0).rho
+        >>> LorenzElement('lorenz', z=20.0).z
         20.0
     """
 
@@ -216,23 +212,17 @@ class LorenzElement(Element):
         x: float = 1.0,
         y: float = 1.0,
         z: float = 1.0,
-        sigma: float = 10.0,
-        rho: float = 28.0,
-        beta: float = 8 / 3,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.z = z
-        self.sigma = sigma
-        self.rho = rho
-        self.beta = beta
 
 
 class LorenzInteraction(Interaction):
     """The Lorenz flow of the three states of the element it binds.
 
-    The flow is `x' = sigma (y - x)`, `y' = x (rho - z) - y`, `z' = x y - beta z`, with the parameters of the element.
+    The flow is `x' = sigma (y - x)`, `y' = x (rho - z) - y`, `z' = x y - beta z`.
     For `sigma = 10`, `rho = 28`, and `beta = 8/3` its runs never settle and never repeat, the strange attractor of
     Lorenz. Lorenz derived it from convection in the atmosphere, it models a laser and a water wheel, and it drives a
     response system in studies of chaotic synchronization.
@@ -242,36 +232,57 @@ class LorenzInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the element with the states `x`, `y`, and `z` and the parameters `sigma`, `rho`, and `beta`.
+            The path of the element with the states `x`, `y`, and `z`.
+
+        sigma:
+            The Prandtl number.
+
+        rho:
+            The Rayleigh number relative to its critical value.
+
+        beta:
+            The geometric factor.
 
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzElement, LorenzInteraction
-        >>> lorenz = LorenzElement('lorenz', x=0.0, y=0.0, z=2.0, beta=0.5)
-        >>> system = System(elements=[lorenz], interactions=[LorenzInteraction('flow', target='lorenz')]).prepare()
-        >>> [round(float(value), 4) for value in system.simulate(until=1.0, dt=0.5).get_values('lorenz.z')]
+        >>> lorenz = LorenzElement('lorenz', x=0.0, y=0.0, z=2.0)
+        >>> flow = LorenzInteraction('flow', target='lorenz', beta=0.5)
+        >>> system = System(elements=[lorenz], interactions=[flow], until=1.0, dt=0.5).prepare()
+        >>> [round(float(value), 4) for value in system.simulate().get_values('lorenz.z')]
         [2.0, 1.5576, 1.2131]
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'lorenz') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'lorenz',
+        sigma: float = 10.0,
+        rho: float = 28.0,
+        beta: float = 8 / 3,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.sigma = sigma
+        self.rho = rho
+        self.beta = beta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the three modes as the laws.
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
         s = context.target
         self.laws_: list[BaseLaw] = [
-            RateLaw(s.x, s.sigma * (s.y - s.x)),
-            RateLaw(s.y, s.x * (s.rho - s.z) - s.y),
-            RateLaw(s.z, s.x * s.y - s.beta * s.z),
+            RateLaw(s.x, context.sigma * (s.y - s.x)),
+            RateLaw(s.y, s.x * (context.rho - s.z) - s.y),
+            RateLaw(s.z, s.x * s.y - context.beta * s.z),
         ]
 
 
@@ -304,38 +315,79 @@ class LorenzSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lorenz 1963
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
-        >>> LorenzSystem(rho=20.0).prepare().system_.elements[0].rho
+        >>> LorenzSystem(rho=20.0).prepare().system_.get_params()['flow__rho']
         20.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'strange attractor')
-    references = ('Lorenz 1963', 'Datseris and Parlitz 2022')
-    until = 50.0
-    dt = 0.01
+    _topics = ('chaos', 'ode', 'strange attractor')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         y: float = 1.0,
         z: float = 1.0,
-        *,
         sigma: float = 10.0,
         rho: float = 28.0,
         beta: float = 8 / 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -343,26 +395,89 @@ class LorenzSystem(BaseSystem):
         self.rho = rho
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z)
+        flow = LorenzInteraction('flow', sigma=self.sigma, rho=self.rho, beta=self.beta)
+        return System(self.label, elements=[lorenz], interactions=[flow])
+
+
+class DiffusiveCouplingInteraction(Interaction):
+    """Diffusive coupling of a state of one element to the same state of another.
+
+    The coupling is `x_t' += k (x_s - x_t)`.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        source:
+            The path of the element whose state the coupling reads.
+
+        target:
+            The path of the element whose state the coupling changes.
+
+        state:
+            The name of the coupled state.
+
+        k:
+            The coupling strength.
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.dynamical_systems import DiffusiveCouplingInteraction
+        >>> DiffusiveCouplingInteraction('coupling', source='a', target='b', k=0.5).k
+        0.5
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        source: Role,
+        target: Role,
+        state: str = 'y',
+        k: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+    ) -> None:
+        super().__init__(label)
+        self.source = source
+        self.target = target
+        self.state = state
+        self.k = k
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rate `k (x_s - x_t)` of the state of the target.
+
+        Args:
+            context:
+                The namespace of the source, the target, the time `t`, and the parameters.
+        """
         super()._prepare(context)
-        lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z, sigma=self.sigma, rho=self.rho, beta=self.beta)
-        self.system_ = System(self.label, elements=[lorenz], interactions=[LorenzInteraction('flow')])
+        x = getattr(context.target, self.state)
+        self.laws_ = [RateLaw(x.diff(context.t), context.k * (getattr(context.source, self.state) - x))]
 
 
 class RosslerSystem(BaseSystem):
-    """The Rössler system.
+    """The Rössler system, one chaotic flow or copies of it coupled on a ring.
 
-    It is a chaotic flow with one folded band for its standard parameters.
+    It is a chaotic flow with one folded band for its standard parameters. One flow, `n_oscillators=1`, has the states
+    `rossler.x`, `rossler.y`, and `rossler.z`.
 
-    The system has the states `rossler.x`, `rossler.y`, and `rossler.z`.
+    Copies of the flow on a ring, `n_oscillators` above 1, are diffusively coupled through their second coordinate.
+    Copy `i` follows `x' = -ω_i y - z`, `y' = ω_i x + a y + k sum_j (y_j - y_i)`, and `z' = b + z (x - c)`, summed over
+    its neighbours on the ring, with the frequencies `ω_i` spread evenly over `1 ± mismatch`. Two copies pass from no
+    synchronization to chaotic phase synchronization as `k` grows. Identical copies, with no mismatch, synchronize
+    completely when every nonzero eigenvalue of the ring's Laplacian times `k` falls where the master stability function
+    is negative. The copies have the states `rossler_<i>.x`, `rossler_<i>.y`, and `rossler_<i>.z`, start at `x` and `y`
+    drawn uniformly in `[-1, 1]` from `random_state` and at `z`, and run well to 100 at a step of 0.1.
 
     Args:
         x:
-            The initial first coordinate.
+            The initial first coordinate of one flow.
 
         y:
-            The initial second coordinate.
+            The initial second coordinate of one flow.
 
         z:
             The initial third coordinate.
@@ -376,56 +491,170 @@ class RosslerSystem(BaseSystem):
         c:
             The threshold of the third coordinate's growth.
 
+        n_oscillators:
+            The number of copies of the flow, 1 for one flow.
+
+        k:
+            The strength of the coupling of the copies.
+
+        mismatch:
+            The half width of the interval of natural frequencies of the copies around 1.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the initial states of the copies.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rössler 1976
+        - Pecora and Carroll 1998
+        - Arenas et al. 2008
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
         >>> RosslerSystem(c=4.0).prepare().system_.interactions[0].c
         4.0
+        >>> pair = RosslerSystem(n_oscillators=2, k=0.5, mismatch=0.0, random_state=0, until=80.0, dt=0.1).prepare()
+        >>> trajectory = pair.simulate()
+        >>> first, second = trajectory.get_values('rossler_0.x'), trajectory.get_values('rossler_1.x')
+        >>> bool(abs(first[-1] - second[-1]) < 1e-4)
+        True
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'strange attractor')
-    references = ('Rössler 1976',)
-    until = 200.0
-    dt = 0.05
+    _topics = ('chaos', 'ode', 'strange attractor', 'synchronization', 'master stability function', 'networks')
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         y: float = 1.0,
         z: float = 1.0,
-        *,
         a: float = 0.2,
         b: float = 0.2,
         c: float = 5.7,
+        n_oscillators: int = 1,
+        k: float = 0.04,
+        mismatch: float = 0.02,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
         self.a = a
         self.b = b
         self.c = c
+        self.n_oscillators = n_oscillators
+        self.k = k
+        self.mismatch = mismatch
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
-            self.label,
-            elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c)],
-        )
+    def _check(self) -> None:
+        """Raise an error for a number of copies below 1.
+
+        Raises:
+            ValidationError:
+                The number of copies is below 1.
+        """
+        super()._check()
+        if self.n_oscillators < 1:
+            error_msg = f'RosslerSystem {self.label!r}: n_oscillators must be at least 1, not {self.n_oscillators!r}.'
+            raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of one flow, or of its copies coupled on a ring."""
+        if self.n_oscillators == 1:
+            return System(
+                self.label,
+                elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z})],
+                interactions=[RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c)],
+            )
+        return self._get_ring()
+
+    def _get_ring(self) -> System:
+        """Return the copies of the flow on a ring, coupled through their second coordinate."""
+        count = self.n_oscillators
+        omegas = np.linspace(1 - self.mismatch, 1 + self.mismatch, count)
+        starts = check_random_state(self.random_state).uniform(-1.0, 1.0, (count, 2))
+        copies = [
+            Element(
+                f'rossler_{index}',
+                values={'x': float(starts[index, 0]), 'y': float(starts[index, 1]), 'z': self.z},
+            )
+            for index in range(count)
+        ]
+        flows: list[Interaction] = [
+            RosslerInteraction(
+                f'flow_{index}',
+                target=f'rossler_{index}',
+                omega=round(float(omegas[index]), 12),
+                a=self.a,
+                b=self.b,
+                c=self.c,
+            )
+            for index in range(count)
+        ]
+        links = [(index, index + 1) for index in range(count - 1)]
+        if count > PAIR:
+            links.append((count - 1, 0))
+        couplings = [
+            DiffusiveCouplingInteraction(
+                f'coupling_{source}_{target}',
+                source=f'rossler_{source}',
+                target=f'rossler_{target}',
+                k=self.k,
+            )
+            for first, second in links
+            for source, target in ((first, second), (second, first))
+        ]
+        return System(self.label, elements=copies, interactions=[*flows, *couplings])
 
 
 class SprottJerkInteraction(Interaction):
@@ -447,7 +676,7 @@ class SprottJerkInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'jerk', A: float = 0.6) -> None:
         super().__init__(label)
@@ -488,11 +717,38 @@ class SprottJerkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sprott 1997
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SprottJerkSystem
@@ -500,33 +756,46 @@ class SprottJerkSystem(BaseSystem):
         0.5
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'third order')
-    references = ('Sprott 1997', 'Datseris and Parlitz 2022')
-    until = 200.0
-    dt = 0.1
+    _topics = ('chaos', 'ode', 'third order')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         velocity: float = 0.0,
         acceleration: float = 1.0,
-        *,
         A: float = 0.6,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.velocity = velocity
         self.acceleration = acceleration
         self.A = A
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the jerk equation."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the jerk equation."""
+        return System(
             self.label,
             elements=[Element('jerk', values={'x': self.x, "x'": self.velocity, "x''": self.acceleration})],
             interactions=[SprottJerkInteraction('jerk_law', target='jerk', A=self.A)],
@@ -555,7 +824,7 @@ class FiniteTimeBlowUpInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -605,11 +874,37 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Forrest 2018
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSystem
@@ -617,31 +912,44 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         3.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('ode', 'singularity', 'hyperbolic growth')
-    references = ('Forrest 2018',)
-    until = 0.9
-    dt = 0.01
+    _topics = ('ode', 'singularity', 'hyperbolic growth')
 
     def __init__(
         self,
-        x: float = 1.0,
         *,
+        x: float = 1.0,
         a: float = 1.0,
         p: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.9,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.a = a
         self.p = p
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('growth', values={'x': self.x})],
             interactions=[FiniteTimeBlowUpInteraction('finite_time_blow_up', target='growth', a=self.a, p=self.p)],
@@ -676,7 +984,7 @@ class HyperchaoticRosslerInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -750,11 +1058,38 @@ class HyperchaoticRosslerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rössler 1979
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import HyperchaoticRosslerSystem
@@ -762,28 +1097,42 @@ class HyperchaoticRosslerSystem(BaseSystem):
         0.1
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'hyperchaos', 'strange attractor')
-    references = ('Rössler 1979', 'Dilão 2023')
-    until = 300.0
-    dt = 0.05
+    _topics = ('chaos', 'ode', 'hyperchaos', 'strange attractor')
 
     def __init__(
         self,
+        *,
         x: float = -10.0,
         y: float = -6.0,
         z: float = 0.0,
         w: float = 10.0,
-        *,
         a: float = 0.25,
         b: float = 3.0,
         c: float = 0.05,
         d: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -793,10 +1142,9 @@ class HyperchaoticRosslerSystem(BaseSystem):
         self.c = c
         self.d = d
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'w': self.w})],
             interactions=[
@@ -835,11 +1183,38 @@ class NoseHooverSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hoover 1995
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import NoseHooverSystem
@@ -847,31 +1222,44 @@ class NoseHooverSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'conservative', 'thermostat', 'kam')
-    references = ('Hoover 1995', 'Datseris and Parlitz 2022')
-    until = 200.0
-    dt = 0.05
+    _topics = ('chaos', 'ode', 'conservative', 'thermostat', 'kam')
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 0.1,
         z: float = 0.0,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the oscillator and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the oscillator and its laws."""
+        return System(
             self.label,
             elements=[Element('oscillator', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[NoseHooverInteraction('thermostat', target='oscillator')],
@@ -903,43 +1291,83 @@ class SprottMixedFlowSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Sprott 2014
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SprottMixedFlowSystem
-        >>> SprottMixedFlowSystem(1.0).prepare().system_.elements[0].values['x']
+        >>> SprottMixedFlowSystem(x=1.0).prepare().system_.elements[0].values['x']
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'conservative', 'strange attractor', 'torus')
-    references = ('Sprott 2014', 'Datseris and Parlitz 2022')
-    until = 200.0
-    dt = 0.05
+    _topics = ('chaos', 'ode', 'conservative', 'strange attractor', 'torus')
 
     def __init__(
         self,
+        *,
         x: float = 2.0,
         y: float = 0.0,
         z: float = 0.0,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('flow', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[MixedFlowInteraction('mixed_flow', target='flow')],
@@ -988,11 +1416,38 @@ class LangfordSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Langford 1984
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LangfordSystem
@@ -1000,18 +1455,14 @@ class LangfordSystem(BaseSystem):
         0.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'torus', 'strange attractor')
-    references = ('Langford 1984', 'Dilão 2023')
-    until = 200.0
-    dt = 0.05
+    _topics = ('chaos', 'ode', 'torus', 'strange attractor')
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 0.0,
         z: float = 0.0,
-        *,
         a: float = 0.95,
         b: float = 0.7,
         c: float = 0.6,
@@ -1019,10 +1470,28 @@ class LangfordSystem(BaseSystem):
         e: float = 0.25,
         f: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -1033,10 +1502,9 @@ class LangfordSystem(BaseSystem):
         self.e = e
         self.f = f
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('langford', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[
@@ -1073,7 +1541,7 @@ class ThomasInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1128,11 +1596,38 @@ class ThomasSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Thomas 1999
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import ThomasSystem
@@ -1140,33 +1635,46 @@ class ThomasSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('chaos', 'ode', 'cyclic symmetry', 'strange attractor')
-    references = ('Thomas 1999', 'Dilão 2023')
-    until = 500.0
-    dt = 0.1
+    _topics = ('chaos', 'ode', 'cyclic symmetry', 'strange attractor')
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 0.0,
         z: float = 0.0,
-        *,
         a: float = 0.18,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.y = y
         self.z = z
         self.a = a
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('thomas', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[ThomasInteraction('flow', target='thomas', a=self.a)],
@@ -1195,7 +1703,7 @@ class IkedaInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1244,11 +1752,38 @@ class IkedaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ikeda and Matsumoto 1987
+        - Dilão 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import IkedaSystem
@@ -1256,31 +1791,44 @@ class IkedaSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
-    topics = ('delay', 'dde', 'hopf bifurcation', 'oscillation')
-    references = ('Ikeda and Matsumoto 1987', 'Dilão 2023')
-    until = 100.0
-    dt = 0.1
+    _topics = ('delay', 'dde', 'hopf bifurcation', 'oscillation')
 
     def __init__(
         self,
-        x: float = 2.0,
         *,
+        x: float = 2.0,
         a: float = 1.0,
         tau: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.x = x
         self.a = a
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the delayed feedback."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the delayed feedback."""
+        return System(
             self.label,
             elements=[Element('ikeda', values={'x': self.x})],
             interactions=[IkedaInteraction('feedback', target='ikeda', a=self.a, tau=self.tau)],

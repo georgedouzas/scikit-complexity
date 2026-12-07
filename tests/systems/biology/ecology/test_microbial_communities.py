@@ -44,6 +44,6 @@ def test_generalized_lotka_volterra_matrix_swept_by_an_experiment():
     second = first.copy()
     second[0, 1] = 0.3
     bounds = {'glv.a': [first, second]}
-    result = sweep(GeneralizedLotkaVolterraSystem().prepare().system_, bounds, until=30.0, outputs=['species.x'])
-    final = result.get_series('species.x')[:, -1]
+    result = sweep(GeneralizedLotkaVolterraSystem().prepare().system_, bounds, until=30.0, scoring={'x': 'species.x'})
+    final = result['score_x']
     assert not np.allclose(final[0], final[1])

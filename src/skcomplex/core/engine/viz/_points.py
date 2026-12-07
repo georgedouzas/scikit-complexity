@@ -12,9 +12,9 @@ import numpy.typing as npt
 import rerun as rr
 import rerun.blueprint as rrb
 
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._compiled_agents_spec import _CompiledAgentsSpec
-from ..problems._layout_spec import LayoutSpec
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
+from ..problems._layout import Layout
 from ._base import UPWARD, BaseVisual
 
 MAX_POINT_DIMENSIONS = 3
@@ -82,7 +82,7 @@ class PointsVisual(BaseVisual):
         'v'
     """
 
-    numeric_options: ClassVar[tuple[str, ...]] = ('radius', 'color_range', 'trail')
+    _numeric_options: ClassVar[tuple[str, ...]] = ('radius', 'color_range', 'trail')
 
     def __init__(
         self,
@@ -107,7 +107,7 @@ class PointsVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the element, forget what earlier runs left, and set the views.
 
         What earlier runs left is the trail, the bounds, and the color range.
@@ -119,8 +119,8 @@ class PointsVisual(BaseVisual):
 
     def _get_point_colors(
         self,
-        element: CompiledElementSpec,
-        frame: FrameSpec,
+        element: CompiledElement,
+        frame: Frame,
         count: int,
     ) -> npt.NDArray[np.uint8] | None:
         """Return the colors of the points over the given range or a widened one.
@@ -129,7 +129,7 @@ class PointsVisual(BaseVisual):
         """
         if self.color_by is None:
             return None
-        values = np.asarray(frame.get_value(self._get_path(element, self.color_by)), dtype=float).reshape(count, -1)
+        values = np.asarray(frame.get_value(self._get_path(self.color_by)), dtype=float).reshape(count, -1)
         magnitudes = np.linalg.norm(values, axis=1)
         if self.color_range is not None:
             return BaseVisual._get_colors_of(magnitudes, *self.color_range)
@@ -148,7 +148,7 @@ class PointsVisual(BaseVisual):
         extent = float((high - low).max()) or float(np.abs(points).max())
         return BaseVisual._get_radius_of(extent, len(points))
 
-    def _get_crowd(self, frame: FrameSpec, points: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    def _get_crowd(self, frame: Frame, points: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """Return the positions of every element drawn by a similar points visual.
 
         The visual is one of the same position state and dimension.
@@ -156,8 +156,8 @@ class PointsVisual(BaseVisual):
         positions = [
             np.atleast_2d(np.asarray(frame.get_value(other.states[self.position]), dtype=float))
             for other in frame.problem.elements
-            if other.visual.kind == 'points'
-            and other.visual.options.get('position') == self.position
+            if other.visual[0] == 'points'
+            and other.visual[1].get('position') == self.position
             and self.position in other.states
         ]
         same = [item for item in positions if item.shape[1] == points.shape[1]]
@@ -212,23 +212,21 @@ class PointsVisual(BaseVisual):
         kind = rr.LineStrips3D if points.shape[1] == MAX_POINT_DIMENSIONS else rr.LineStrips2D
         recording.log(f'{path}/strip', kind([points], radii=radius, colors=color))
 
-    @staticmethod
-    def _get_path(element: CompiledElementSpec, name: str) -> str:
-        """Return the dotted name of a state or a parameter, such as the velocity `x'`."""
-        name = LayoutSpec._get_internal_name(name)
-        return element.states.get(name) or element.parameters[name]
+    def _get_path(self, name: str) -> str:
+        """Return the dotted name of a value the visual reads, such as the velocity `x'`."""
+        return self.value_names_[Layout.get_internal_name(name)]
 
-    def _read_points(self, element: CompiledElementSpec, frame: FrameSpec) -> npt.NDArray[np.float64]:
+    def _read_points(self, element: CompiledElement, frame: Frame) -> npt.NDArray[np.float64]:
         """Return the positions at a frame, one row per point."""
-        return np.atleast_2d(np.asarray(frame.get_value(self._get_path(element, self.position)), dtype=float))
+        return np.atleast_2d(np.asarray(frame.get_value(self._get_path(self.position)), dtype=float))
 
-    def _get_dimension(self, element: CompiledElementSpec, problem: BaseProblemSpec) -> tuple[int, ...]:
+    def _get_dimension(self, element: CompiledElement, problem: BaseProblem) -> tuple[int, ...]:
         """Return the number of coordinates of a point."""
-        path = self._get_path(element, self.position)
+        path = self._get_path(self.position)
         layout = problem.states if problem.states.has(path) else problem.parameters
         return layout.locate(path)[0].shape[-1:] or (1,)
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the position, its strip and trail, and the other states.
 
         The position is logged under `<path>`, the strip and the trail below it, and other states under
@@ -270,8 +268,8 @@ class PointsVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgentsSpec,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return a spatial view of the positions and a time series view of other states.
 
@@ -294,14 +292,14 @@ class PointsVisual(BaseVisual):
             >>> from skcomplex.core.components.spaces import ContinuousSpace
             >>> from skcomplex.core.systems import System
             >>> from skcomplex.core.engine.viz import PointsVisual
-            >>> gas = Element('gas', values={'x': [[0.0, 0.0, 0.0]] * 10}, size=10, space=ContinuousSpace(n_dim=3))
-            >>> problem = System(elements=[gas]).prepare().simulate(until=0).problem
+            >>> gas = Element('gas', values={'x': [[0.0, 0.0, 0.0]] * 10}, n_members=10, space=ContinuousSpace(n_dim=3))
+            >>> problem = System(elements=[gas], until=0).prepare().simulate().problem
             >>> visual = PointsVisual(position='x', states=(), path=problem.elements[0].path)
             >>> views = visual.prepare(problem).views_
             >>> [type(view).__name__ for view in views]
             ['Spatial3DView']
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         dimension = self._get_dimension(element, problem)
         path = element.path

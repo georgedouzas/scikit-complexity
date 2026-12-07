@@ -8,11 +8,10 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.compile import PhaseSpec
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -43,11 +42,11 @@ class ReserveElement(Element):
         *,
         reserve: object = 0.0,
         trait: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.reserve = reserve
         self.trait = trait
 
@@ -76,13 +75,13 @@ def _members(
     """Return members with a reserve and a trait of their own, zero by default, at places of a space if given."""
     own = {name: np.broadcast_to(np.asarray(value, dtype=float), size).copy() for name, value in values.items()}
     located = None if space is None or places is None else _places(space, places)
-    return ReserveElement(label, **own, size=size, space=space, values=located)
+    return ReserveElement(label, **own, n_members=size, space=space, values=located)
 
 
 def _resources(space: BaseSpace, places: object, resource: object) -> Element:
     """Return cells that hold a resource at places of a space, one cell for a single place."""
     size = len(places) if isinstance(places, list) else 1
-    return Element('cells', values={'resource': resource, **_places(space, places)}, size=size, space=space)
+    return Element('cells', values={'resource': resource, **_places(space, places)}, n_members=size, space=space)
 
 
 def _feeding(uptake: float, gain: float, regrowth: float = 0.0) -> Interaction:
@@ -136,16 +135,16 @@ def _forage(
     resource: float,
     reserve: float,
     size: int = 1,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of foragers in the one cell of a lattice that holds a resource."""
     space = LatticeSpace((1, 1))
     cells = _resources(space, (0, 0), resource)
     foragers = _members('foragers', size, space=space, places=(0, 0), reserve=reserve)
-    system = System(elements=[cells, foragers], interactions=interactions)
-    return system.prepare().simulate(until, random_state=0)
+    system = System(elements=[cells, foragers], interactions=interactions, random_state=0)
+    return system.prepare().simulate(until)
 
 
-def _reserves(trajectory: Trajectory, frame: int) -> list[float]:
+def _reserves(trajectory: TrajectoryResult, frame: int) -> list[float]:
     """Return the reserves of the foragers alive at a frame."""
     return trajectory.get_agents('foragers', frame).values['reserve'].tolist()
 
@@ -198,8 +197,8 @@ def test_live_feeds_foragers_on_the_nodes_of_a_network():
     space = NetworkSpace(nx.path_graph(2))
     cells = _resources(space, [0, 1], [1.0, 4.0])
     foragers = _members('foragers', 1, space=space, places=1)
-    system = System(elements=[cells, foragers], interactions=[_feeding(uptake=10.0, gain=1.0)])
-    trajectory = system.prepare().simulate(1, random_state=0)
+    system = System(elements=[cells, foragers], interactions=[_feeding(uptake=10.0, gain=1.0)], random_state=0)
+    trajectory = system.prepare().simulate(1)
     assert _reserves(trajectory, 1) == [4.0]
     assert trajectory.get_agents('cells', 1).values['resource'].tolist() == [1.0, 0.0]
 
@@ -208,7 +207,7 @@ def test_live_rate_draws_a_poisson_number_of_births():
     """Test that births at a rate follow a Poisson number of that mean, each with the offspring count."""
     parents = _members('parents', 400)
     births = BirthDeathInteraction('births', target='parents', rate=1.5, offspring=2)
-    trajectory = System(elements=[parents], interactions=[births]).prepare().simulate(1, random_state=0)
+    trajectory = System(elements=[parents], interactions=[births], random_state=0).prepare().simulate(1)
     assert len(trajectory.get_agents('parents', 1).values['reserve']) / 400 - 1 == pytest.approx(3.0, rel=0.1)
 
 
@@ -236,9 +235,9 @@ def test_live_inherits_and_mutates_the_states_of_offspring():
     assert values['reserve'].tolist() == [5.0, 0.0]
 
 
-def _cycle(life: BirthDeathInteraction, *groups: Element, until: int = 1) -> Trajectory:
+def _cycle(life: BirthDeathInteraction, *groups: Element, until: int = 1) -> TrajectoryResult:
     """Return the trajectory of groups of reserve members on a lattice under a life cycle."""
-    return System(elements=list(groups), interactions=[life]).prepare().simulate(until, random_state=0)
+    return System(elements=list(groups), interactions=[life], random_state=0).prepare().simulate(until)
 
 
 def test_live_creates_offspring_in_another_group_with_given_values():
@@ -332,7 +331,7 @@ def test_live_brings_arrivals_at_placed_locations():
         target='members',
         arrival=lambda system: 50.0,
         placement=lambda parent, system: (2, 1),
-        values=lambda parent, system: {'trait': float(system.rng.integers(5))},
+        values=lambda parent, system: {'trait': float(system.random_state.integers(5))},
     )
     trajectory = _cycle(life, members, until=4)
     snapshot = trajectory.get_agents('members', 4)
@@ -341,7 +340,7 @@ def test_live_brings_arrivals_at_placed_locations():
     assert set(snapshot.values['trait'].tolist()) <= {0.0, 1.0, 2.0, 3.0, 4.0}
 
 
-def _reserves_of(trajectory: Trajectory) -> list[float]:
+def _reserves_of(trajectory: TrajectoryResult) -> list[float]:
     """Return the sorted reserves of the parents at the first frame."""
     return sorted(trajectory.get_agents('parents', 1).values['reserve'].tolist())
 
@@ -362,7 +361,9 @@ def _reserves_of(trajectory: Trajectory) -> list[float]:
     ],
 )
 def test_check_rejects_invalid_arguments(arguments):
-    """Test that an unknown placement, two kinds of birth, and values that are not numbers or functions are rejected."""
+    """Test that an unknown placement, two kinds of birth, and values that are not numbers or functions are
+    rejected.
+    """
     with pytest.raises(ValidationError):
         BirthDeathInteraction('life', target='foragers', **arguments).prepare()
 
@@ -384,20 +385,36 @@ def test_live_culls_a_random_member_of_its_group_after_a_replacement():
     system = System(
         elements=[parents],
         interactions=[life],
-        solver=MesaSolver(phases=[PhaseSpec('default', activation='visits', visits=0.5)]),
+        solver=MesaSolver(phases={'default': {'activation': 'visits', 'visits': 0.5}}),
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(1, random_state=0)
+    trajectory = system.prepare().simulate(1)
     assert len(trajectory.get_agents('parents', 1).ids) == 4
 
 
 @pytest.mark.parametrize(
     ('arguments', 'message'),
     [
-        ({'placement': PartnerSpec()}, 'Unknown placement .*a function'),
-        ({'pick': PartnerSpec()}, "Unknown pick .*'first', 'random'"),
+        ({'placement': object()}, 'Unknown placement .*a function'),
+        ({'pick': object()}, "Unknown pick .*'first', 'random'"),
     ],
 )
-def test_variant_refuses_a_spec_and_lists_what_it_takes(arguments, message):
-    """Test that a placement and a pick refuse a spec, and list their names and functions."""
+def test_variant_refuses_an_unknown_value_and_lists_what_it_takes(arguments, message):
+    """Test that a placement and a pick refuse a value that is no name, and list their names and functions."""
     with pytest.raises(ValidationError, match=message):
         BirthDeathInteraction('a', target='b', **arguments).prepare()
+
+
+def test_live_functions_read_the_parameters_of_the_interaction():
+    """Test that a death function reads a parameter of the interaction, which `set_params` changes."""
+    life = BirthDeathInteraction(
+        'life',
+        target='foragers',
+        death=lambda forager, system: forager.reserve < system.get_parameter('floor'),
+        params={'floor': 0.5},
+    )
+    space = LatticeSpace((1, 1))
+    foragers = _members('foragers', 2, space=space, places=(0, 0), reserve=1.0)
+    system = System(elements=[_resources(space, (0, 0), 0.0), foragers], interactions=[life], random_state=0)
+    assert _reserves(system.prepare().simulate(1), 1) == [1.0, 1.0]
+    assert _reserves(system.set_params(life__floor=2.0).prepare().simulate(1), 1) == []

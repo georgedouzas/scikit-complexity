@@ -6,35 +6,15 @@ import numpy as np
 import pytest
 from scipy.special import iv
 
-from skcomplex.core.components import MatrixGroupSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.common.fields import HolonomyScoreSpec, WilsonSamplingInteraction
+from skcomplex.core.types import MatrixGroup
+from skcomplex.systems.physics.common.fields import WilsonSamplingInteraction
 
-ISOSPIN = MatrixGroupSpec('SU', 2)
-COLOR = MatrixGroupSpec('SU', 3)
-
-
-def test_holonomy_score_keeps_its_group_and_hits():
-    """Test that a valid score keeps its group and its number of hits."""
-    score = HolonomyScoreSpec(np.sum, MatrixGroupSpec('SU', 3), hits=3)
-    assert (score.group.degree, score.hits) == (3, 3)
-
-
-@pytest.mark.parametrize(
-    ('arguments', 'match'),
-    [
-        ({'function': 1.0, 'group': MatrixGroupSpec()}, 'callable'),
-        ({'function': np.sum, 'group': 'SU(2)'}, 'MatrixGroupSpec'),
-        ({'function': np.sum, 'group': MatrixGroupSpec(), 'hits': 0}, 'at least one move'),
-    ],
-)
-def test_holonomy_score_rejects_what_it_cannot_run(arguments, match):
-    """Test that a function that is not callable, a group that is no spec, or no hits raise an error."""
-    with pytest.raises(ValidationError, match=match):
-        HolonomyScoreSpec(**arguments)._check()
+ISOSPIN = MatrixGroup('SU', 2)
+COLOR = MatrixGroup('SU', 3)
 
 
 class IsospinLinkElement(Element):
@@ -71,11 +51,6 @@ class ColorLinkElement(Element):
         self.beta = beta
 
 
-def _trace_action(holonomies, beta):
-    """Return the Wilson action of the holonomies, `-(beta / N) Re tr`."""
-    return -beta / holonomies.shape[-1] * np.trace(holonomies, axis1=-2, axis2=-1).real
-
-
 def _matrix_system(shape, group, sampling, seed=0, element=IsospinLinkElement, *, beta=4.0):
     """Return a system of matrix links of a lattice complex from random links, sampled by an interaction."""
     space = CellComplexSpace(LatticeSpace(shape)).prepare()
@@ -102,7 +77,7 @@ def _plaquettes(space, group, values):
 def test_two_dimensional_su2_reproduces_the_exact_plaquette():
     """Test that the mean SU(2) plaquette at `beta = 2` is `I_2(2) / I_1(2)` to 0.01."""
     space, system = _matrix_system((16, 16), ISOSPIN, _matrix_sampling(ISOSPIN, beta=2.0), beta=2.0)
-    values = system.simulate(until=400, random_state=3).get_values('links.U')
+    values = system.set_params(random_state=3).prepare().simulate(until=400).get_values('links.U')
     assert abs(_plaquettes(space, ISOSPIN, values)[101:].mean() - iv(2, 2) / iv(1, 2)) < 0.01
 
 
@@ -117,7 +92,7 @@ def test_two_dimensional_su3_reproduces_the_one_plaquette_integral():
     exact = (weights * traces).sum() / weights.sum()
     sampling = _matrix_sampling(COLOR)
     space, system = _matrix_system((12, 12), COLOR, sampling, element=ColorLinkElement)
-    values = system.simulate(until=300, random_state=4).get_values('links.U')
+    values = system.set_params(random_state=4).prepare().simulate(until=300).get_values('links.U')
     assert abs(_plaquettes(space, COLOR, values)[101:].mean() - exact) < 0.01
 
 
@@ -125,7 +100,7 @@ def test_two_dimensional_su3_reproduces_the_one_plaquette_integral():
 def test_matrix_links_stay_in_the_group(schedule):
     """Test that SU(3) links stay unitary of unit determinant within 1e-12 after 20 sweeps."""
     _, system = _matrix_system((4, 4), COLOR, _matrix_sampling(COLOR, schedule=schedule), element=ColorLinkElement)
-    values = system.simulate(until=20, random_state=0).get_values('links.U')
+    values = system.set_params(random_state=0).prepare().simulate(until=20).get_values('links.U')
     matrices = COLOR.get_matrices_of(values[-1])
     assert np.abs(matrices @ np.conj(np.swapaxes(matrices, -1, -2)) - np.eye(3)).max() < 1e-12
     assert np.abs(np.linalg.det(matrices) - 1.0).max() < 1e-12
@@ -135,7 +110,7 @@ def test_huge_inverse_coupling_never_raises_the_action_of_matrix_links():
     """Test that at a huge inverse coupling the total plaquette never falls, since links of a class share no face."""
     sampling = _matrix_sampling(ISOSPIN, beta=1e12, move='random-value', hits=1)
     space, system = _matrix_system((5, 4), ISOSPIN, sampling, beta=1e12)
-    values = system.simulate(until=10, random_state=1).get_values('links.U')
+    values = system.set_params(random_state=1).prepare().simulate(until=10).get_values('links.U')
     plaquettes = _plaquettes(space, ISOSPIN, values)
     assert np.all(np.diff(plaquettes) >= -1e-12)
     assert plaquettes[-1] > plaquettes[0]
@@ -150,7 +125,7 @@ def test_matrix_sampling_is_reproducible_with_a_seed_and_takes_function_moves():
     runs = []
     for seed in (5, 5, 6):
         _, system = _matrix_system((4, 4), ISOSPIN, _matrix_sampling(ISOSPIN, move=move, rule='glauber'))
-        runs.append(system.simulate(until=5, random_state=seed).get_values('links.U'))
+        runs.append(system.set_params(random_state=seed).prepare().simulate(until=5).get_values('links.U'))
     assert np.array_equal(runs[0], runs[1])
     assert not np.array_equal(runs[0], runs[2])
 
@@ -169,10 +144,23 @@ def test_holonomy_score_rejects_moves_rules_and_schedules_of_scalars(arguments, 
         _matrix_sampling(ISOSPIN, **arguments).prepare()
 
 
+@pytest.mark.parametrize(
+    ('group', 'arguments', 'match'),
+    [
+        ('SU(2)', {}, "group of sampling 'wilson' is a MatrixGroup"),
+        (ISOSPIN, {'hits': 0}, "sampling 'wilson' proposes at least one move"),
+    ],
+)
+def test_matrix_sampling_rejects_a_group_that_is_no_spec_and_no_hits(group, arguments, match):
+    """Test that a group that is no matrix group, or no hits, raise an error that names the sampling."""
+    with pytest.raises(ValidationError, match=match):
+        _matrix_sampling(group, **arguments).prepare()
+
+
 def test_holonomy_score_needs_a_group_on_the_edges_of_a_cell_complex():
     """Test that a matrix state on the sites of a lattice raises an error at the first sweep."""
     identity = np.tile(ISOSPIN.identity, (16, 1))
     sites = IsospinLinkElement('links', U=identity, space=LatticeSpace((4, 4)))
-    system = System(elements=[sites], interactions=[_matrix_sampling(ISOSPIN)])
+    system = System(elements=[sites], interactions=[_matrix_sampling(ISOSPIN)], random_state=0)
     with pytest.raises(ValidationError, match='edges of a CellComplexSpace'):
-        system.prepare().simulate(until=1, random_state=0)
+        system.prepare().simulate(until=1)

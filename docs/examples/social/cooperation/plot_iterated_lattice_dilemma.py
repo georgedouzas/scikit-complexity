@@ -20,7 +20,7 @@ from skcomplex.systems.social.cooperation import IteratedLatticeDilemmaSystem
 SYSTEM = 'iterated_lattice_dilemma'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = IteratedLatticeDilemmaSystem().prepare().simulate(until=200, observers=[observer], random_state=0)
+trajectory = IteratedLatticeDilemmaSystem(random_state=0).prepare().simulate(until=200, observers=[observer])
 
 # %%
 # Cycles of strategies and the regimes of two strategies
@@ -38,8 +38,8 @@ cycles.set_ylabel('share of the strategy')
 cycles.set_title('Strategies emerge, grow, and vanish')
 cycles.legend(fontsize='small', ncol=2)
 for reward in (0.82, 0.84, 0.86):
-    system = IteratedLatticeDilemmaSystem(reward=reward, extremes=True)
-    values = system.prepare().simulate(random_state=0).get_values('players.strategy')
+    system = IteratedLatticeDilemmaSystem(reward=reward, extremes=True, random_state=0)
+    values = system.prepare().simulate().get_values('players.strategy')
     regimes.plot(np.mean(values.reshape(101, -1) == 7, axis=1), label=f'R = {reward}')
 regimes.set_xlabel('steps')
 regimes.set_ylabel('share of cooperators')

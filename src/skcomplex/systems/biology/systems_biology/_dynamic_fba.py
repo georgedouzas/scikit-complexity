@@ -4,13 +4,15 @@
 # License: MIT
 
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import (
     BiomassElement,
     ExchangeInteraction,
@@ -60,11 +62,34 @@ class DynamicFBASystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -73,32 +98,51 @@ class DynamicFBASystem(BaseSystem):
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Mahadevan et al. 2002
+        - Varma and Palsson 1994
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import DynamicFBASystem
         >>> [system.label for system in DynamicFBASystem().prepare().system_.systems]
         ['fba', 'culture']
     """
 
-    field = 'biology/systems_biology'
-    topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
-    references = ('Raman 2021', 'Mahadevan et al. 2002', 'Varma and Palsson 1994')
-    until = 10.0
-    dt = SYNCHRONISATION
+    _topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
 
     def __init__(
         self,
-        approach: str = 'static',
         *,
+        approach: str = 'static',
         biomass: float = 0.01,
         glucose: float = 10.0,
         vmax: float = 10.0,
         km: float = 0.015,
         interval: float = SYNCHRONISATION,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = SYNCHRONISATION,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.approach = approach
         self.biomass = biomass
         self.glucose = glucose
@@ -106,17 +150,23 @@ class DynamicFBASystem(BaseSystem):
         self.km = km
         self.interval = interval
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a batch culture of the E. coli core system.
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
         if self.approach not in APPROACHES:
-            error_msg = f'Unknown approach {self.approach!r}. Use one of {", ".join(APPROACHES)}.'
+            error_msg = (
+                f'DynamicFBASystem {self.label!r}: unknown approach {self.approach!r}. Use one of '
+                f'{", ".join(APPROACHES)}.'
+            )
             raise ValidationError(error_msg)
+
+    def _build_system(self) -> System:
+        """Return the system of a batch culture of the E. coli core system."""
         network = load_network('textbook', 'cell', needed_by='dynamic_fba').set_params(
             parsimonious=True,
             infeasible='zero',
@@ -140,19 +190,18 @@ class DynamicFBASystem(BaseSystem):
             GrowthInteraction('growth', cell=cell_path, biomass=biomass_path, reaction=GROWTH),
         ]
         if static:
-            self.system_ = System(
+            return System(
                 self.label,
                 systems=[
                     System('fba', elements=[cell], interactions=[network]),
                     System('culture', elements=amounts),
                 ],
                 interactions=interactions,
-                solver=CoSimulationSolver(sync_dt=self.interval, solvers={'culture': RK4Solver(dt=ODE_STEP)}),
+                solver=CoSimulationSolver(sync_dt=self.interval, solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)}),
             )
-            return
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cell, *amounts],
             interactions=[network, *interactions],
-            solver=RK4Solver(dt=ODE_STEP),
+            solver=RungeKuttaSolver(dt=ODE_STEP),
         )

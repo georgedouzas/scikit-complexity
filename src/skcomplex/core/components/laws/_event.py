@@ -5,14 +5,12 @@
 
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import Expression
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
 
 
 @dataclass(frozen=True)
@@ -33,7 +31,7 @@ class EventLaw(BaseLaw):
         guard:
             A symbolic expression of values and time whose crossing of zero sets off the event, a function
             `f(t, values)` of time and the mapping from the dotted name of every value and parameter to its value, or
-            `CallSpec(f, relative=True)` to read the names of the component. Over a group it returns one value per
+            `Call(f, relative=True)` to read the names of the component. Over a group it returns one value per
             member. It runs in Python, and a function reads no derivatives or past values.
 
         reset:
@@ -61,8 +59,6 @@ class EventLaw(BaseLaw):
         {v: -0.8*v}
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     guard: object
     reset: Mapping[Expression, object] | None = None
     direction: int = 0
@@ -75,9 +71,9 @@ class EventLaw(BaseLaw):
         return tuple(self.reset or {})
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
-        """Return what the law requires of a system: continuous time."""
-        return RequirementSpec(time=(_ContinuousTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('event', 'event', time=frozenset({'continuous'})))
 
     def _check(self) -> None:
         """Raise an error for a direction that is not -1, 0, or 1."""

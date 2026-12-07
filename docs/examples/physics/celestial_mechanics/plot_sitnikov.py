@@ -36,9 +36,7 @@ for height in np.linspace(0.1, 1.5, 12):
     points = section(
         system.prepare().system_,
         kind='stroboscopic',
-        period=2 * np.pi,
-        n_points=300,
-        transient=0,
+        kind_params={'period': 2 * np.pi, 'n_points': 300, 'n_transient': 0},
     )
     z, velocity = points.values['body.z'], points.values["body.z'"]
     near = np.abs(z) < 3

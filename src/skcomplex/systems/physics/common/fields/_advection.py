@@ -6,7 +6,7 @@ Advection carries a state of a field by a drift, the conservation law whose flux
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import cast
 
@@ -46,6 +46,10 @@ class AdvectionInteraction(Interaction):
         source:
             A function of the namespace that returns the source, or `None` for none.
 
+        params:
+            The model parameters the drift and the source read as `s.<name>`, such as `{'beta': 1.0}`, or `None` for
+            none.
+
     Raises:
         ValidationError:
             The state is not a name, or a function is not callable.
@@ -60,7 +64,7 @@ class AdvectionInteraction(Interaction):
         >>> values = {'u': np.exp(-((np.arange(50) - 25) / 5.0) ** 2)}
         >>> tracer = Element('tracer', values=values, space=space)
         >>> drift = AdvectionInteraction('drift', target='tracer', state='u', drift=lambda s: 1.0)
-        >>> trajectory = System(elements=[tracer], interactions=[drift]).prepare().simulate(until=1.0, dt=0.01)
+        >>> trajectory = System(elements=[tracer], interactions=[drift], until=1.0, dt=0.01).prepare().simulate()
         >>> total = trajectory.get_values('tracer.u')[-1].sum()
         >>> round(float(total), 6) == round(float(values['u'].sum()), 6)
         True
@@ -74,21 +78,22 @@ class AdvectionInteraction(Interaction):
         state: str = 'u',
         drift: Callable[[SimpleNamespace], object] | None = None,
         source: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.drift = drift
         self.source = source
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, the drift is not callable, or the source is neither callable nor `None`.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = f'{type(self).__name__} {self.label!r} carries the state {self.state!r}, which is no name.'
             raise ValidationError(error_msg)

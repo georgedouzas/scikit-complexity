@@ -3,43 +3,37 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
 from scipy.spatial import cKDTree
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_series
+from ._base import _get_kind_params, _read_series, _validate_source
 from ._information import _delayed_information, _symbolize
 from .types import DataSource
 
-SETTINGS = {
-    'delay': {'delay', 'dimension', 'threshold', 'max_delay', 'max_dimension', 'bins'},
-    'false-nearest-neighbors': {'delay', 'max_delay', 'max_dimension', 'bins', 'ratio', 'escape'},
+KINDS: dict[str, dict[str, object]] = {
+    'delay': {'dimension': None, 'threshold': 0.01},
+    'false-nearest-neighbors': {'ratio': 10.0, 'escape': 2.0},
 }
-KINDS = ('delay', 'false-nearest-neighbors')
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
 class EmbeddingResult:
     """A result of `embedding`, the delayed copies of a series.
 
-    It holds the delay, the dimension, the points made of delayed copies of the series, and the measures that chose
+    It holds the delay, the dimension, the points made of delayed copies of a series, and the measures that chose
     them, the auto mutual information and the share of false neighbours. It reports the rebuilt orbit of a heart beat,
     of a river flow, or of a price.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, as one column.
-
         labels:
             The label of the series.
 
@@ -64,11 +58,10 @@ class EmbeddingResult:
 
     Examples:
         >>> from skcomplex.core.analysis import embedding
-        >>> embedding([0, 1, 2, 3, 4], delay=2, dimension=2).points.tolist()
+        >>> embedding([0, 1, 2, 3, 4], delay=2, kind_params={'dimension': 2}).points.tolist()
         [[0.0, 2.0], [1.0, 3.0], [2.0, 4.0]]
     """
 
-    values: Array
     labels: list[str]
     delay: int
     dimension: int | None = None
@@ -77,19 +70,17 @@ class EmbeddingResult:
     false_neighbors: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def embedding(
     source: DataSource,
     *,
     kind: str = 'delay',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
     delay: int | None = None,
-    dimension: int | None = None,
-    threshold: float = 0.01,
     max_delay: int = 100,
     max_dimension: int = 10,
-    bins: int = 16,
-    ratio: float = 10.0,
-    escape: float = 2.0,
+    n_bins: int = 16,
 ) -> EmbeddingResult:
     """Return the points made of delayed copies of one series.
 
@@ -111,17 +102,17 @@ def embedding(
             coordinate moves it away by more than `ratio` times their distance or `escape` times the spread of the
             series.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `dimension` is
+            the dimension of `'delay'`, or `None` for the first one with a fraction of false nearest neighbours below
+            `threshold`. `ratio` is the threshold on the relative growth of the distance of a false neighbour, and
+            `escape` the threshold on its distance in the next dimension, in standard deviations.
+
         variables:
             The one variable of a trajectory to read, or `None` for the only scalar series.
 
         delay:
             The delay in steps, or `None` for the first minimum of the auto mutual information.
-
-        dimension:
-            The dimension, or `None` for the first one with a fraction of false nearest neighbours below `threshold`.
-
-        threshold:
-            The fraction of false nearest neighbours accepted.
 
         max_delay:
             The largest delay tried.
@@ -129,22 +120,16 @@ def embedding(
         max_dimension:
             The largest dimension tried.
 
-        bins:
+        n_bins:
             The number of equally populated bins of the auto mutual information.
-
-        ratio:
-            The threshold on the relative growth of the distance of a false neighbour.
-
-        escape:
-            The threshold on the distance of a false neighbour in the next dimension, in standard deviations.
 
     Returns:
         result:
-            The series, the delay, and the embedding or the fraction of false neighbours.
+            The delay, and the embedding or the fraction of false neighbours.
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, a size is below 1, the source holds
+            The kind is unknown, a setting the kind does not read is given, a size is below 1, the source holds
             several series, or no dimension has few enough false neighbours.
 
     See Also:
@@ -153,30 +138,17 @@ def embedding(
 
     Examples:
         >>> from skcomplex.core.analysis import embedding
-        >>> embedding([0, 1, 2, 3, 4], delay=2, dimension=2).points.tolist()
+        >>> embedding([0, 1, 2, 3, 4], delay=2, kind_params={'dimension': 2}).points.tolist()
         [[0.0, 2.0], [1.0, 3.0], [2.0, 4.0]]
     """
-    _check_choice('embedding', 'kind', kind, KINDS)
-    _check_settings(
-        embedding,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        delay=delay,
-        dimension=dimension,
-        threshold=threshold,
-        max_delay=max_delay,
-        max_dimension=max_dimension,
-        bins=bins,
-        ratio=ratio,
-        escape=escape,
-    )
+    _validate_source(embedding, source)
+    params = _get_kind_params('embedding', kind, kind_params, KINDS)
+    dimension = params.get('dimension')
     sizes = [size for size in (delay, dimension) if size is not None]
-    if any(size < 1 for size in [*sizes, max_delay, max_dimension, bins]):
+    if any(size < 1 for size in [*sizes, max_delay, max_dimension, n_bins]):
         error_msg = (
             f'embedding has delay={delay!r}, dimension={dimension!r}, max_delay={max_delay!r}, '
-            f'max_dimension={max_dimension!r}, and bins={bins!r}. Use 1 or more.'
+            f'max_dimension={max_dimension!r}, and n_bins={n_bins!r}. Use 1 or more.'
         )
         raise AnalysisError(error_msg)
     series = _read_series(source, variables)
@@ -189,13 +161,18 @@ def embedding(
     array = series.values[:, 0]
     mutual_information = None
     if delay is None:
-        mutual_information = _auto_mutual_information(array, max_delay, bins)
+        mutual_information = _auto_mutual_information(array, max_delay, n_bins)
         delay = _first_minimum(mutual_information)
     false_neighbors: Array | None = None
     if kind == 'false-nearest-neighbors':
-        false_neighbors = _false_nearest_neighbors(array, delay, max_dimension, ratio=ratio, escape=escape)
+        false_neighbors = _false_nearest_neighbors(
+            array,
+            delay,
+            max_dimension,
+            ratio=params['ratio'],
+            escape=params['escape'],
+        )
         return EmbeddingResult(
-            series.values,
             series.labels,
             delay,
             mutual_information=mutual_information,
@@ -203,16 +180,15 @@ def embedding(
         )
     if dimension is None:
         false_neighbors = _false_nearest_neighbors(array, delay, max_dimension)
-        below = np.flatnonzero(false_neighbors < threshold)
+        below = np.flatnonzero(false_neighbors < params['threshold'])
         if not below.size:
             error_msg = (
-                f'No dimension up to {max_dimension} has fewer than {threshold} false neighbours. Raise '
-                'max_dimension or threshold.'
+                f'No dimension up to {max_dimension} has fewer than {params["threshold"]} false neighbours. Raise '
+                'max_dimension or the threshold.'
             )
             raise AnalysisError(error_msg)
         dimension = int(below[0] + 1)
     return EmbeddingResult(
-        series.values,
         series.labels,
         delay,
         dimension,
@@ -278,5 +254,5 @@ def _auto_mutual_information(values: npt.ArrayLike, max_delay: int = 100, bins: 
 
     The series is binned in `bins` equally populated bins.
     """
-    symbols = _symbolize(values, 'quantiles', bins)
+    symbols = _symbolize(values, 'quantiles', {'n_bins': bins})
     return _delayed_information(symbols, max_delay, base=2.0)

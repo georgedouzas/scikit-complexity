@@ -8,8 +8,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.engine.problems import AgentSnapshotSpec, BaseProblemSpec, FrameSpec, ProblemSpec
-from skcomplex.core.engine.runtime import BaseObserver, Trajectory
+from skcomplex.core.engine.problems import AgentSnapshotResult, BaseProblem, Frame, Problem
+from skcomplex.core.engine.runtime import BaseObserver, TrajectoryResult
 from skcomplex.core.engine.viz import BaseVisual, RerunObserver
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.systems.biology.evolution import MoranProcessSystem
@@ -33,7 +33,7 @@ class Logs:
         return [archetype for logged, archetype in self.logs if logged == path]
 
 
-def _simulate(system: System | BaseSystem, **settings: object) -> Trajectory:
+def _simulate(system: System | BaseSystem, **settings: object) -> TrajectoryResult:
     """Return the trajectory of a system."""
     return system.prepare().simulate(**settings)
 
@@ -42,27 +42,27 @@ def _frames(
     system: System | BaseSystem,
     steps: int,
     dt: float = 0.1,
-) -> tuple[BaseProblemSpec, list[FrameSpec]]:
+) -> tuple[BaseProblem, list[Frame]]:
     """Return the problem and the frames of a run of a system."""
     frames = []
 
     class KeepObserver(BaseObserver):
         """Observer that keeps every frame."""
 
-        def _run(self, inputs: FrameSpec | None) -> None:
+        def _apply(self, inputs: Frame | None) -> None:
             """Keep a frame."""
             if inputs is not None:
                 frames.append(inputs)
 
-    trajectory = _simulate(system, until=steps * dt, dt=dt, observers=[KeepObserver()], random_state=0)
+    trajectory = _simulate(system, until=steps * dt, dt=dt, observers=[KeepObserver()])
     return trajectory.problem, frames
 
 
-def _first_frame(system: System | BaseSystem) -> tuple[BaseProblemSpec, FrameSpec]:
+def _first_frame(system: System | BaseSystem) -> tuple[BaseProblem, Frame]:
     """Return the problem and the first frame of a system."""
     trajectory = _simulate(system, until=0.0)
     problem = trajectory.problem
-    return problem, FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    return problem, Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
 
 
 def _radius(archetype: rr.Points2D | rr.Points3D) -> float:
@@ -72,19 +72,19 @@ def _radius(archetype: rr.Points2D | rr.Points3D) -> float:
     return radii.as_arrow_array().to_pylist()[0]
 
 
-def _problem_of(system: System | BaseSystem) -> BaseProblemSpec:
+def _problem_of(system: System | BaseSystem) -> BaseProblem:
     """Return the problem a system compiles to when it is prepared."""
     prepared = system.prepare()
     return prepared.system_._problem if isinstance(prepared, BaseSystem) else prepared._problem
 
 
-def _prepared(system: System | BaseSystem | BaseProblemSpec, **settings: object) -> RerunObserver:
+def _prepared(system: System | BaseSystem | BaseProblem, **settings: object) -> RerunObserver:
     """Return a Rerun observer prepared on a system or a compiled problem."""
-    problem = system if isinstance(system, BaseProblemSpec) else _problem_of(system)
+    problem = system if isinstance(system, BaseProblem) else _problem_of(system)
     return RerunObserver(**settings).prepare(problem)
 
 
-def default_blueprint(system: System | BaseSystem | BaseProblemSpec, **settings: object) -> rrb.Blueprint:
+def default_blueprint(system: System | BaseSystem | BaseProblem, **settings: object) -> rrb.Blueprint:
     """Return the default blueprint of a system or a compiled problem."""
     return _prepared(system, blueprint='default', **settings).blueprint_
 
@@ -106,13 +106,13 @@ def _views(blueprint: rrb.Blueprint) -> list[rrb.View]:
 def log_agents() -> Callable[..., BaseVisual]:
     """Return a function that prepares a visual for agents in a space and logs one frame per snapshot."""
     problem = _problem_of(MoranProcessSystem())
-    assert isinstance(problem, ProblemSpec)
+    assert isinstance(problem, Problem)
 
     def log(
         visual: BaseVisual,
         recording: rr.RecordingStream | None,
         path: str,
-        snapshots: Sequence[AgentSnapshotSpec],
+        snapshots: Sequence[AgentSnapshotResult],
         space: BaseSpace | None = None,
     ) -> BaseVisual:
         """Fit a visual to agents with the traits of the first snapshot, log every snapshot, and return the visual."""
@@ -121,7 +121,7 @@ def log_agents() -> Callable[..., BaseVisual]:
         prepared = replace(problem, agent_space=space, agents=(agents,))
         visual.set_params(path=path, recording=recording).prepare(prepared)
         for step, snapshot in enumerate(snapshots):
-            frame = FrameSpec(
+            frame = Frame(
                 step,
                 float(step),
                 prepared.initial_state,
@@ -129,7 +129,7 @@ def log_agents() -> Callable[..., BaseVisual]:
                 prepared,
                 {path: snapshot},
             )
-            visual.run(frame)
+            visual.apply(frame)
         return visual
 
     return log

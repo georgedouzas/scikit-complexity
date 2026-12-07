@@ -6,21 +6,23 @@ Multiplicative noise drives a variable across a bifurcation in bursts.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, HeunSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+
+ON_OFF_INTERMITTENCY_SOLVER = SDESolver(method='heun', dt=0.01)
 
 
 class IntermittentVariableElement(Element):
@@ -33,7 +35,7 @@ class IntermittentVariableElement(Element):
         x:
             The initial value, positive, one per realization or shared.
 
-        size:
+        n_members:
             The number of realizations, or `None` for one.
 
     Examples:
@@ -47,9 +49,9 @@ class IntermittentVariableElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -77,7 +79,7 @@ class IntermittencyInteraction(Interaction):
         0.2
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(self, label: str, *, target: Role = 'variables', epsilon: float = 0.0, D: float = 0.5) -> None:
         super().__init__(label)
@@ -127,47 +129,87 @@ class OnOffIntermittencySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Platt, Spiegel, and Tresser 1993
+        - Heagy, Platt, and Hammel 1994
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import OnOffIntermittencySystem
-        >>> OnOffIntermittencySystem(5).prepare().system_.elements[0].size
+        >>> OnOffIntermittencySystem(n_realizations=5).prepare().system_.elements[0].n_members
         5
     """
 
-    field = 'mathematics/stochastic_processes'
-    topics = ('noise', 'sde', 'multiplicative noise', 'intermittency', 'bifurcation')
-    references = ('Bertin 2021', 'Platt, Spiegel, and Tresser 1993', 'Heagy, Platt, and Hammel 1994')
-    until = 500.0
-    dt = 0.1
+    _topics = ('noise', 'sde', 'multiplicative noise', 'intermittency', 'bifurcation')
 
     def __init__(
         self,
-        n_realizations: int = 20,
         *,
+        n_realizations: int = 20,
         epsilon: float = 0.0,
         D: float = 0.5,
         x: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ON_OFF_INTERMITTENCY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_realizations = n_realizations
         self.epsilon = epsilon
         self.D = D
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the variables and their drive."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the variables and their drive."""
+        return System(
             self.label,
-            elements=[IntermittentVariableElement('variables', x=self.x, size=self.n_realizations)],
+            elements=[IntermittentVariableElement('variables', x=self.x, n_members=self.n_realizations)],
             interactions=[IntermittencyInteraction('drift', target='variables', epsilon=self.epsilon, D=self.D)],
-            solver=HeunSolver(dt=0.01),
         )

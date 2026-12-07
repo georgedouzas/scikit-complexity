@@ -173,7 +173,6 @@ Changelog = "https://georgedouzas.github.io/scikit-complexity/changelog"
 Repository = "https://github.com/georgedouzas/scikit-complexity"
 Issues = "https://github.com/georgedouzas/scikit-complexity/issues"
 Discussions = "https://github.com/georgedouzas/scikit-complexity/discussions"
-Funding = "https://github.com/sponsors/georgedouzas"
 
 [tool.pdm.version]
 source = "scm"
@@ -197,7 +196,7 @@ maintenance = [
 ]
 formatting = [
     "black>=24.4.2",
-    "docformatter>=1.7.5",
+    "pydocstringformatter>=1.0.0",
 ]
 checks = [
     "ruff>=0.5.0",
@@ -210,6 +209,7 @@ checks = [
     "pydoclint>=0.9.1",
     "deptry>=0.25.1",
     "import-linter>=2.15",
+    "vulture>=2.16",
 ]
 tests = [
     "pytest>=8.2.2",
@@ -238,15 +238,14 @@ extend-exclude = "(tests/fixtures|docs/generated)"
 skip-string-normalization = true
 target-version = ["py312"]
 
-[tool.docformatter]
-in-place = true
-recursive = true
+[tool.pydocstringformatter]
+write = true
+max-line-length = 120
+linewrap-full-docstring = true
+# Wrap a long summary as docformatter did, instead of cutting it mid-sentence into a summary and a body.
+split-summary-body = false
 # The gallery docstrings open with a Markdown title on their own line, as mkdocs-gallery reads them.
-exclude = ["examples", "generated"]
-black = true
-close-quotes-on-newline = true
-wrap-descriptions = 120
-wrap-summaries = 120
+exclude = ["docs/examples/**", "docs/generated/**"]
 
 [tool.ruff]
 extend-exclude = ["docs/generated"]
@@ -269,7 +268,7 @@ extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skco
 "sympy".msg = "Sage is the symbolic layer. Write expressions with Sage, through `skcomplex.core.components.base` or `sage.all__sagemath_symbolics`."
 
 [tool.ruff.lint.per-file-ignores]
-"docs/examples/*" = ["ANN", "D", "B018", "PLR2004"]
+"docs/examples/*" = ["ANN", "D", "B018", "PLR2004", "T201", "E402"]
 "docs/generated/*" = ["ANN", "D"]
 # Test classes document their arguments in the class docstring, so their `__init__` methods carry none.
 "test_*" = ["ANN", "PLR2004"]
@@ -305,6 +304,71 @@ check-class-attributes = false
 skip-checking-raises = true
 # A constructor is documented by the Args of its class docstring, as in scikit-learn, or by a docstring of its own.
 allow-init-docstring = true
+
+[tool.vulture]
+# One run over both trees, so a source name used only by a test is not reported. Names that a
+# framework calls by convention are declared here rather than suppressed inline.
+paths = ["src", "tests"]
+min_confidence = 60
+# The members of the enums are vocabularies that the code matches by their string values, such as `'thread'`.
+exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/enums.py"]
+ignore_names = [
+    "TMP_DIR",
+    "FIXTURES_DIR",
+    # Hooks that pytest calls by name.
+    "pytest_*",
+    # Hooks that Sage calls on symbolic functions by name.
+    "_eval_",
+    "_evalf_",
+    "_derivative_",
+    "_tderivative_",
+    "_conjugate_",
+    "_print_",
+    # Numba helpers that the generated code of the Numba printer calls.
+    "_component_values",
+    "_cone_neighbours",
+    "_edge_neighbours",
+    "_nearest_neighbours",
+    "_neighbor_value",
+    "_radius_neighbours",
+    # Fields of the HiGHS model that the solver reads.
+    "col_cost_",
+    "col_lower_",
+    "col_upper_",
+    "format_",
+    "index_",
+    "num_col_",
+    "num_row_",
+    "start_",
+    "value_",
+    # Settings of third-party objects that their libraries read.
+    "flush_tick",
+    "_url",
+    # Public fields of results and records, and learned attributes, that users read.
+    "domain_tag",
+    "first_order_conf",
+    "longest_diagonal",
+    "mean_diagonal",
+    "mesh_",
+    "mu_star_conf",
+    "null_mean",
+    "null_std",
+    "skewness_trend",
+    "total_order_conf",
+    "trapping_time",
+    "xlabel",
+    # Public classes of the systems, exported and documented.
+    "CitizenView",
+    "CobwebSystem",
+    "ExponentialGrowthSystem",
+    "ParticleSiteElement",
+    "ProjectileSystem",
+    "SolowSystem",
+    # Attributes of test doubles that the code under test reads.
+    "hilbert",
+    "stale",
+    "tails",
+]
 
 [tool.bandit]
 # Read by the checks nox session, which passes `-c pyproject.toml`. B101 is the
@@ -373,7 +437,9 @@ layers = [
     "skcomplex.core.engine",
     "skcomplex.core.components",
     "skcomplex.core.base",
-    "skcomplex.core.types | skcomplex.core.enums | skcomplex.core.errors",
+    "skcomplex.core._tags",
+    "skcomplex.core.types",
+    "skcomplex.core.enums | skcomplex.core.errors",
 ]
 
 [[tool.importlinter.contracts]]

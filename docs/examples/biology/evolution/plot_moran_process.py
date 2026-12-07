@@ -20,9 +20,9 @@ SYSTEM = 'moran_process'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    MoranProcessSystem(size=50, mutants=10, selection=0.2)
+    MoranProcessSystem(n_individuals=50, mutants=10, selection=0.2, random_state=0, dt=1, until=40)
     .prepare()
-    .simulate(dt=1, observers=[observer], random_state=0, until=40)
+    .simulate(observers=[observer])
 )
 
 # %%
@@ -44,7 +44,9 @@ size, selection, runs = 20, 0.5, 60
 fixed = 0
 for _ in range(runs):
     trajectory = (
-        MoranProcessSystem(size=size, selection=selection).prepare().simulate(until=150, dt=1, random_state=rng)
+        MoranProcessSystem(n_individuals=size, selection=selection, random_state=rng, until=150, dt=1)
+        .prepare()
+        .simulate()
     )
     fixed += mutants_of(trajectory)[-1] == size
 r = 1 + selection

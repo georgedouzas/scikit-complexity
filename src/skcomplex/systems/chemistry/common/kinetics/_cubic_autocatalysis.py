@@ -55,7 +55,7 @@ class CubicAutocatalysisInteraction(ReactionInteraction):
         >>> from skcomplex.systems.chemistry.kinetics import CubicAutocatalysisElement
         >>> reaction = CubicAutocatalysisInteraction('autocatalysis', target='reactor', substrate='a', autocatalyst='b')
         >>> reactor = CubicAutocatalysisElement('reactor', a=1.0, b=0.5)
-        >>> states = System(elements=[reactor], interactions=[reaction]).prepare().simulate(until=10, dt=1.0).states
+        >>> states = System(elements=[reactor], interactions=[reaction], until=10, dt=1.0).prepare().simulate().states
         >>> round(float(states[-1].sum()), 6)
         1.5
     """

@@ -12,8 +12,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import laplacian
@@ -22,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 TRAIL = 'land/ground.V'
@@ -48,22 +47,13 @@ class GroundElement(Element):
         V:
             The initial trail potential.
 
-        T:
-            The durability of trails, the time over which they fade.
-
-        D:
-            The diffusion of the trail potential.
-
-        tau:
-            The relaxation time of the trail potential.
-
         space:
             The lattice whose cells hold the ground, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import GroundElement
-        >>> GroundElement('ground').T
-        200.0
+        >>> GroundElement('ground').G
+        0.0
     """
 
     def __init__(
@@ -72,17 +62,11 @@ class GroundElement(Element):
         *,
         G: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         V: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        T: Annotated[float, RealSet.open(0, oo)] = 200.0,
-        D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.G = G
         self.V = V
-        self.T = T
-        self.D = D
-        self.tau = tau
 
 
 @runtime_checkable
@@ -95,12 +79,6 @@ class WalkerView(AgentViewProtocol, Protocol):
     goal_x: float
     goal_y: float
     arrived: float
-    directedness: float
-    attraction: float
-    intensity: float
-    G_max: float
-    width: float
-    height: float
 
 
 class WalkerElement(Element):
@@ -128,28 +106,10 @@ class WalkerElement(Element):
         arrived:
             Whether the walker stood at its goal at the end of the previous step, 1 or 0.
 
-        directedness:
-            How strongly the walker heads for its goal.
-
-        attraction:
-            How strongly trails draw the walker.
-
-        intensity:
-            The footprint on bare ground.
-
-        G_max:
-            The largest ground structure.
-
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
-
         values:
             Further values by name, such as the cells `x` and `y` of the walkers, or `None`.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -157,11 +117,11 @@ class WalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import WalkerElement
-        >>> WalkerElement('walkers', size=4).size
+        >>> WalkerElement('walkers', n_members=4).n_members
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'goal_x'})
+    _visual = ('agents', {'color_by': 'goal_x'})
 
     def __init__(
         self,
@@ -170,26 +130,14 @@ class WalkerElement(Element):
         goal_x: float | Array = 0.0,
         goal_y: float | Array = 0.0,
         arrived: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 0.0,
-        directedness: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        attraction: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        intensity: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        G_max: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        width: Annotated[float, RealSet.open(0, oo)] = 30.0,
-        height: Annotated[float, RealSet.open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.goal_x = goal_x
         self.goal_y = goal_y
         self.arrived = arrived
-        self.directedness = directedness
-        self.attraction = attraction
-        self.intensity = intensity
-        self.G_max = G_max
-        self.width = width
-        self.height = height
 
 
 class ActiveWalkersSystem(BaseSystem):
@@ -202,7 +150,7 @@ class ActiveWalkersSystem(BaseSystem):
     the walkers `people/walkers`, the ground structure `land/ground.G`, and the trail potential `land/ground.V`.
 
     Args:
-        size:
+        shape:
             The number of rows and columns of the green.
 
         n_walkers:
@@ -214,48 +162,109 @@ class ActiveWalkersSystem(BaseSystem):
         T:
             The durability of trails.
 
-        random_state:
-            The seed or generator of the starting corners and goals.
+        D:
+            The diffusion of the trail potential.
+
+        tau:
+            The relaxation time of the trail potential.
+
+        directedness:
+            How strongly the walkers head for their goals.
+
+        intensity:
+            The footprint on bare ground.
+
+        G_max:
+            The largest ground structure.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the starting corners and goals.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Helbing, Keltsch, and Molnár 1997
+        - arXiv:cond-mat/0012229
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ActiveWalkersSystem
-        >>> [child.label for child in ActiveWalkersSystem().prepare().system_.systems]
+        >>> [child.label for child in ActiveWalkersSystem(random_state=0).prepare().system_.systems]
         ['people', 'land']
     """
 
-    field = 'biology/collective_behaviour'
-    topics = ('agents', 'field', 'trail formation', 'co-simulation')
-    references = ('Helbing, Keltsch, and Molnár 1997', 'arXiv:cond-mat/0012229')
-    until = 300
-    dt = 1
+    _topics = ('agents', 'field', 'trail formation', 'co-simulation')
 
     def __init__(
         self,
-        size: int = 30,
         *,
+        shape: int = 30,
         n_walkers: int = 20,
         attraction: float = 1.0,
         T: float = 200.0,
-        random_state: int | np.random.Generator | None = 0,
+        D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        directedness: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
+        intensity: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        G_max: Annotated[float, RealSet.open(0, oo)] = 5.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.n_walkers = n_walkers
         self.attraction = attraction
         self.T = T
-        self.random_state = random_state
+        self.D = D
+        self.tau = tau
+        self.directedness = directedness
+        self.intensity = intensity
+        self.G_max = G_max
 
     @staticmethod
     def _get_corners(width: int, height: int) -> list[tuple[int, int]]:
@@ -268,13 +277,13 @@ class ActiveWalkersSystem(BaseSystem):
 
         It is the time over which the structure fades to bare ground.
         """
-        durability: Expression = namespace.target.T
+        durability: Expression = namespace.T
         return durability
 
     @staticmethod
     def _get_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D` of the trail potential."""
-        coefficient: Expression = namespace.target.D
+        coefficient: Expression = namespace.D
         return coefficient
 
     @staticmethod
@@ -286,7 +295,7 @@ class ActiveWalkersSystem(BaseSystem):
     @staticmethod
     def _get_relaxation(namespace: SimpleNamespace) -> Expression:
         """Return the relaxation time `tau` of the trail potential."""
-        time: Expression = namespace.target.tau
+        time: Expression = namespace.tau
         return time
 
     def _get_goal(self, walker: AgentViewProtocol | None, system: SystemViewProtocol) -> dict[str, object]:
@@ -294,8 +303,8 @@ class ActiveWalkersSystem(BaseSystem):
         if not isinstance(walker, WalkerView):
             return {}
         here = cast('tuple[int, int]', walker.location)
-        goals = [corner for corner in self._get_corners(round(walker.width), round(walker.height)) if corner != here]
-        goal_x, goal_y = goals[int(system.rng.integers(len(goals)))]
+        goals = [corner for corner in self._get_corners(self.shape, self.shape) if corner != here]
+        goal_x, goal_y = goals[int(system.random_state.integers(len(goals)))]
         return {'goal_x': float(goal_x), 'goal_y': float(goal_y)}
 
     @staticmethod
@@ -327,8 +336,7 @@ class ActiveWalkersSystem(BaseSystem):
         if isinstance(walker, WalkerView):
             walker.arrived = self._get_arrived(walker, system)
 
-    @staticmethod
-    def _get_step(walker: AgentViewProtocol, system: SystemViewProtocol) -> object:
+    def _get_step(self, walker: AgentViewProtocol, system: SystemViewProtocol) -> object:
         """Return a neighbouring cell drawn with a weight growing with its alignment.
 
         The alignment is that of the step with the heading.
@@ -345,10 +353,10 @@ class ActiveWalkersSystem(BaseSystem):
         lengths = np.hypot(steps[:, 0], steps[:, 1])
         rises = np.array([system.get_field(TRAIL, cell) for cell in cells]) - system.get_field(TRAIL, (x, y))
         slope = 2 * (steps / lengths[:, None] ** 2).T @ rises / len(cells)
-        heading = goal / max(float(np.hypot(*goal)), 1e-12) + walker.attraction * slope
+        heading = goal / max(float(np.hypot(*goal)), 1e-12) + system.get_parameter('attraction') * slope
         alignment = steps @ heading / (lengths * max(float(np.hypot(*heading)), 1e-12))
-        weights = np.exp(walker.directedness * (alignment - alignment.max()))
-        return cells[int(system.rng.choice(len(cells), p=weights / weights.sum()))]
+        weights = np.exp(system.get_parameter('directedness') * (alignment - alignment.max()))
+        return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     @staticmethod
     def _has_stepped(walker: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> bool:
@@ -363,11 +371,12 @@ class ActiveWalkersSystem(BaseSystem):
     def _get_footprint(walker: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> float:
         """Return the footprint a walker leaves on the ground of its cell.
 
-        The footprint is `intensity (1 - G / G_max)`.
+        The footprint is `intensity (1 - G / G_max)`, with the parameters of the footprints.
         """
         if not isinstance(walker, WalkerView):
             return 0.0
-        return walker.intensity * (1 - system.get_field('ground.G', cell) / walker.G_max)
+        structure = system.get_field('ground.G', cell) / system.get_parameter('G_max')
+        return system.get_parameter('intensity') * (1 - structure)
 
     def _deposit_footprint(self, walker: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Leave the footprint of a walker that stepped on the ground of its cell."""
@@ -376,32 +385,23 @@ class ActiveWalkersSystem(BaseSystem):
             return
         system.deposit('ground.G', cell, self._get_footprint(walker, cell, system))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set active walkers who wear a system of trails into a green.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        corners = self._get_corners(self.size, self.size)
+    def _build_system(self) -> System:
+        """Return active walkers who wear a system of trails into a green."""
+        rng = check_random_state(self.random_state)
+        corners = self._get_corners(self.shape, self.shape)
         starts = rng.integers(len(corners), size=self.n_walkers)
         goals = [corners[(start + 1 + int(rng.integers(len(corners) - 1))) % len(corners)] for start in starts]
-        grid = LatticeSpace((self.size, self.size), boundary='fixed')
+        grid = LatticeSpace((self.shape, self.shape), boundary='fixed')
         walkers = WalkerElement(
             'walkers',
             goal_x=np.array([float(goal[0]) for goal in goals]),
             goal_y=np.array([float(goal[1]) for goal in goals]),
-            attraction=self.attraction,
-            width=float(self.size),
-            height=float(self.size),
             values={'x': [corners[start][0] for start in starts], 'y': [corners[start][1] for start in starts]},
-            size=self.n_walkers,
+            n_members=self.n_walkers,
             space=grid,
         )
-        ground = GroundElement('ground', T=self.T, space=LatticeSpace((self.size, self.size), boundary='reflecting'))
-        self.system_ = System(
+        ground = GroundElement('ground', space=LatticeSpace((self.shape, self.shape), boundary='reflecting'))
+        return System(
             self.label,
             systems=[
                 System('people', elements=[walkers], space=grid),
@@ -412,16 +412,19 @@ class ActiveWalkersSystem(BaseSystem):
                         Interaction(
                             'fading',
                             roles={'target': 'ground'},
+                            params={'T': self.T},
                             laws=lambda s: [RateLaw(s.target.G, -s.target.G / self._get_durability(s))],
                         ),
                         Interaction(
                             'spreading',
                             roles={'target': 'ground'},
+                            params={'D': self.D},
                             laws=lambda s: [RateLaw(s.target.V, self._get_diffusion(s) * laplacian(s.target.V))],
                         ),
                         Interaction(
                             'smoothing',
                             roles={'target': 'ground'},
+                            params={'tau': self.tau},
                             laws=lambda s: [
                                 RateLaw(s.target.V, (self._get_structure(s) - s.target.V) / self._get_relaxation(s)),
                             ],
@@ -436,11 +439,13 @@ class ActiveWalkersSystem(BaseSystem):
                     step=self._get_step,
                     condition=self._walks,
                     schedule='member',
+                    params={'attraction': self.attraction, 'directedness': self.directedness},
                 ),
                 Interaction(
                     'footprints',
                     roles={'target': 'people/walkers', 'ground': 'land/ground'},
                     laws=lambda s: [UpdateLaw(s.target, self._deposit_footprint)],
+                    params={'intensity': self.intensity, 'G_max': self.G_max},
                 ),
                 BirthDeathInteraction(
                     'renewal',

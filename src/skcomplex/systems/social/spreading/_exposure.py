@@ -6,7 +6,7 @@ The infected members give infective doses.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,16 +16,15 @@ from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import count, hyperedges, total, uniform, where
+from ....core.components.laws.utils import draw, hyperedges, reduction, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class ParticipantElement(Element):
@@ -41,31 +40,26 @@ class ParticipantElement(Element):
         infected:
             The initial state, 0 or 1, one per participant or shared.
 
-        recovery:
-            The probability that an infected participant recovers in a step.
-
         space:
             The network with one participant per node, or `None` for one participant.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import ParticipantElement
-        >>> ParticipantElement('participant').recovery
-        0.05
+        >>> ParticipantElement('participant', infected=1.0).infected
+        1.0
     """
 
-    visual = VisualSpec('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
         label: str,
         *,
         infected: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        recovery: Annotated[float, RealSet.closed(0, 1)] = 0.05,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.infected = infected
-        self.recovery = recovery
 
 
 class ExposureInteraction(Interaction):
@@ -74,8 +68,7 @@ class ExposureInteraction(Interaction):
     The infected participants are susceptible, and the time is discrete. An environment, a hyperedge, gives each
     susceptible member the dose `rate * rho ** exponent`, where `rho` is the share of the other members that are
     infected, and the doses of the environments of a participant add up to `D`. In every step a susceptible participant
-    is infected with probability `1 - exp(-D)`, and an infected one recovers with probability `recovery`, a parameter of
-    the participants.
+    is infected with probability `1 - exp(-D)`, and an infected one recovers with probability `recovery`.
 
     Args:
         label:
@@ -83,6 +76,9 @@ class ExposureInteraction(Interaction):
 
         target:
             The path of the participants on the network.
+
+        recovery:
+            The probability that an infected participant recovers in a step.
 
         rate:
             The dose of an environment whose other members are all infected.
@@ -96,8 +92,8 @@ class ExposureInteraction(Interaction):
         1.5
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -106,11 +102,13 @@ class ExposureInteraction(Interaction):
         target: Role,
         rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
         exponent: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        recovery: Annotated[float, RealSet.closed(0, 1)] = 0.05,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.rate = rate
         self.exponent = exponent
+        self.recovery = recovery
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next state of every participant, from the sum of the doses of its environments, as the law.
@@ -121,13 +119,16 @@ class ExposureInteraction(Interaction):
         """
         super()._prepare(context)
         member = context.target
-        others = total(member.members.infected, over=member.members) - member.infected
-        share = others / (count(over=member.members) - 1)
+        others = reduction(member.members.infected, over=member.members) - member.infected
+        share = others / (reduction(1, kind='count', over=member.members) - 1)
         dose = hyperedges(context.rate * share**context.exponent)
-        draw = uniform('exposure')
-        infection = where(draw < 1 - exp(-dose), 1, 0)
+        exposure = draw('exposure', 'uniform')
+        infection = where(exposure < 1 - exp(-dose), 1, 0)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(member.infected, where(member.infected == 1, where(draw < member.recovery, 0, 1), infection)),
+            UpdateLaw(
+                member.infected,
+                where(member.infected == 1, where(exposure < context.recovery, 0, 1), infection),
+            ),
         ]
 
 
@@ -168,47 +169,83 @@ class HypergraphExposureSisSystem(BaseSystem):
         share:
             The share of infected participants at the start.
 
-        seed:
-            The seed of the hypergraph and the infected participants.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - St-Onge et al. 2021
+        - Majhi et al. 2022
 
     Examples:
         >>> from skcomplex.systems.social.spreading import HypergraphExposureSisSystem
-        >>> len(HypergraphExposureSisSystem(40).prepare().system_.elements[0].infected)
+        >>> len(HypergraphExposureSisSystem(n_nodes=40, random_state=0).prepare().system_.elements[0].infected)
         40
     """
 
-    field = 'social/spreading'
-    topics = ('contagion', 'hypergraph', 'exposure', 'bistability')
-    references = ('St-Onge et al. 2021', 'Majhi et al. 2022')
-    until = 200
-    dt = 1
-    observables = (Observable('prevalence', group='participants', variable='infected'),)
+    _topics = ('contagion', 'hypergraph', 'exposure', 'bistability')
 
     def __init__(
         self,
-        n_nodes: int = 1000,
         *,
+        n_nodes: int = 1000,
         sizes: Sequence[int] = (10, 20, 30),
         hyperdegree: float = 5.0,
         rate: float = 0.06,
         exponent: float = 2.0,
         recovery: float = 0.05,
         share: float = 0.3,
-        seed: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('prevalence', group='participants', variable='infected'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.sizes = sizes
         self.hyperdegree = hyperdegree
@@ -216,12 +253,10 @@ class HypergraphExposureSisSystem(BaseSystem):
         self.exponent = exponent
         self.recovery = recovery
         self.share = share
-        self.seed = seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.seed)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         hypergraph = xgi.Hypergraph()
         hypergraph.add_nodes_from(range(self.n_nodes))
         for size in self.sizes:
@@ -231,8 +266,13 @@ class HypergraphExposureSisSystem(BaseSystem):
         participants = ParticipantElement(
             'participants',
             infected=infected,
-            recovery=self.recovery,
             space=NetworkSpace(xgi.to_graph(hypergraph), hyperedges=hypergraph),
         )
-        exposure = ExposureInteraction('exposure', target='participants', rate=self.rate, exponent=self.exponent)
-        self.system_ = System(self.label, elements=[participants], interactions=[exposure])
+        exposure = ExposureInteraction(
+            'exposure',
+            target='participants',
+            rate=self.rate,
+            exponent=self.exponent,
+            recovery=self.recovery,
+        )
+        return System(self.label, elements=[participants], interactions=[exposure])

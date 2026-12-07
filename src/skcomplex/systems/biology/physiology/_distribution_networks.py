@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -12,7 +12,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo, pi
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ConstraintLaw
@@ -21,7 +20,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 
 class BranchingVesselElement(Element):
@@ -46,18 +45,6 @@ class BranchingVesselElement(Element):
         level:
             The level of the vessel, 1 for the aorta's daughters and `depth` for the capillaries.
 
-        depth:
-            The level of the capillaries.
-
-        n:
-            The branching ratio.
-
-        r_c:
-            The radius of a capillary.
-
-        l_c:
-            The length of a capillary.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
@@ -79,10 +66,6 @@ class BranchingVesselElement(Element):
         volume: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         terminal: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
         level: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        depth: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        n: Annotated[float | Array, RealSet.open(1, oo)] = 2.0,
-        r_c: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        l_c: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
@@ -92,10 +75,6 @@ class BranchingVesselElement(Element):
         self.volume = volume
         self.terminal = terminal
         self.level = level
-        self.depth = depth
-        self.n = n
-        self.r_c = r_c
-        self.l_c = l_c
 
 
 class VesselSizingInteraction(Interaction):
@@ -113,20 +92,44 @@ class VesselSizingInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the vessels, whose values are `r`, `l`, `volume`, `terminal`, `level`, `depth`, `n`, `r_c`, and
-            `l_c`.
+            The path of the vessels, whose values are `r`, `l`, `volume`, `terminal`, and `level`.
+
+        depth:
+            The level of the capillaries.
+
+        n:
+            The branching ratio.
+
+        r_c:
+            The radius of a capillary.
+
+        l_c:
+            The length of a capillary.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import VesselSizingInteraction
-        >>> VesselSizingInteraction('sizing', target='vessels').target
-        'vessels'
+        >>> VesselSizingInteraction('sizing', target='vessels', n=3.0).n
+        3.0
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        depth: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        n: Annotated[float, RealSet.open(1, oo)] = 2.0,
+        r_c: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l_c: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.depth = depth
+        self.n = n
+        self.r_c = r_c
+        self.l_c = l_c
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the radius, the length, the volume, and the capillary flag of the vessel.
@@ -136,13 +139,13 @@ class VesselSizingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        height = s.depth - s.level
+        s, p = context.target, context
+        height = p.depth - s.level
         self.laws_ = [
-            ConstraintLaw(s.r == s.r_c * s.n ** (height / 2), target=s.r),
-            ConstraintLaw(s.l == s.l_c * s.n ** (height / 3), target=s.l),
+            ConstraintLaw(s.r == p.r_c * p.n ** (height / 2), target=s.r),
+            ConstraintLaw(s.l == p.l_c * p.n ** (height / 3), target=s.l),
             ConstraintLaw(s.volume == pi * s.r**2 * s.l, target=s.volume),
-            ConstraintLaw(s.terminal == where(s.level > s.depth - 1 / 2, 1, 0), target=s.terminal),
+            ConstraintLaw(s.terminal == where(s.level > p.depth - 1 / 2, 1, 0), target=s.terminal),
         ]
 
 
@@ -175,51 +178,87 @@ class WestBrownEnquistSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - West, Brown, and Enquist 1997
+        - Ribeiro and Netto 2024
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import WestBrownEnquistSystem
-        >>> WestBrownEnquistSystem(3).prepare().system_.elements[0].level.size
+        >>> WestBrownEnquistSystem(depth=3).prepare().system_.elements[0].level.size
         14
     """
 
-    field = 'biology/physiology'
-    topics = ('allometry', 'kleiber law', 'fractal network', 'static', 'metabolic scaling')
-    references = ('West, Brown, and Enquist 1997', 'Ribeiro and Netto 2024')
-    observables = (
-        Observable('blood_volume', group='vessels', variable='volume', reduce='sum'),
-        Observable('capillaries', group='vessels', variable='terminal', reduce='sum'),
-    )
+    _topics = ('allometry', 'kleiber law', 'fractal network', 'static', 'metabolic scaling')
 
     def __init__(
         self,
-        depth: int = 6,
         *,
+        depth: int = 6,
         n: int = 2,
         r_c: float = 1.0,
         l_c: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('blood_volume', group='vessels', variable='volume', kind='sum'),
+            Observable('capillaries', group='vessels', variable='terminal', kind='sum'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.depth = depth
         self.n = n
         self.r_c = r_c
         self.l_c = l_c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the distribution network of West.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the distribution network of West."""
         graph = nx.balanced_tree(self.n, self.depth)
         space = NetworkSpace(graph).prepare()
         _, children = space.edges_[None]
@@ -227,12 +266,15 @@ class WestBrownEnquistSystem(BaseSystem):
         vessels = BranchingVesselElement(
             'vessels',
             level=np.array([levels[int(child)] for child in children], dtype=float),
+            space=space,
+            on='edges',
+        )
+        sizing = VesselSizingInteraction(
+            'sizing',
+            target='vessels',
             depth=float(self.depth),
             n=float(self.n),
             r_c=self.r_c,
             l_c=self.l_c,
-            space=space,
-            on='edges',
         )
-        sizing = VesselSizingInteraction('sizing', target='vessels')
-        self.system_ = System(self.label, elements=[vessels], interactions=[sizing], space=space)
+        return System(self.label, elements=[vessels], interactions=[sizing], space=space)

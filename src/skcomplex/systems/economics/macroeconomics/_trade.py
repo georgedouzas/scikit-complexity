@@ -6,14 +6,14 @@ The economy is open.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -21,14 +21,16 @@ from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 
 
 class TradingEconomyElement(Element):
     """Open economy that trades with the World at an exchange rate, floating or fixed.
 
     Its states are the exchange rate `E` in World currency per unit of home currency, the export and import volumes
-    `X` and `M`, and the home price `PH`. Its parameters are the prices, volumes, and elasticities of the balanced
-    start, the rise `inflation` of home prices, whether the rate floats, and the shares of the output.
+    `X` and `M`, and the home price `PH`. The adjustments of `ExchangeRatesSystem` hold the prices, volumes, and
+    elasticities of the balanced start, the world price, the rise of home prices, and whether the rate floats, and its
+    spending holds the import share, the demand, and the government spending, which the observables read.
 
     Args:
         label:
@@ -46,49 +48,10 @@ class TradingEconomyElement(Element):
         PH:
             The home price of home-produced goods.
 
-        home_price:
-            The home price before the rise.
-
-        inflation:
-            The relative rise of the home prices.
-
-        world_price:
-            The world price level.
-
-        exports:
-            The export volume of the balanced start.
-
-        imports:
-            The import volume of the balanced start.
-
-        export_price:
-            The World price of the exports at the start.
-
-        import_price:
-            The home price of the imports at the start.
-
-        export_elasticity:
-            The price elasticity of the exports.
-
-        import_elasticity:
-            The price elasticity of the imports.
-
-        floating:
-            1 when the exchange rate floats, 0 when it is fixed.
-
-        import_share:
-            The share of the imports in the output.
-
-        demand:
-            The private domestic demand.
-
-        government:
-            The government spending.
-
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import TradingEconomyElement
-        >>> TradingEconomyElement('home').floating
-        1.0
+        >>> TradingEconomyElement('home').PH
+        1.2
     """
 
     def __init__(
@@ -99,58 +62,39 @@ class TradingEconomyElement(Element):
         X: Annotated[object, RealSet.closed_open(0, oo)] = 32.0,
         M: Annotated[object, RealSet.closed_open(0, oo)] = 34.0,
         PH: Annotated[object, RealSet.open(0, oo)] = 1.2,
-        home_price: Annotated[object, RealSet.open(0, oo)] = 1.2,
-        inflation: object = 0.1,
-        world_price: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        exports: Annotated[object, RealSet.closed_open(0, oo)] = 32.0,
-        imports: Annotated[object, RealSet.closed_open(0, oo)] = 34.0,
-        export_price: Annotated[object, RealSet.open(0, oo)] = 1.062,
-        import_price: Annotated[object, RealSet.open(0, oo)] = 1.13,
-        export_elasticity: object = -1.0,
-        import_elasticity: object = -1.0,
-        floating: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        import_share: Annotated[object, RealSet.closed_open(0, oo)] = 0.34,
-        demand: Annotated[object, RealSet.closed_open(0, oo)] = 52.0,
-        government: Annotated[object, RealSet.closed_open(0, oo)] = 50.0,
     ) -> None:
         super().__init__(label)
         self.E = E
         self.X = X
         self.M = M
         self.PH = PH
-        self.home_price = home_price
-        self.inflation = inflation
-        self.world_price = world_price
-        self.exports = exports
-        self.imports = imports
-        self.export_price = export_price
-        self.import_price = import_price
-        self.export_elasticity = export_elasticity
-        self.import_elasticity = import_elasticity
-        self.floating = floating
-        self.import_share = import_share
-        self.demand = demand
-        self.government = government
 
 
 def _balance(s: SimpleNamespace) -> Expression:
-    """Return the balance of trade of the economy `home` at home prices."""
-    return s.home.X * s.home.PH - s.home.M * s.home.world_price / s.home.E
+    """Return the balance of trade of the economy `home` at home prices, at the world price of the imports."""
+    return s.home.X * s.home.PH - s.home.M * s.M_adjustment.world_price / s.home.E
 
 
 def _get_real_rate(s: SimpleNamespace) -> Expression:
     """Return the real exchange rate.
 
-    It is the home price level in World currency over the world price level.
+    It is the home price level in World currency over the world price level, with the import share of the spending.
     """
-    home = s.home
-    price_level = home.world_price / home.E * home.import_share + home.PH * (1 - home.import_share)
-    return price_level * home.E / home.world_price
+    home, world_price, share = s.home, s.M_adjustment.world_price, s.spending.import_share
+    price_level = world_price / home.E * share + home.PH * (1 - share)
+    return price_level * home.E / world_price
 
 
 def _get_output(s: SimpleNamespace) -> Expression:
-    """Return the output, domestic demand and government spending plus net exports."""
-    return s.home.demand + s.home.government + s.home.X - s.home.M
+    """Return the output, domestic demand and government spending of the spending plus net exports."""
+    return s.spending.demand + s.spending.government + s.home.X - s.home.M
+
+
+OBSERVABLES = (
+    Observable('balance', _balance),
+    Observable('real_rate', _get_real_rate),
+    Observable('output', _get_output),
+)
 
 
 class ExchangeRatesSystem(BaseSystem):
@@ -200,11 +144,37 @@ class ExchangeRatesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hamill and Gilbert 2016
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ExchangeRatesSystem
@@ -212,33 +182,24 @@ class ExchangeRatesSystem(BaseSystem):
         0.885
     """
 
-    field = 'economics/macroeconomics'
-    topics = ('international trade', 'exchange rate', 'discrete map')
-    references = ('Hamill and Gilbert 2016',)
-    until = 2
-    dt = 1
-    observables = (
-        Observable('balance', _balance),
-        Observable('real_rate', _get_real_rate),
-        Observable('output', _get_output),
-    )
+    _topics = ('international trade', 'exchange rate', 'discrete map')
 
     @staticmethod
     def _get_home_price(s: SimpleNamespace) -> Expression:
         """Return the home price after the rise."""
-        home = s.target
-        price: Expression = home.home_price * (1 + home.inflation)
+        price: Expression = s.home_price * (1 + s.inflation)
         return price
 
     @staticmethod
     def _exchange_rate(s: SimpleNamespace) -> Expression:
         """Return the rate that balances the currency market when it floats.
 
-        It balances the market at the current volumes, and otherwise it is the rate.
+        It balances the market at the current volumes, and otherwise it is the rate. It reads the world price of the
+        imports and the home price and the inflation of the price rise, where they live.
         """
-        home = s.target
-        balancing = home.M * home.world_price / (home.X * home.home_price * (1 + home.inflation))
-        rate: Expression = where(home.floating > 0, balancing, home.E)
+        home, rise = s.target, s.PH_adjustment
+        balancing = home.M * s.M_adjustment.world_price / (home.X * rise.home_price * (1 + rise.inflation))
+        rate: Expression = where(s.floating > 0, balancing, home.E)
         return rate
 
     @staticmethod
@@ -248,7 +209,7 @@ class ExchangeRatesSystem(BaseSystem):
         It responds to the World price of the exports with a constant elasticity.
         """
         home = s.target
-        volume: Expression = home.exports * (1 + home.export_elasticity * (home.PH * home.E / home.export_price - 1))
+        volume: Expression = s.exports * (1 + s.export_elasticity * (home.PH * home.E / s.export_price - 1))
         return volume
 
     @staticmethod
@@ -258,16 +219,14 @@ class ExchangeRatesSystem(BaseSystem):
         It responds to the home price of the imports with a constant elasticity.
         """
         home = s.target
-        volume: Expression = home.imports * (
-            1 + home.import_elasticity * (home.world_price / (home.E * home.import_price) - 1)
-        )
+        volume: Expression = s.imports * (1 + s.import_elasticity * (s.world_price / (home.E * s.import_price) - 1))
         return volume
 
     def __init__(
         self,
+        *,
         exports: float = 32.0,
         imports: float = 34.0,
-        *,
         home_price: float = 1.2,
         inflation: float = 0.1,
         export_elasticity: float = -1.0,
@@ -277,10 +236,28 @@ class ExchangeRatesSystem(BaseSystem):
         government: float = 50.0,
         world_price: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.exports = exports
         self.imports = imports
         self.home_price = home_price
@@ -292,39 +269,61 @@ class ExchangeRatesSystem(BaseSystem):
         self.government = government
         self.world_price = world_price
 
-    @staticmethod
-    def _get_adjustments() -> list[Interaction]:
-        """Return the maps of the home price, the exchange rate, and the trade volumes.
+    def _get_adjustments(self, rate: float) -> list[Interaction]:
+        """Return the maps of the home price, the exchange rate, and the trade volumes, and the spending.
 
-        There is one at every stage.
+        There is one map of each at every stage, and the balanced start sets the prices of the exports and the imports
+        from the exchange rate `rate`. Every parameter lives on one map, and the map of the exchange rate reads the
+        prices of the others as `s.<label>.<name>`. The spending has no laws and holds the import share, the demand, and
+        the government spending that the observables read.
         """
-        system = ExchangeRatesSystem
         return [
             Interaction(
                 'PH_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.PH, system._get_home_price(s))],
+                params={'home_price': self.home_price, 'inflation': self.inflation},
+                laws=lambda s: [UpdateLaw(s.target.PH, self._get_home_price(s))],
             ),
             Interaction(
                 'E_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.E, system._exchange_rate(s))],
+                params={'floating': float(self.floating)},
+                laws=lambda s: [UpdateLaw(s.target.E, self._exchange_rate(s))],
             ),
             Interaction(
                 'X_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.X, system._get_exports(s))],
+                params={
+                    'exports': self.exports,
+                    'export_price': self.home_price * rate,
+                    'export_elasticity': self.export_elasticity,
+                },
+                laws=lambda s: [UpdateLaw(s.target.X, self._get_exports(s))],
             ),
             Interaction(
                 'M_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.M, system._get_imports(s))],
+                params={
+                    'imports': self.imports,
+                    'import_price': self.world_price / rate,
+                    'import_elasticity': self.import_elasticity,
+                    'world_price': self.world_price,
+                },
+                laws=lambda s: [UpdateLaw(s.target.M, self._get_imports(s))],
+            ),
+            Interaction(
+                'spending',
+                roles={'target': 'home'},
+                params={
+                    'import_share': self.imports / (self.demand + self.government + self.exports - self.imports),
+                    'demand': self.demand,
+                    'government': self.government,
+                },
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rate = self.imports * self.world_price / (self.exports * self.home_price)
         home = TradingEconomyElement(
             'home',
@@ -332,18 +331,6 @@ class ExchangeRatesSystem(BaseSystem):
             X=self.exports,
             M=self.imports,
             PH=self.home_price,
-            home_price=self.home_price,
-            inflation=self.inflation,
-            world_price=self.world_price,
-            exports=self.exports,
-            imports=self.imports,
-            export_price=self.home_price * rate,
-            import_price=self.world_price / rate,
-            export_elasticity=self.export_elasticity,
-            import_elasticity=self.import_elasticity,
-            floating=float(self.floating),
-            import_share=self.imports / (self.demand + self.government + self.exports - self.imports),
-            demand=self.demand,
-            government=self.government,
         )
-        self.system_ = System(self.label, elements=[home], interactions=self._get_adjustments())
+
+        return System(self.label, elements=[home], interactions=self._get_adjustments(rate))

@@ -6,14 +6,15 @@ import pytest
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.common.particles import DampingInteraction, MassPointElement
+from skcomplex.systems.general.elements import PointElement
+from skcomplex.systems.physics.common.particles import DampingInteraction, InertiaInteraction
 
 
 def test_linear_drag_slows_particle():
     """Test that drag decays the velocity exponentially."""
     system = System(
-        elements=[MassPointElement('p', x=[0.0], values={"x'": [1.0]})],
-        interactions=[DampingInteraction('air', target='p', gamma=0.5)],
+        elements=[PointElement('p', x=[0.0], values={"x'": [1.0]})],
+        interactions=[InertiaInteraction('inertia', target='p'), DampingInteraction('air', target='p', gamma=0.5)],
         space=ContinuousSpace(n_dim=1),
     )
     velocity = system.prepare().simulate(until=2, dt=0.5).get_values("p.x'")[-1, 0]
@@ -23,8 +24,11 @@ def test_linear_drag_slows_particle():
 def test_damping_decays_velocity_at_rate_gamma_over_mass():
     """Test that damping decays the velocity of a heavy particle as `exp(-gamma * t / m)`."""
     system = System(
-        elements=[MassPointElement('p', x=[0.0, 0.0], m=4.0, values={"x'": [2.0, -1.0]})],
-        interactions=[DampingInteraction('air', target='p', gamma=2.0)],
+        elements=[PointElement('p', x=[0.0, 0.0], values={"x'": [2.0, -1.0]})],
+        interactions=[
+            InertiaInteraction('inertia', target='p', mass=4.0),
+            DampingInteraction('air', target='p', gamma=2.0),
+        ],
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )

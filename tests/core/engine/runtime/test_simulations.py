@@ -13,21 +13,20 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
 from skcomplex.core.components.spaces import ContinuousSpace, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, RealTimeClock
 from skcomplex.core.engine.runtime._simulations import Simulation
-from skcomplex.core.engine.solvers import GillespieSolver, RK4Solver, ScipyODESolver
+from skcomplex.core.engine.solvers import GillespieSolver, RungeKuttaSolver, ScipyODESolver
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError, SimulationError, SolverError, ValidationError
+from skcomplex.core.errors import ParameterError, SimulationError, TagError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
@@ -40,7 +39,7 @@ from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
 from skcomplex.systems.economics.macroeconomics import StockFlowConsistentEconomySystem
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.economics.resources import HilsaFisherySystem
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction
+from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
 from ....conftest import BodyElement, _correlated, _summed, _weighted
@@ -76,10 +75,13 @@ class AmountElement(Element):
 
 def _pushed_gas(n=500):
     """Return a group pushed by a constant force, whose velocity change depends on the mass."""
-    gas = BodyElement('gas', x=np.zeros((n, 2)), m=np.ones(n), values={"x'": np.zeros((n, 2))}, size=n)
+    gas = BodyElement('gas', x=np.zeros((n, 2)), values={"x'": np.zeros((n, 2))}, n_members=n)
     return System(
         elements=[gas],
-        interactions=[ConstantForceInteraction('push', target='gas', F=[1.0, 0.0])],
+        interactions=[
+            InertiaInteraction('inertia', target='gas', mass=np.ones(n)),
+            ConstantForceInteraction('push', target='gas', F=[1.0, 0.0]),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
 
@@ -92,7 +94,7 @@ class FrameCounterObserver(BaseObserver):
         self.times_ = []
         self.stopped_ = False
 
-    def _run(self, inputs):
+    def _apply(self, inputs):
         """Keep the time of the frame."""
         if inputs is not None:
             self.times_.append(inputs.time)
@@ -120,8 +122,8 @@ def _epidemic():
     return System(
         elements=[AmountElement('S', x=95), AmountElement('I', x=5), AmountElement('R')],
         interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.01, stochastic=True),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.3, stochastic=True),
+            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.01, mode='jump'),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.3, mode='jump'),
         ],
     )
 
@@ -181,7 +183,7 @@ def test_closed_economy_changes_money_only_by_lending_and_repayment():
     created = trajectory.get_values('firms.lending') - trajectory.get_values('firms.repayments')
     assert np.diff(money) == pytest.approx(created[:-1], abs=1e-9)
     for frame in (0, 50, 100):
-        matrix = loops(trajectory, kind='flow-matrix', frame=frame).matrix
+        matrix = loops(trajectory, kind='flow-matrix', kind_params={'frame': frame}).matrix
         assert matrix.sum(axis=1) == pytest.approx(0.0, abs=1e-12)
 
 
@@ -189,14 +191,14 @@ def test_trajectory_returns_group_arrays():
     """Test that a group state over 100 frames has the shape `(100, 500, 2)`."""
     trajectory = _pushed_gas().prepare().simulate(until=0.99, dt=0.01)
     assert trajectory.get_values('gas.x').shape == (100, 500, 2)
-    assert trajectory.get_values('gas.m').shape == (100, 500)
+    assert trajectory.get_values('inertia.mass').shape == (100, 500)
 
 
 def test_group_parameter_changes_by_schedule():
     """Test that a scheduled mass of every member applies to the frames after the change."""
-    schedule = {'gas.m': lambda t: 1.0 if t < 0.2 - 1e-9 else 2.0}
+    schedule = {'inertia.mass': lambda t: 1.0 if t < 0.2 - 1e-9 else 2.0}
     trajectory = _pushed_gas().prepare().simulate(until=0.4, dt=0.01, schedule=schedule)
-    changed = int(np.argmax(np.all(trajectory.get_values('gas.m') == 2.0, axis=1)))
+    changed = int(np.argmax(np.all(trajectory.get_values('inertia.mass') == 2.0, axis=1)))
     assert changed > 0
     accelerations = np.diff(trajectory.get_values("gas.x'")[:, :, 0], axis=0) / 0.01
     assert np.allclose(accelerations[changed:], 0.5)
@@ -205,19 +207,21 @@ def test_group_parameter_changes_by_schedule():
 
 def test_group_parameter_takes_per_member_values():
     """Test that a scheduled group parameter accepts one value per member."""
-    trajectory = _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'gas.m': lambda t: [1.0, 2.0, 4.0]})
-    assert trajectory.get_values('gas.m')[-1].tolist() == [1.0, 2.0, 4.0]
+    trajectory = (
+        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'inertia.mass': lambda t: [1.0, 2.0, 4.0]})
+    )
+    assert trajectory.get_values('inertia.mass')[-1].tolist() == [1.0, 2.0, 4.0]
 
 
 def test_group_parameter_with_wrong_shape_raises_error():
     """Test that a scheduled group parameter rejects values that do not broadcast to the group."""
-    with pytest.raises(ValidationError, match=r'At t = 0\.0, the schedule sets gas\.m .* broadcasts'):
-        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'gas.m': lambda t: [1.0, 2.0]})
+    with pytest.raises(ValidationError, match=r'At t = 0\.0, the schedule sets inertia\.mass .* broadcasts'):
+        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'inertia.mass': lambda t: [1.0, 2.0]})
 
 
 def test_reflecting_box_keeps_members_inside_ode_run():
     """Test that no member crosses a wall of a reflecting box in an ODE system."""
-    trajectory = IdealGasSystem(500, kT=4.0, random_state=1).prepare().simulate(until=2, dt=0.01)
+    trajectory = IdealGasSystem(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(until=2, dt=0.01)
     positions = trajectory.get_values('gas.x')
     assert np.all((positions >= 0) & (positions <= 1))
 
@@ -226,19 +230,19 @@ def test_reflecting_box_keeps_members_inside_ode_run():
 def test_ideal_gas_runs_in_real_time():
     """Test that an ideal gas of 10000 molecules keeps a real-time clock within 0.1 seconds."""
     simulation = Simulation(
-        IdealGasSystem(10_000, random_state=0).prepare().system_._problem,
+        IdealGasSystem(n_molecules=10_000, random_state=0).prepare().system_._problem,
         dt=0.01,
         clock=RealTimeClock(speed=1.0),
         record=False,
     ).prepare()
-    simulation.run(until=5)
+    simulation.apply(until=5)
     assert simulation.clock_.max_lag_ <= 0.1
 
 
 def test_simulation_hands_frames_to_observers():
     """Test that observers receive one frame per dt and the end of the run."""
     counter = FrameCounterObserver()
-    Simulation(_compiled(_growth()), dt=0.1, observers=[counter]).prepare().run(until=1)
+    Simulation(_compiled(_growth()), dt=0.1, observers=[counter]).prepare().apply(until=1)
     assert np.allclose(counter.times_, np.linspace(0, 1, 11))
     assert counter.stopped_
 
@@ -254,13 +258,13 @@ def test_simulation_discrete_noninteger_dt_raises_error():
     """Test that a discrete map needs an integer dt."""
     system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
     with pytest.raises(ValidationError, match='positive integer'):
-        Simulation(_compiled(system), dt=0.5).prepare().run(until=1)
+        Simulation(_compiled(system), dt=0.5).prepare().apply(until=1)
 
 
 def test_simulation_wrong_solver_raises_error():
     """Test that a solver of another form is rejected."""
-    with pytest.raises(SolverError, match='GillespieSolver'):
-        Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().run(until=1)
+    with pytest.raises(TagError, match='GillespieSolver'):
+        Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().apply(until=1)
 
 
 def test_simulation_real_time_paces_frames():
@@ -301,7 +305,7 @@ def test_simulation_trajectory_before_run_raises_error():
 
 def test_simulation_without_recording_has_no_trajectory():
     """Test that disabling recording removes the trajectory."""
-    simulation = Simulation(_compiled(_growth()), record=False).prepare().run(until=0.1)
+    simulation = Simulation(_compiled(_growth()), record=False).prepare().apply(until=0.1)
     with pytest.raises(SimulationError, match='record=True'):
         _ = simulation.trajectory_
 
@@ -315,15 +319,18 @@ def test_trajectory_unknown_name_raises_error():
 
 def test_simulation_same_random_state_is_reproducible():
     """Test that a fixed random state reproduces a stochastic run."""
-    first = _epidemic().prepare().simulate(until=20, dt=0.5, random_state=0)
-    second = _epidemic().prepare().simulate(until=20, dt=0.5, random_state=0)
+    first = _epidemic().set_params(random_state=0).prepare().simulate(until=20, dt=0.5)
+    second = _epidemic().set_params(random_state=0).prepare().simulate(until=20, dt=0.5)
     assert np.array_equal(first.states, second.states)
 
 
 def test_simulation_agent_parameters_follow_the_schedule():
     """Test that a scheduled agent group parameter is read by the rules of the run."""
     saving = Interaction('saving', roles={'target': 'savers'}, laws=lambda s: [UpdateLaw(s.target, _save)])
-    system = System(elements=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, size=3)], interactions=[saving])
+    system = System(
+        elements=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3)],
+        interactions=[saving],
+    )
     trajectory = system.prepare().simulate(until=2, schedule={'savers.rate': lambda t: 5.0})
     assert trajectory.get_agents('savers', 2).values['savings'].tolist() == [10.0, 10.0, 10.0]
 
@@ -331,7 +338,7 @@ def test_simulation_agent_parameters_follow_the_schedule():
 def test_simulation_extend_runs_in_two_parts():
     """Test that an extended run appends frames that follow a scheduled parameter change."""
     schedule = {'growth.r': lambda t: 1.0 if t < 5 else 0.0}
-    simulation = Simulation(_compiled(_logistic()), dt=1.0, schedule=schedule).prepare().run(until=5)
+    simulation = Simulation(_compiled(_logistic()), dt=1.0, schedule=schedule).prepare().apply(until=5)
     trajectory = simulation.extend(until=10).trajectory_
     reference = _logistic().prepare().simulate(until=5, dt=1.0).get_values('rabbits.x')
     assert trajectory.times.tolist() == [float(time) for time in range(11)]
@@ -341,7 +348,7 @@ def test_simulation_extend_runs_in_two_parts():
 
 def test_simulation_extend_backwards_raises_error():
     """Test that extending to an earlier time raises a named error that names the current time."""
-    simulation = Simulation(_compiled(_logistic()), dt=1.0).prepare().run(until=5)
+    simulation = Simulation(_compiled(_logistic()), dt=1.0).prepare().apply(until=5)
     with pytest.raises(SimulationError, match=r'current time 5\.0'):
         simulation.extend(until=3)
 
@@ -356,7 +363,7 @@ def test_simulation_extend_before_run_raises_error():
 def test_simulation_default_frames(until, frames, dt):
     """Test that default frames are 0.01 apart for short runs and grow in 1, 2, 5 steps to at most 1000 frames."""
     counter = FrameCounterObserver()
-    simulation = Simulation(_compiled(_growth(r=0.0)), observers=[counter]).prepare().run(until=until)
+    simulation = Simulation(_compiled(_growth(r=0.0)), observers=[counter]).prepare().apply(until=until)
     assert len(counter.times_) == frames
     assert simulation.dt_ == dt
 
@@ -371,7 +378,7 @@ def test_trajectory_lists_its_names():
 
 def test_trajectory_gives_agent_locations_over_frames():
     """Test that the locations of a group of agents come as one array per frame."""
-    trajectory = BoidsSystem().prepare().simulate(until=3, random_state=0)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=3)
     locations = trajectory.get_agent_locations('flock')
     assert len(locations) == len(trajectory.times)
     np.testing.assert_allclose(locations[-1], trajectory.get_agents('flock', len(trajectory.times) - 1).locations)
@@ -386,7 +393,7 @@ def test_initial_state_replaces_the_values_of_components():
     trajectory = system.prepare().simulate(until=1.0, dt=1.0, initial_state={'rabbits.x': 20.0})
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)
     with pytest.raises(ValidationError, match=r'foxes\.x'):
-        Simulation(_compiled(system), dt=1.0, initial_state={'foxes.x': 1.0}).prepare().run(until=1.0)
+        Simulation(_compiled(system), dt=1.0, initial_state={'foxes.x': 1.0}).prepare().apply(until=1.0)
 
 
 def test_simulation_schedules_a_bounded_control():
@@ -401,10 +408,10 @@ def test_simulation_schedules_a_bounded_control():
 
 
 def test_correlated_noise_repeats_with_same_seed():
-    """Test that two runs of a correlated `WienerProcessSpec` with random state 0 on the Numba backend are equal."""
+    """Test that two runs of a correlated Wiener processes with random state 0 on the Numba backend are equal."""
     system = _correlated([[1.0, 0.5], [0.5, 1.0]])
     runs = [
-        system.set_params(backend=NumbaBackend()).prepare().simulate(until=2, random_state=0, dt=0.1).states
+        system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate(until=2, dt=0.1).states
         for _ in range(2)
     ]
     np.testing.assert_array_equal(*runs)
@@ -412,19 +419,19 @@ def test_correlated_noise_repeats_with_same_seed():
 
 def test_perfect_correlation_keeps_states_equal():
     """Test that processes of correlation 1 keep two states with unit noise equal at every frame."""
-    trajectory = _correlated([[1.0, 1.0], [1.0, 1.0]]).prepare().simulate(until=2, random_state=0, dt=0.1)
+    trajectory = _correlated([[1.0, 1.0], [1.0, 1.0]]).set_params(random_state=0).prepare().simulate(until=2, dt=0.1)
     np.testing.assert_allclose(trajectory.get_values('a.n'), trajectory.get_values('b.n'), atol=1e-12)
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_unnamed_noise_reproduces_stored_trajectory(backend):
     """Test that geometric Brownian motion with random state 0 repeats the stored trajectory on both backends."""
-    system = GeometricBrownianMotionSystem(backend=backend()).prepare()
-    trajectory = system.simulate(until=0.5, random_state=0, dt=0.05)
+    system = GeometricBrownianMotionSystem(backend=backend(), random_state=0).prepare()
+    trajectory = system.simulate(until=0.5, dt=0.05)
     np.testing.assert_array_equal(trajectory.get_values('asset.price'), STORED_GEOMETRIC_BROWNIAN_MOTION)
 
 
-class _ReleaseCountingSolver(RK4Solver):
+class _ReleaseCountingSolver(RungeKuttaSolver):
     """RK4 solver that counts the final runs that release it."""
 
     def _prepare(self, context):
@@ -439,7 +446,7 @@ class _ReleaseCountingSolver(RK4Solver):
 
 def test_simulation_releases_the_solver_at_the_last_frame():
     """Test that a run fits the solver once and releases it with the run of its last frame."""
-    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver(), dt=0.1).prepare().run(until=1)
+    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver(), dt=0.1).prepare().apply(until=1)
     assert simulation.stepper_.releases_ == 1
     assert simulation.trajectory_.times.size == 11
 
@@ -457,11 +464,11 @@ def test_simulation_prepare_compiles_and_chooses_the_solver_without_running():
 def test_simulation_run_takes_the_end_time():
     """Test that running a simulation takes one input, the time to stop at, and returns the simulation."""
     assert list(inspect.signature(Simulation.prepare).parameters) == ['self', 'context']
-    assert list(inspect.signature(Simulation.run).parameters) == ['self', 'until', 'final']
+    assert list(inspect.signature(Simulation.apply).parameters) == ['self', 'until', 'final']
     simulation = Simulation(_compiled(_growth()), dt=1.0).prepare()
     with pytest.raises(ValidationError, match='until'):
-        simulation.run()
-    assert simulation.run(2) is simulation
+        simulation.apply()
+    assert simulation.apply(2) is simulation
     assert simulation.time_ == 2.0
 
 
@@ -562,16 +569,16 @@ def test_large_game_of_life_runs_in_real_time(tmp_path):
     """Test that a 1000 x 1000 Game of Life on Numba sustains 30 steps per second while streaming images."""
     observer = RerunObserver('life', save_path=tmp_path / 'life.rrd')
     simulation = Simulation(
-        GameOfLifeSystem((1000, 1000), backend=NumbaBackend()).prepare().system_._problem,
+        GameOfLifeSystem(shape=(1000, 1000), backend=NumbaBackend(), random_state=0).prepare().system_._problem,
         dt=1,
         record=False,
         observers=[observer],
     ).prepare()
-    simulation.run(until=2)
+    simulation.apply(until=2)
     simulation.observers = [RerunObserver('life', save_path=tmp_path / 'paced.rrd')]
     simulation.clock = RealTimeClock(30.0)
     start = time.perf_counter()
-    simulation.run(until=90)
+    simulation.apply(until=90)
     assert 90 / (time.perf_counter() - start) >= 29.0
     assert simulation.problem_.lattice[0].fused
     assert simulation.observers[0].logged_frames_ == 91
@@ -586,18 +593,21 @@ def test_simulation_without_a_solver_runs_the_default_solver():
         elements=[PopulationElement('a', x=1)],
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
-    simulation = Simulation(_compiled(system)).prepare().run(until=0.1)
+    simulation = Simulation(_compiled(system)).prepare().apply(until=0.1)
     assert type(simulation.stepper_) is DEFAULT_SOLVERS[simulation.problem_.form] is ScipyODESolver
 
 
-def test_simulation_runs_the_solver_instance_passed():
-    """Test that a simulation runs the solver instance it is given."""
+def test_simulation_runs_a_copy_of_the_solver_passed():
+    """Test that a simulation runs a copy of the solver it is given and never prepares the solver of the user."""
     system = System(
         elements=[PopulationElement('a', x=1)],
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
     solver = ScipyODESolver(method='RK45')
-    assert Simulation(_compiled(system), solver=solver).prepare().run(until=0.1).stepper_ is solver
+    stepper = Simulation(_compiled(system), solver=solver).prepare().apply(until=0.1).stepper_
+    assert stepper is not solver
+    assert stepper.method == 'RK45'
+    assert not hasattr(solver, 'problem_')
 
 
 def _get_degree(node):
@@ -608,22 +618,22 @@ def _get_degree(node):
 class AttachmentInteraction(Interaction):
     """Interaction that adds one node per step, linked to a node drawn by preferential attachment."""
 
-    def __init__(self, label, *, among: Role = 'nodes', along=None):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'nodes', along=None, along_params=None):
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of a new node with one link as the law."""
         super()._prepare(context)
-        request = TopologyRequestSpec('add-node', edges=1, one=True, toward=_get_degree)
-        self.laws_ = [UpdateLaw(request, 1.0)]
+        request = {'edges': 1, 'one': True, 'toward': _get_degree}
+        self.laws_ = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
 
 
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():
     """Test that a network of one node grows to 500 by preferential attachment, and observers see each frame once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-    system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
+    system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')], random_state=0).prepare()
     observer = FrameCounterObserver()
-    trajectory = system.simulate(until=499, random_state=0, observers=[observer])
+    trajectory = system.simulate(until=499, observers=[observer])
     sizes = [trajectory.get_network(frame).nodes.size for frame in range(len(trajectory.times))]
     grown = trajectory.get_network(-1).get_graph()
     assert observer.times_ == list(map(float, range(500)))
@@ -636,8 +646,8 @@ def test_run_grows_a_network_and_keeps_recording_its_observables():
     """Test that a network that grows past the rows of its groups keeps every observable of the run once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
-    largest = Observable('largest', group='nodes', variable='k', reduce='max')
-    trajectory = system.simulate(until=20, random_state=0, observables=[largest])
+    largest = Observable('largest', group='nodes', variable='k', kind='max')
+    trajectory = system.set_params(random_state=0, observables=[largest]).prepare().simulate(until=20)
     assert trajectory.get_values('largest').tolist() == [0.0] * 21
 
 
@@ -652,8 +662,8 @@ def _get_growing():
 
 def test_run_grows_a_group_without_a_capacity_and_the_same_seed_repeats_the_run():
     """Test that groups grow with the network without a capacity, and the same seed repeats the run."""
-    grown = _get_growing().prepare().simulate(until=100, random_state=np.random.default_rng(5))
-    again = _get_growing().prepare().simulate(until=100, random_state=np.random.default_rng(5))
+    grown = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(until=100)
+    again = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(until=100)
     for other in (again,):
         for frame in (10, 50, 100):
             network, expected = grown.get_network(frame), other.get_network(frame)

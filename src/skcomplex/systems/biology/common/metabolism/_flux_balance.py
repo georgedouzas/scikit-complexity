@@ -14,16 +14,17 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
 from .....core.components.laws.utils import both, either
 from .....core.errors import ValidationError
 from .....core.types import Role
-from ._reaction_spec import ReactionSpec
+from .types import Reaction
 
 SWITCH_THRESHOLD = 0.5
-NO_REACTIONS: Mapping[str, ReactionSpec] = {}
+NO_REACTIONS: Mapping[str, Reaction] = {}
+REACTION_SIZE = 4
 NO_OBJECTIVE: Mapping[str, float] = {}
 
 
@@ -34,13 +35,12 @@ class MetabolicCellElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, MetabolicCellElement
-        >>> from skcomplex.systems.biology.common.metabolism import ReactionSpec
-        >>> network = FluxBalanceInteraction('fba', reactions={'r': ReactionSpec({'A': -1.0})})
+        >>> network = FluxBalanceInteraction('fba', reactions={'r': ({'A': -1.0}, 0.0, 1000.0, '')})
         >>> MetabolicCellElement('cell', values=network.get_values()).values['upper_r']
         1000.0
     """
 
-    visual = VisualSpec('linear_program')
+    _visual = ('linear_program', {})
 
 
 class FluxBalanceInteraction(Interaction):
@@ -62,7 +62,10 @@ class FluxBalanceInteraction(Interaction):
             The path of the cell whose values hold the fluxes, the bounds, and the switches.
 
         reactions:
-            The reactions by name.
+            The reactions by name, each a tuple `(coefficients, lower, upper, rule)` of the stoichiometric coefficient
+            of every metabolite, negative for a reactant, the lower and the upper bound of the flux, and the gene rule,
+            a Boolean expression of gene names with `and`, `or`, and parentheses, or the empty string for a reaction
+            without genes.
 
         objective:
             The coefficient of every reaction in the objective, or nothing for a network whose fluxes another objective
@@ -85,14 +88,19 @@ class FluxBalanceInteraction(Interaction):
             The biomass above which the program is solved, or `None` for always. The fluxes are zero elsewhere, as at
             the empty boxes of a plate.
 
+    Raises:
+        ValidationError:
+            A reaction is no tuple of four items, its coefficients are no mapping, its rule is no string, or its lower
+            bound is above its upper bound, raised by `prepare`.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, ReactionSpec
-        >>> reactions = {'uptake': ReactionSpec({'A': 1.0}, upper=4.0), 'use': ReactionSpec({'A': -1.0})}
+        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction
+        >>> reactions = {'uptake': ({'A': 1.0}, 0.0, 4.0, ''), 'use': ({'A': -1.0}, 0.0, 1000.0, '')}
         >>> fba = FluxBalanceInteraction('fba', cell='cell', reactions=reactions, objective={'use': 1.0})
         >>> cell = Element('cell', values=fba.get_values())
-        >>> trajectory = System(elements=[cell], interactions=[fba]).prepare().simulate(until=0.0)
+        >>> trajectory = System(elements=[cell], interactions=[fba], until=0.0).prepare().simulate()
         >>> float(trajectory.get_values('cell.v_use')[0])
         4.0
     """
@@ -102,7 +110,7 @@ class FluxBalanceInteraction(Interaction):
         label: str = 'fba',
         *,
         cell: Role = 'cell',
-        reactions: Mapping[str, ReactionSpec] = NO_REACTIONS,
+        reactions: Mapping[str, Reaction] = NO_REACTIONS,
         objective: Mapping[str, float] = NO_OBJECTIVE,
         parsimonious: bool = False,
         infeasible: str = 'raise',
@@ -171,7 +179,7 @@ class FluxBalanceInteraction(Interaction):
             genes:
                 The names, in the order the rules name them.
         """
-        names = [name for reaction in self.reactions.values() for name in self._get_rule_genes(reaction.rule)]
+        names = [name for *_, rule in self.reactions.values() for name in self._get_rule_genes(rule)]
         return tuple(dict.fromkeys(names))
 
     def get_values(self) -> dict[str, float]:
@@ -185,17 +193,17 @@ class FluxBalanceInteraction(Interaction):
                 The values by name, such as `{'v_r': 0.0, 'lower_r': 0.0, 'upper_r': 1000.0, 'g_g': 1.0}`.
 
         Examples:
-            >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, ReactionSpec
-            >>> reactions = {'r': ReactionSpec({'A': -1.0}, upper=4.0, rule='g')}
+            >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction
+            >>> reactions = {'r': ({'A': -1.0}, 0.0, 4.0, 'g')}
             >>> FluxBalanceInteraction('fba', reactions=reactions).get_values()
             {'v_r': 0.0, 'lower_r': 0.0, 'upper_r': 4.0, 'g_g': 1.0}
         """
         values = {}
-        for reaction, spec in self.reactions.items():
+        for reaction, (_, lower, upper, _) in self.reactions.items():
             identifier = self._get_identifier(reaction)
             values[f'v_{identifier}'] = 0.0
-            values[f'lower_{identifier}'] = float(spec.lower)
-            values[f'upper_{identifier}'] = float(spec.upper)
+            values[f'lower_{identifier}'] = float(lower)
+            values[f'upper_{identifier}'] = float(upper)
         return values | dict.fromkeys(map(self.get_gene_name, self.get_genes_of()), 1.0)
 
     def _get_gate(self, cell: SimpleNamespace, rule: str) -> Expression | int:
@@ -220,18 +228,18 @@ class FluxBalanceInteraction(Interaction):
     def _get_balances(self, cell: SimpleNamespace) -> list[ConstraintLaw]:
         """Return the balance of every metabolite."""
         terms: dict[str, list[Expression]] = {}
-        for reaction, spec in self.reactions.items():
+        for reaction, (coefficients, *_) in self.reactions.items():
             flux = getattr(cell, self.get_flux_name(reaction))
-            for metabolite, coefficient in spec.coefficients.items():
+            for metabolite, coefficient in coefficients.items():
                 terms.setdefault(metabolite, []).append(float(coefficient) * flux)
         return [ConstraintLaw(sum(items[1:], items[0]) == 0) for items in terms.values()]
 
     def _get_bounds(self, cell: SimpleNamespace) -> list[ConstraintLaw]:
         """Return the lower and upper bound of every reaction, gated by its rule."""
         bounds = []
-        for reaction, spec in self.reactions.items():
+        for reaction, (*_, rule) in self.reactions.items():
             flux = getattr(cell, self.get_flux_name(reaction))
-            gate = self._get_gate(cell, spec.rule)
+            gate = self._get_gate(cell, rule)
             identifier = self._get_identifier(reaction)
             bounds.append(ConstraintLaw(flux >= getattr(cell, f'lower_{identifier}') * gate))
             bounds.append(ConstraintLaw(flux <= getattr(cell, f'upper_{identifier}') * gate))
@@ -254,6 +262,28 @@ class FluxBalanceInteraction(Interaction):
                 absolutes = [abs(flux) for flux in fluxes]
                 values.append(sum(absolutes[1:], absolutes[0]))
         return ObjectiveLaw(values, fluxes, active=active, infeasible=self.infeasible)
+
+    def _check(self) -> None:
+        """Raise an error for a reaction the network cannot read.
+
+        Raises:
+            ValidationError:
+                A reaction is no tuple of four items, its coefficients are no mapping, its rule is no string, or its
+                lower bound is above its upper bound.
+        """
+        super()._check()
+        for name, reaction in self.reactions.items():
+            where = f'The reaction {name!r} of the reactions of {self.label!r}'
+            if not isinstance(reaction, tuple) or len(reaction) != REACTION_SIZE:
+                error_msg = f'{where} is {reaction!r}. Give a tuple (coefficients, lower, upper, rule).'
+                raise ValidationError(error_msg)
+            coefficients, lower, upper, rule = reaction
+            if not isinstance(coefficients, Mapping) or not isinstance(rule, str):
+                error_msg = f'{where} needs a mapping of coefficients and a string rule, but got {reaction!r}.'
+                raise ValidationError(error_msg)
+            if lower > upper:
+                error_msg = f'{where} has the lower bound {lower} above its upper bound {upper}.'
+                raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the objective of the network with its balances and bounds.

@@ -9,7 +9,7 @@ from skcomplex.core.components.laws import JumpLaw
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.epidemiology import SpreadingInteraction
+from skcomplex.systems.biology.common.networks import SpreadingInteraction
 
 SIDE = 20
 CRITICAL = 1.65
@@ -17,9 +17,9 @@ CRITICAL = 1.65
 
 def _states(space, spreading, initial, until, seed=0):
     """Return the states of the sites at every unit of time."""
-    sites = Element('sites', values={'state': np.asarray(initial, dtype=float)}, size=len(initial), space=space)
-    system = System(elements=[sites], interactions=[spreading])
-    trajectory = system.prepare().simulate(until=until, dt=1.0, random_state=seed)
+    sites = Element('sites', values={'state': np.asarray(initial, dtype=float)}, n_members=len(initial), space=space)
+    system = System(elements=[sites], interactions=[spreading], random_state=seed)
+    trajectory = system.prepare().simulate(until=until, dt=1.0)
     return trajectory.get_values('sites.state')
 
 
@@ -74,4 +74,4 @@ def test_check_rejects_unknown_forms_and_equal_values(arguments, match):
 
 def test_spreading_moves_the_state_by_jumps():
     """Test that spreading moves the discrete state between its values by jumps at a rate."""
-    assert SpreadingInteraction.law_classes == (JumpLaw,)
+    assert SpreadingInteraction._law_classes == (JumpLaw,)

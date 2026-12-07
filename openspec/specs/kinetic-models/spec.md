@@ -33,7 +33,7 @@ law kind `rate`, in the continuous class, and SHALL declare that they require co
 
 #### Scenario: Wrong substrate
 - **WHEN** a bilinear law is placed in a system with discrete time
-- **THEN** validation reports that it needs continuous time and suggests declaring `ContinuousTime()`
+- **THEN** validation reports that it needs continuous time and suggests rate laws, which run in continuous time
 
 #### Scenario: Conserved law without outcomes
 - **WHEN** a conserved bilinear law is given no outcome table

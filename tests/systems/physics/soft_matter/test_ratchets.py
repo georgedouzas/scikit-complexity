@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.soft_matter import FlashingRatchetSystem, TiltedPeriodicPotentialSystem
 
 STANDARD_ERRORS = 3
@@ -26,8 +26,16 @@ def _washboard_velocity(f, *, U0, L, kT, gamma, n_points=400):
 @pytest.mark.parametrize('f', [0.5, 2.0])
 def test_tilted_periodic_potential_current(f):
     """Test that the mean velocity matches the exact steady current of the tilted periodic potential."""
-    system = TiltedPeriodicPotentialSystem(500, f=f, U0=0.5, L=1.0, kT=0.5, solver=EulerMaruyamaSolver(dt=0.005))
-    trajectory = system.prepare().simulate(until=30, dt=1.0, random_state=0)
+    system = TiltedPeriodicPotentialSystem(
+        n_particles=500,
+        f=f,
+        U0=0.5,
+        L=1.0,
+        kT=0.5,
+        solver=SDESolver(dt=0.005),
+        random_state=0,
+    )
+    trajectory = system.prepare().simulate(until=30, dt=1.0)
     positions = trajectory.get_values('particles.x')[..., 0]
     velocities = (positions[-1] - positions[5]) / 25
     error = velocities.std() / math.sqrt(velocities.size)
@@ -39,9 +47,9 @@ def test_flashing_ratchet_current():
     """Test that an asymmetric sawtooth drives a current of the sign of its asymmetry and a symmetric one none."""
     currents = []
     for asymmetry in (0.1, 0.5):
-        system = FlashingRatchetSystem(300, asymmetry=asymmetry, rate=1.0, duration=40.0, random_state=1)
-        system.set_params(solver=EulerMaruyamaSolver(dt=0.004))
-        trajectory = system.prepare().simulate(until=40, dt=1.0, random_state=0)
+        system = FlashingRatchetSystem(n_particles=300, asymmetry=asymmetry, rate=1.0, duration=40.0, random_state=1)
+        system.set_params(solver=SDESolver(dt=0.004))
+        trajectory = system.set_params(random_state=0).prepare().simulate(until=40, dt=1.0)
         velocities = trajectory.get_values('particles.x')[-1, :, 0] / 40
         currents.append((velocities.mean(), velocities.std() / math.sqrt(velocities.size)))
     (asymmetric, asymmetric_error), (symmetric, symmetric_error) = currents

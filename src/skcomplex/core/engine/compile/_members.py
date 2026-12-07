@@ -9,18 +9,17 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws.utils import shift_member
-from ...components.laws.utils._draws import draws_in
-from ...components.spaces import LatticeNeighborhood, LatticeSpace
+from ...components.spaces import LatticeSpace, Neighborhood
 from ...components.spaces._lattice import BOUNDARIES
 from ...errors import ValidationError
 from .._utils import domain_of, symbol, vector
 from ..enums import ReadKind
-from ..problems._kernel_spec import KernelSpec
+from ..problems._draw_recorder import _Draw
+from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
-from ..problems._neighbor_read_spec import _NeighborReadSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._lowered_kernels import _BoundaryLaw
+from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation
 
@@ -38,8 +37,8 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     Read more in the user guide, under Extend the library.
 
     Args:
-        spec:
-            The kernel spec of the component, which `_apply_references` replaces by a copy with the offset reads.
+        scope:
+            The kernel scope of the component, which `_apply_references` replaces by a copy with the offset reads.
 
     Attributes:
         time_:
@@ -57,15 +56,15 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
-        >>> MemberLowering(compilation.specs[0][0]).prepare(compilation).time_
+        >>> MemberLowering(compilation.scopes[0][0]).prepare(compilation).time_
         t
     """
 
     time_: Expression
     shifted_: dict[Expression, tuple[Expression, int, str, float]]
 
-    def __init__(self, spec: KernelSpec) -> None:
-        self.spec = spec
+    def __init__(self, scope: KernelScope) -> None:
+        self.scope = scope
 
     def _prepare(self, context: Compilation | None) -> None:
         """Read the time of the compilation and start with no offset reads.
@@ -86,7 +85,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.time_ = layout.time
         self.shifted_ = {}
 
-    def _run(self, inputs: list[BaseLaw] | None) -> None:
+    def _apply(self, inputs: list[BaseLaw] | None) -> None:
         """Set laws whose member offset reads are lowered to neighbour reads.
 
         The reads are of the index table of the group. A jump keeps a change whose target is not a symbolic expression,
@@ -98,10 +97,12 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         result: list[BaseLaw] = []
         for law in inputs or []:
-            if isinstance(law, JumpLaw):
+            if isinstance(law, JumpLaw) and law.request is not None:
+                result.append(JumpLaw(self._lower(law.rate), request=law.request, request_params=law.request_params))
+            elif isinstance(law, JumpLaw):
                 changes: dict[Expression, float] = defaultdict(float)
                 functions: dict[Expression, object] = {}
-                for target, increment in (law.changes or {}).items():
+                for target, increment in law._get_changes().items():
                     key = SR(self._lower(target)) if isinstance(target, Expression) else target
                     if BaseLaw._is_function(increment):
                         functions[key] = increment
@@ -119,7 +120,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
         Such a symbol is alike for all members.
         """
-        reference = self.spec.references.get(item)
+        reference = self.scope.references.get(item)
         single = reference is not None and reference.source is ReadKind.SINGLE and not reference.is_state
         return item == self.time_ or single
 
@@ -128,10 +129,10 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
         The lowering of draws reads the wrapped draws.
         """
-        draws = draws_in(expression)
+        draws = _Draw._get_all_in(expression)
         if draws and BasePass._get_calls_of(expression, SHIFT):
             error_msg = (
-                f'A law of {self.spec.owner} nests member offsets around a draw. Read a draw at one member offset.'
+                f'A law of {self.scope.owner} nests member offsets around a draw. Read a draw at one member offset.'
             )
             raise ValidationError(error_msg)
         calls = {draw.call: shift_member(draw.call, offset, boundary=boundary, fill=fill) for draw in draws}
@@ -144,11 +145,11 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         if item in self.shifted_:
             return self.shifted_[item]
-        reference = self.spec.references.get(item)
+        reference = self.scope.references.get(item)
         if reference is None or reference.source is not ReadKind.MEMBER:
             name = reference.entry.name if reference is not None else str(item)
             error_msg = (
-                f'A law of {self.spec.owner} reads {name} at a member offset, but shift_member reads only states and '
+                f'A law of {self.scope.owner} reads {name} at a member offset, but shift_member reads only states and '
                 'parameters of group members, bound through a role.'
             )
             raise ValidationError(error_msg)
@@ -165,13 +166,13 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         for item, value in self.shifted_.items():
             if value == key:
                 return item
-        reference = self.spec.references[base]
+        reference = self.scope.references[base]
         target = symbol(f'{base}__shift{len(self.shifted_)}', domain_of(base))
         read = self._get_neighbor_read(reference.entry.rows, offset, boundary, fill)
         self._add_reference(
-            self.spec,
+            self.scope,
             target,
-            ReferenceSpec(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
+            Reference(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
         )
         self.shifted_[target] = key
         return target
@@ -209,10 +210,10 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         values = [item for item in expression.variables() if item != self.time_]
         if offset and values and not members:
             self._get_member(values[0])
-        groups = {self.spec.references[base].entry.name.rpartition('.')[0] for base, *_ in members.values()}
+        groups = {self.scope.references[base].entry.name.rpartition('.')[0] for base, *_ in members.values()}
         if len(groups) > 1:
             error_msg = (
-                f'A law of {self.spec.owner} reads the groups {", ".join(sorted(groups))} at one member offset. '
+                f'A law of {self.scope.owner} reads the groups {", ".join(sorted(groups))} at one member offset. '
                 'shift_member reads the members of one group.'
             )
             raise ValidationError(error_msg)
@@ -220,7 +221,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         for item, (base, current, inner, inner_fill) in members.items():
             if inner is not None and (inner, inner_fill) != (boundary, fill):
                 error_msg = (
-                    f'A law of {self.spec.owner} nests member offsets with the boundaries {inner!r} and {boundary!r}. '
+                    f'A law of {self.scope.owner} nests member offsets with the boundaries {inner!r} and {boundary!r}. '
                     'Nested offsets add and take one boundary.'
                 )
                 raise ValidationError(error_msg)
@@ -251,16 +252,16 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return self._shift(SR(self._lower(expression)), offset, boundary, fill)
 
     @staticmethod
-    def _get_neighbor_read(rows: int, offset: int, boundary: str, fill: float) -> _NeighborReadSpec:
+    def _get_neighbor_read(rows: int, offset: int, boundary: str, fill: float) -> _NeighborRead:
         """Return the read of the member at an offset of every member of a group.
 
         The group has `rows` members.
         """
         lattice = LatticeSpace((rows,), boundary=boundary, fill=fill).prepare()
-        table = lattice._get_index_table(LatticeNeighborhood(((offset,),)))[:, 0]
+        table = lattice._get_index_table(Neighborhood('lattice', {'offsets': ((offset,),)}))[:, 0]
         ghost = fill if boundary == 'fixed' else None
         kind = next(kind for kind, name in LATTICE_BOUNDARIES.items() if name == boundary)
-        return _NeighborReadSpec(table, ghost, (rows,), (offset,), MODES[kind])
+        return _NeighborRead(table, ghost, (rows,), (offset,), MODES[kind])
 
     @staticmethod
     def _shift_arguments(call: Expression) -> tuple[Expression, int, str, float]:
@@ -277,3 +278,41 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         expression, offset, boundary, fill = call.operands()
         return expression, int(offset), BOUNDARIES[int(boundary)].value, float(fill)
+
+
+class MemberShiftPass(BasePass):
+    """A pass that rewrites reads of other members of a group by their offset.
+
+    A law of a group may read the member next to the one it changes, such as the car ahead on a ring road. The pass
+    rewrites every such read as a read of a symbol whose value comes from the member at that offset.
+
+    Read more in the user guide, under Extend the library.
+
+    See Also:
+        MemberLowering: Rewrites the reads of one component.
+
+    Examples:
+        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
+        >>> compilation = PassCompiler().prepare(OptimalVelocitySystem()).compilation_
+        >>> reads = [str(law.value) for _, laws in compilation.shifted for law in laws]
+        >>> 'x_cars__shift0' in reads[-1]
+        True
+    """
+
+    def _get_reads(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass reads."""
+        return ('corrected', 'layout')
+
+    def _get_writes(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass writes."""
+        return ('shifted',)
+
+    def _apply(self, inputs: object = None) -> None:
+        """Lower the member offset reads of the corrected laws."""
+        compilation = self.compilation_
+        compilation.shifted = []
+        for scope, laws in Compilation._get_required(compilation.corrected, 'corrected'):
+            lowering = MemberLowering(scope).prepare(compilation)
+            compilation.shifted.append((scope, lowering.apply(laws).lowered_))
+            lowering._apply_references()

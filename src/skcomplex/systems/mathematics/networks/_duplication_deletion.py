@@ -6,7 +6,7 @@ Nodes die and duplicate, and the connectance settles at a steady value.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import networkx as nx
@@ -14,17 +14,17 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable, check_random_state
 
-DEGREE_VISUAL = VisualSpec('sites', {'states': ['degree']})
+DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
 
 class DuplicatingNodeElement(Element):
@@ -48,7 +48,7 @@ class DuplicatingNodeElement(Element):
         0.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
@@ -96,71 +96,118 @@ class DuplicationDeletionSystem(BaseSystem):
         density:
             The link probability of the initial Erdős-Rényi graph.
 
-        random_state:
-            The seed or generator of the initial graph.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jensen 2023
+        - Sole et al. 2002
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import DuplicationDeletionSystem
-        >>> trajectory = DuplicationDeletionSystem(30).prepare().simulate(until=20, random_state=0)
+        >>> trajectory = DuplicationDeletionSystem(n_nodes=30, random_state=0, until=20).prepare().simulate()
         >>> len(trajectory.get_network(-1).nodes)
         30
     """
 
-    field = 'mathematics/networks'
-    topics = ('network', 'duplication', 'deletion', 'evolution', 'protein interaction network', 'connectance')
-    references = ('Jensen 2023', 'Sole et al. 2002')
-    until = 4000
+    _topics = ('network', 'duplication', 'deletion', 'evolution', 'protein interaction network', 'connectance')
 
     def __init__(
         self,
-        n_nodes: int = 100,
         *,
+        n_nodes: int = 100,
         kill: float = 1.0,
         inherit: float = 0.5,
         parent: float = 0.5,
         new: float = 0.01,
         density: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 4000,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_nodes = n_nodes
         self.kill = kill
         self.inherit = inherit
         self.parent = parent
         self.new = new
         self.density = density
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the steady-state duplication-deletion network of Jensen."""
-        super()._prepare(context)
-        graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=np.random.default_rng(self.random_state))
+    def _build_system(self) -> System:
+        """Return the steady-state duplication-deletion network of Jensen."""
+        graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=check_random_state(self.random_state))
         death = Interaction(
             'death',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(TopologyRequestSpec('remove-node', one=True), self.kill)],
+            params={'kill': self.kill},
+            laws=lambda s: [UpdateLaw(None, s.kill, request='remove-node', request_params={'one': True})],
         )
-        duplication = TopologyRequestSpec(
-            'duplicate-node',
-            one=True,
-            inherit=self.inherit,
-            parent=self.parent,
-            independent=True,
-            toward=lambda node: self.new,
+        birth = Interaction(
+            'birth',
+            roles={'target': 'nodes'},
+            params={'new': self.new},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    1,
+                    request='duplicate-node',
+                    request_params={
+                        'one': True,
+                        'inherit': self.inherit,
+                        'parent': self.parent,
+                        'independent': True,
+                        'toward': lambda node: s.new,
+                    },
+                ),
+            ],
         )
-        birth = Interaction('birth', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(duplication, 1)])
         space = NetworkSpace(graph)
         nodes = DuplicatingNodeElement('nodes', space=space)
         edges = Element('links', space=space, on='edges')
@@ -169,7 +216,7 @@ class DuplicationDeletionSystem(BaseSystem):
             roles={'target': 'nodes'},
             laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, edges],
             interactions=[death, birth, degree],

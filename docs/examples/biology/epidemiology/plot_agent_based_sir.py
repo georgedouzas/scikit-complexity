@@ -20,9 +20,9 @@ SYSTEM = 'agent_based_sir'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    AgentBasedSIRSystem(people=500, infected=5, beta=0.6, gamma=0.02, random_state=0)
+    AgentBasedSIRSystem(people=500, infected=5, beta=0.6, gamma=0.02, random_state=0, dt=1, until=299)
     .prepare()
-    .simulate(dt=1, observers=[observer], random_state=0, until=299)
+    .simulate(observers=[observer])
 )
 
 # %%

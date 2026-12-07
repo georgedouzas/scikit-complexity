@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.spaces import NetworkSpace
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.synchronization import (
     CoupledMapLatticesOnNetworksSystem,
-    KuramotoOnNetworksSystem,
     LogisticCouplingInteraction,
     LogisticNodeElement,
 )
@@ -21,43 +21,25 @@ def test_logistic_coupling_mixes_the_map_with_the_mean_map_of_the_neighbours():
     graph = nx.path_graph(3)
     graph.add_node(3)
     x = np.array([0.1, 0.3, 0.6, 0.2])
-    maps = LogisticNodeElement('maps', x=x, r=3.7, epsilon=0.3, space=NetworkSpace(graph))
-    system = System(elements=[maps], interactions=[LogisticCouplingInteraction('coupling', target='maps')])
+    maps = LogisticNodeElement('maps', x=x, space=NetworkSpace(graph))
+    coupling = LogisticCouplingInteraction('coupling', target='maps', r=3.7, epsilon=0.3)
+    system = System(elements=[maps], interactions=[coupling])
     values = system.prepare().simulate(until=1).get_values('maps.x')[-1]
     f = 3.7 * x * (1 - x)
     neighbours = np.array([f[1], (f[0] + f[2]) / 2, f[1], 0.0])
     np.testing.assert_allclose(values, 0.7 * f + 0.3 * neighbours, atol=1e-12)
 
 
-@pytest.mark.parametrize(('K', 'synchronized'), [(0.3, False), (3.0, True)])
-def test_kuramoto_on_networks_synchronizes_above_the_critical_coupling(K, synchronized):
-    """Test that oscillators on a small-world network stay incoherent at weak coupling and synchronize at strong."""
-    order = np.asarray(
-        _run_observed(KuramotoOnNetworksSystem(200, K=K), 40.0, 0.5).get_values('order'),
-    )
-    assert order[0] < 0.15
-    assert bool(order[-10:].mean() > 0.8) is synchronized
-
-
-@pytest.mark.parametrize('network', ['watts_strogatz', 'erdos_renyi', 'barabasi_albert'])
-def test_kuramoto_on_networks_builds_its_network(network):
-    """Test that every generator gives a valid system with one edge member per edge."""
-    system = KuramotoOnNetworksSystem(40, network=network, degree=4).prepare().system_
-    space = system.elements[0].space
-    weights = system.simulate(until=0).get_values('links.w')[0]
-    assert np.size(weights) == space.graph.number_of_edges()
-
-
-def test_kuramoto_on_networks_rejects_an_unknown_network():
-    """Test that an unknown generator raises an error naming the generators."""
-    with pytest.raises(ValueError, match='watts_strogatz'):
-        KuramotoOnNetworksSystem(10, network='lattice').prepare()
+def test_coupled_maps_reject_an_unknown_graph():
+    """Test that an unknown generator raises an error naming the system and the generators."""
+    with pytest.raises(ValidationError, match=r"graph of CoupledMapLatticesOnNetworksSystem 'system'.*watts_strogatz"):
+        CoupledMapLatticesOnNetworksSystem(n_nodes=10, graph='lattice').prepare()
 
 
 @pytest.mark.parametrize(('epsilon', 'synchronized'), [(0.2, False), (0.9, True)])
 def test_coupled_maps_on_networks_synchronize_at_strong_coupling(epsilon, synchronized):
     """Test that chaotic logistic maps on a network fall onto one orbit at strong coupling and stay apart at weak."""
-    system = CoupledMapLatticesOnNetworksSystem(100, epsilon=epsilon)
+    system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, epsilon=epsilon)
     spread = np.asarray(
         _run_observed(system, 200.0, 1.0).get_values('spread'),
     )

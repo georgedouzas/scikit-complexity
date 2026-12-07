@@ -19,7 +19,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 
@@ -33,10 +33,10 @@ candidates = Element('candidates', values={'x': np.zeros(20), 'T': 1.0}, space=L
 anneal = Interaction('anneal', roles={'target': 'candidates'}, laws=cooled)
 solver = MetropolisSolver(
     moves={'candidates.x': 'gaussian'},
-    neighborhood=RadiusNeighborhood(1, metric='manhattan'),
+    neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
 )
-system = System(elements=[candidates], interactions=[anneal], solver=solver)
-values = system.prepare().simulate(until=200, random_state=0).get_values('candidates.x')
+system = System(elements=[candidates], interactions=[anneal], solver=solver, random_state=0, until=200)
+values = system.prepare().simulate().get_values('candidates.x')
 round(float(abs(values[0] - 2).mean()), 2), round(float(abs(values[-1] - 2).mean()), 2)
 ```
 
@@ -64,14 +64,15 @@ in the box `bounds`. Here a particle swarm searches for 20 steps.
 ```python
 from skcomplex.systems.computer_science.evolutionary_computation import EvolutionaryOptimisersSystem
 
-system = EvolutionaryOptimisersSystem(algorithm='particle-swarm', random_state=1).prepare()
-system.simulate(until=20, random_state=1).get_values('search.best')[-1] < 20
+system = EvolutionaryOptimisersSystem(algorithm='particle-swarm', random_state=1, until=20).prepare()
+system.simulate().get_values('search.best')[-1] < 20
 ```
 
 The block returns `True`, so the best objective after 20 steps lies below 20. The interaction follows these rules.
 
 - The `objective` takes the array of candidates.
-- The algorithm is a spec: `DifferentialEvolutionSpec`, `ParticleSwarmSpec`, `EvolutionStrategySpec`, or
-  `CovarianceAdaptationSpec`.
+- The `algorithm` names it, `'differential-evolution'`, `'particle-swarm'`, `'evolution-strategy'`, or
+  `'covariance-adaptation'`, and `algorithm_params` holds its settings, such as `{'inertia': 0.7}` for the swarm. An
+  unknown key raises an error that names the interaction and the keys the algorithm takes.
 - It reports `best` and `mean` at every step. Once the algorithm stops itself, the candidates stay.
 - Runs with the same seed repeat.

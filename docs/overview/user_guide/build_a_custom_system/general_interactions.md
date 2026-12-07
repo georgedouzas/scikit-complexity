@@ -11,9 +11,9 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-decay = EquationInteraction('decay', target='stock', state='x', equation=lambda s: -0.5 * s.target.x)
-system = System(elements=[Element('stock', values={'x': 8.0})], interactions=[decay]).prepare()
-round(float(system.simulate(until=2.0, dt=0.01).get_values('stock.x')[-1]), 3)
+decay = EquationInteraction('decay', target='stock', equations={'x': lambda s: -0.5 * s.target.x})
+system = System(elements=[Element('stock', values={'x': 8.0})], interactions=[decay], until=2.0, dt=0.01).prepare()
+round(float(system.simulate().get_values('stock.x')[-1]), 3)
 ```
 
 The stock holds 2.943 after two time units, which is `8 exp(-1)`.
@@ -37,8 +37,8 @@ you need in the list below, then follow the link to its subsection.
 - Update a state in steps, search by trial and error, or run a cellular automaton: `EquationInteraction` with
   `time='discrete'` and an [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, in
   [Discrete time](#discrete-time).
-- Couple members over the whole group or over close pairs: the reductions `total` and `count`, and the binding
-  `within=RadiusNeighborhood(r)`, in [Coupling over a structure](#coupling-over-a-structure).
+- Couple members over the whole group or over close pairs: the kinds `'sum'` and `'count'` of `reduction`, and the binding
+  `within=Neighborhood('radius', {'radius': r})`, in [Coupling over a structure](#coupling-over-a-structure).
 - Move particles through a viscous fluid by the forces, torques, and active slip of all of them: the physics
   `StokesianMobilityInteraction`, in [Coupling over a structure](#coupling-over-a-structure).
 - Fire random events: a [`JumpLaw`](../core_components/laws.md#jumplaw), in [Jumps](#jumps).
@@ -53,8 +53,8 @@ you need in the list below, then follow the link to its subsection.
 - Write an operation as symbolic laws or as agent rules: in [Agent and symbolic forms](#agent-and-symbolic-forms).
 - Learn from payoffs: `EquationInteraction`, in [Learning](#learning).
 - Move amounts between stocks, form groups, or rewire a network: rate laws whose targets map stocks to signs and
-  [`FlowInteraction`](../core_components/general.md#flowinteraction), the binding `along=RandomPartition(k)`, and
-  update laws of a `TopologyRequestSpec`, in [Agents, groups, and exchange](#agents-groups-and-exchange).
+  [`FlowInteraction`](../core_components/general.md#flowinteraction), the binding `along='partition', along_params={'size': k}`, and
+  update laws whose target is the kind of a change of a network, in [Agents, groups, and exchange](#agents-groups-and-exchange).
 - Move agents, create and remove them, let them choose, imitate, and evolve, match partners, fire reactions, or give
   the encounters of a kinetic system: the recipes that several fields share, in
   [General realizations](../core_components/general.md).
@@ -78,7 +78,7 @@ and the functions you pass.
 - Functions are callables of the namespace `s` that return symbolic expressions, such as
   `rate=lambda s: -s.k * s.target.x`. Where an argument allows it, a number stands for a constant function.
 - A variant is a string checked against the constants of its module, such as `mode='increment'`. A variant that
-  carries an algorithm of its own is a frozen spec instead, such as the totalistic rule of a cellular automaton.
+  carries an algorithm of its own is a frozen dataclass instead, such as the totalistic rule of a cellular automaton.
 
 ## What enters the core
 
@@ -117,16 +117,16 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 stock = Element('stock', values={'x': 5.0})
-decay = EquationInteraction('decay', target='stock', state='x', equation=lambda s: -s.target.x)
-system = System(elements=[stock], interactions=[decay]).prepare()
-round(float(system.simulate(until=1.0, dt=1.0).get_values('stock.x')[-1]), 3)
+decay = EquationInteraction('decay', target='stock', equations={'x': lambda s: -s.target.x})
+system = System(elements=[stock], interactions=[decay], until=1.0, dt=1.0).prepare()
+round(float(system.simulate().get_values('stock.x')[-1]), 3)
 ```
 
 The stock falls from 5 to 1.839, which is `5 exp(-1)`.
 
 - A subclass of `Element` lists its values as the arguments of its `__init__`, with their allowed values in
   `Annotated`, as [Defining elements](defining_elements.md) shows.
-- `Element(label, values=..., size=n)` holds `n` members, and `space=` places one member at every site of a space, as
+- `Element(label, values=..., n_members=n)` holds `n` members, and `space=` places one member at every site of a space, as
   [Groups of many elements](groups_of_many_elements.md) and [Fields](fields.md) show.
 - A value whose laws give its second derivative, such as `x.diff(t, 2)`, is the position of a point, and its velocity
   `x'` is a state too. The general realization [`PointElement`](../core_components/general.md#pointelement) is such an
@@ -141,18 +141,21 @@ This section writes differential equations, with or without noise, from rates, p
 Here you add a rate to a state, as the decay at the top of this page does, or pull a state towards a goal, with an
 `EquationInteraction`.
 
-`EquationInteraction(target, state, equation, noise=None, convention='ito', time='continuous')` adds the rate
-`equation(s)`, and the noise `noise(s) dW`, to a state, or to its derivative of order `k` when the state is named with
-`k` primes, such as `"x''"`.
+`EquationInteraction(label, target=..., equations=..., noises=None, convention='ito', time='continuous',
+params=None)` adds the rate `equations[x](s)`, and the noise `noises[x](s) dW`, to every state `x` it names, or to its
+derivative of order `k` when the state is named with `k` primes, such as `"x''"`. Its functions read the entries of
+`params` as `s.<name>`, so one interaction holds the parameters of all its equations once.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-smoothing = EquationInteraction('smoothing', target='belief', state='x', equation=lambda s: (10.0 - s.target.x) / 0.5)
-system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing]).prepare()
-round(float(system.simulate(until=5.0, dt=0.01).get_values('belief.x')[-1]), 3)
+smoothing = EquationInteraction(
+    'smoothing', target='belief', equations={'x': lambda s: (s.goal - s.target.x) / 0.5}, params={'goal': 10.0}
+)
+system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing], until=5.0, dt=0.01).prepare()
+round(float(system.simulate().get_values('belief.x')[-1]), 3)
 ```
 
 The belief reaches the goal 10.0 within five time units, ten times its relaxation time of 0.5. The rate
@@ -170,8 +173,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.gradients import GradientInteraction
 
 well = GradientInteraction('well', target='walker', states='x', potential=lambda s: s.target.x**2 / 2)
-flow = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well]).prepare()
-round(float(flow.simulate(until=1.0, dt=0.01).get_values('walker.x')[-1]), 4)
+flow = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well], until=1.0, dt=0.01).prepare()
+round(float(flow.simulate().get_values('walker.x')[-1]), 4)
 ```
 
 The walker slides from 1.0 to 0.3679 in the well `x^2 / 2`, the decay `exp(-t)` of the flow `x' = -x`.
@@ -182,13 +185,16 @@ position, divided by the mass `m` of an element that has one. The trajectory rep
 
 ```python continuation
 spring = GradientInteraction('spring', target='point', potential=lambda s: s.target.x * s.target.x / 2, inertia=True)
-newton = System(elements=[Element('point', values={'x': [1.0]})], interactions=[spring]).prepare()
-round(float(newton.simulate(until=3.1416, dt=0.01).get_values('point.x')[-1][0]), 3)
+newton = System(
+    elements=[Element('point', values={'x': [1.0]})], interactions=[spring], until=3.1416, dt=0.01
+).prepare()
+round(float(newton.simulate().get_values('point.x')[-1][0]), 3)
 ```
 
 The point starts at 1.0 and reaches -1.0 after half a period `pi` of the harmonic spring.
 
-`GradientInteraction(target, states, potential, sources=(), variational=False, conserved=False, inertia=False)` also
+`GradientInteraction(label, target=..., states=..., potential=..., sources=(), variational=False, conserved=False,
+inertia=False)` also
 gives the variational or conserved dynamics of a field.
 
 An interaction states Newton's or Hamilton's equations directly as rate laws written in Sage. Here a pendulum swings
@@ -215,8 +221,10 @@ class Swing(Interaction):
         self.laws_ = [RateLaw(q.diff(s.t, 2), -sin(q))]
 
 
-pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[Swing('swing')]).prepare()
-round(float(pendulum.simulate(until=3.2, dt=0.01).get_values('bob.q')[-1]), 2)
+pendulum = System(
+    elements=[Element('bob', values={'q': 0.1})], interactions=[Swing('swing')], until=3.2, dt=0.01
+).prepare()
+round(float(pendulum.simulate().get_values('bob.q')[-1]), 2)
 ```
 
 The angle is -0.1 at the time 3.2, close to half the small-swing period `2 pi`.
@@ -230,7 +238,7 @@ from sage.all__sagemath_symbolics import sqrt
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import Yoshida4Solver
+from skcomplex.core.engine.solvers import SymplecticSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -253,13 +261,19 @@ class Gravity(Interaction):
 
 
 planet = Element('planet', values={'x': 1.0, 'y': 0.0, 'px': 0.0, 'py': 1.0})
-system = System(elements=[planet], interactions=[Gravity('gravity')], solver=Yoshida4Solver(dt=0.01)).prepare()
-round(float(system.simulate(until=6.2832, dt=1.0).get_values('planet.x')[-1]), 6)
+system = System(
+    elements=[planet],
+    interactions=[Gravity('gravity')],
+    solver=SymplecticSolver(order=4, dt=0.01),
+    until=6.2832,
+    dt=1.0,
+).prepare()
+round(float(system.simulate().get_values('planet.x')[-1]), 6)
 ```
 
 The planet returns to `x = 1.0` after one period `2 pi` of its circular orbit.
 
-The [solver](../glossary.md#solver) `Yoshida4Solver` integrates a separable Hamiltonian at fourth order by three
+The [solver](../glossary.md#solver) `SymplecticSolver(order=4)` integrates a separable Hamiltonian at fourth order by three
 velocity Verlet steps. It first splits the states into two blocks whose rates read only the other block. It keeps the
 energy bounded over long runs.
 
@@ -274,8 +288,8 @@ from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 
 lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
 swing = EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=lagrangian)
-pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing]).prepare()
-round(float(pendulum.simulate(until=3.2, dt=0.01).get_values('bob.q')[-1]), 2)
+pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing], until=3.2, dt=0.01).prepare()
+round(float(pendulum.simulate().get_values('bob.q')[-1]), 2)
 ```
 
 The angle is -0.1 at the time 3.2, as with the rate law written by hand.
@@ -284,13 +298,23 @@ The angle is -0.1 at the time 3.2, as with the rate law written by hand.
 
 ```python continuation
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 
 momentum = Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px)
 invariants(system, expressions=[momentum]).conserved
 ```
 
-The angular momentum is conserved. The mechanics family of physics adds `poisson_brackets`, the brackets over the canonical
+The angular momentum is conserved. `express` writes an `Observable`, or the path of a state such as `'planet.x'`, in the
+symbols of the states of a system, as the symbolic analyses read it.
+
+```python continuation
+from skcomplex.core.analysis import express
+
+express(invariants(system).namespace, momentum)
+```
+
+The formula is `x py - y px` in the symbols of the planet. The same call gives the total population of an epidemic or
+the money of an exchange economy. The mechanics family of physics adds `poisson_brackets`, the brackets over the canonical
 pairs, and `noether`, which checks a symmetry against the Hamiltonian or the Lagrangian and gives its Noether charge,
 the quantity that a continuous symmetry conserves.
 
@@ -341,9 +365,9 @@ rates = {
 totals = {}
 for label, rate in rates.items():
     wave = Element('wave', values=values, space=space)
-    interaction = EquationInteraction(label, target='wave', state='u', equation=rate)
-    system = System(elements=[wave], interactions=[interaction]).prepare()
-    total = system.simulate(until=0.5, dt=0.01).get_values('wave.u')[-1].sum()
+    interaction = EquationInteraction(label, target='wave', equations={'u': rate})
+    system = System(elements=[wave], interactions=[interaction], until=0.5, dt=0.01).prepare()
+    total = system.simulate().get_values('wave.u')[-1].sum()
     totals[label] = round(float(total), 6)
 totals
 ```
@@ -351,7 +375,7 @@ totals
 The total stays 50.0 under each of the three rates.
 
 - A finite-volume field reads the rate `-divergence(flux)` of a state as a conservation law and computes it by the
-  differences of the flux between cells, under the limiter and numerical flux of the `FiniteVolumeSpec` of its
+  differences of the flux between cells, under the limiter and numerical flux of the `scheme` and `scheme_params` of its
   lattice, as [Fields](fields.md) shows. Spectral and finite-difference fields discretize the divergence by their own
   operators.
 - A drift `a` carries a state as the flux `a u`.
@@ -370,10 +394,10 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 logistic = EquationInteraction(
-    'map', target='value', state='x', equation=lambda s: 3 * s.target.x * (1 - s.target.x), time='discrete'
+    'map', target='value', equations={'x': lambda s: 3 * s.target.x * (1 - s.target.x)}, time='discrete'
 )
-system = System(elements=[Element('value', values={'x': 0.5})], interactions=[logistic]).prepare()
-system.simulate(until=2).get_values('value.x').tolist()
+system = System(elements=[Element('value', values={'x': 0.5})], interactions=[logistic], until=2).prepare()
+system.simulate().get_values('value.x').tolist()
 ```
 
 The values are `[0.5, 0.75, 0.5625]`. Every next value reads the values at the start of the step, so all members and
@@ -389,9 +413,9 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 step = lambda s: clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0)
-search = EquationInteraction('search', target='quote', state='x', equation=step, time='discrete')
-system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search]).prepare()
-system.simulate(until=3).get_values('quote.x').tolist()
+search = EquationInteraction('search', target='quote', equations={'x': step}, time='discrete')
+system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search], until=3).prepare()
+system.simulate().get_values('quote.x').tolist()
 ```
 
 The quote rises from 1.0 to 1.5 and to 2.0, where the signal `2 - x` vanishes, and it stays there. The next value is
@@ -400,25 +424,27 @@ with an additive stepping and a schedule that walks the agents.
 
 A cellular automaton updates each cell from the cells around it by a fixed rule. An
 [`UpdateLaw`](../core_components/laws.md#updatelaw) with a `neighborhood` runs one, and here its
-[`RadiusNeighborhood`](../core_components/spaces.md#radiusneighborhood) takes the two nearest cells. The cells are an
-element on a row of five sites.
+[`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` takes the two nearest cells. The
+cells are an element on a row of five sites.
 
 ```python
 import numpy as np
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TotalisticSpec, UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
-rule, nearest = TotalisticSpec({1: 1}), RadiusNeighborhood(1, metric='manhattan')
+nearest = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 parity = Interaction(
-    'parity', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, rule, neighborhood=nearest)]
+    'parity',
+    roles={'target': 'cells'},
+    laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=nearest, rule='totalistic')],
 )
 cells = Element('cells', values={'c': np.eye(5)[2]}, space=LatticeSpace(5))
-system = System(elements=[cells], interactions=[parity]).prepare()
-system.simulate(until=1, dt=1, random_state=0).states[-1].tolist()
+system = System(elements=[cells], interactions=[parity], random_state=0, until=1, dt=1).prepare()
+system.simulate().states[-1].tolist()
 ```
 
 The rule turns on a cell whose neighbourhood holds exactly one live cell. The single live cell in the middle gives
@@ -438,7 +464,7 @@ This section lets members influence each other: neighbours on a lattice or a net
 pairs of points closer than a cutoff. Kuramoto oscillators, for example, couple every member of a group through the
 mean of a sine of their phase differences. The mean over the other members is a reduction over the group: since
 `sin(b - a) = sin b cos a - cos b sin a`, the sum over the group needs only the totals of `sin theta` and `cos theta`,
-which `total` gives, and `count()` gives the number of members.
+which `total` gives, and `reduction(1, kind='count')` gives the number of members.
 
 ```python
 import numpy as np
@@ -447,22 +473,22 @@ from sage.all__sagemath_symbolics import cos, sin
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import count, total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 
 
 def kuramoto(s):
     theta = s.target.theta
-    pull = (total(sin(theta)) * cos(theta) - total(cos(theta)) * sin(theta)) / (count() - 1)
+    pull = (reduction(sin(theta)) * cos(theta) - reduction(cos(theta)) * sin(theta)) / (reduction(1, kind='count') - 1)
     return [RateLaw(theta, s.target.omega + 2.0 * pull)]
 
 
 rng = np.random.default_rng(0)
 values = {'theta': rng.uniform(-np.pi, np.pi, 50), 'omega': rng.normal(0.0, 0.5, 50)}
-oscillators = Element('oscillators', values=values, size=50)
+oscillators = Element('oscillators', values=values, n_members=50)
 coupling = Interaction('kuramoto', roles={'target': 'oscillators'}, laws=kuramoto)
-system = System(elements=[oscillators], interactions=[coupling]).prepare()
-phases = system.simulate(until=10, dt=1.0).get_values('oscillators.theta')[-1]
+system = System(elements=[oscillators], interactions=[coupling], until=10, dt=1.0).prepare()
+phases = system.simulate().get_values('oscillators.theta')[-1]
 round(float(np.abs(np.exp(1j * phases).mean())), 2)
 ```
 
@@ -470,15 +496,16 @@ The order parameter, the length of the mean of `exp(i theta)`, reaches 0.97 at t
 
 The reductions of `skcomplex.core.components.laws.utils` give the other couplings.
 
-- `total`, `mean`, and `count` reduce over the whole group, and with `by=` over the members that share a value.
-- `neighbors(expression, reduce=...)` reduces over the neighbours of a lattice or a network, where `s.target.other`
+- `reduction` reduces over the whole group, and with `by=` over the members that share a value.
+- `neighbors(expression, kind=...)` reduces over the neighbours of a lattice or a network, where `s.target.other`
   reads the neighbour, as [Networks](networks.md#reductions-over-neighbourhoods) shows.
 - `hyperedges(expression, size=k)` reduces over the hyperedges of a member.
 
-An [`Interaction`](../core_components/interactions.md#interaction) with `within=RadiusNeighborhood(r)` runs its laws
-once for every pair of members closer than `r`. The laws read the two members as `s.first` and `s.second`, and give the
-laws of both. Here a Morse potential `2 (1 - exp(1 - r))^2` holds two atoms together. Its force on the first atom is
-minus its derivative times the unit vector from the second atom, and the second atom feels the opposite force.
+An [`Interaction`](../core_components/interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})`
+runs its laws once for every pair of members closer than `r`. The laws read the two members as `s.first` and `s.second`,
+and give the laws of both. Here a Morse potential `2 (1 - exp(1 - r))^2` holds two atoms together. Its force on the
+first atom is minus its derivative times the unit vector from the second atom, and the second atom feels the opposite
+force.
 
 ```python
 import numpy as np
@@ -487,7 +514,7 @@ from sage.all__sagemath_symbolics import exp, sqrt
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -499,10 +526,12 @@ def morse(s):
 
 
 plane = ContinuousSpace(n_dim=2)
-pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, size=2, space=plane)
-bond = Interaction('morse', roles={'first': 'pair', 'second': 'pair'}, within=RadiusNeighborhood(3.0), laws=morse)
-system = System(elements=[pair], interactions=[bond], space=plane).prepare()
-positions = system.simulate(until=5, dt=0.1).get_values('pair.x')
+pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, n_members=2, space=plane)
+bond = Interaction(
+    'morse', roles={'first': 'pair', 'second': 'pair'}, within=Neighborhood('radius', {'radius': 3.0}), laws=morse
+)
+system = System(elements=[pair], interactions=[bond], space=plane, until=5, dt=0.1).prepare()
+positions = system.simulate().get_values('pair.x')
 distances = np.linalg.norm(positions[:, 1] - positions[:, 0], axis=1)
 round(float(distances.min()), 2), round(float(distances.max()), 2)
 ```
@@ -553,8 +582,10 @@ from skcomplex.core.components.laws import JumpLaw
 from skcomplex.core.systems import System
 
 arrivals = Interaction('arrivals', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
-queue = System(elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals]).prepare()
-counts = queue.simulate(until=5, dt=1.0, random_state=0).get_values('queue.x')
+queue = System(
+    elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals], random_state=0, until=5, dt=1.0
+).prepare()
+counts = queue.simulate().get_values('queue.x')
 all(count == round(count) for count in counts)
 ```
 
@@ -571,26 +602,31 @@ A reaction between species at a product propensity is a recipe on these jumps an
 
 A member moves between discrete values, such as states of health or of ownership, by an update law with a random draw
 in discrete time, or by a jump law in continuous time. Here each of 1000 holders leaves the value 1 for the value 2
-with the probability 0.2 per step. `bernoulli('leave', 0.2)` is a draw of 1 with probability 0.2 for every member at
+with the probability 0.2 per step. `draw('leave', 'bernoulli', p=0.2)` is a draw of 1 with probability 0.2 for every member at
 every step.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, neighbors, where
+from skcomplex.core.components.laws.utils import draw, neighbors, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
 
 
 def leave(s):
     state = s.target.state
-    return [UpdateLaw(state, where(state == 1, 1 + bernoulli('leave', 0.2), state))]
+    return [UpdateLaw(state, where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
 
 
-holders = Element('holders', values={'state': 1}, size=1000)
-system = System(elements=[holders], interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)])
-values = system.prepare().simulate(until=3, random_state=0).get_values('holders.state')
+holders = Element('holders', values={'state': 1}, n_members=1000)
+system = System(
+    elements=[holders],
+    interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)],
+    random_state=0,
+    until=3,
+)
+values = system.prepare().simulate().get_values('holders.state')
 round(float((values[-1] == 1).mean()), 1)
 ```
 
@@ -602,13 +638,19 @@ fires for every site at its rate, which is 0 for a site its change does not appl
 ```python continuation
 def spread(s):
     state = s.target.state
-    infected = neighbors(where(s.target.other.state == 1, 1, 0), reduce='mean')
+    infected = neighbors(where(s.target.other.state == 1, 1, 0), kind='mean')
     return [JumpLaw(where(state == 0, 4.0 * infected, 0), {state: 1}), JumpLaw(where(state == 1, 1.0, 0), {state: -1})]
 
 
 sites = Element('sites', values={'state': 1}, space=LatticeSpace((20, 20)))
-system = System(elements=[sites], interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)])
-values = system.prepare().simulate(until=10, dt=1.0, random_state=0).get_values('sites.state')
+system = System(
+    elements=[sites],
+    interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)],
+    random_state=0,
+    until=10,
+    dt=1.0,
+)
+values = system.prepare().simulate().get_values('sites.state')
 values[-1].mean() > 0.3
 ```
 
@@ -637,8 +679,8 @@ def tick(s):
 
 
 ticking = Interaction('ticking', roles={'target': 'clock'}, laws=tick)
-system = System(elements=[Element('clock', values={'x': 0.0})], interactions=[ticking]).prepare()
-events = system.simulate(until=2.2, dt=0.5).events
+system = System(elements=[Element('clock', values={'x': 0.0})], interactions=[ticking], until=2.2, dt=0.5).prepare()
+events = system.simulate().events
 [(event.label, round(event.time, 3)) for event in events]
 ```
 
@@ -647,7 +689,7 @@ to 0.75.
 
 - `EventLaw(guard, reset=None, direction=0, terminal=False)` fires an event when a guard crosses zero. The event resets
   states, or ends the run.
-- A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, count)` of
+- A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, n_crossings)` of
   `skcomplex.core.components.laws.utils` at periodic times. Engineering names these resets `PulseInteraction`, and
   physics names periodic ones `KickInteraction`.
 
@@ -675,8 +717,14 @@ def ising(s):
 
 spins = Element('spins', values={'s': np.ones(64), 'T': 1.0}, space=LatticeSpace((8, 8)))
 magnet = Interaction('ising', roles={'target': 'spins'}, laws=ising)
-system = System(elements=[spins], interactions=[magnet], solver=MetropolisSolver(moves={'spins.s': 'flip'}))
-abs(system.prepare().simulate(until=20, random_state=0).states[-1].mean()) > 0.9
+system = System(
+    elements=[spins],
+    interactions=[magnet],
+    solver=MetropolisSolver(moves={'spins.s': 'flip'}),
+    random_state=0,
+    until=20,
+)
+abs(system.prepare().simulate().states[-1].mean()) > 0.9
 ```
 
 The mean spin stays above 0.9 in absolute value after 20 sweeps.
@@ -747,18 +795,18 @@ class Step(Interaction):
         agent.steps = agent.x
 
 
-symbolic = EquationInteraction('step', target='walkers', state='x', equation=lambda s: s.target.x + 1, time='discrete')
-walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, size=3)
-mapped = System(elements=[walkers], interactions=[symbolic]).prepare()
-ruled = System(elements=[walkers], interactions=[Step('step')]).prepare()
-mapped.simulate(until=4).get_values('walkers.x')[-1].tolist(), mapped.form_, ruled.form_
+symbolic = EquationInteraction('step', target='walkers', equations={'x': lambda s: s.target.x + 1}, time='discrete')
+walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
+mapped = System(elements=[walkers], interactions=[symbolic], until=4).prepare()
+ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0, until=4).prepare()
+mapped.simulate().get_values('walkers.x')[-1].tolist(), mapped.form_, ruled.form_
 ```
 
 The map takes each walker to 4.0 after four steps, as a `'discrete map'`. The rule makes an `'agent-based system'`,
 which `MesaSolver` runs and whose trajectory holds the values of its agents.
 
 ```python continuation
-ruled.simulate(until=4, random_state=0).get_agents('walkers', 4).values['steps'].tolist()
+ruled.simulate().get_agents('walkers', 4).values['steps'].tolist()
 ```
 
 Each of the three walkers records 4.0 steps after four steps.
@@ -770,22 +818,28 @@ Each of the three walkers records 4.0 steps after four steps.
 
 ## Learning
 
-This section lets members learn from payoffs. When members keep a score per option, an `EquationInteraction` per
-score moves it towards the payoff its option realized, here 1.0 for the first option and 2.0 for the second.
+This section lets members learn from payoffs. When members keep a score per option, an `EquationInteraction` moves
+every score towards the payoff its option realized, here 1.0 for the first option and 2.0 for the second, at the
+learning rate it holds.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-first = lambda s: s.target.first + 0.5 * (1.0 - s.target.first)
-second = lambda s: s.target.second + 0.5 * (2.0 - s.target.second)
+first = lambda s: s.target.first + s.rate * (1.0 - s.target.first)
+second = lambda s: s.target.second + s.rate * (2.0 - s.target.second)
 learning = [
-    EquationInteraction('first', target='learners', state='first', equation=first, time='discrete'),
-    EquationInteraction('second', target='learners', state='second', equation=second, time='discrete'),
+    EquationInteraction(
+        'learning',
+        target='learners',
+        equations={'first': first, 'second': second},
+        time='discrete',
+        params={'rate': 0.5},
+    ),
 ]
-learners = Element('learners', values={'first': 0.0, 'second': 0.0}, size=2)
-trajectory = System(elements=[learners], interactions=learning).prepare().simulate(until=10)
+learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
+trajectory = System(elements=[learners], interactions=learning, until=10).prepare().simulate()
 first, second = trajectory.get_values('learners.first')[-1][0], trajectory.get_values('learners.second')[-1][0]
 round(float(first), 2), round(float(second), 2)
 ```
@@ -828,8 +882,10 @@ class Pipe(Interaction):
 
 
 tanks = [Element('upper', values={'level': 4.0}), Element('lower', values={'level': 0.0})]
-trajectory = System(elements=tanks, interactions=[Pipe('pipe')]).prepare().simulate(until=1.0, dt=1.0)
-(trajectory.get_values('upper.level') + trajectory.get_values('lower.level')).tolist(), trajectory.get_values('pipe.flow').round(3).tolist()
+trajectory = System(elements=tanks, interactions=[Pipe('pipe')], until=1.0, dt=1.0).prepare().simulate()
+(trajectory.get_values('upper.level') + trajectory.get_values('lower.level')).tolist(), trajectory.get_values(
+    'pipe.flow'
+).round(3).tolist()
 ```
 
 The two levels still sum to 4.0, and the flow falls from 2.0 to 1.213 as the upper tank empties.
@@ -840,8 +896,8 @@ The two levels still sum to 4.0, and the flow falls from 2.0 to 1.213 as the upp
   and a flow out of it only the stock it leaves.
 - The [loops analysis](stocks_and_flows.md#feedback-loops) and its flow matrix read the signs of the stocks, so they
   draw every flow from the stock it leaves to the stock it enters.
-- [`FlowInteraction`](../core_components/general.md#flowinteraction) writes such a flow between two stocks of one
-  element from a function of its amount, and [`StockFlowSystem`](../core_components/general.md#stockflowsystem) builds a
+- [`FlowInteraction`](../core_components/general.md#flowinteraction) writes such flows between the stocks of one
+  element from functions of their amounts, and [`StockFlowSystem`](../core_components/general.md#stockflowsystem) builds a
   whole system of stocks and flows.
 
 Amounts can also move within one group in discrete time, as in the exclusion process of particles hopping along a lane.
@@ -855,7 +911,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, shift_member
+from skcomplex.core.components.laws.utils import draw, shift_member
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -869,12 +925,12 @@ class Hops(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         n = s.target.occupied
-        hop = n * (1 - shift_member(n, 1)) * bernoulli('hop', self.p)
+        hop = n * (1 - shift_member(n, 1)) * draw('hop', 'bernoulli', p=self.p)
         self.laws_ = [UpdateLaw(n, n - hop + shift_member(hop, -1))]
 
 
-lane = Element('lane', values={'occupied': np.tile([1.0, 0.0], 10)}, size=20)
-trajectory = System(elements=[lane], interactions=[Hops('hops')]).prepare().simulate(until=10, dt=1, random_state=0)
+lane = Element('lane', values={'occupied': np.tile([1.0, 0.0], 10)}, n_members=20)
+trajectory = System(elements=[lane], interactions=[Hops('hops')], random_state=0, until=10, dt=1).prepare().simulate()
 set(trajectory.get_values('lane.occupied').sum(axis=1).tolist())
 ```
 
@@ -886,37 +942,38 @@ Every recorded step holds 10.0 particles.
 
 ### Grouping
 
-An [`Interaction`](../core_components/interactions.md#interaction) with `along=RandomPartition(k)` lets the members of
-the group `among` meet in random groups of `k` at every step and act together, here the majority vote of Galam's
+An [`Interaction`](../core_components/interactions.md#interaction) with `along='partition'` and
+`along_params={'size': k}` lets the members of the group `among` meet in random groups of `k` at every step and act together, here the majority vote of Galam's
 majority rule. The laws read the member they change as `s.member` and its group as `s.members`.
 
 ```python
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, RandomPartition
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import mean, where
+from skcomplex.core.components.laws.utils import reduction, where
 from skcomplex.core.systems import System
 
 
 def majority(s):
-    return [UpdateLaw(s.member.s, where(mean(s.members.s, over=s.members) > 1 / 2, 1, 0))]
+    return [UpdateLaw(s.member.s, where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))]
 
 
-voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, size=3)
-galam = Interaction('galam', among='voters', along=RandomPartition(3), laws=majority)
-trajectory = System(elements=[voters], interactions=[galam]).prepare().simulate(until=1, random_state=0)
+voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, n_members=3)
+galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
+trajectory = System(elements=[voters], interactions=[galam], random_state=0, until=1).prepare().simulate()
 trajectory.get_values('voters.s')[-1].tolist()
 ```
 
 The three voters held `[1.0, 1.0, 0.0]` and all hold 1.0 after one vote.
 
-`RandomPartition(2)` draws pairs, and `along='neighborhoods'` groups every member with the members around it in the
+`along_params={'size': 2}` draws pairs, and `along='neighborhoods'` groups every member with the members around it in the
 space, as [Networks](networks.md#random-groups-and-neighbourhoods) shows.
 
 ### Network topology
 
-An [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is a `TopologyRequestSpec` changes the network
-itself, with the probability its value gives. Here every edge of a ring of five in a
+An [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is the kind of a change, such as
+`'remove-edge'`, changes the network itself, with the probability its value gives. Here every edge of a ring of five
+in a
 [`NetworkSpace`](../core_components/spaces.md#networkspace) is removed in one step, through an interaction that runs
 along the edges.
 
@@ -925,23 +982,24 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
-removal = TopologyRequestSpec('remove-edge')
-expiry = Interaction('expiry', among='nodes', along=True, laws=lambda s: [UpdateLaw(removal, 1.0)])
-system = System(elements=[nodes, links], interactions=[expiry], space=space).prepare()
-trajectory = system.simulate(until=1, random_state=0)
+expiry = Interaction(
+    'expiry', among='nodes', along='edges', laws=lambda s: [UpdateLaw(None, 1.0, request='remove-edge')]
+)
+system = System(elements=[nodes, links], interactions=[expiry], space=space, random_state=0, until=1).prepare()
+trajectory = system.simulate()
 len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 ```
 
 The ring has 5 edges at the start and none after the step.
 
-`TopologyRequestSpec(kind, edges=1, toward=None, ...)` adds or removes nodes and edges of a network, and rewires edges,
-preferentially towards a weight. An interaction without roles fires it once per step, such as a node that arrives from
+`UpdateLaw(None, value, request=kind, request_params={'edges': 1, 'toward': None, ...})` adds or removes nodes and edges of a
+network, and rewires edges, preferentially towards a weight. An interaction without roles fires it once per step, such as a node that arrives from
 outside the network, as [Networks](networks.md#topology-requests) shows.
 
 ### When no general class fits
@@ -951,9 +1009,9 @@ the general classes do not cover. They fix only which members the laws of an int
 
 - Named roles, such as `Interaction('pipe', roles={'upper': 'upper', 'lower': 'lower'}, laws=...)`, for laws over the
   elements the roles bind.
-- `among` and `along=True` or a layer name, over the edges of a lattice or a network.
-- `within=RadiusNeighborhood(r)`, over the pairs of members closer than `r`.
-- `along='hyperedges'` or `along=('hyperedges', k)`, over the members of hyperedges.
+- `among` and `along='edges'` or a layer name, over the edges of a lattice or a network.
+- `within=Neighborhood('radius', {'radius': r})`, over the pairs of members closer than `r`.
+- `along='hyperedges'` or `along='hyperedges', along_params={'size': k}`, over the members of hyperedges.
 
 The sections [Groups of many elements](groups_of_many_elements.md), [Networks](networks.md), and
 [Pair interactions](groups_of_many_elements.md#pair-interactions) show them.
@@ -966,28 +1024,29 @@ This section writes laws with the common functions of `skcomplex.core.components
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws.utils import circular_mean, clip, hill, logistic, pulse_train, sign
+from skcomplex.core.components.laws.utils import clip, hill, logistic, pulse_train, reduction, sign
 
 x, t, theta = var('x t theta')
 pointwise = float(hill(x, 2, 3).subs(x=2)), float(logistic(x, 1, 2).subs(x=1))
 clipped = [clip(x, 0, 1).subs(x=value) for value in (-2, 0.5, 3)]
 signs = [sign(x).subs(x=value) for value in (-2, 0, 3)]
-pulses = [float(pulse_train(t, 10, 1, count=2).subs({t: time})) for time in (10.5, 20.5)]
-pointwise, clipped, signs, pulses, circular_mean(theta)
+pulses = [float(pulse_train(t, 10, 1, n_pulses=2).subs({t: time})) for time in (10.5, 20.5)]
+pointwise, clipped, signs, pulses, reduction(theta, kind='circular-mean')
 ```
 
 The Hill function and the logistic function are both 0.5 at their centre. Clipping to `[0, 1]` gives `[0, 0.5, 1]`,
 the signs are `[-1, 0, 1]`, and a train of two pulses is on at 10.5 and off at 20.5, after its count. The circular mean
-is the symbolic `arctan2(total(sin(theta)), total(cos(theta)))`.
+is the symbolic `arctan2(reduction(sin(theta)), reduction(cos(theta)))`.
 
 - `where`, `either`, `both`, and `mod` select, combine conditions, and take remainders.
 - `hill(x, half, n)`, `logistic(x, center, width)`, `clip(x, low, high)`, and `sign(x)` are pointwise functions.
 - `minimum` and `maximum` of several expressions compare them. Of one expression, they reduce it over a group.
-- `total`, `mean`, `count`, and `circular_mean` reduce over a group. With `by=`, they reduce over the members that
+- `reduction` reduces over a group, with the kinds `'sum'`, `'mean'`, `'count'`, and `'circular-mean'`. With `by=`, they reduce over the members that
   share the value of a state, such as the members of one household or one cell.
 - `distributed_delay(value, time, order, conserved=True)` is the material delay of stock-and-flow systems, and the
   smoothing with `conserved=False`.
-- `pulse_train(t, period, width, height, start, count=None)` is a train of rectangular pulses, finite with a count.
+- `pulse_train(t, period, width, height, start, n_pulses=None)` is a train of rectangular pulses, finite with a
+  number of pulses.
 
 ## Tensor fields
 
@@ -999,7 +1058,8 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Tensor
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import (
@@ -1032,8 +1092,10 @@ x, y = np.meshgrid(np.arange(size) * spacing, np.arange(size) * spacing, indexin
 start = np.stack([0.1 * np.cos(x).ravel(), 0.1 * np.sin(y).ravel()], axis=1)
 lattice = LatticeSpace((size, size), spacing=spacing, discretization='spectral')
 film = Film('film', Q=start, space=lattice)
-system = System(elements=[film], interactions=[Interaction('stir', roles={'target': 'film'}, laws=stir)]).prepare()
-trajectory = system.simulate(until=0.2, dt=0.01)
+system = System(
+    elements=[film], interactions=[Interaction('stir', roles={'target': 'film'}, laws=stir)], until=0.2, dt=0.01
+).prepare()
+trajectory = system.simulate()
 bool(np.max(np.abs(trajectory.get_values('film.Q')[-1])) < np.max(np.abs(start)))
 ```
 

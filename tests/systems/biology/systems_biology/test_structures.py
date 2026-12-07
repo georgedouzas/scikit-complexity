@@ -1,4 +1,6 @@
-"""Test the modules of structures, backbone geometry, and the fuzzy oil drop measures of the systems biology systems."""
+"""Test the modules of structures, backbone geometry, and the fuzzy oil drop measures of the systems biology
+systems.
+"""
 
 import dataclasses
 import importlib
@@ -11,7 +13,7 @@ from skcomplex.core.analysis import chain_shape
 from skcomplex.core.errors import AnalysisError, ValidationError
 from skcomplex.systems.biology.systems_biology import (
     BackboneGeometry,
-    StructureSpec,
+    Structure,
     fuzzy_oil_drop_measures,
     read_kyte_doolittle_scale,
     read_structure,
@@ -64,7 +66,9 @@ FIGURE_OBSERVED = np.array(
     [('1L2Y', 38, 20, 304), ('1UBQ', 1, 76, 602), ('5PTI', 1, 58, None)],
 )
 def test_read_structure_holds_the_polymer_of_every_system(entry, systems, residues, atoms):
-    """Test the systems, residues, and atoms of the bundled entries, with 1L2Y at 38 systems, 20 residues, 304 atoms."""
+    """Test the systems, residues, and atoms of the bundled entries, with 1L2Y at 38 systems, 20 residues, 304
+    atoms.
+    """
     structure = read_structure(entry)
     assert structure.coordinates.shape[0] == systems
     assert len(structure.residues) == residues
@@ -99,9 +103,9 @@ def test_read_structure_rejects_an_unknown_source():
 def test_structure_spec_rejects_wrong_shapes():
     """Test that coordinates of another shape, and names of another length, raise errors."""
     with pytest.raises(ValidationError, match='systems by atoms'):
-        StructureSpec(np.zeros((2, 3)), (), (), (), ())._check()
+        Structure(np.zeros((2, 3)), (), (), (), ())._check()
     with pytest.raises(ValidationError, match='one entry'):
-        StructureSpec(np.zeros((1, 2, 3)), ('N',), ('GLY',), (1,), ('A',))._check()
+        Structure(np.zeros((1, 2, 3)), ('N',), ('GLY',), (1,), ('A',))._check()
 
 
 def test_read_trajectory_reads_a_dcd_file(tmp_path):
@@ -123,8 +127,8 @@ def test_backbone_round_trip_through_internal_coordinates():
     """Test that a chain rebuilt from its own angles matches the read one within 0.01 angstrom after superposition."""
     structure = read_structure('1UBQ')
     geometry = BackboneGeometry(structure).prepare()
-    positions = geometry.run(geometry.angles_).positions_
-    deviation = chain_shape(positions[None], kind='rmsd', reference=structure.coordinates[0]).values
+    positions = geometry.apply(geometry.angles_).positions_
+    deviation = chain_shape(positions[None], kind='rmsd', kind_params={'reference': structure.coordinates[0]}).values
     assert deviation[0] < 0.01
 
 
@@ -132,12 +136,12 @@ def test_backbone_rejects_angles_of_another_length():
     """Test that angles of another length raise an error."""
     geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
     with pytest.raises(ValidationError, match='38 angles'):
-        geometry.run(np.zeros(4))
+        geometry.apply(np.zeros(4))
 
 
 def test_backbone_rejects_two_chains():
     """Test that a structure of two chains raises an error."""
-    structure = StructureSpec(np.zeros((1, 2, 3)), ('N', 'N'), ('GLY', 'GLY'), (1, 1), ('A', 'B'))
+    structure = Structure(np.zeros((1, 2, 3)), ('N', 'N'), ('GLY', 'GLY'), (1, 1), ('A', 'B'))
     with pytest.raises(ValidationError, match='one chain'):
         BackboneGeometry(structure).prepare()
 
@@ -147,7 +151,7 @@ def test_backbone_filters_only_the_warning_of_vectors():
     geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
-        geometry.run(geometry.angles_)
+        geometry.apply(geometry.angles_)
         warnings.warn("'where' used elsewhere", UserWarning, stacklevel=1)
     assert [str(item.message) for item in caught] == ["'where' used elsewhere"]
 
@@ -180,7 +184,10 @@ def test_distributions_are_normalised():
 
 
 def test_environment_factor_recovers_the_factor_of_a_profile():
-    """Test that a distribution built by Eq. 1.9, with its complement normalised first, gives its factor back."""
+    """Test that a distribution built by Eq.
+
+    1.9, with its complement normalised first, gives its factor back.
+    """
     structure = read_structure('1L2Y')
     theoretical = fuzzy_oil_drop_measures(structure=structure).theoretical[0]
     complement = (theoretical.max() - theoretical) / (theoretical.max() - theoretical).sum()
@@ -205,7 +212,7 @@ def test_curves_of_fig_1_41_give_the_values_the_book_prints_for_them(monkeypatch
 
     count = len(FIGURE_THEORETICAL)
     numbers = tuple(range(count))
-    structure = StructureSpec(np.zeros((1, count, 3)), ('CA',) * count, ('GLY',) * count, numbers, ('A',) * count)
+    structure = Structure(np.zeros((1, count, 3)), ('CA',) * count, ('GLY',) * count, numbers, ('A',) * count)
     observed = FIGURE_OBSERVED / FIGURE_OBSERVED.sum()
     factor = fuzzy_oil_drop_measures(structure=structure, kind='environment-factor', observed=observed).values[0]
     assert factor == pytest.approx(0.5, abs=0.02)
@@ -220,7 +227,7 @@ def test_native_ubiquitin_is_closer_to_the_micelle_than_its_extended_chain():
     native = fuzzy_oil_drop_measures(structure=structure).values[0]
     angles = np.full(geometry.angles_.size, -120.0)
     angles[angles.size // 2 :] = 130.0
-    positions = geometry.run(angles).read_effective_atoms()
+    positions = geometry.apply(angles).read_effective_atoms()
     extended = fuzzy_oil_drop_measures(positions[None], structure=structure).values[0]
     assert native < extended
 

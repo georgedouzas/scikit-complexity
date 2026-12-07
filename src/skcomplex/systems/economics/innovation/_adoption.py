@@ -12,11 +12,11 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -24,34 +24,29 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 UPPER = 0
 MIDDLE = 1
 LOWER = 2
 INCOME_SIGMA = 0.6
 MOORE = tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+OBSERVABLES = (Observable('share', group='households', variable='phone'),)
 
 
 @runtime_checkable
 class HouseholdView(AgentViewProtocol, Protocol):
-    """Household as its rule sees it, with its income, phone, and class.
-
-    It reads its `income`, its `phone`, its `social_class`, the `growth` of its income, and the `threshold` of affording
-    a phone.
-    """
+    """Household as its rule sees it, with its `income` and its `phone`."""
 
     income: float
     phone: float
-    social_class: float
-    growth: float
-    threshold: float
 
 
 class HouseholdElement(Element):
     """Household whose income grows every year.
 
-    It gets a phone when it can afford one and a neighbour has one.
+    It gets a phone when it can afford one and a neighbour has one, with the growth and the threshold that the adoption
+    holds, beside the social class of every household.
 
     Args:
         label:
@@ -63,16 +58,7 @@ class HouseholdElement(Element):
         phone:
             1 for a household with a phone and 0 otherwise.
 
-        social_class:
-            0 for the upper, 1 for the middle, and 2 for the lower class.
-
-        growth:
-            The yearly growth rate of the income.
-
-        threshold:
-            The income from which a household can afford a phone.
-
-        size:
+        n_members:
             The number of households, or `None` for one.
 
         space:
@@ -83,11 +69,11 @@ class HouseholdElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import HouseholdElement
-        >>> HouseholdElement('households', threshold=1.5, size=4).size
+        >>> HouseholdElement('households', income=1.5, n_members=4).n_members
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'phone', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'phone', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -95,28 +81,22 @@ class HouseholdElement(Element):
         *,
         income: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         phone: Annotated[object, NN] = 0.0,
-        social_class: Annotated[object, NN] = float(MIDDLE),
-        growth: object = 0.02,
-        threshold: Annotated[object, RealSet.closed_open(0, oo)] = 1.2,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.income = income
         self.phone = phone
-        self.social_class = social_class
-        self.growth = growth
-        self.threshold = threshold
 
 
 class AdoptionInteraction(Interaction):
     """Growth of the incomes of households and their adoption of a phone.
 
-    Every year the income of every household grows by its rate, `income' = income (1 + growth)`. Then the households
-    decide one after the other in a new random order, and a household gets a phone when its income reaches its
-    threshold and one of its neighbours has a phone, so phones spread along chains of affording neighbours within a
-    year.
+    Every year the income of every household grows by the rate `growth`, `income' = income (1 + growth)`. Then the
+    households decide one after the other in a new random order, and a household gets a phone when its income reaches
+    the `threshold` and one of its neighbours has a phone, so phones spread along chains of affording neighbours within
+    a year.
 
     Args:
         label:
@@ -125,17 +105,38 @@ class AdoptionInteraction(Interaction):
         target:
             The households, on the cells of a lattice.
 
+        growth:
+            The yearly growth rate of the incomes.
+
+        threshold:
+            The income from which a household can afford a phone.
+
+        social_class:
+            The class of every household, 0 for the upper, 1 for the middle, and 2 for the lower class, which scales
+            its income at the start and groups the adoption by class.
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import AdoptionInteraction
-        >>> AdoptionInteraction('adoption').target
-        'households'
+        >>> AdoptionInteraction('adoption', threshold=1.5).threshold
+        1.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'households') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'households',
+        growth: float = 0.02,
+        threshold: Annotated[float, RealSet.closed_open(0, oo)] = 1.2,
+        social_class: Annotated[npt.ArrayLike, PerMember('target'), NN] = float(MIDDLE),
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.growth = growth
+        self.threshold = threshold
+        self.social_class = social_class
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the incomes and the adoption of phones as the rules of the system.
@@ -149,15 +150,17 @@ class AdoptionInteraction(Interaction):
 
     def _grow(self, system: SystemView) -> None:
         """Grow the income of every household by a year."""
+        growth = system.get_parameter('growth')
         for household in cast(list[HouseholdView], system.get_agents('target')):
-            household.income *= 1 + household.growth
+            household.income *= 1 + growth
 
     def _adopt(self, system: SystemView) -> None:
         """Give a phone to every household that can afford it and has a neighbour with one, in a random order."""
         households = cast(list[HouseholdView], system.get_agents('target'))
-        for index in system.rng.permutation(len(households)):
+        threshold = system.get_parameter('threshold')
+        for index in system.random_state.permutation(len(households)):
             household = households[int(index)]
-            if household.alive and not household.phone and household.income >= household.threshold:
+            if household.alive and not household.phone and household.income >= threshold:
                 household.phone = float(
                     any(
                         isinstance(neighbor, HouseholdView) and neighbor.phone for neighbor in household.get_neighbors()
@@ -193,50 +196,85 @@ class PhoneAdoptionSystem(BaseSystem):
         class_incomes:
             The income scale of the upper, middle, and lower classes.
 
-        random_state:
-            The seed or generator of the incomes.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hamill and Gilbert 2016
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import PhoneAdoptionSystem
-        >>> PhoneAdoptionSystem((10, 10)).prepare().system_.elements[0].size
+        >>> PhoneAdoptionSystem(shape=(10, 10)).prepare().system_.elements[0].n_members
         100
     """
 
-    field = 'economics/innovation'
-    topics = ('diffusion', 'adoption', 'network effect', 'agents')
-    references = ('Hamill and Gilbert 2016',)
-    until = 50
-    observables = (Observable('share', group='households', variable='phone'),)
+    _topics = ('diffusion', 'adoption', 'network effect', 'agents')
 
     def __init__(
         self,
-        shape: Sequence[int] = (30, 30),
         *,
+        shape: Sequence[int] = (30, 30),
         growth: float = 0.02,
         threshold: float = 1.2,
         initial_share: float = 0.1,
         class_incomes: Sequence[float] = (1.6, 1.0, 0.6),
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.growth = growth
         self.threshold = threshold
         self.initial_share = initial_share
         self.class_incomes = class_incomes
-        self.random_state = random_state
 
     @staticmethod
     def _get_social_classes(width: int, height: int) -> Array:
@@ -267,11 +305,10 @@ class PhoneAdoptionSystem(BaseSystem):
             queue.extend(((column + dx) % width) * height + (row + dy) % height for dx, dy in MOORE)
         return owners
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the households on a torus and their adoption."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the households on a torus and their adoption."""
         width, height = (int(side) for side in self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         classes = self._get_social_classes(width, height)
         scales = np.asarray(self.class_incomes, dtype=float)[classes.astype(int)]
         incomes = scales * rng.lognormal(0.0, INCOME_SIGMA, len(classes))
@@ -282,15 +319,20 @@ class PhoneAdoptionSystem(BaseSystem):
             'households',
             income=incomes,
             phone=owners,
-            social_class=classes,
-            growth=self.growth,
-            threshold=self.threshold,
-            size=width * height,
+            n_members=width * height,
             space=LatticeSpace((width, height), boundary='periodic'),
             values={'x': columns, 'y': rows},
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[households],
-            interactions=[AdoptionInteraction('adoption', target='households')],
+            interactions=[
+                AdoptionInteraction(
+                    'adoption',
+                    target='households',
+                    growth=self.growth,
+                    threshold=self.threshold,
+                    social_class=classes,
+                ),
+            ],
         )

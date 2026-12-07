@@ -6,38 +6,6 @@ derived state in attributes ending in `_`, and values carry only fields and `che
 
 ## Requirements
 
-### Requirement: Configurable bases share two main public methods
-Every base class of an estimator of the library SHALL derive from `BaseConfig` in `skcomplex.core.base`, which defines
-`prepare(context)` and `run(input, final=False)` once. `prepare` SHALL call the private hook `_prepare`, which checks the
-settings of the object before it derives anything, and `run` SHALL call `_run`. No public `check` SHALL exist.
-`BaseConfig` SHALL declare the hooks `_prepare` and `_run` as abstract methods, so a class that does not implement both
-cannot be instantiated, and SHALL give only the optional hook `_release` a default that does nothing. A class SHALL
-implement each hook itself or inherit it from the base of its family. Specs SHALL derive from `BaseSpec`, which is not a
-`BaseConfig`. No base SHALL derive from `BaseEstimator` directly, and no configurable class SHALL add a public method
-beyond its constructors and the extension hooks a user implements.
-
-#### Scenario: One vocabulary
-- **WHEN** a user calls `prepare(...)` and `run(...)` on a space, a solver, a backend, a visual, and an observer
-- **THEN** every call works, every class is a `BaseConfig`, and none of `check`, `initialize`, `advance`, `lower`,
-  `on_frame`, `compile`, or `forecast` exists
-
-#### Scenario: A new child through hooks
-- **WHEN** a user writes a space that implements `_prepare`, which checks its arguments and sets `size_`, `n_dim_`, and
-  `positions_`, and `_run` setting the neighbours it finds
-- **THEN** the space is prepared and run through the base's main public methods, and the runtime uses it
-
-#### Scenario: A missing hook
-- **WHEN** a user writes a configurable class that implements `_prepare` but not `_run`, and creates it
-- **THEN** creating it raises a `TypeError` that names `_run`
-
-#### Scenario: A hook from the family base
-- **WHEN** a user writes a pass that implements only `_run`
-- **THEN** the pass is created, and preparing it uses the `_prepare` of the pass base
-
-#### Scenario: A spec without hooks
-- **WHEN** a user writes a frozen spec with two fields and no hook
-- **THEN** the spec has neither `prepare` nor `run`, and its owner checks it through `_check`
-
 ### Requirement: Constructors only store their arguments
 Every `__init__` SHALL assign each argument to the attribute of the same name and do nothing else. Every other
 attribute SHALL end in `_` and be set only by `prepare` or `run`, and the checks of arguments SHALL run at the start of
@@ -52,10 +20,10 @@ attribute SHALL end in `_` and be set only by `prepare` or `run`, and the checks
 - **THEN** `size_` is 20, `n_dim_` is 2, and `positions_` has 20 rows
 
 ### Requirement: Values carry fields and validate when prepared
-Every dataclass of the library outside the systems SHALL be a frozen spec that derives from `BaseSpec`, which is not a
-`BaseConfig`, SHALL be named with the suffix `Spec`, and SHALL live in the package the base-interfaces rules give it. A
-spec SHALL hold only its fields, the hook `_check`, and readers of its own fields. Its owner SHALL call `_check` when it
-reads the spec, and preparing a system SHALL check every law and spec it holds.
+A public value outside the systems SHALL be a class only when it has behaviour, is a law or a law operand, belongs
+to the contract of solvers, backends and observers, or is a returned result. A variant SHALL be a string option of
+its owner, a group of values SHALL be plain parameters, a tuple or a dict, and the owner SHALL check them in `_check`
+when it is prepared. A remaining value SHALL be a frozen `BaseSpec` named with the suffix `Spec`.
 
 #### Scenario: Invalid law
 - **WHEN** a component returns a `RateLaw` whose value is a NumPy array, and the system is prepared
@@ -64,6 +32,10 @@ reads the spec, and preparing a system SHALL check every law and spec it holds.
 #### Scenario: Terms by value
 - **WHEN** a law kind is pickled and loaded in another process
 - **THEN** it equals the registered kind with `==`
+
+#### Scenario: Unknown option
+- **WHEN** an owner that took a variant spec is given an unknown string for that option and is prepared
+- **THEN** a `ValidationError` names the owner, the option and its allowed values
 
 ### Requirement: Behaviour is named, not magic
 No class of `skcomplex.core` SHALL define a magic method except `__init__` and the arithmetic of
@@ -91,39 +63,23 @@ view class generated per group.
 - **WHEN** a user combines a grid design and a rows design with `product`
 - **THEN** the result runs every combination of their rows
 
-### Requirement: Surrogates are analysis functions
-A surrogate SHALL be an analysis function of `skcomplex.core.analysis`, `mode_decomposition`, `sparse_identification`,
-or `reservoir`, which takes its settings as keyword arguments and returns a frozen `ModeDecompositionResult`,
-`SparseIdentificationResult`, or `ReservoirResult`. The result SHALL hold the fitted `system`, its `training_error` and
-`validation_error`, and a `forecast` of `horizon` samples.
+### Requirement: Surrogates are identified by an experiment
+A surrogate SHALL be identified by the experiment `identify` of `skcomplex.core.experiments`, whose `method` is
+`'sindy'`, `'dmd'`, or `'reservoir'` and whose `method_params` holds the settings of the method. It SHALL return a
+dict, as `cross_validate` does, that holds the identified `system`, ready to `prepare` and `simulate`, the fitted values
+of the method, and a `score_<name>` entry per metric of `scoring`.
 
 #### Scenario: Prepare and run
-- **WHEN** a user calls `sparse_identification` on the series of a Lotka-Volterra run with `horizon=50`
-- **THEN** its result's `system` is a system, `training_error` is a number, and `forecast` has 50 rows
+- **WHEN** a user calls `identify` on the series of a Lotka-Volterra run
+- **THEN** `result['system']` prepares and simulates like a hand-written system, and `result['score_r2']` is a number
 
 ### Requirement: The runtime reads problems through their base
 The runtime, the visuals, and the analyses SHALL read a problem only through the fields and readers of
-`BaseProblemSpec`, without `getattr` fallbacks, and the engine SHALL call no method of a problem subclass.
+`BaseProblem`, without `getattr` fallbacks, and the engine SHALL call no method of a problem subclass.
 
 #### Scenario: Quantum run through the base
 - **WHEN** a quantum system is simulated, recorded, and shown in Rerun
 - **THEN** the run succeeds, and no module of `skcomplex.core.engine` reads a quantum problem's own methods
-
-### Requirement: Specs live in one package
-Every spec SHALL be a frozen `BaseSpec` in a module of its own, in the lowest package that can import every type its
-fields name: `skcomplex.core.specs` for specs built from root types, `skcomplex.core.specs` for specs that name core
-classes, the engine package whose classes they name, such as `skcomplex.core.engine.problems` for the problem and kernel
-specs, and `skcomplex.core.experiments.specs` for experiment specs. Each of these packages SHALL export its public specs.
-
-#### Scenario: Specs from one place
-- **WHEN** a user imports `StateSpec` and `SupportSpec` from `skcomplex.core.specs`, `NodeSpec` from
-  `skcomplex.core.specs`, and `ProblemSpec` and `FrameSpec` from `skcomplex.core.engine.problems`
-- **THEN** every import succeeds and each class is a frozen `BaseSpec`
-
-#### Scenario: No scattered dataclass
-- **WHEN** a test lists every dataclass defined in `skcomplex.core.components`, `skcomplex.core.engine`, `skcomplex.core.analysis`, and
-  `skcomplex.core.experiments`
-- **THEN** every one of them is a frozen `BaseSpec`
 
 ### Requirement: Acting objects are classes, not dataclasses
 An object that keeps state between calls or acts SHALL be a class under the base of its package, deriving from
@@ -144,40 +100,10 @@ protocol SHALL end in `Protocol`.
 - **THEN** every import succeeds, and no module of the core outside an `enums` module defines an enum, and none
   outside a `types` module defines a protocol
 
-### Requirement: Runs keep their results as attributes
-Every main public method of a configurable object SHALL return the object itself, and every hook SHALL return `None`. A run SHALL
-keep what it produces in an attribute ending in `_`, named once for each family:
-- elements, interactions, and systems keep their laws in `laws_`, and no other component has `laws_`,
-- compilers keep the compiled problem in `problem_`,
-- lowerings keep what they lowered in `lowered_`,
-- backends keep the lowered functions in `functions_`,
-- solvers keep the advanced state in `state_`,
-- kernels keep their values in `values_`, `None` for a kernel that changes the state in place,
-- searches keep the pairs they find in `pairs_`,
-- printers keep the code they print in `code_`,
-- observers of a compilation keep what they observed in `observed_`,
-- the quantum lowering keeps its kernels in `kernels_`, and
-- market protocols keep their trades in `trades_`.
-
-Observers of a run, clocks, and visuals SHALL keep their results in the attributes they already document, and
-analyses, experiments, and `simulate` SHALL return their results. The overrides of `run` that name their input, such as `BaseClock.run(elapsed=...)`,
-SHALL forward to the base method and return the object.
-
-#### Scenario: A compiler's problem
-- **WHEN** a user prepares and runs a compiler on a system
-- **THEN** `run()` returns the compiler, and `problem_` is the compiled problem
-
-#### Scenario: A solver's state
-- **WHEN** the runtime runs a prepared solver on one step
-- **THEN** `run()` returns the solver, and `state_` is the state vector at the end of the step
-
-#### Scenario: A simulation keeps its named input
-- **WHEN** a user runs `system.prepare().simulate(until=20)`
-- **THEN** the call returns the trajectory, which covers the times up to 20
-
 ### Requirement: Running needs preparing
-`run` SHALL raise `NotPreparedError` for a configurable object that was not prepared with `prepare`. No main public
-method SHALL prepare an object on its own: a simulation runs only once its system is compiled.
+`simulate` SHALL raise `NotPreparedError` on a system that was not prepared or whose parameters changed since it was
+prepared, and `run` SHALL raise it on an engine object that was not prepared. No main public method SHALL prepare an
+object on its own.
 
 #### Scenario: Running before preparing
 - **WHEN** a user runs an `RK4Solver()` without preparing it
@@ -186,6 +112,14 @@ method SHALL prepare an object on its own: a simulation runs only once its syste
 #### Scenario: A spec runs without preparing
 - **WHEN** a user looks for `run` on a spec
 - **THEN** it does not exist, since a spec is a value and not an estimator
+
+#### Scenario: Simulating before preparing
+- **WHEN** a user calls `simulate` on a system that was never prepared
+- **THEN** it raises `NotPreparedError`, which names the system and asks for `prepare`
+
+#### Scenario: Parameters changed after preparing
+- **WHEN** a user prepares a system, calls `set_params(gravity__g=1.62)`, and then `simulate`
+- **THEN** it raises `NotPreparedError`, which names the changed parameter
 
 ### Requirement: The root base holds only the main public methods and hooks
 `BaseConfig` SHALL define only the main public methods `prepare` and `run` and their hooks. Loading generated source
@@ -228,39 +162,46 @@ components prepared, and preparing again SHALL replace their attributes.
   `prepare` and no `run`, and `NotCheckedError` does not exist
 
 ### Requirement: Estimators are the components and the engine
-The classes with `prepare` and `run` SHALL be the components a modeler defines, which are elements, interactions,
-spaces, times, and systems, and the engine that runs them, which is solvers, backends, compilers and their
-passes, observers, visuals, clocks, kernels, and printers. Simulating, analysing, running experiments, and calibrating
-SHALL be functions of a system or of its results. Laws SHALL be frozen values that interactions hold, with no
-`prepare` and no `run`.
+The estimators of the library SHALL be the systems, which are prepared and simulated, and the engine classes, which
+are prepared and run. Elements, interactions, spaces, and neighbourhoods SHALL be components that a system prepares,
+with no `run` and no `simulate`. Experiments and calibration SHALL be functions.
 
 #### Scenario: Listing estimators
-- **WHEN** a test lists the public classes of `skcomplex.core` that have `prepare` and `run`
-- **THEN** every one is a component or a class of the engine, and none is a law, an experiment, or a calibration
+- **WHEN** a test lists the public classes of `skcomplex.core` that have `simulate` or `run`
+- **THEN** every one is a system or an engine class, and none is an element, an interaction, or an experiment
 
 ### Requirement: Systems form a class hierarchy
 `BaseSystem` SHALL be the base of every system: it SHALL hold `prepare`, `run`, `get_tags()` derived from the
-components, nesting, and the passing of model parameters down to the components. `CompositeSystem(BaseSystem)` SHALL
+components, nesting, and the passing of model parameters down to the components. `System(BaseSystem)` SHALL
 be the generic composite of elements, interactions, and nested systems. A class SHALL NOT be chosen by mathematical
 form, which the tags give.
 
 #### Scenario: Generic composite
-- **WHEN** a user builds `CompositeSystem(elements=[...], interactions=[...])`
+- **WHEN** a user builds `System(elements=[...], interactions=[...])`
 - **THEN** it is a `BaseSystem`, and its tags come from its components
 
 ### Requirement: Ready-made systems are classes with model parameters
-Every ready-made system SHALL be a class deriving from `BaseSystem` or from a general system of the core, whose
-constructor only stores the model's own parameters and whose `prepare` builds its components from them. `get_params`,
-`set_params`, and `clone` SHALL work on those parameters.
+Every ready-made system SHALL be a class deriving from `BaseSystem`, whose constructor only stores the model's own
+parameters, and whose private `_build_system` returns the `System` of its components. `BaseSystem._prepare` SHALL call
+`_build_system`, apply the observables, the solver, and the backend of the ready-made system to the built `System`,
+prepare it, and set `system_`, `states_`, `parameters_`, `equations_`, `form_`, `solver_`, and `backend_`, so no
+ready-made system writes `prepare` or sets `system_` itself. `get_params`, `set_params`, and `clone` SHALL work on the
+model parameters.
 
 #### Scenario: Changing a model parameter
-- **WHEN** a user calls `SIRSystem(beta=0.3).set_params(beta=0.5).prepare()`
-- **THEN** the prepared system's infection rate is 0.5, and `get_params()` returns `beta=0.5`
+- **WHEN** a user calls `SIRSystem(beta=0.3).set_params(beta=0.5).prepare().simulate(until=10)`
+- **THEN** the run uses the infection rate 0.5, and `get_params()` returns `beta=0.5`
+
+#### Scenario: A user system class
+- **WHEN** a user writes a `BaseSystem` subclass whose `_build_system` returns `System(self.label, elements=[...],
+  interactions=[...])`, and prepares it with `solver='scipy_ode'`
+- **THEN** `system_` is the prepared `System`, its solver is the SciPy solver, and `states_` names the states of its
+  elements
 
 ### Requirement: General systems enter the core only when fields share them
 The core SHALL hold only the systems that are building blocks: `BaseSystem`, the base of every system, and
-`CompositeSystem`, the composite of elements, interactions, and nested systems that the engine flattens. A general
-system that builds a `CompositeSystem` from core components, such as `ReactionNetworkSystem`, is a recipe. It SHALL be
+`System`, the composite of elements, interactions, and nested systems that the engine flattens. A general
+system that builds a `System` from core components, such as `ReactionNetworkSystem`, is a recipe. It SHALL be
 named after its mathematics, never after a field quantity, and SHALL live in a subpackage of
 `skcomplex.systems.general` when systems of two fields share its structure, or in the `common` package of one field
 otherwise. A ready-made system SHALL subclass only `BaseSystem`, general systems of `skcomplex.systems.general`, or
@@ -273,9 +214,123 @@ systems of its own field.
 
 #### Scenario: Import a general system
 - **WHEN** a user imports `ReactionNetworkSystem` from `skcomplex.systems.general.reactions`
-- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.components.systems`
+- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.systems`
 
 #### Scenario: The core holds no general system
-- **WHEN** a user lists `skcomplex.core.components.systems`
-- **THEN** it exports `BaseSystem`, `RunSettings`, and `CompositeSystem`, and importing `ReactionNetworkSystem` from it
+- **WHEN** a user lists `skcomplex.core.systems`
+- **THEN** it exports `BaseSystem` and `System`, and importing `ReactionNetworkSystem` from it
   fails with `ImportError`
+
+### Requirement: Each family has prepare and its own verb
+Systems SHALL have `prepare` and `simulate`. Solvers, backends, observers, compilers, and kernels SHALL have `prepare`
+and `run`, which the system calls. Elements, interactions, spaces, and neighbourhoods SHALL have `prepare` alone.
+
+#### Scenario: Listing the verbs
+- **WHEN** a test lists the public methods of the public classes of `skcomplex.core`
+- **THEN** systems have `prepare` and `simulate`, engine classes have `prepare` and `run`, and the other components
+  have `prepare` and the parameter methods
+
+### Requirement: Public methods call the hooks subclasses implement
+A base SHALL define each public method once, and a subclass SHALL implement the private hook the method calls, as
+`BaseSearchCV.fit` calls `_run_search` in scikit-learn. An interaction SHALL implement `_prepare`, which sets `laws_`,
+and a ready-made system SHALL implement `_build_system`, which returns the `System` that `prepare` keeps as `system_`.
+
+#### Scenario: A user interaction
+- **WHEN** a user writes an interaction whose `_prepare` sets `laws_`
+- **THEN** preparing the interaction against a namespace sets `laws_`, and preparing a system with it compiles them
+
+### Requirement: Engine bases share prepare and run
+Every base of an engine class SHALL derive from `BaseConfig` in `skcomplex.core.base`, which defines `prepare(context)`
+and `run(input, final=False)` and calls the abstract hooks `_prepare` and `_run`. `BaseSystem` SHALL define `prepare`
+and `simulate`. `BaseComponent` SHALL give parameters, cloning, tags, and `prepare`, and no `run`. No public `check`
+SHALL exist.
+
+#### Scenario: One vocabulary in the engine
+- **WHEN** a user calls `prepare(...)` and `run(...)` on a solver, a backend, and an observer
+- **THEN** every call works, and every class is a `BaseConfig`
+
+#### Scenario: A missing hook
+- **WHEN** a user writes an engine class that implements `_prepare` but not `_run`, and creates it
+- **THEN** creating it raises a `TypeError` that names `_run`
+
+### Requirement: Values live beside the classes that use them
+No specs package SHALL exist. A value that users build or read SHALL live in the package of the class that uses it, the
+only declaration SHALL be `RoleSpec`, exported from `skcomplex.core.components`, with the role type `Role` of
+`skcomplex.core.types`, and no class SHALL declare
+the states or parameters of an element, which its laws decide. Engine records SHALL be private dataclasses beside the
+code that uses them.
+
+#### Scenario: The declarations
+- **WHEN** a user imports `RoleSpec` from `skcomplex.core.components` and `Role` from `skcomplex.core.types`
+- **THEN** both imports succeed, and importing `skcomplex.core.specs` fails
+
+#### Scenario: No engine record in the public API
+- **WHEN** a test lists the public classes of `skcomplex.core`
+- **THEN** no engine record, such as the lowered functions, the draw log, or the event records of a run, is among
+  them, and every public class that ends with `Spec` is a value that a system, a test, or a document builds or reads
+
+### Requirement: Prepare keeps what it derives and simulate returns its trajectory
+`prepare` SHALL return the object and keep what it derives in attributes ending in `_`, such as `states_`,
+`equations_`, `form_`, `solver_`, and `backend_` on a system, and `laws_` on an interaction. `simulate` and the
+experiment and analysis functions SHALL return their results.
+Engine classes SHALL keep the results of `run` in the attributes their family documents.
+
+#### Scenario: A system's problem
+- **WHEN** a user prepares a system of rate laws
+- **THEN** `prepare()` returns the system, and `form_` is the ordinary differential equations
+
+#### Scenario: A simulation returns its trajectory
+- **WHEN** a user calls `system.simulate(until=20)` twice with different initial states
+- **THEN** each call returns its own trajectory, and the system stores neither
+
+### Requirement: Internal records are private and few
+Every record that only the library builds and reads SHALL be a private frozen dataclass with no base and no `_check`,
+defined in the module that builds or reads it. A record with three fields or fewer, no methods and one reader SHALL
+be plain arguments or a tuple instead.
+
+#### Scenario: No trivial records
+- **WHEN** a test lists the private dataclasses of `skcomplex.core`
+- **THEN** none has three fields or fewer, no methods and a single reader
+
+#### Scenario: No checks on records
+- **WHEN** a test lists the private dataclasses of `skcomplex.core`
+- **THEN** none derives from `BaseSpec` or defines `_check`
+
+### Requirement: Engine records are private except the solver contract
+The public names of `skcomplex.core.engine` SHALL include no record except `BaseProblem`, the problem forms that
+solvers receive and the records those forms expose as fields. The `problems` package SHALL hold one module per
+problem kind.
+
+#### Scenario: Public names of the engine
+- **WHEN** a test lists the public names of every package of `skcomplex.core.engine` that end with `Spec`
+- **THEN** each is `BaseProblem`, a problem form a solver receives, or a record such a form holds as a field
+
+#### Scenario: A solver written outside the library
+- **WHEN** a solver written against `BaseSolver` and the public problem forms alone is prepared and run
+- **THEN** it reads every field it needs without importing a private name
+
+### Requirement: Public specs have behaviour
+Every public class of `skcomplex` whose name ends with `Spec` SHALL define a public method or property of its own
+besides reading its fields, be a law or a law operand that stands in a field of a law where a symbol or an
+expression goes, such as `CallSpec`, or be part of the contract of solvers, backends and observers. Every value a
+trajectory or a public method returns to users SHALL be a frozen `*Result`.
+
+#### Scenario: No record specs
+- **WHEN** a test lists the public classes of `skcomplex` that end with `Spec`, leaving out the law operands and the
+  contract of solvers, backends and observers
+- **THEN** each defines a public method or property of its own or derives from `BaseLaw`
+
+#### Scenario: Trajectory results
+- **WHEN** `get_network` of a run of `IsingSystem(5)` is called
+- **THEN** it returns a `NetworkSnapshotResult` with the nodes and the edges
+
+#### Scenario: Requirements result
+- **WHEN** `get_requirements()` of `UpdateLaw` and of an interaction is called
+- **THEN** both return a `RequirementsResult`, whose `roles` are empty for the law
+
+### Requirement: Callbacks receive plain arguments
+A function the user passes to the library SHALL receive plain arguments, not a record.
+
+#### Scenario: Callback arguments
+- **WHEN** `LammpsSolver(fixes={DampingInteraction: command})` runs a damped gas
+- **THEN** `command` is called with the keyword arguments `name`, `group`, `value`, `mass` and `seed`

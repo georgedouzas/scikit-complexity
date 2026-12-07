@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
@@ -13,8 +12,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -22,7 +20,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 GROWN_SHARE = 0.5
@@ -37,7 +35,6 @@ class GrassView(AgentViewProtocol, Protocol):
 
     grown: float
     countdown: float
-    regrowth: float
 
 
 class GrassElement(Element):
@@ -53,13 +50,10 @@ class GrassElement(Element):
         countdown:
             The steps left until the grass is grown again.
 
-        regrowth:
-            The number of steps the grass takes to regrow.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -67,11 +61,11 @@ class GrassElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import GrassElement
-        >>> GrassElement('grass', grown=1.0, size=4).size
+        >>> GrassElement('grass', grown=1.0, n_members=4).n_members
         4
     """
 
-    visual = VisualSpec(
+    _visual = (
         'agents',
         {'color_by': 'grown', 'color_range': (0.0, 1.0), 'radius': 0.5},
     )
@@ -82,15 +76,13 @@ class GrassElement(Element):
         *,
         grown: Annotated[object, NN] = 1.0,
         countdown: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        regrowth: Annotated[object, RealSet.open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.grown = grown
         self.countdown = countdown
-        self.regrowth = regrowth
 
 
 class GrassRegrowthInteraction(Interaction):
@@ -103,17 +95,27 @@ class GrassRegrowthInteraction(Interaction):
         target:
             The path of the grass patches.
 
+        regrowth:
+            The number of steps the grass takes to regrow.
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import GrassRegrowthInteraction
         >>> GrassRegrowthInteraction('regrowth', target='grass').target
         'grass'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        regrowth: Annotated[float, RealSet.open(0, oo)] = 30.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.regrowth = regrowth
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the regrowth rule of every patch.
@@ -123,9 +125,9 @@ class GrassRegrowthInteraction(Interaction):
                 The namespace of the patches.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.regrow)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._regrow)]
 
-    def regrow(self, agent: GrassView, system: SystemView) -> None:
+    def _regrow(self, agent: GrassView, system: SystemView) -> None:
         """Count down eaten grass and grow it back when the countdown ends.
 
         Args:
@@ -135,13 +137,12 @@ class GrassRegrowthInteraction(Interaction):
             system:
                 The system.
         """
-        del system
         if agent.grown:
             return
         agent.countdown -= 1
         if agent.countdown <= 0:
             agent.grown = 1.0
-            agent.countdown = agent.regrowth
+            agent.countdown = system.get_parameter('regrowth')
 
 
 @runtime_checkable
@@ -152,16 +153,14 @@ class SheepView(AgentViewProtocol, Protocol):
     """
 
     energy: float
-    gain: float
-    reproduction: float
 
 
 class SheepElement(Element):
     """Sheep that wanders, eats grown grass, reproduces, and dies without energy.
 
     In its own activation, a sheep wanders to a neighbouring cell at a cost of one unit of energy, eats the grown grass
-    of its cell, and dies below zero energy or gives birth with probability `reproduction`, splitting its energy with
-    the lamb, by member interactions.
+    of its cell, and dies below zero energy or gives birth with the probability `reproduction` of its life, splitting
+    its energy with the lamb, by member interactions.
 
     Args:
         label:
@@ -170,16 +169,10 @@ class SheepElement(Element):
         energy:
             The initial energy.
 
-        gain:
-            The energy a sheep gains from grown grass.
-
-        reproduction:
-            The probability of reproducing at every step.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -187,27 +180,23 @@ class SheepElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import SheepElement
-        >>> SheepElement('sheep', size=100).size
+        >>> SheepElement('sheep', n_members=100).n_members
         100
     """
 
-    visual = VisualSpec('agents', {'radius': 0.3})
+    _visual = ('agents', {'radius': 0.3})
 
     def __init__(
         self,
         label: str,
         *,
         energy: object = 8.0,
-        gain: Annotated[object, RealSet.closed_open(0, oo)] = 4.0,
-        reproduction: Annotated[object, RealSet.closed_open(0, oo)] = 0.04,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.energy = energy
-        self.gain = gain
-        self.reproduction = reproduction
 
 
 @runtime_checkable
@@ -218,16 +207,14 @@ class WolfView(AgentViewProtocol, Protocol):
     """
 
     energy: float
-    gain: float
-    reproduction: float
 
 
 class WolfElement(Element):
     """Wolf that wanders, eats a sheep, reproduces, and dies without energy.
 
     In its own activation, a wolf wanders to a neighbouring cell at a cost of one unit of energy, eats and removes one
-    random sheep of its cell, and dies below zero energy or gives birth with probability `reproduction`, by member
-    interactions.
+    random sheep of its cell, and dies below zero energy or gives birth with the probability `reproduction` of its
+    life, by member interactions.
 
     Args:
         label:
@@ -236,16 +223,10 @@ class WolfElement(Element):
         energy:
             The initial energy.
 
-        gain:
-            The energy a wolf gains from a sheep.
-
-        reproduction:
-            The probability of reproducing at every step.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -253,27 +234,23 @@ class WolfElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import WolfElement
-        >>> WolfElement('wolves', size=25).size
+        >>> WolfElement('wolves', n_members=25).n_members
         25
     """
 
-    visual = VisualSpec('agents', {'radius': 0.35})
+    _visual = ('agents', {'radius': 0.35})
 
     def __init__(
         self,
         label: str,
         *,
         energy: object = 20.0,
-        gain: Annotated[object, RealSet.closed_open(0, oo)] = 20.0,
-        reproduction: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.energy = energy
-        self.gain = gain
-        self.reproduction = reproduction
 
 
 class WolfSheepSystem(BaseSystem):
@@ -282,11 +259,8 @@ class WolfSheepSystem(BaseSystem):
     The system has the groups `grass`, `sheep`, and `wolves`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         sheep:
             The initial number of sheep.
@@ -297,54 +271,108 @@ class WolfSheepSystem(BaseSystem):
         regrowth:
             The number of steps grass takes to regrow.
 
-        random_state:
-            The seed or generator of the initial grass state.
+        sheep_gain:
+            The energy a sheep gains from grown grass.
+
+        sheep_reproduction:
+            The probability that a sheep reproduces at every step.
+
+        wolf_gain:
+            The energy a wolf gains from a sheep.
+
+        wolf_reproduction:
+            The probability that a wolf reproduces at every step.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial grass state.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Wilensky 1997
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import WolfSheepSystem
-        >>> [group.label for group in WolfSheepSystem(10, 10).prepare().system_.elements]
+        >>> [group.label for group in WolfSheepSystem(shape=(10, 10), random_state=0).prepare().system_.elements]
         ['grass', 'sheep', 'wolves']
     """
 
-    field = 'biology/ecology'
-    topics = ('predator-prey', 'agents', 'grid')
-    references = ('Wilensky 1997',)
-    until = 100
+    _topics = ('predator-prey', 'agents', 'grid')
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: tuple[int, int] = (20, 20),
         sheep: int = 100,
         wolves: int = 25,
-        regrowth: float = 30.0,
-        random_state: int | np.random.Generator | None = 0,
+        regrowth: Annotated[float, RealSet.open(0, oo)] = 30.0,
+        sheep_gain: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
+        sheep_reproduction: Annotated[float, RealSet.closed(0, 1)] = 0.04,
+        wolf_gain: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+        wolf_reproduction: Annotated[float, RealSet.closed(0, 1)] = 0.05,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.shape = shape
         self.sheep = sheep
         self.wolves = wolves
         self.regrowth = regrowth
-        self.random_state = random_state
+        self.sheep_gain = sheep_gain
+        self.sheep_reproduction = sheep_reproduction
+        self.wolf_gain = wolf_gain
+        self.wolf_reproduction = wolf_reproduction
 
     @staticmethod
     def _get_gain(food: AgentViewProtocol, animal: AgentViewProtocol, system: SystemViewProtocol) -> float:
-        """Return the energy `gain` an animal draws from its food."""
-        return float(animal.gain) if isinstance(animal, SheepView | WolfView) else 0.0
+        """Return the energy `gain` of the eating of an animal, which it draws from its food."""
+        return system.get_parameter('gain') if isinstance(animal, SheepView | WolfView) else 0.0
 
     @staticmethod
     def _is_grown(patch: AgentViewProtocol, sheep: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -364,8 +392,8 @@ class WolfSheepSystem(BaseSystem):
 
     @staticmethod
     def _get_reproduction(animal: AgentViewProtocol, system: SystemViewProtocol) -> float:
-        """Return the probability `reproduction` that an animal gives birth in a step."""
-        return float(animal.reproduction) if isinstance(animal, SheepView | WolfView) else 0.0
+        """Return the probability `reproduction` of the life of an animal, that it gives birth in a step."""
+        return system.get_parameter('reproduction') if isinstance(animal, SheepView | WolfView) else 0.0
 
     @staticmethod
     def _pay_cost(animal: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -382,7 +410,7 @@ class WolfSheepSystem(BaseSystem):
         groups = set(system.get_groups(food))
         found = [other for other in animal.get_agents_here() if other.group in groups]
         if len(found) > 1:
-            found = [found[int(index)] for index in system.rng.permutation(len(found))[:1]]
+            found = [found[int(index)] for index in system.random_state.permutation(len(found))[:1]]
         for item in found:
             if not (animal.alive and item.alive) or (not removed and not self._is_grown(item, animal, system)):
                 continue
@@ -398,16 +426,20 @@ class WolfSheepSystem(BaseSystem):
         group: str,
         food: str,
         removed: bool,
+        gain: float,
+        reproduction: float,
     ) -> list[MovementInteraction | Interaction | BirthDeathInteraction]:
         """Return the member interactions of an animal.
 
-        An animal wanders at a unit cost of energy, eats in its cell, and lives.
+        An animal wanders at a unit cost of energy, eats in its cell with the energy `gain`, and lives with the
+        probability `reproduction` of giving birth.
         """
         eat = partial(self._feed, food=food, removed=removed)
         eating = Interaction(
             f'{group}_eating',
             roles={'target': group},
             laws=lambda s: [UpdateLaw(s.target, eat)],
+            params={'gain': gain},
         )
         return [
             MovementInteraction(f'{group}_walk', target=group, cost=self._pay_cost, schedule='member'),
@@ -419,41 +451,35 @@ class WolfSheepSystem(BaseSystem):
                 birth=self._get_reproduction,
                 split=('energy',),
                 schedule='member',
+                params={'reproduction': reproduction},
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the wolf and sheep predation system.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
-        cells = [(column, row) for column in range(self.width) for row in range(self.height)]
+    def _build_system(self) -> System:
+        """Return the system of the wolf and sheep predation system."""
+        rng = check_random_state(self.random_state)
+        cells = [(column, row) for column in range(self.shape[0]) for row in range(self.shape[1])]
         grown = (rng.random(len(cells)) < GROWN_SHARE).astype(float)
         countdown = np.where(grown > 0, self.regrowth, rng.uniform(0, self.regrowth, len(cells)))
-        space = LatticeSpace((self.width, self.height), boundary='periodic')
+        space = LatticeSpace(self.shape, boundary='periodic')
         grass = GrassElement(
             'grass',
             grown=grown,
             countdown=countdown,
-            regrowth=self.regrowth,
             values={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 grass,
-                SheepElement('sheep', size=self.sheep, space=space),
-                WolfElement('wolves', size=self.wolves, space=space),
+                SheepElement('sheep', n_members=self.sheep, space=space),
+                WolfElement('wolves', n_members=self.wolves, space=space),
             ],
             interactions=[
-                GrassRegrowthInteraction('regrowth', target='grass'),
-                *self._get_animal('sheep', 'grass', removed=False),
-                *self._get_animal('wolves', 'sheep', removed=True),
+                GrassRegrowthInteraction('regrowth', target='grass', regrowth=self.regrowth),
+                *self._get_animal('sheep', 'grass', False, self.sheep_gain, self.sheep_reproduction),
+                *self._get_animal('wolves', 'sheep', True, self.wolf_gain, self.wolf_reproduction),
             ],
         )

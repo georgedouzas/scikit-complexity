@@ -7,22 +7,21 @@ follows its placement rule.
 
 ## The system class
 
-A system of the catalog is a subclass of [`BaseSystem`][skcomplex.core.systems.BaseSystem] whose name ends
-in `System`. It takes its model parameters as arguments, stores each under its own name, and builds its components in
-`_prepare`, which sets `system_`, the [`System`][skcomplex.core.systems.System] of its components. Four class
-variables describe it:
-
-- `field` is the field path, a field and a subfield of the catalog, such as `'biology/ecology'`.
-- `topics` are the words that `all_systems` filters by, such as `'predator-prey'`.
-- `references` are the works the model comes from, each an author and a year.
-- `until` and `dt` are the tuned run settings, which `simulate` reads when a call leaves them out.
+A system of the catalog is a subclass of [`BaseSystem`][skcomplex.core.systems.BaseSystem] whose name ends in `System`.
+It takes its model parameters as arguments, stores each under its own name, and builds its components in
+`_build_system`, which returns the [`System`][skcomplex.core.systems.System] of its components and which `prepare`
+prepares as `system_`. Its field path, a field and a subfield of the catalog such as `'biology/ecology'`, is the package
+of its module, which `get_field()` returns. Its docstring ends with a References section, which lists the works the
+model comes from, each an author and a year. The private class variable `_topics` holds the words that `all_systems`
+filters by, such as `'predator-prey'`, and the parameters `until` and `dt` default to the tuned run settings, which
+`simulate` reads when a call leaves them out.
 
 The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
 components. The class below builds it from the same core components. A class of the catalog would build it from the
 components that the systems of ecology share in `skcomplex.systems.biology.common`, a population element and the
 growth, predation, and mortality interactions, so that one model has one implementation. Its defaults are the rates
 of Carpenter (2018) and the pelt records of 1900, and its docstring follows the style of the catalog: a summary, a
-paragraph on what the model shows, the arguments, and an example.
+paragraph on what the model shows, the arguments, the references, and an example.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -60,29 +59,70 @@ class HareLynxSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run, in years.
+
+        dt:
+            The time between frames, in years.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        solver:
+            The solver of the problem, or `'auto'` for the one the system chooses.
+
+        backend:
+            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+
+    References:
+        - Hewitt 1921
+        - Carpenter 2018
+
     Examples:
         >>> HareLynxSystem().prepare().system_.elements[0].label
         'hares'
     """
 
-    field = 'biology/ecology'
-    topics = ('predator-prey', 'ode', 'oscillation', 'data')
-    references = ('Hewitt 1921', 'Carpenter 2018')
-    until = 20.0
-    dt = 1.0
+    _topics = ('predator-prey', 'ode', 'oscillation', 'data')
 
     def __init__(
         self,
+        *,
         hares=30.0,
         lynx=4.0,
-        *,
         alpha=0.55,
         beta=0.028,
         gamma=0.80,
         delta=0.024,
         label='system',
+        random_state=None,
+        until=20.0,
+        dt=1.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        solver_params=None,
+        backend='auto',
+        backend_params=None,
     ):
-        super().__init__(label)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.hares = hares
         self.lynx = lynx
         self.alpha = alpha
@@ -90,8 +130,7 @@ class HareLynxSystem(BaseSystem):
         self.gamma = gamma
         self.delta = delta
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         alpha, beta, gamma, delta = self.alpha, self.beta, self.gamma, self.delta
 
         def predation(s):
@@ -104,12 +143,12 @@ class HareLynxSystem(BaseSystem):
             Interaction('predation', roles={'prey': 'hares', 'predator': 'lynx'}, laws=predation),
             Interaction('deaths', roles={'target': 'lynx'}, laws=lambda s: [RateLaw(s.target.x, -gamma * s.target.x)]),
         ]
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, elements=elements, interactions=interactions)
 
 HareLynxSystem().get_params()
 ```
 
-`get_params` returns the initial populations, the four rates, and the label by name, as for any estimator of
+`get_params` returns the initial populations, the four rates, the label, and the run settings by name, as for any estimator of
 scikit-learn, so `set_params`, `clone`, and the experiments of the library change them. The constructor only stores its arguments, which is what makes this
 work.
 
@@ -128,16 +167,16 @@ from sklearn.base import clone
 
 from skcomplex.core.engine.viz import RerunObserver
 
-system = HareLynxSystem().prepare()
+system = HareLynxSystem(until=10.0).prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
-trajectory = system.simulate(until=10 * system.dt, observers=[observer], random_state=0)
+trajectory = system.simulate(observers=[observer])
 copy = clone(system)
 hares = trajectory.get_values('hares.x').round(1)[:4].tolist()
 observer.logged_frames_ == len(trajectory.times), copy is not system, hares
 ```
 
 The observer logged all eleven frames, the clone is a new object, and the hares rise from 30.0 to 81.2 thousand in
-1903, as in the build tutorial. The tuned `dt` of one year set the length of the run.
+1903, as in the build tutorial. The end time `until=10.0` and the tuned `dt` of one year give the ten steps.
 
 A class of the catalog must also run like the same components put together by hand, and it must say what it is, such as
 the kind of problem it is. The block below compares the states of a run with those of `LotkaVolterraSystem`, which holds
@@ -148,8 +187,8 @@ import numpy as np
 
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-difference = system.simulate(until=20).states - reference.prepare().simulate(until=20, dt=1.0).states
+reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
+difference = HareLynxSystem().prepare().simulate().states - reference.prepare().simulate().states
 bool(np.abs(difference).max() < 1e-9), system.form_
 ```
 
@@ -158,8 +197,8 @@ data and the names, not a new model. The form says that the system is an ordinar
 the catalog also says what it is through its capability tags, which its catalog test and the inventory read from the
 class rather than repeating them.
 
-A class is listed by `all_systems` when its module lives in the package `skcomplex.systems` and its body sets `field`.
-The listing reads the sources without importing them, so `field`, `topics`, and `references` must be literal values.
+A class is listed by `all_systems` when its module lives in the package `skcomplex.systems` and its body sets
+`_topics`. The listing reads the sources without importing them, so `_topics` must be a literal value.
 A class defined anywhere else, such as on this page, stays out of the listing.
 
 ```python continuation

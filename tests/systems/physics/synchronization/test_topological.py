@@ -23,7 +23,7 @@ def test_rates_follow_the_incidence_of_the_complex():
 
     6 of the review.
     """
-    system = TopologicalKuramotoSystem(8, density=0.8, coupling=1.5).prepare().system_
+    system = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5).prepare().system_
     problem = system._problem
     state = problem.initial_state
     rates = problem.drift(0.0, state, problem.initial_parameters)
@@ -31,8 +31,8 @@ def test_rates_follow_the_incidence_of_the_complex():
     edges, faces = space.incidences_[:2]
     theta, phi = state[:8], state[8:]
     parameters = problem.parameters
-    omega_nodes = parameters.read(problem.initial_parameters, 'nodes.omega')
-    omega_links = parameters.read(problem.initial_parameters, 'links.omega')
+    omega_nodes = parameters.read(problem.initial_parameters, 'node_rotation.omega')
+    omega_links = parameters.read(problem.initial_parameters, 'link_rotation.omega')
     down_order = np.abs(np.exp(-1j * (edges.T @ phi)).mean())
     node_order = np.abs(np.exp(1j * theta).mean())
     expected_nodes = omega_nodes - 1.5 * down_order * (edges.T @ np.sin(edges @ theta))
@@ -46,13 +46,13 @@ def test_nodes_links_triangles_rates_follow_eq_8_of_the_review():
 
     8.
     """
-    system = TopologicalKuramotoSystem(8, density=0.8, coupling=1.5, model='NLT').prepare().system_
+    system = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5, model='NLT').prepare().system_
     problem = system._problem
     state = problem.initial_state
     rates = problem.drift(0.0, state, problem.initial_parameters)
     edges, faces = system.elements[0].space.incidences_[:2]
     theta, phi = state[:8], state[8:]
-    omega_links = problem.parameters.read(problem.initial_parameters, 'links.omega')
+    omega_links = problem.parameters.read(problem.initial_parameters, 'link_rotation.omega')
     down_order = np.abs(np.exp(1j * (edges.T @ phi)).mean())
     up_order = np.abs(np.exp(1j * (faces @ phi)).mean())
     node_order = np.abs(np.exp(1j * theta).mean())
@@ -67,7 +67,8 @@ def test_nodes_links_triangles_system_stays_incoherent_where_the_nodes_links_sys
     """Test that at a weak coupling the nodes synchronize in the Nodes-Links system but not with the triangles."""
     orders = {}
     for model in ('NL', 'NLT'):
-        trajectory = TopologicalKuramotoSystem(coupling=0.5, model=model).prepare().simulate(until=40.0, dt=0.2)
+        system = TopologicalKuramotoSystem(coupling=0.5, model=model, random_state=0)
+        trajectory = system.prepare().simulate(until=40.0, dt=0.2)
         orders[model] = float(np.mean(trajectory.get_values('node_order')[-20:]))
     assert orders['NL'] > 0.9
     assert orders['NLT'] < 0.4

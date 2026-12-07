@@ -14,7 +14,7 @@ Here a deer population is a subclass of [`Element`](../core_components/elements.
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
@@ -137,7 +137,12 @@ class Decay(Interaction):
 
 
 data = {'a': 1.0, 'b': 2.0}
-decay = System(elements=[Element('decay', values=data)], interactions=[Decay('decay_rate', target='decay')])
+decay = System(
+    elements=[Element('decay', values=data)],
+    interactions=[Decay('decay_rate', target='decay')],
+    until=1.0,
+    dt=0.1,
+)
 faster = clone(decay).set_params(decay_rate__k=1.0)
 decay.get_params()['decay_rate__k'], faster.get_params()['decay_rate__k']
 ```
@@ -146,7 +151,7 @@ The system keeps the rate 0.5, and its clone takes the rate 1.0 under the nested
 like any other.
 
 ```python continuation
-round(float(decay.prepare().simulate(until=1.0, dt=0.1).get_values('decay.b')[-1]), 3)
+round(float(decay.prepare().simulate().get_values('decay.b')[-1]), 3)
 ```
 
 The value `b` falls from 2.0 to 1.213 at time 1, which is `2 exp(-0.5)`. Values given as data follow these rules.
@@ -154,7 +159,7 @@ The value `b` falls from 2.0 to 1.213 at time 1, which is `2 exp(-0.5)`. Values 
 - `values` maps every name to its starting value, and the values keep the order in which they are given.
 - A law reads a value from its namespace by name, such as `getattr(s.target, 'b')`.
 - `set_params` changes a value with the nested name `<element>__values`, and `clone` copies the values.
-- `size=N` gives one value per member as an array, and `space=` one per site of a space.
+- `n_members=N` gives one value per member as an array, and `space=` one per site of a space.
 
 ## Writing laws
 
@@ -183,8 +188,8 @@ of value stay outside it.
 
 - A value that only names an expression is a Python expression in the laws, such as `leverage = s.debt / s.equity`. A
   function of the namespace shares it between laws.
-- What a run records or checks is an argument of the run. `system.simulate(observables=[...])` records named values,
-  and `system.simulate(invariants={name: tolerance})` checks that the observables it names stay constant.
+- What a run records or checks is a parameter of the system that runs. `System(observables=[...])` records named
+  values, and `System(invariants={name: tolerance})` checks that the observables it names stay constant.
 
 A law can also be a Python function of time and the current values, which covers rules that have no closed form. The
 values are keyed by dotted name. Here a cull removes one deer a year while the herd holds more than 50.
@@ -208,8 +213,10 @@ class Cull(Interaction):
         self.laws_ = [RateLaw(s.target.n.diff(s.t), lambda t, values: -1.0 if values[name] > 50 else 0.0)]
 
 
-culled = System(elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')])
-round(float(culled.prepare().simulate(until=20, dt=1.0).get_values('deer.n')[-1]))
+culled = System(
+    elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')], until=20, dt=1.0
+)
+round(float(culled.prepare().simulate().get_values('deer.n')[-1]))
 ```
 
 The herd falls from 60 to 50 and stays there, since the cull stops at 50.
@@ -217,17 +224,18 @@ The herd falls from 60 to 50 and stays there, since the cull stops at 50.
 ## Functions as laws
 
 This section writes laws as Python functions, for rules that have no symbolic form. Every law whose value the engine
-evaluates numerically takes a function, and `CallSpec` sets how the function is called. Here a tank fills at a rate
+evaluates numerically takes a function, and `Call` sets how the function is called. Here a tank fills at a rate
 proportional to its level, and an [`EventLaw`](../core_components/laws.md#eventlaw) resets the level to 1.0 when it
 crosses 2.0 upward. One tank sits at the top of the system and one inside a nested system `plant`.
 
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.types import Call
 from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -241,15 +249,21 @@ class Fill(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        grow = CallSpec(lambda t, values: values['rate'] * values['target.level'], relative=True)
-        full = CallSpec(lambda t, values: values['target.level'] - 2.0, relative=True)
+        grow = Call(lambda t, values: values['rate'] * values['target.level'], relative=True)
+        full = Call(lambda t, values: values['target.level'] - 2.0, relative=True)
         level = s.target.level
         self.laws_ = [RateLaw(level.diff(s.t), grow), EventLaw(full, {level: lambda t, values: 1.0}, direction=1)]
 
 
 plant = System('plant', elements=[Element('b', values={'level': 1.0})], interactions=[Fill('fill', target='b')])
-tanks = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')], systems=[plant])
-trajectory = tanks.prepare().simulate(until=2, dt=0.01)
+tanks = System(
+    elements=[Element('a', values={'level': 1.0})],
+    interactions=[Fill('fill', target='a')],
+    systems=[plant],
+    until=2,
+    dt=0.01,
+)
+trajectory = tanks.prepare().simulate()
 len(trajectory.events), trajectory.get_values('a.level')[-1] == trajectory.get_values('plant/b.level')[-1]
 ```
 
@@ -260,26 +274,26 @@ takes.
 
 | Law | Argument | Function |
 | --- | --- | --- |
-| `RateLaw`, `NoiseLaw`, `UpdateLaw` | `value` | `f(t, values)` or `CallSpec` |
-| `JumpLaw` | `rate`, and each value of `changes` | `f(t, values)` or `CallSpec` |
-| `JumpLaw` on a clock of waiting times | `waiting` | `f(rng, size=, t=, **values)` |
-| `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `CallSpec(f, relative=True)` |
-| `FiniteVolumeSpec` | `speed` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
-| `reduction(function, expression)` | `function` | `f(array)` of the values of the members |
+| `RateLaw`, `NoiseLaw`, `UpdateLaw` | `value` | `f(t, values)` or `Call` |
+| `JumpLaw` | `rate`, and each value of `changes` | `f(t, values)` or `Call` |
+| `JumpLaw` on a clock of waiting times | `waiting` | `f(random_state, size=, t=, **values)` |
+| `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `Call(f, relative=True)` |
+| `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
+| `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
 | `Observable` | `function` | `f(t, values)` |
 
-`CallSpec(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
+`Call(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
 
 - `relative=True` calls `f(t, values)` with the names of the interaction of the law, such as `rate` for its own
   parameter and `target.level` for a value of the element bound to the role `target`. One interaction class then works
   under any label and inside any system, as the tanks `a` and `plant/b` above show.
-- `random=True` passes the random stream of the run as the keyword `rng`, so one seed repeats the run.
+- `random=True` passes the random stream of the run as the keyword `random_state`, so one seed repeats the run.
 - `vectorized=True` calls the function once per evaluation with one array per argument, instead of once per member.
 
 `arguments=None` calls `f(t, values)` with the dotted names, like a plain function, and takes the options `random` and
 `vectorized`.
 
-A random function draws from `rng`, so two runs with the same seed agree. Here a walker adds a normal step to its
+A random function draws from `random_state`, so two runs with the same seed agree. Here a walker adds a normal step to its
 level on every step of discrete time, which its `UpdateLaw` implies.
 
 ```python continuation
@@ -291,12 +305,19 @@ class Walk(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         level = s.target.level
-        self.laws_ = [UpdateLaw(level, CallSpec(lambda t, level, rng: level + rng.normal(), (level,), random=True))]
+        self.laws_ = [
+            UpdateLaw(level, Call(lambda t, level, random_state: level + random_state.normal(), (level,), random=True))
+        ]
 
 
 def walk(seed):
-    system = System(elements=[Element('a', values={'level': 1.0})], interactions=[Walk('walk', target='a')])
-    return system.prepare().simulate(until=5, random_state=seed).get_values('a.level')
+    system = System(
+        elements=[Element('a', values={'level': 1.0})],
+        interactions=[Walk('walk', target='a')],
+        random_state=seed,
+        until=5,
+    )
+    return system.prepare().simulate().get_values('a.level')
 
 
 np.array_equal(walk(1), walk(1))
@@ -304,7 +325,7 @@ np.array_equal(walk(1), walk(1))
 
 The two runs with the seed 1 are equal. A vectorized function takes the arrays of a whole group at once, and
 `reduction` applies a function of an array to the values of the members. Here an element of three tanks, given with
-`size=3`, runs once with each.
+`n_members=3`, runs once with each.
 
 ```python continuation
 class Herd(Interaction):
@@ -318,17 +339,17 @@ class Herd(Interaction):
         super()._prepare(s)
         level = s.target.level
         if self.median:
-            value = reduction(np.median, level) - level
+            value = reduction(level, kind=np.median) - level
         else:
-            value = CallSpec(lambda t, level, rate: rate * level, (level, s.rate), vectorized=True)
+            value = Call(lambda t, level, rate: rate * level, (level, s.rate), vectorized=True)
         self.laws_ = [RateLaw(level.diff(s.t), value)]
 
 
 shapes = []
 for median in (False, True):
-    herd = Element('herd', values={'level': [1.0, 2.0, 4.0]}, size=3)
-    system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)])
-    shapes.append(system.prepare().simulate(until=1, dt=0.01).get_values('herd.level').shape)
+    herd = Element('herd', values={'level': [1.0, 2.0, 4.0]}, n_members=3)
+    system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)], until=1, dt=0.01)
+    shapes.append(system.prepare().simulate().get_values('herd.level').shape)
 shapes
 ```
 
@@ -344,12 +365,17 @@ class Double(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        doubled = CallSpec(lambda t, values: values['target.level'], relative=True)
+        doubled = Call(lambda t, values: values['target.level'], relative=True)
         self.laws_ = [JumpLaw(s.rate, {s.target.level: doubled})]
 
 
-doubler = System(elements=[Element('a', values={'level': 1.0})], interactions=[Double('double', target='a')])
-doubling = doubler.prepare().simulate(until=10, random_state=0)
+doubler = System(
+    elements=[Element('a', values={'level': 1.0})],
+    interactions=[Double('double', target='a')],
+    random_state=0,
+    until=10,
+)
+doubling = doubler.prepare().simulate()
 float(np.log2(doubling.get_values('a.level')[-1])).is_integer()
 ```
 
@@ -363,7 +389,7 @@ def total_level(t, values):
 
 observables = [Observable('sum', function=total_level)]
 tank = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')])
-observed = tank.prepare().simulate(until=1, dt=0.5, observables=observables)
+observed = tank.set_params(observables=observables, until=1, dt=0.5).prepare().simulate()
 observed.get_values('sum').shape
 ```
 
@@ -376,7 +402,7 @@ each says so when given a function.
   symbols.
 - A conservation law `RateLaw(u, -divergence(flux))` on a finite-volume field takes the derivative of its flux, for the
   wave speeds and for the critical points of the Godunov flux, so a function goes in the `speed` of the
-  `FiniteVolumeSpec` of the field.
+  `scheme` and `scheme_params` of the lattice of the field.
 - A crossing and a jump change read no delays.
 - A reset of a renewal stays symbolic, because it shares its draws with the waiting time.
 
@@ -389,7 +415,7 @@ slows the growth of a herd below a capacity and shrinks it above, with a conditi
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import exp, oo, sqrt
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -444,7 +470,8 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import pi
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Period
 
 HEALTH = {'susceptible', 'infected', 'recovered'}
 
@@ -496,8 +523,13 @@ class Rotation(Interaction):
         self.laws_ = [RateLaw(z.diff(s.t), I * s.omega * z)]
 
 
-phase = System(elements=[Element('osc', values={'z': 1.0 + 0j})], interactions=[Rotation('rotation', target='osc')])
-z = phase.prepare().simulate(until=10, dt=0.5).get_values('osc.z')
+phase = System(
+    elements=[Element('osc', values={'z': 1.0 + 0j})],
+    interactions=[Rotation('rotation', target='osc')],
+    until=10,
+    dt=0.5,
+)
+z = phase.prepare().simulate().get_values('osc.z')
 z.dtype == np.complex128, bool(np.allclose(np.abs(z), 1.0, atol=1e-4))
 ```
 
@@ -580,12 +612,12 @@ fibonacci = Interaction(
     roles={'target': 'fib'},
     laws=lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.x(t=s.t - 1))],
 )
-numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci]).prepare()
-numbers.simulate(until=6).get_values('fib.x').tolist()
+numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci], until=6).prepare()
+numbers.simulate().get_values('fib.x').tolist()
 ```
 
 The recurrence gives 1, 1, 2, 3, 5, 8, and 13.
 
 `symbolic(system)` of `skcomplex.core.analysis` returns these equations in the order they were written.
-`symbolic(system, kind='solve', use_initial_state=True)` takes the initial values of every derivative and returns a
-solution only when it has a closed form.
+`symbolic(system, kind='solve', kind_params={'use_initial_state': True})` takes the initial values of every derivative
+and returns a solution only when it has a closed form.

@@ -19,7 +19,7 @@ from skcomplex.systems.computer_science.automata import PowerSeriesAutomatonSyst
 SYSTEM = 'power_series_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = PowerSeriesAutomatonSystem(size=31, order=8).prepare().simulate(observers=[observer])
+trajectory = PowerSeriesAutomatonSystem(n_cells=31, order=8).prepare().simulate(observers=[observer])
 
 # %%
 # Coefficients and the inverse

@@ -15,19 +15,19 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import transfer
 from ....core.components.spaces import BaseSpace, NetworkSpace
-from ....core.components.types import AgentViewProtocol
+from ....core.components.types import AgentViewProtocol, Pairing
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerMatchingSpec, RandomSearchSpec
-from ...general.matching.types import MatchingRule
+from ....core.types import Observable, Role, check_random_state
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 
 TOPOLOGIES = ('complete', 'isolated', 'linked', 'small_world')
 GOODS = ('good1', 'good2')
@@ -75,7 +75,7 @@ class BarterTraderElement(Element):
         values:
             Further values by name, such as the `node` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -83,7 +83,7 @@ class BarterTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BarterTraderElement
-        >>> BarterTraderElement('traders', size=4).size
+        >>> BarterTraderElement('traders', n_members=4).n_members
         4
     """
 
@@ -97,10 +97,10 @@ class BarterTraderElement(Element):
         links: Annotated[object, NN] = 0.0,
         partners: object = math.inf,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.good1 = good1
         self.good2 = good2
         self.mrs = mrs
@@ -174,7 +174,10 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             The path of the group of traders that can be found, the same group.
 
         rule:
-            The spec of the algorithm that pairs the traders, such as `PartnerMatchingSpec('local', value='provider')`.
+            The name of the algorithm that pairs the traders, such as `'partner'`, as in `MatchingInteraction`.
+
+        rule_params:
+            The settings of the rule, such as `{'candidates': 'local', 'value': 'provider'}`, or `None`.
 
         reserve:
             The state with the reserve value of both sides, missing for traders, which then accept any partner.
@@ -192,7 +195,8 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             The phase the barter runs in, or `None` for the default phase.
 
         on_match:
-            A function of every match and the system view, run after the trade, or `None`.
+            A function of every match, run after the trade with the keyword arguments of `MatchingInteraction`, or
+            `None`.
 
         units:
             The most units one pair trades in a step.
@@ -203,7 +207,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         100
     """
 
-    reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction.reports, 'trades', 'searches')
+    _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'trades', 'searches')
 
     def __init__(
         self,
@@ -211,13 +215,14 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         *,
         requesters: Role,
         providers: Role,
-        rule: MatchingRule = RandomSearchSpec(),
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = 'reserve',
         quantity: str | tuple[str, str] = 'quantity',
         cap: str = 'cap',
         transfers: Sequence[tuple[str, int]] = (),
         phase: str | None = None,
-        on_match: Callable[[MatchSpec, SystemView], None] | None = None,
+        on_match: Callable[..., None] | None = None,
         units: Annotated[int, NN] = 100,
     ) -> None:
         super().__init__(
@@ -225,6 +230,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             requesters=requesters,
             providers=providers,
             rule=rule,
+            rule_params=rule_params,
             reserve=reserve,
             quantity=quantity,
             cap=cap,
@@ -253,9 +259,9 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             traded += 1
         return traded
 
-    def _settle(self, match: MatchSpec, system: SystemView) -> None:
+    def _settle(self, match: Match, system: SystemView) -> None:
         """Trade along a pair of partners, count the units traded, and settle the match."""
-        first, second = match.requester, match.provider
+        first, second, _, _ = match
         if not isinstance(first, BarterTraderView) or not isinstance(second, BarterTraderView):
             super()._settle(match, system)
             return
@@ -270,7 +276,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         trades = system.storage.get('trades')
         return float(trades) if isinstance(trades, int | float) else 0.0
 
-    def match(self, system: SystemView) -> None:
+    def _match(self, system: SystemView) -> None:
         """Pair and trade, and report the units traded and the neighbours searched.
 
         The report comes besides the matching reporters.
@@ -280,7 +286,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
                 The system view of the interaction.
         """
         system.storage['trades'] = 0.0
-        super().match(system)
+        super()._match(system)
         system.report('trades', self._get_trades(system))
         traders = cast(list[BarterTraderView], system.get_agents('requesters'))
         system.report('searches', float(sum(trader.links for trader in traders)))
@@ -294,6 +300,12 @@ def _get_utility(agent: object) -> float:
 def _log_spread(rates: object) -> float:
     """Return the standard deviation of the log marginal rates of substitution."""
     return float(np.std(np.log(np.asarray(rates, dtype=float))))
+
+
+OBSERVABLES = (
+    Observable('dispersion', group='traders', variable='mrs', kind=_log_spread),
+    Observable('utility', _get_utility, group='traders'),
+)
 
 
 class WilhiteTradeNetworksSystem(BaseSystem):
@@ -330,60 +342,105 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         units:
             The most units one pair trades in a step.
 
-        random_state:
-            The seed or generator of the bundles and the long links.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValueError:
             The topology is unknown.
 
+    References:
+        - Wilhite 2001
+        - Gooding 2019
+
     Examples:
         >>> from skcomplex.systems.economics.markets import WilhiteTradeNetworksSystem
-        >>> system = WilhiteTradeNetworksSystem(40, topology='isolated', n_groups=4).prepare().system_
-        >>> system.elements[0].size
+        >>> system = WilhiteTradeNetworksSystem(n_agents=40, topology='isolated', n_groups=4).prepare().system_
+        >>> system.elements[0].n_members
         40
     """
 
-    field = 'economics/markets'
-    topics = ('barter', 'trade', 'network', 'small world', 'agents')
-    references = ('Wilhite 2001', 'Gooding 2019')
-    until = 60
-    observables = (
-        Observable('dispersion', group='traders', variable='mrs', reduce=_log_spread),
-        Observable('utility', _get_utility, group='traders'),
-    )
+    _topics = ('barter', 'trade', 'network', 'small world', 'agents')
 
     def __init__(
         self,
-        n_agents: int = 500,
         *,
+        n_agents: int = 500,
         topology: str = 'small_world',
         n_groups: int = 10,
         shortcuts: int = 5,
         endowment: float = 100.0,
         units: int = 100,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.topology = topology
         self.n_groups = n_groups
         self.shortcuts = shortcuts
         self.endowment = endowment
         self.units = units
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a topology the system cannot take.
+
+        Raises:
+            ValidationError:
+                The topology is unknown, named in the message.
+        """
+        super()._check()
+        if self.topology not in TOPOLOGIES:
+            error_msg = f'The topology of the system {self.label!r} must be one of {TOPOLOGIES}, not {self.topology!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _trade_network(
@@ -397,9 +454,6 @@ class WilhiteTradeNetworksSystem(BaseSystem):
 
         Its nodes are numbered from zero.
         """
-        if topology not in TOPOLOGIES:
-            error_msg = f'Unknown topology {topology!r}. Use one of {TOPOLOGIES}.'
-            raise ValueError(error_msg)
         if topology == 'complete':
             return nx.complete_graph(n_agents)
         groups = np.array_split(np.arange(n_agents), n_groups)
@@ -425,10 +479,9 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         for trader in cast(list[BarterTraderView], system.get_agents('target')):
             trader.mrs = trader.good2 / trader.good1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        rng = check_random_state(self.random_state)
         graph = self._trade_network(self.topology, self.n_agents, self.n_groups, self.shortcuts, rng)
         goods = rng.integers(1, int(self.endowment) + 1, size=(2, self.n_agents)).astype(float)
         space = NetworkSpace(graph)
@@ -439,10 +492,10 @@ class WilhiteTradeNetworksSystem(BaseSystem):
             mrs=goods[1] / goods[0],
             links=np.array([graph.degree(node) for node in range(self.n_agents)], dtype=float),
             values={'node': np.arange(self.n_agents)},
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[traders],
             interactions=[
@@ -455,7 +508,8 @@ class WilhiteTradeNetworksSystem(BaseSystem):
                     'barter',
                     requesters='traders',
                     providers='traders',
-                    rule=PartnerMatchingSpec(choice='score', score=BarterTraderElement.get_rate_gap, value='provider'),
+                    rule='partner',
+                    rule_params={'choice': 'score', 'score': BarterTraderElement.get_rate_gap, 'value': 'provider'},
                     quantity=('quantity', 'partners'),
                     units=self.units,
                 ),

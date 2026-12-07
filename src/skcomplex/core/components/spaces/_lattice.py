@@ -16,9 +16,7 @@ from ...enums import BoundaryKind
 from ...errors import ValidationError
 from ._base import BaseNeighborhood, BaseSpace
 from ._continuous import AXES
-from ._finite_volume_spec import FiniteVolumeSpec
-from ._lattice_neighborhood import LatticeNeighborhood
-from ._radius import RadiusNeighborhood
+from ._neighborhood import Neighborhood
 
 BOUNDARIES = (BoundaryKind.PERIODIC, BoundaryKind.FIXED, BoundaryKind.REFLECTING)
 GEOMETRIES = ('square', 'triangular')
@@ -26,6 +24,8 @@ SQUARE_METRICS = ('chebyshev', 'manhattan')
 TRIANGULAR_ROW_HEIGHT = float(np.sqrt(3.0) / 2)
 TRIANGULAR_DIMENSIONS = 2
 DISCRETIZATIONS = ('finite-difference', 'spectral', 'finite-volume')
+SCHEMES = {'rusanov': ('limiter', 'speed'), 'godunov': ('limiter',)}
+LIMITERS = ('minmod', 'van-leer', None)
 
 
 class LatticeSpace(BaseSpace):
@@ -67,8 +67,15 @@ class LatticeSpace(BaseSpace):
               solved with the scheme of `scheme`.
 
         scheme:
-            The limiter, numerical flux, and wave speed of a finite-volume field, or `None` for the minmod limiter and
-            the Rusanov flux.
+            The numerical flux of a finite-volume field, `'rusanov'` or `'godunov'`, the exact solver for one state,
+            or `None` for the Rusanov flux with the minmod limiter.
+
+        scheme_params:
+            The settings of the scheme, or `None` for the defaults: `limiter`, the slope limiter of the MUSCL
+            reconstruction, `'minmod'`, `'van-leer'`, or `None` for first order, and, for `'rusanov'` alone, `speed`,
+            a function `f(t, values)` of the mapping from the name of every conserved state and parameter of the
+            fluxes to its array over the cells, which returns the wave speed, or one function per dimension. Without a
+            speed, the speeds come from the eigenvalues of the flux Jacobians.
 
         symmetry:
             The parity of each state of a field by name along every axis of a periodic lattice, `'odd'`, `'even'`, or
@@ -118,7 +125,7 @@ class LatticeSpace(BaseSpace):
         (200, 2, (10, 20))
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('lattice',)
+    _space_tag: ClassVar[str] = 'lattice'
 
     def __init__(
         self,
@@ -127,7 +134,8 @@ class LatticeSpace(BaseSpace):
         geometry: str = 'square',
         boundary: str | Mapping[str, object] = 'periodic',
         discretization: str = 'finite-difference',
-        scheme: FiniteVolumeSpec | None = None,
+        scheme: str | None = None,
+        scheme_params: Mapping[str, object] | None = None,
         symmetry: Mapping[str, Sequence[object]] | None = None,
         fill: float = 0.0,
         spacing: float | Sequence[float] = 1.0,
@@ -141,38 +149,48 @@ class LatticeSpace(BaseSpace):
         self.boundary = boundary
         self.discretization = discretization
         self.scheme = scheme
+        self.scheme_params = scheme_params
         self.symmetry = symmetry
         self.fill = fill
         self.spacing = spacing
         self.metric = metric
         self.capacity = capacity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the shape, the size, the spacings, and the position of every site.
+    def _check(self) -> None:
+        """Raise an error for an invalid shape, geometry, boundary, field, or metric.
 
-        It first raises an error when the shape, the geometry, or the boundary is not valid.
+        Raises:
+            ValidationError:
+                The shape has a size that is no positive whole number, the boundary, the geometry, the
+                discretization, the scheme, or the metric is unknown, a triangular lattice has no two dimensions, or
+                the settings of the scheme are invalid.
         """
-        super()._prepare(context)
+        super()._check()
         shape = tuple(np.ravel(self.shape).tolist())
         if not shape or any(int(size) != size or size < 1 for size in shape):
             error_msg = (
-                f'A lattice has a positive number of sites along every dimension, but its shape is {self.shape}.'
+                f'The shape of {self._get_owner()} is {self.shape}. Give a positive number of sites along every '
+                'dimension.'
             )
             raise ValidationError(error_msg)
         if not isinstance(self.boundary, Mapping) and self.boundary not in BOUNDARIES:
             error_msg = (
-                f'Unknown lattice boundary {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}, or the edge of each '
-                "state, such as {'T': ('fixed', 0.0)}."
+                f'The boundary of {self._get_owner()} is {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}, or the '
+                "edge of each state, such as {'T': ('fixed', 0.0)}."
             )
             raise ValidationError(error_msg)
         self._check_field()
         if self.geometry not in GEOMETRIES:
-            error_msg = f'Unknown lattice geometry {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
+            error_msg = f'The geometry of {self._get_owner()} is {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
             raise ValidationError(error_msg)
         if self.geometry == 'triangular' and len(shape) != TRIANGULAR_DIMENSIONS:
-            error_msg = f'A triangular lattice has two dimensions, but its shape is {self.shape}.'
+            error_msg = f'The shape of the triangular {self._get_owner()} is {self.shape}. Give two dimensions.'
             raise ValidationError(error_msg)
         self._check_metric()
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the shape, the size, the spacings, and the position of every site."""
+        super()._prepare(context)
         self.shape_ = tuple(int(size) for size in np.ravel(self.shape).tolist())
         self.n_dim_ = len(self.shape_)
         many = self.n_dim_ > len(AXES)
@@ -202,7 +220,8 @@ class LatticeSpace(BaseSpace):
         metrics = SQUARE_METRICS if self.geometry == 'square' else ('hexagonal',)
         if self.metric is not None and self.metric not in metrics:
             error_msg = (
-                f'A {self.geometry} lattice has the metric {self.metric!r}. Use one of {", ".join(metrics)}, or None.'
+                f'The metric of the {self.geometry} {self._get_owner()} is {self.metric!r}. Use one of '
+                f'{", ".join(metrics)}, or None.'
             )
             raise ValidationError(error_msg)
 
@@ -214,18 +233,48 @@ class LatticeSpace(BaseSpace):
         """
         if self.discretization not in DISCRETIZATIONS:
             error_msg = (
-                f'Unknown discretization {self.discretization!r} of a lattice. Use one of {", ".join(DISCRETIZATIONS)}.'
+                f'The discretization of {self._get_owner()} is {self.discretization!r}. Use one of '
+                f'{", ".join(DISCRETIZATIONS)}.'
             )
             raise ValidationError(error_msg)
         if self.scheme is None:
+            if self.scheme_params is not None:
+                error_msg = (
+                    f'{self._get_owner()} has `scheme_params` but no scheme. Give the scheme, such as '
+                    "LatticeSpace(100, discretization='finite-volume', scheme='rusanov', "
+                    "scheme_params={'limiter': None})."
+                )
+                raise ValidationError(error_msg)
             return
-        if not isinstance(self.scheme, FiniteVolumeSpec) or self.discretization != 'finite-volume':
+        if self.discretization != 'finite-volume':
             error_msg = (
-                f'The scheme of a lattice is {self.scheme!r}. Give a `FiniteVolumeSpec` to a lattice with '
+                f'The scheme of {self._get_owner()} is {self.scheme!r}, which goes only with '
                 "discretization='finite-volume'."
             )
             raise ValidationError(error_msg)
-        self.scheme._check()
+        if self.scheme not in SCHEMES:
+            error_msg = f'The scheme of {self._get_owner()} is {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
+            raise ValidationError(error_msg)
+        if self.scheme_params is not None and not isinstance(self.scheme_params, Mapping):
+            error_msg = (
+                f'The scheme_params of {self._get_owner()} are {self.scheme_params!r}. Give a dict of the settings.'
+            )
+            raise ValidationError(error_msg)
+        params = self.scheme_params or {}
+        unknown = [key for key in params if key not in SCHEMES[self.scheme]]
+        if unknown:
+            error_msg = (
+                f'{self._get_owner()} has the unknown key {unknown[0]!r} in `scheme_params`. The scheme '
+                f'{self.scheme!r} takes '
+                f'{", ".join(SCHEMES[self.scheme])}.'
+            )
+            raise ValidationError(error_msg)
+        if params.get('limiter', 'minmod') not in LIMITERS:
+            error_msg = (
+                f"{self._get_owner()} has the unknown limiter {params['limiter']!r} in `scheme_params`. Use 'minmod', "
+                "'van-leer', or None."
+            )
+            raise ValidationError(error_msg)
 
     def _get_edges(self) -> str:
         """Return the edges of the lattice.
@@ -249,9 +298,9 @@ class LatticeSpace(BaseSpace):
         """Check whether the space has sites joined by neighbours, which its cells are."""
         return True
 
-    def _get_default_neighborhood(self) -> RadiusNeighborhood:
+    def _get_default_neighborhood(self) -> Neighborhood:
         """Return the neighbourhood agents query, the unit ball under the lattice metric."""
-        return RadiusNeighborhood(1, metric=self.metric_)
+        return Neighborhood('radius', {'radius': 1, 'metric': self.metric_})
 
     def _get_index_table(self, neighborhood: BaseNeighborhood) -> npt.NDArray[np.intp]:
         """Return the member index of every neighbour of every site.
@@ -260,12 +309,14 @@ class LatticeSpace(BaseSpace):
         """
         offsets = neighborhood._get_offsets(self.n_dim_)
         if offsets is None:
-            error_msg = f'A lattice reads a lattice neighbourhood of offsets, but it was given {neighborhood!r}.'
+            error_msg = (
+                f'{self._get_owner()} reads a lattice neighbourhood of offsets, but it was given {neighborhood!r}.'
+            )
             raise ValidationError(error_msg)
         if offsets and len(offsets[0]) != self.n_dim_:
             error_msg = (
-                f'The neighbourhood has offsets of dimension {len(offsets[0])}, but the lattice has {self.n_dim_} '
-                'dimensions.'
+                f'The neighbourhood {neighborhood.label!r} has offsets of dimension {len(offsets[0])}, but '
+                f'{self._get_owner()} has {self.n_dim_} dimensions.'
             )
             raise ValidationError(error_msg)
         coordinates = np.indices(self.shape_).reshape(self.n_dim_, -1)
@@ -287,12 +338,15 @@ class LatticeSpace(BaseSpace):
             table[:, column] = np.where(outside, self.size_, flat)
         return table
 
-    def _get_ball(self, radius: int) -> LatticeNeighborhood:
+    def _get_ball(self, radius: int) -> Neighborhood:
         """Return the box of offsets within a radius along every dimension.
 
         It is the Chebyshev ball with the site itself in its lexicographic place, on both geometries.
         """
-        return LatticeNeighborhood(tuple(itertools.product(range(-radius, radius + 1), repeat=self.n_dim_)))
+        return Neighborhood(
+            'lattice',
+            {'offsets': tuple(itertools.product(range(-radius, radius + 1), repeat=self.n_dim_))},
+        )
 
     def _get_neighbor_pairs(self, layer: str | None = None) -> list[tuple[int, int]]:
         """Return the pairs of distinct sites one step apart along a dimension.

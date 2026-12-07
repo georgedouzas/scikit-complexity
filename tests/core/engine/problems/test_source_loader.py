@@ -9,7 +9,7 @@ from skcomplex.core.errors import ValidationError
 def test_source_loader_imports_a_function(tmp_path):
     """Test that a loader imports the function of generated source from a file under its directory."""
     loader = SourceLoader('skcomplex_test').prepare(tmp_path)
-    assert loader.run('def triple(x):\n    return 3 * x\n').module_.triple(2) == 6
+    assert loader.apply('def triple(x):\n    return 3 * x\n').module_.triple(2) == 6
     assert len(list(tmp_path.glob('skcomplex_test_*.py'))) == 1
 
 
@@ -21,7 +21,7 @@ def test_source_loader_defaults_to_the_cache_directory():
 def test_source_loader_injects_functions(tmp_path):
     """Test that injected functions are read by name from the source."""
     loader = SourceLoader('skcomplex_test', {'offset': lambda x: x + 1}).prepare(tmp_path)
-    assert loader.run('def shifted(x):\n    return offset(x) * 2\n').module_.shifted(1) == 4
+    assert loader.apply('def shifted(x):\n    return offset(x) * 2\n').module_.shifted(1) == 4
 
 
 def test_source_loader_rejects_a_prefix_that_is_not_an_identifier():

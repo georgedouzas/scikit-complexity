@@ -3,9 +3,6 @@
 The package covers gene circuits, Boolean networks, circadian clocks, signalling cascades, and Min-protein waves.
 """
 
-from ..common.kinetics import RepressionInteraction, SpeciesElement
-from ..common.metabolism import ToyFluxBalanceInteraction
-from ..common.networks import BooleanFunctionInteraction, BooleanNodeElement
 from ._adaptation import (
     EnzymeAdaptationCircuitSystem,
     EnzymeNodeElement,
@@ -13,8 +10,15 @@ from ._adaptation import (
     EnzymeStimulusInteraction,
 )
 from ._backbone_geometry import BackboneGeometry
-from ._boolean import RandomBooleanNetworkSystem, ThresholdFunctionInteraction, YeastCellCycleSystem
+from ._boolean import (
+    RandomBooleanNetworkSystem,
+    RandomBooleanNodeElement,
+    ThresholdFunctionInteraction,
+    TruthTablesInteraction,
+    YeastCellCycleSystem,
+)
 from ._boolean_systems import (
+    BooleanFunctionInteraction,
     BooleanRepressilatorSystem,
     MajorityNodeElement,
     MammalianCellCycleSystem,
@@ -23,13 +27,9 @@ from ._boolean_systems import (
     ThreeGeneBooleanNetworkSystem,
 )
 from ._carbon_13_mfa import (
-    AtomMapSpec,
     Carbon13MFASystem,
-    FragmentSpec,
     LabellingResult,
-    LabelMeasurementSpec,
     TcaFluxBalanceInteraction,
-    TracerSpec,
     labelling,
     tca_labelling_analysis,
 )
@@ -89,17 +89,15 @@ from ._probabilistic import (
     ProbabilisticNodeElement,
 )
 from ._regulatory_fba import GlucoseSensorInteraction, RegulatoryFBASystem
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from ._structures import read_biopython_structure, read_structure, read_trajectory, write_structure
 
 __all__: list[str] = [
     'AMINO_ACIDS',
-    'AtomMapSpec',
     'BackboneGeometry',
     'BackboneVisual',
     'BiochemicalSystemsTheorySystem',
     'BooleanFunctionInteraction',
-    'BooleanNodeElement',
     'BooleanRepressilatorSystem',
     'BristleLateralInhibitionSystem',
     'Carbon13MFASystem',
@@ -118,7 +116,6 @@ __all__: list[str] = [
     'EnzymeStimulusInteraction',
     'FateLandscapeElement',
     'FluxBalanceSystem',
-    'FragmentSpec',
     'FuzzyOilDropMeasuresResult',
     'FuzzyOilDropSystem',
     'GProteinElement',
@@ -130,7 +127,6 @@ __all__: list[str] = [
     'GlycolysisOscillationsSystem',
     'GoodwinOscillatorSystem',
     'HormoneCascadeAmplifierSystem',
-    'LabelMeasurementSpec',
     'LabellingResult',
     'LateralInhibitionInteraction',
     'LogicalRegulationInteraction',
@@ -152,19 +148,17 @@ __all__: list[str] = [
     'ProbabilisticNodeElement',
     'ProneuralCellElement',
     'RandomBooleanNetworkSystem',
+    'RandomBooleanNodeElement',
     'RegulatoryFBASystem',
     'RepressilatorSystem',
-    'RepressionInteraction',
     'SSystemInteraction',
-    'SpeciesElement',
-    'StructureSpec',
+    'Structure',
     'TcaFluxBalanceInteraction',
     'ThreeGeneBooleanNetworkSystem',
     'ThreeWayFateDecisionSystem',
     'ThresholdFunctionInteraction',
     'ToggleSwitchSystem',
-    'ToyFluxBalanceInteraction',
-    'TracerSpec',
+    'TruthTablesInteraction',
     'YeastCellCycleSystem',
     'fuzzy_oil_drop_measures',
     'labelling',

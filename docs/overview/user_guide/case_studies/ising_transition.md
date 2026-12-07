@@ -28,22 +28,22 @@ same model as the Ising system of the [running examples](../index.md#the-running
 every site of a `LatticeSpace`, an interaction that gives the energy of each spin over the temperature, and a
 `MetropolisSolver` that flips the spins. The class adds a magnetic field `h` and a choice of the starting spins. One unit of
 time is one sweep, an attempt to flip every spin once by the Metropolis rule. An
-[Observable][skcomplex.core.components.Observable] records the magnetization at every sweep, the mean of the variable
+[Observable][skcomplex.core.types.Observable] records the magnetization at every sweep, the mean of the variable
 `spin` over the group `spins`.
 
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-magnetization = Observable('magnetization', group='spins', variable='spin', reduce='mean')
-lattice = IsingSystem(16, temperature=1.8, initial='up')
-tags = lattice.get_tags()
+magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
+lattice = IsingSystem(shape=16, temperature=1.8, initial='up')
+tags = lattice.prepare().get_tags().system_tags
 order = []
 for temperature in (1.8, 3.0):
     lattice.set_params(temperature=temperature)
-    run = lattice.prepare().simulate(until=500, observables=[magnetization], random_state=0)
+    run = lattice.set_params(observables=[magnetization], random_state=0, until=500).prepare().simulate()
     order.append(round(float(np.abs(run.get_values('magnetization')[100:]).mean()), 2))
 sorted(tags.space), tags.randomness, order
 ```
@@ -56,37 +56,38 @@ the mean of `|m|` after 100 sweeps stays at 0.96 at `T = 1.8`, below `T_c`, and 
 The susceptibility measures how strongly the magnetization fluctuates. For a lattice of `N = L^2` spins it is
 `chi = N (<m^2> - <|m|>^2) / T`, where the brackets are means over the sweeps of a run. It peaks at the transition, and
 on a finite lattice the peak sits a little above `T_c` and moves towards it as the lattice grows.
-[sweep][skcomplex.core.experiments.sweep] runs a grid of the side `size` and the `temperature`, two replicates per pair.
-An output function returns the moments of `|m|` of a run after 300 sweeps of warm-up.
+[sweep][skcomplex.core.experiments.sweep] runs a grid of the side `shape` and the `temperature`, two replicates per pair.
+The system records the observable of the magnetization through its parameter `observables`, and a scorer returns
+the first, second, and fourth moments of `|m|` of a run after 300 sweeps of warm-up, so the scores of the runs stack
+into one row per run.
 
 ```python
 import numpy as np
 
 from skcomplex.core.experiments import sweep
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-magnetization = Observable('magnetization', group='spins', variable='spin', reduce='mean')
+magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
 
 
 def moments(trajectory):
     values = np.abs(trajectory.get_values('magnetization')[300:])
-    return {'m': values.mean(), 'm2': (values**2).mean(), 'm4': (values**4).mean()}
+    return [values.mean(), (values**2).mean(), (values**4).mean()]
 
 
 sizes = np.array([8, 16, 32])
 temperatures = np.round(np.arange(1.9, 2.95, 0.1), 2)
 swept = sweep(
-    IsingSystem(initial='up'),
-    {'size': sizes, 'temperature': temperatures},
+    IsingSystem(initial='up', observables=[magnetization]),
+    {'shape': sizes, 'temperature': temperatures},
     replicates=2,
     until=1500,
-    observables=[magnetization],
-    outputs=[moments],
+    scoring={'moments': moments},
     random_state=0,
 )
 shape = (sizes.size, temperatures.size, 2)
-m, m2, m4 = (swept.get_column(f'moments.{name}').reshape(shape) for name in ('m', 'm2', 'm4'))
+m, m2, m4 = (swept['score_moments'][:, column].reshape(shape) for column in range(3))
 chi_runs = sizes[:, None, None] ** 2 * (m2 - m**2) / temperatures[:, None]
 chi = chi_runs.mean(axis=2)
 peaks = temperatures[chi.argmax(axis=1)]
@@ -94,8 +95,8 @@ tc = 2 / np.log(1 + np.sqrt(2))
 peaks.tolist(), round(float(tc), 3), bool(abs(peaks[-1] - tc) < 0.3)
 ```
 
-The grid runs the last name fastest, so the rows reshape into sizes, temperatures, and replicates. The susceptibility
-peaks at `T = 2.5`, 2.4, and 2.3 for the sides 8, 16, and 32. The peak moves towards `T_c = 2.269` as the lattice grows,
+The grid runs the last name fastest, so the scores reshape into sizes, temperatures, and replicates. The susceptibility
+peaks at `T = 2.6`, 2.4, and 2.3 for the sides 8, 16, and 32. The peak moves towards `T_c = 2.269` as the lattice grows,
 and on the lattice of 32 by 32 spins it lies within the tolerance 0.3 of the exact value. The grid steps by 0.1, so the
 peak cannot be located more finely than that.
 
@@ -114,13 +115,18 @@ below `T_c`, `m ~ (T_c - T)^beta`.
 from skcomplex.core.analysis import data_collapse, scaling
 
 binder = 1 - m4.mean(axis=2) / (3 * m2.mean(axis=2) ** 2)
-crossings = data_collapse(dict(zip(sizes, binder)), kind='crossings', parameters=temperatures).crossings
-collapse = data_collapse(
-    dict(zip(sizes, chi)), parameters=temperatures, critical=tc, nu=1.0, exponent=1.75, fit=('nu', 'exponent')
+crossings = data_collapse(
+    dict(zip(sizes, binder)), kind='crossings', kind_params={'control_values': temperatures}
+).crossings
+settings = {'control_values': temperatures, 'critical': tc, 'nu': 1.0, 'exponent': 1.75, 'fit': ('nu', 'exponent')}
+collapse = data_collapse(dict(zip(sizes, chi)), kind_params=settings)
+growth = scaling(
+    dict(zip(sizes, chi_runs.max(axis=1))), kind='allometric', kind_params={'n_resamples': 200}, random_state=0
 )
-growth = scaling(dict(zip(sizes, chi_runs.max(axis=1))), kind='allometric', resamples=200)
 below = temperatures < tc
-decay = scaling(m[-1].mean(axis=1)[below], kind='power', parameters=temperatures[below], critical=tc)
+decay = scaling(
+    m[-1].mean(axis=1)[below], kind='power', kind_params={'control_values': temperatures[below], 'critical': tc}
+)
 (
     crossings.round(2).tolist(),
     round(collapse.nu, 2),
@@ -130,9 +136,9 @@ decay = scaling(m[-1].mean(axis=1)[below], kind='power', parameters=temperatures
 )
 ```
 
-The Binder cumulants of the sides 8 and 16 cross at 2.28, and those of 16 and 32 at 2.22, on both sides of the exact
-2.269. The collapse gives `nu = 0.98` against the exact 1, and `gamma / nu = 1.81` against the exact 7/4 = 1.75. The
-growth of the peak of the susceptibility gives 1.79. The magnetization of the lattice of 32 by 32 spins gives
+The Binder cumulants of the sides 8 and 16 cross at 2.24, and those of 16 and 32 at 2.26, both slightly below the exact
+2.269. The collapse gives `nu = 1.01` against the exact 1, and `gamma / nu = 1.68` against the exact 7/4 = 1.75. The
+growth of the peak of the susceptibility gives 1.63. The magnetization of the lattice of 32 by 32 spins gives
 `beta = 0.10` against the exact 1/8 = 0.125. The fit uses the temperatures below `T_c`, where a small lattice still
 keeps some magnetization close to the transition, so the estimate of `beta` is the least accurate of the four.
 

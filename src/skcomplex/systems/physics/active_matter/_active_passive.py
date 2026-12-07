@@ -18,17 +18,15 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
+from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend, NumbaBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.elements import PointElement
 
 SOFTENING = 1e-12
@@ -38,7 +36,7 @@ ACTIVE_AGENT, PASSIVE_AGENT = 1.0, 0.0
 
 
 class FlockingAgentElement(PointElement):
-    """Agent of a crowd, a point with a mark that says whether it is active or passive.
+    """Agent of a crowd, a point whose propulsion holds whether it is active or passive.
 
     Args:
         label:
@@ -47,16 +45,10 @@ class FlockingAgentElement(PointElement):
         x:
             The initial position.
 
-        active:
-            The mark, 1 for an active agent or 0 for a passive one.
-
-        radius:
-            The radius `r_0` of the agent, which it is drawn with.
-
         values:
             Further values by name, such as the starting velocity `"x'"`.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
         space:
@@ -64,29 +56,95 @@ class FlockingAgentElement(PointElement):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import FlockingAgentElement
-        >>> FlockingAgentElement('agent', active=0.0).active
-        0.0
+        >>> FlockingAgentElement('agent', x=[0.5, 0.5]).label
+        'agent'
     """
-
-    visual = VisualSpec(
-        'points',
-        {'position': 'x', 'radius': 'radius', 'color_by': 'active', 'color_range': (0.0, 1.0)},
-    )
 
     def __init__(
         self,
         label: str,
         x: npt.ArrayLike = 0.0,
         *,
-        active: Annotated[object, FiniteEnumeratedSet([PASSIVE_AGENT, ACTIVE_AGENT])] = ACTIVE_AGENT,
-        radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, values=values, size=size, space=space)
-        self.active = active
+        super().__init__(label, x=x, values=values, n_members=n_members, space=space)
+
+
+class SoftRepulsionInteraction(Interaction):
+    """Soft repulsion of agents of radius `radius` that overlap.
+
+    Two agents closer than `2 radius` push each other apart along their line of centres with the force
+    `epsilon (1 - r / (2 radius))^exponent`, the slope of the energy `epsilon 2 radius (1 - r / (2 radius))^(exponent +
+    1) / (exponent + 1)`. It is the contact of soft discs, of cells in a tissue, or of people in a dense crowd, and the
+    radius is the one the agents are drawn with.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the agents, whose value is `x`.
+
+        epsilon:
+            The strength of the repulsion.
+
+        exponent:
+            The exponent of the overlap.
+
+        radius:
+            The radius of an agent.
+
+    Examples:
+        >>> from skcomplex.systems.physics.active_matter import SoftRepulsionInteraction
+        >>> SoftRepulsionInteraction('repulsion', target='agents', radius=0.5).radius
+        0.5
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 100.0,
+        exponent: Annotated[float, RealSet.closed_open(0, oo)] = 2.5,
+        radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.epsilon = epsilon
+        self.exponent = exponent
         self.radius = radius
+
+    @staticmethod
+    def _get_energy(r: Expression, *, epsilon: Expression, radius: Expression, exponent: Expression) -> Expression:
+        """Return the energy of the soft repulsion between two agents at the distance `r`."""
+        overlap = 1 - r / (2 * radius)
+        return epsilon * 2 * radius * overlap ** (exponent + 1) / (exponent + 1)
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the push of every agent by the agents that overlap it.
+
+        The push of one agent is minus the slope of the energy along the line of centres, summed over the agents
+        within two radii.
+
+        Args:
+            context:
+                The namespace of the target, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        s = context
+        x = s.target.x
+        separation = x - s.target.other.x
+        r = sqrt(separation.dot_product(separation))
+        distance = SR.var('r', domain='positive')
+        energy = self._get_energy(distance, epsilon=s.epsilon, radius=s.radius, exponent=s.exponent)
+        slope = SR(energy).diff(distance).subs({distance: r})
+        push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2 * self.radius}))
+        self.laws_ = [RateLaw(x.diff(s.t, 2), push)]
 
 
 class TargetSpeedInteraction(Interaction):
@@ -101,7 +159,7 @@ class TargetSpeedInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the agents, whose values are `x` and `active`.
+            The path of the agents, whose value is `x`.
 
         mu:
             The strength of the propulsion.
@@ -112,20 +170,35 @@ class TargetSpeedInteraction(Interaction):
         eta:
             The amplitude of the random force on an active agent.
 
+        active:
+            The mark of every agent, 1 for an active agent or 0 for a passive one.
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import TargetSpeedInteraction
         >>> TargetSpeedInteraction('propulsion', target='agents', v0=0.5).v0
         0.5
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
-    def __init__(self, label: str, *, target: Role, mu: float = 10.0, v0: float = 0.02, eta: float = 0.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        mu: float = 10.0,
+        v0: float = 0.02,
+        eta: float = 0.0,
+        active: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([PASSIVE_AGENT, ACTIVE_AGENT])] = (
+            ACTIVE_AGENT
+        ),
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.mu = mu
         self.v0 = v0
         self.eta = eta
+        self.active = active
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the propulsion and the random force on the velocity of the agents.
@@ -140,8 +213,8 @@ class TargetSpeedInteraction(Interaction):
         velocity = x.diff(t)
         speed = sqrt(velocity.dot_product(velocity) + SOFTENING)
         self.laws_ = [
-            RateLaw(x.diff(t, 2), velocity * (s.mu * (s.target.active * s.v0 - speed) / speed)),
-            NoiseLaw(x.diff(t, 2), s.target.active * s.eta),
+            RateLaw(x.diff(t, 2), velocity * (s.mu * (s.active * s.v0 - speed) / speed)),
+            NoiseLaw(x.diff(t, 2), s.active * s.eta),
         ]
 
 
@@ -156,7 +229,7 @@ class VelocityFlockingInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the agents, whose values are `x` and `active`.
+            The path of the agents, whose value is `x`.
 
         alpha:
             The size of the flocking force.
@@ -164,19 +237,32 @@ class VelocityFlockingInteraction(Interaction):
         reach:
             The radius within which an agent reads the velocities of the others.
 
+        activity:
+            The label of the interaction that holds the mark `active` of every agent, such as a
+            `TargetSpeedInteraction`, or `None` for a force that every agent feels.
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VelocityFlockingInteraction
         >>> VelocityFlockingInteraction('flocking', target='agents', reach=0.2).reach
         0.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role, alpha: float = 1.0, reach: float = 0.1) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        alpha: float = 1.0,
+        reach: float = 0.1,
+        activity: str | None = None,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.alpha = alpha
         self.reach = reach
+        self.activity = activity
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flocking force on the velocity of the agents.
@@ -188,8 +274,9 @@ class VelocityFlockingInteraction(Interaction):
         super()._prepare(context)
         s, t = context, context.t
         x = s.target.x
-        summed = neighbors(s.target.other.x.diff(t), over=RadiusNeighborhood(self.reach))
-        force = summed * (s.target.active * s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
+        summed = neighbors(s.target.other.x.diff(t), neighborhood=Neighborhood('radius', {'radius': self.reach}))
+        active = 1 if self.activity is None else getattr(s, self.activity).active
+        force = summed * (active * s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
         self.laws_ = [RateLaw(x.diff(t, 2), force)]
 
 
@@ -205,7 +292,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
     velocity components uniform up to `initial_speed`. The defaults are those of figure 10.7 at the compactness `C = pi
     N r_0^2 / size^2 = 0.672`. The values `exponent=2.5`, `epsilon=100`, `mu=0.05`, `radius=1`, `flocking_radius=4`, and
     `v0=1` are those of Silverberg et al. (2013). The system has the group `agents` that holds the active agents first,
-    the positions `agents.x`, the velocities `agents.x'`, the marks `agents.active`, and the observables
+    the positions `agents.x`, the velocities `agents.x'`, the marks `propulsion.active`, and the observables
     `polarization`, `active_distance`, and `passive_distance`.
 
     Args:
@@ -249,49 +336,68 @@ class ActivePassiveFlockingSystem(BaseSystem):
         initial_speed:
             The largest size of a component of an initial velocity.
 
-        random_state:
-            The seed or generator of the initial positions and velocities.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial positions and velocities.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for Euler-Maruyama with the step `time_step`.
+            The solver of the problem: `'auto'` for Euler-Maruyama with the step `time_step`, the name of a solver, or a
+            solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for Numba.
+            The backend that evaluates the compiled functions: `'auto'` for Numba, the name of a backend, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The number of active agents is not between 1 and `n_agents`.
 
+    References:
+        - Charbonneau 2017
+        - Silverberg et al. 2013
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActivePassiveFlockingSystem
-        >>> [element.label for element in ActivePassiveFlockingSystem(114).prepare().system_.elements]
+        >>> [element.label for element in ActivePassiveFlockingSystem(n_agents=114).prepare().system_.elements]
         ['agents']
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'sde', 'flocking', 'phase separation', 'pair interaction')
-    references = ('Charbonneau 2017', 'Silverberg et al. 2013')
-    until = 50.0
-    dt = 0.5
+    _topics = ('active matter', 'sde', 'flocking', 'phase separation', 'pair interaction')
 
     @staticmethod
     def _get_velocity_x(member: SimpleNamespace) -> Expression:
         """Return the first velocity component of a member when active, and 0 otherwise."""
-        return member.active * member.x.diff(member.t)[0]
+        return member.propulsion.active * member.x.diff(member.t)[0]
 
     @staticmethod
     def _get_velocity_y(member: SimpleNamespace) -> Expression:
         """Return the second velocity component of a member when active, and 0 otherwise."""
-        return member.active * member.x.diff(member.t)[1]
+        return member.propulsion.active * member.x.diff(member.t)[1]
 
     @staticmethod
     def _get_speed(member: SimpleNamespace) -> Expression:
         """Return the speed of a member when active, and 0 otherwise."""
         velocity = member.x.diff(member.t)
-        return member.active * sqrt(velocity.dot_product(velocity))
+        return member.propulsion.active * sqrt(velocity.dot_product(velocity))
 
     @staticmethod
     def _get_polarization(s: SimpleNamespace) -> Expression:
@@ -305,7 +411,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
         The distance is 0 for fewer than two agents.
         """
         del t
-        positions = np.asarray(values['agents.x'], dtype=float)[np.asarray(values['agents.active']) == mark]
+        positions = np.asarray(values['agents.x'], dtype=float)[np.asarray(values['propulsion.active']) == mark]
         count = len(positions)
         if count < SMALLEST_GROUP:
             return 0.0
@@ -316,8 +422,8 @@ class ActivePassiveFlockingSystem(BaseSystem):
 
     def __init__(
         self,
-        n_agents: int = 342,
         *,
+        n_agents: int = 342,
         n_active: int = 45,
         size: float = 1.0,
         radius: float = 0.025,
@@ -330,12 +436,29 @@ class ActivePassiveFlockingSystem(BaseSystem):
         eta: float = 0.1,
         time_step: float = TIME_STEP,
         initial_speed: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_agents = n_agents
         self.n_active = n_active
         self.size = size
@@ -349,45 +472,6 @@ class ActivePassiveFlockingSystem(BaseSystem):
         self.eta = eta
         self.time_step = time_step
         self.initial_speed = initial_speed
-        self.random_state = random_state
-
-    @staticmethod
-    def _get_repulsion_energy(
-        s: SimpleNamespace,
-        r: Expression,
-        *,
-        epsilon: float,
-        radius: float,
-        exponent: float,
-    ) -> Expression:
-        """Return the energy of the soft repulsion between agents.
-
-        Its force at the distance `r` is the repulsion `epsilon (1 - r / (2 r_0))^exponent`.
-        """
-        del s
-        overlap = 1 - r / (2 * radius)
-        return epsilon * 2 * radius * overlap ** (exponent + 1) / (exponent + 1)
-
-    def _get_repulsion_laws(self, s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the push of every agent by the agents that overlap it.
-
-        The push of one agent is minus the slope of the repulsion energy along the line of centres, summed over the
-        agents within two radii.
-        """
-        x = s.target.x
-        separation = x - s.target.other.x
-        r = sqrt(separation.dot_product(separation))
-        distance = SR.var('r', domain='positive')
-        energy = self._get_repulsion_energy(
-            s,
-            distance,
-            epsilon=self.epsilon,
-            radius=self.radius,
-            exponent=self.exponent,
-        )
-        slope = SR(energy).diff(distance).subs({distance: r})
-        push = neighbors(-slope * separation / r, RadiusNeighborhood(2 * self.radius))
-        return [RateLaw(x.diff(s.t, 2), push)]
 
     @staticmethod
     def _get_observables(system: System) -> list[Observable]:
@@ -424,52 +508,62 @@ class ActivePassiveFlockingSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the active and passive agents at random places and velocities in a periodic box.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
                 The number of active agents is not between 1 and `n_agents`.
         """
-        super()._prepare(context)
+        super()._check()
         if not 1 <= self.n_active <= self.n_agents:
             error_msg = (
-                f'The system has {self.n_active} active agents among {self.n_agents}. Give at least one, and at most '
-                'all.'
+                f'The n_active of {self._get_owner()} is {self.n_active!r} among {self.n_agents} agents. Give at least '
+                'one, and at most all.'
             )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+
+    def _build_system(self) -> System:
+        """Return the active and passive agents at random places and velocities in a periodic box."""
+        rng = check_random_state(self.random_state)
         box = ContinuousSpace(extent=(self.size, self.size), boundary='periodic')
         agents = FlockingAgentElement(
             'agents',
             x=rng.uniform(0.0, self.size, (self.n_agents, 2)),
-            active=np.where(np.arange(self.n_agents) < self.n_active, ACTIVE_AGENT, PASSIVE_AGENT),
-            radius=self.radius,
             values={"x'": rng.uniform(-self.initial_speed, self.initial_speed, (self.n_agents, 2))},
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=box,
         )
         interactions = [
-            Interaction('repulsion', roles={'target': 'agents'}, laws=self._get_repulsion_laws),
+            SoftRepulsionInteraction(
+                'repulsion',
+                target='agents',
+                epsilon=self.epsilon,
+                exponent=self.exponent,
+                radius=self.radius,
+            ),
             TargetSpeedInteraction(
                 'propulsion',
                 target='agents',
                 mu=self.mu,
                 v0=self.v0,
                 eta=self.eta * math.sqrt(self.time_step / 3),
+                active=np.where(np.arange(self.n_agents) < self.n_active, ACTIVE_AGENT, PASSIVE_AGENT),
             ),
-            VelocityFlockingInteraction('flocking', target='agents', alpha=self.alpha, reach=self.flocking_radius),
+            VelocityFlockingInteraction(
+                'flocking',
+                target='agents',
+                alpha=self.alpha,
+                reach=self.flocking_radius,
+                activity='propulsion',
+            ),
         ]
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[agents],
             interactions=interactions,
             space=box,
-            solver=EulerMaruyamaSolver(dt=self.time_step),
+            solver=SDESolver(dt=self.time_step),
             backend=NumbaBackend(),
         )
-        self.observables_ = tuple(self._get_observables(self.system_))
+        return system.set_params(observables=tuple(self._get_observables(system)))

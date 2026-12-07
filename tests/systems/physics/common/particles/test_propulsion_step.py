@@ -7,7 +7,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.active_matter import PropulsionStepInteraction
+from skcomplex.systems.physics.common.particles import PropulsionStepInteraction
 
 
 def test_position_steps_along_the_heading_every_step():

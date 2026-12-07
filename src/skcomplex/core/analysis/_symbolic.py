@@ -30,33 +30,28 @@ from sage.rings.real_mpfr import RealNumber
 from sage.structure.element import Element
 from sage.structure.parent import Parent
 from sage.symbolic.assumptions import assume, forget
+from sage.symbolic.function import BuiltinFunction
 
-from ..components.laws.utils._operators import _OperatorFunction
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine._utils import components_of, domain_of
-from ..engine.compile import BaseCompiler
-from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec, ProblemSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._operator_problem_spec import OperatorProblemSpec
-from ..engine.problems._transfer_network_spec import TransferNetworkSpec
-from ..engine.runtime._simulations import Simulation
-from ..enums import DataKind, FormKind
+from ..engine.problems import BaseProblem, Problem
+from ..engine.problems._operator_problem import OperatorProblem
+from ..engine.problems._transfer_network import TransferNetwork
+from ..engine.runtime._utils import compile_problem
+from ..enums import FormKind
 from ..errors import AnalysisError, ConservationError
 from ..types import Array, ComplexArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _read_system
-from ._unknown_spec import _UnknownSpec
-from ._utils import compile_problem
+from ._base import _composite, _get_kind_params, _read_system, _validate_source
+from ._utils import get_general_problem
 from .types import DataSource
 
 ASYMPTOTIC_ORDER = 2
 DESOLVE_ORDER = 2
-KINDS = ('equations', 'solve', 'hamiltonian', 'conservation')
-SETTINGS: dict[str, set[str]] = {
-    'equations': set(),
-    'solve': {'use_initial_state'},
-    'hamiltonian': set(),
-    'conservation': set(),
+KINDS: dict[str, dict[str, object]] = {
+    'equations': {},
+    'solve': {'use_initial_state': False},
+    'hamiltonian': {},
+    'conservation': {},
 }
 PURPOSES = {
     'equations': 'The equations of a system',
@@ -64,20 +59,48 @@ PURPOSES = {
     'conservation': 'The conservation analysis',
 }
 UNEVALUATED = frozenset({'ilt', 'laplace', 'integrate', 'integral'})
-CAPUTO = _OperatorFunction('caputo', nargs=3)
 ASYMPTOTIC_SCALE = 50.0
 LARGEST_SCALE = 2000.0
 GUARD_BITS = 64
 DECLARED: set[str] = set()
 SIGNS: dict[str, Expression] = {}
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
-class _MittagLefflerFunction(_OperatorFunction):
+@dataclass(frozen=True)
+class _Unknown:
+    """State component whose equation the analysis writes in its own order.
+
+    It holds its name, its function of time, its order, and the indices of its components.
+    """
+
+    name: str
+    function: Expression
+    order: int
+    indices: tuple[int, ...]
+
+
+class _CaputoFunction(BuiltinFunction):
+    """Symbolic Caputo derivative `caputo(x(t), t, alpha)`, kept unevaluated.
+
+    It takes no argument, so Sage rebuilds it when it unpickles an expression that holds it.
+    """
+
+    def __init__(self) -> None:
+        super().__init__('caputo', nargs=3)
+
+
+CAPUTO = _CaputoFunction()
+
+
+class _MittagLefflerFunction(BuiltinFunction):
     """Symbolic Mittag-Leffler function `mittag_leffler(alpha, beta, z)`.
 
-    It has a numeric value at numbers.
+    It has a numeric value at numbers, and it takes no argument, so Sage rebuilds it when it unpickles an expression
+    that holds it.
     """
+
+    def __init__(self) -> None:
+        super().__init__('mittag_leffler', nargs=3)
 
     @staticmethod
     def _get_reciprocal_gamma(argument: RealNumber) -> RealNumber:
@@ -233,23 +256,20 @@ class _MittagLefflerFunction(_OperatorFunction):
         return result if parent is None else parent(result)
 
 
-MITTAG_LEFFLER = _MittagLefflerFunction('mittag_leffler', nargs=3)
+MITTAG_LEFFLER = _MittagLefflerFunction()
 
 
 @dataclass(frozen=True)
 class SymbolicResult:
     """A result of `symbolic`, the symbolic form of a system.
 
-    It holds the compiled problem and what the kind derives: the equations, their exact solution, the Hamiltonian, or
-    the flows across the boundary, such as `x' = r x` for exponential growth. It reports the equations of an epidemic,
-    a circuit, and a mechanical system, and their exact solutions where they exist.
+    It holds what the kind derives: the equations, their exact solution, the Hamiltonian, or the flows across the
+    boundary, such as `x' = r x` for exponential growth. It reports the equations of an epidemic, a circuit, and a
+    mechanical system, and their exact solutions where they exist.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
         equations:
             A mapping from state component name to its equation, set for `'equations'`.
 
@@ -270,18 +290,24 @@ class SymbolicResult:
     Examples:
         >>> from skcomplex.core.analysis import symbolic
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> symbolic(ExponentialGrowthSystem(), kind='solve', use_initial_state=True).solutions['population.x']
+        >>> result = symbolic(ExponentialGrowthSystem(), kind='solve', kind_params={'use_initial_state': True})
+        >>> result.solutions['population.x']
         x_population(t) == 10*e^(r_growth*t)
     """
 
-    problem: ProblemSpec | OperatorProblemSpec
     equations: dict[str, Expression] | None = None
     solutions: dict[str, Expression] | None = None
     hamiltonian: Expression | None = None
     inflows: dict[str, Expression] | None = None
 
 
-def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: bool = False) -> SymbolicResult:
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
+def symbolic(
+    source: DataSource,
+    *,
+    kind: str = 'equations',
+    kind_params: Mapping[str, object] | None = None,
+) -> SymbolicResult:
     """Return the symbolic form of a system.
 
     Each state component is a function of time `t`, and the equations say how it changes, such as `x' = r x` for
@@ -313,14 +339,15 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
             `'conservation'` gives the net inflow from the environment of every quantity of a system with a transfer
             network, after checking that its internal flows cancel, so the total changes only through the boundary.
 
-        use_initial_state:
-            Whether `'solve'` uses the initial state of the system, with the initial values of every derivative of
-            states of higher order, as initial conditions at `t = 0`. Without them, the solution keeps its integration
-            constants.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `'solve'` reads
+            `use_initial_state`, whether to use the initial state of the system, with the initial values of every
+            derivative of states of higher order, as initial conditions at `t = 0`. Without them, the solution keeps
+            its integration constants.
 
     Returns:
         result:
-            The compiled problem and the symbolic form of the kind.
+            The symbolic form of the kind.
 
     Raises:
         AnalysisError:
@@ -340,14 +367,12 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
         >>> symbolic(ExponentialGrowthSystem()).equations['population.x']
         diff(x_population(t), t) == r_growth*x_population(t)
     """
+    _validate_source(symbolic, source)
     source = _composite(source)
-    _check_choice('symbolic', 'kind', kind, KINDS)
-    _check_settings(symbolic, 'kind', SETTINGS[kind], kind=kind, use_initial_state=use_initial_state)
+    params = _get_kind_params('symbolic', kind, kind_params, KINDS)
     system = _read_system(source)
-    compiled = (
-        system if isinstance(system, BaseProblemSpec) else _get_compiler_of(system).prepare(system).run().problem_
-    )
-    if not isinstance(compiled, ProblemSpec | OperatorProblemSpec):
+    compiled = system if isinstance(system, BaseProblem) else compile_problem(system)[0]
+    if not isinstance(compiled, Problem | OperatorProblem):
         error_msg = (
             f'The system compiles to the {compiled.form} form, which has no equations. Simulate it and analyse its '
             'trajectory instead.'
@@ -355,33 +380,27 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
         raise AnalysisError(error_msg)
     if kind == 'hamiltonian':
         operators = _operator_problem(compiled)
-        return SymbolicResult(operators, hamiltonian=operators.generator_operator)
+        return SymbolicResult(hamiltonian=operators.generator_operator)
     if kind == 'equations' and compiled.form == FormKind.OPERATOR:
         error_msg = (
             'An operator system has an operator Hamiltonian, not state equations. Use '
             "`symbolic(system, kind='hamiltonian')`."
         )
         raise AnalysisError(error_msg)
-    problem = compile_problem(compiled, PURPOSES[kind])
+    problem = get_general_problem(compiled, PURPOSES[kind])
     if kind == 'equations':
-        return SymbolicResult(problem, equations=_equations_of_problem(problem))
+        return SymbolicResult(equations=_equations_of_problem(problem))
     if kind == 'solve':
-        return SymbolicResult(problem, solutions=_solve(problem, use_initial_state=use_initial_state))
-    return SymbolicResult(problem, inflows=_conservation(problem))
+        return SymbolicResult(solutions=_solve(problem, use_initial_state=params['use_initial_state']))
+    return SymbolicResult(inflows=_conservation(problem))
 
 
-def _get_compiler_of(system: _CompositeSystem) -> BaseCompiler:
-    """Return the compiler an element of a system names, or the general one."""
-    named = Simulation._get_named_compiler(system)
-    return named if isinstance(named, BaseCompiler) else PassCompiler()
-
-
-def _operator_problem(problem: BaseProblemSpec) -> OperatorProblemSpec:
+def _operator_problem(problem: BaseProblem) -> OperatorProblem:
     """Return the operator problem of a compiled problem.
 
     A problem of another form raises an error.
     """
-    if not isinstance(problem, OperatorProblemSpec):
+    if not isinstance(problem, OperatorProblem):
         error_msg = f'The system compiles to the {problem.form} form, but the analysis needs operator elements.'
         raise AnalysisError(error_msg)
     return problem
@@ -432,7 +451,7 @@ def _exact(value: float) -> Expression:
     return SR(fraction.numerator) / fraction.denominator
 
 
-def _components(problem: ProblemSpec) -> dict[str, tuple[str, int, int]]:
+def _components(problem: Problem) -> dict[str, tuple[str, int, int]]:
     """Return every equation name with its entry name, column, and flat index."""
     found = {}
     for entry in problem.states.entries:
@@ -442,7 +461,7 @@ def _components(problem: ProblemSpec) -> dict[str, tuple[str, int, int]]:
 
 
 def _delayed_functions(
-    problem: ProblemSpec,
+    problem: Problem,
     substitution: dict[Expression, Expression],
 ) -> dict[Expression, Expression]:
     """Return the substitution of every delayed state by its unknown function.
@@ -456,7 +475,7 @@ def _delayed_functions(
     return delayed
 
 
-def _left_side(problem: ProblemSpec, unknown: _UnknownSpec) -> Expression:
+def _left_side(problem: Problem, unknown: _Unknown) -> Expression:
     """Return the left side of the equation of an unknown.
 
     It is its next value, highest derivative, or Caputo one.
@@ -470,8 +489,8 @@ def _left_side(problem: ProblemSpec, unknown: _UnknownSpec) -> Expression:
 
 
 def _written(
-    problem: ProblemSpec,
-) -> tuple[dict[str, Expression], list[_UnknownSpec], dict[Expression, Expression]]:
+    problem: Problem,
+) -> tuple[dict[str, Expression], list[_Unknown], dict[Expression, Expression]]:
     """Return the equations in their written order, the unknown functions, and symbols.
 
     The symbols come as their substitution.
@@ -482,7 +501,7 @@ def _written(
     for kind, base, index in problem.companions.values():
         if kind == 'derivative':
             orders[base] = max(orders.get(base, 1), index + 1)
-    unknowns: list[_UnknownSpec] = []
+    unknowns: list[_Unknown] = []
     substitution: dict[Expression, Expression] = {}
     for name, item in problem.equation_symbols.items():
         entry, column, index = components[name]
@@ -500,7 +519,7 @@ def _written(
             if kind == 'lag' and base == entry:
                 lagged = by_entry[(companion_name, column)]
                 substitution[problem.equation_symbols[lagged]] = function(str(item))(problem.time - steps)
-        unknowns.append(_UnknownSpec(name, unknown_function, order, tuple(indices)))
+        unknowns.append(_Unknown(name, unknown_function, order, tuple(indices)))
     substitution.update(_delayed_functions(problem, substitution))
     equations = {}
     for unknown in unknowns:
@@ -511,7 +530,7 @@ def _written(
     return equations, unknowns, substitution
 
 
-def _equations_of_problem(problem: ProblemSpec) -> dict[str, Expression]:
+def _equations_of_problem(problem: Problem) -> dict[str, Expression]:
     """Return the equations of a compiled problem as relations of functions of time.
 
     They come in their written order.
@@ -522,7 +541,7 @@ def _equations_of_problem(problem: ProblemSpec) -> dict[str, Expression]:
     return _written(problem)[0]
 
 
-def _first_order(problem: ProblemSpec) -> tuple[list[Expression], list[Expression]]:
+def _first_order(problem: Problem) -> tuple[list[Expression], list[Expression]]:
     """Return the first-order equations of every state component and their functions.
 
     Companions are included.
@@ -564,7 +583,7 @@ def _is_closed(expression: Expression, functions: list[Expression], time: Expres
     return True
 
 
-def _parameter_values(problem: ProblemSpec) -> dict[Expression, float]:
+def _parameter_values(problem: Problem) -> dict[Expression, float]:
     """Return the current value of every parameter component by symbol.
 
     The parameters are those of single elements and interactions.
@@ -593,7 +612,7 @@ def _sign_error(error: Exception) -> AnalysisError:
     return AnalysisError(error_msg)
 
 
-def _check_solvable(problem: ProblemSpec) -> None:
+def _check_solvable(problem: Problem) -> None:
     """Raise an error for a problem an exact solution cannot take.
 
     Such a problem is not of the ODE or fractional form, or has callable laws or groups.
@@ -609,7 +628,7 @@ def _check_solvable(problem: ProblemSpec) -> None:
         raise AnalysisError(error_msg)
 
 
-def _fractional_solution(problem: ProblemSpec, *, use_initial_state: bool) -> dict[str, Expression]:
+def _fractional_solution(problem: Problem, *, use_initial_state: bool) -> dict[str, Expression]:
     """Return the solution `x(t) = x(0) E_alpha(c t^alpha)` of a fractional relaxation.
 
     The relaxation is the linear `D^alpha x = c x`.
@@ -634,7 +653,7 @@ def _fractional_solution(problem: ProblemSpec, *, use_initial_state: bool) -> di
     return {unknown.name: unknown.function == start * MITTAG_LEFFLER(order, 1, rate * problem.time**order)}
 
 
-def _solve(problem: ProblemSpec, *, use_initial_state: bool) -> dict[str, Expression]:
+def _solve(problem: Problem, *, use_initial_state: bool) -> dict[str, Expression]:
     """Return the exact solution of the equations of a problem as functions of time.
 
     It is found with Maxima through Sage.
@@ -696,7 +715,7 @@ def _solve(problem: ProblemSpec, *, use_initial_state: bool) -> dict[str, Expres
     return solutions
 
 
-def _transfer_network(problem: ProblemSpec) -> TransferNetworkSpec:
+def _transfer_network(problem: Problem) -> TransferNetwork:
     """Return the transfer network of a problem.
 
     An error is raised for problems without one.
@@ -707,7 +726,7 @@ def _transfer_network(problem: ProblemSpec) -> TransferNetworkSpec:
     return problem.transfer_network
 
 
-def _conservation(problem: ProblemSpec) -> dict[str, Expression]:
+def _conservation(problem: Problem) -> dict[str, Expression]:
     """Return the net inflow from the environment of every quantity.
 
     The internal flows are checked to cancel.

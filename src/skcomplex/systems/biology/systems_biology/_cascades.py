@@ -6,19 +6,20 @@ A kinase cascade amplifies the pulse, and the G-protein timer switches it off.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.laws.utils import pulse
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import SpeciesElement
 
@@ -33,8 +34,8 @@ class GProteinElement(Element):
     The active fraction follows `dg/dt = k_on H(t) (1 - g) - k_gtp g`, where the hormone `H(t)` is a rectangular pulse
     of height `hormone` from `start` for `width`. Once the hormone is gone, the signal ends after the time `1 / k_gtp`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `HormoneCascadeAmplifierSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `HormoneCascadeAmplifierSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -43,25 +44,10 @@ class GProteinElement(Element):
         g:
             The initial active fraction.
 
-        k_on:
-            The activation rate per unit of hormone.
-
-        k_gtp:
-            The rate of GTP hydrolysis, which inactivates the protein.
-
-        hormone:
-            The height of the hormone pulse.
-
-        start:
-            The time the hormone pulse starts.
-
-        width:
-            The duration of the hormone pulse.
-
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GProteinElement
-        >>> GProteinElement('g_protein').k_gtp
-        0.5
+        >>> GProteinElement('g_protein').g
+        0.0
     """
 
     def __init__(
@@ -69,19 +55,9 @@ class GProteinElement(Element):
         label: str,
         *,
         g: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        k_on: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        k_gtp: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        hormone: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        start: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        width: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.g = g
-        self.k_on = k_on
-        self.k_gtp = k_gtp
-        self.hormone = hormone
-        self.start = start
-        self.width = width
 
 
 class HormoneCascadeAmplifierSystem(BaseSystem):
@@ -125,15 +101,42 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
             The activation and inactivation rates do not give one value per stage.
+
+    References:
+        - Konieczny et al. 2023
+        - Heinrich, Neel, and Rapoport 2002
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import HormoneCascadeAmplifierSystem
@@ -141,27 +144,41 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         'phosphorylase'
     """
 
-    field = 'biology/systems_biology'
-    topics = ('signalling', 'cascade', 'amplification', 'hormone', 'g protein', 'ode')
-    references = ('Konieczny et al. 2023', 'Heinrich, Neel, and Rapoport 2002')
-    until = 30.0
-    dt = 0.2
+    _topics = ('signalling', 'cascade', 'amplification', 'hormone', 'g protein', 'ode')
 
     def __init__(
         self,
+        *,
         alpha: Sequence[float] = (10.0, 100.0, 1.0, 10.0, 10.0),
         beta: Sequence[float] = (1.0, 2.0, 0.5, 1.0, 1.0),
-        *,
         k_on: float = 1.0,
         k_gtp: float = 0.5,
         hormone: float = 1.0,
         start: float = 1.0,
         width: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.alpha = alpha
         self.beta = beta
         self.k_on = k_on
@@ -170,25 +187,24 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         self.start = start
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the adenylate cyclase cascade.
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
 
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
         """
-        super()._prepare(context)
+        super()._check()
         if len(self.alpha) != len(STAGES) or len(self.beta) != len(STAGES):
-            error_msg = f'Give one activation and one inactivation rate per stage, {len(STAGES)} of each.'
+            error_msg = (
+                f'HormoneCascadeAmplifierSystem {self.label!r}: give one activation and one inactivation rate per '
+                f'stage, {len(STAGES)} of each.'
+            )
             raise ValidationError(error_msg)
-        g_protein = GProteinElement(
-            'g_protein',
-            k_on=self.k_on,
-            k_gtp=self.k_gtp,
-            hormone=self.hormone,
-            start=self.start,
-            width=self.width,
-        )
+
+    def _build_system(self) -> System:
+        """Return the system of the adenylate cyclase cascade."""
+        g_protein = GProteinElement('g_protein')
         stages = [SpeciesElement(label) for label in STAGES]
         upstreams = (('g_protein', 'g'), *((label, 'x') for label in STAGES[:-1]))
         activations = [
@@ -204,18 +220,17 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 'g_protein_activation',
                 target='g_protein',
                 products={'g': 1},
-                propensity=lambda s: s.target.k_on
-                * pulse(s.t, s.target.start, s.target.width, s.target.hormone)
-                * (1 - s.target.g),
+                params={'start': self.start, 'width': self.width, 'hormone': self.hormone, 'k_on': self.k_on},
+                propensity=lambda s: s.k_on * pulse(s.t, s.start, s.width, s.hormone) * (1 - s.target.g),
             ),
             ReactionInteraction(
                 'gtp_hydrolysis',
                 target='g_protein',
                 reactants={'g': 1},
-                propensity=lambda s: s.target.k_gtp * s.target.g,
+                k=self.k_gtp,
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[g_protein, *stages],
             interactions=[*switching, *activations, *inactivations],

@@ -5,15 +5,13 @@
 
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR, Expression
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
+from ...types import Call
 from ._base import BaseLaw
-from ._call_spec import CallSpec
-from ._requirement_spec import RequirementSpec
 
 
 @dataclass(frozen=True)
@@ -23,21 +21,23 @@ class JumpLaw(BaseLaw):
     It fires at random times and changes values at once, such as `JumpLaw(s.beta * s.S * s.I, {s.S: -1, s.I: +1})`
     inside an interaction of an epidemic, where one person at a time moves from the susceptible `S` to the infected `I`
     at the rate `beta S I`. With `rate`, the event fires at that rate, with exponential times between firings, and adds
-    `changes` to the values. With `waiting`, it fires after a waiting time drawn anew at every firing, sets the values
-    of `reset`, and the trajectory counts the firings of each member in `<label>.renewals`. Rate and noise laws move
-    the values between firings. Molecules react one at a time in a cell, people are born and die in a small
-    population, customers arrive at a queue, and a walker jumps between sites.
+    `changes` to the values, or fires a change of a network given as `request`, with its settings in `request_params` as
+    `UpdateLaw` takes them, such as `JumpLaw(rate, request='rewire', request_params={'keep': 'source'})`. With
+    `waiting`, it fires after a waiting time drawn anew at every firing, sets the values of `reset`, and the trajectory
+    counts the firings of each member in `<label>.renewals`. Rate and noise laws move the values between firings.
+    Molecules react one at a time in a cell, people are born and die in a small population, customers arrive at a queue,
+    and a walker jumps between sites.
 
     Read more in the user guide, under Laws.
 
     Args:
         rate:
-            How often the event fires per unit of time, a symbolic expression, a `CallSpec`, or a function
+            How often the event fires per unit of time, a symbolic expression, a `Call`, or a function
             `f(t, values)`, or `None` with a waiting time.
 
         changes:
-            A mapping from the symbol of a scalar value to the number it adds when the event fires. In a law of a
-            group, a key may also be the value of the member at an offset, `shift_member(s.n, k)`.
+            A mapping from the symbol of a scalar value to the number it adds when the event fires, or `None`. In a
+            law of a group, a key may also be the value of the member at an offset, `shift_member(s.n, k)`.
 
         waiting:
             The time until the next firing, usually a draw from a distribution of positive numbers, such as
@@ -51,6 +51,13 @@ class JumpLaw(BaseLaw):
             The name of the event, such as `'infection'`, or the empty string for a law without one. With a waiting
             time, it names the firings in the trajectory, and the empty string names them by the path of the element.
 
+        request:
+            The kind of a change of a network that the event fires at its rate in place of `changes`, one of the kinds
+            of `request` of `UpdateLaw`, or `None`.
+
+        request_params:
+            The settings of the change of a network, as `request_params` of `UpdateLaw`, or `None` for the defaults.
+
     See Also:
         RateLaw: Changes a value smoothly at a rate.
         EventLaw: Sets values when an expression crosses zero.
@@ -63,26 +70,34 @@ class JumpLaw(BaseLaw):
         {S: -1, I: 1}
     """
 
-    law_tag: ClassVar[str] = 'jump'
-
     rate: object = None
     changes: Mapping[Expression, object] | None = None
     waiting: object = None
     reset: Mapping[Expression, object] | None = None
     _: KW_ONLY
     label: str = ''
+    request: str | None = None
+    request_params: Mapping[str, object] | None = None
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the states the jump changes.
 
-        They are the states of its increments, or of its reset.
+        They are the states of its increments, the kind of the change of a network it fires, or the states of its reset.
         """
+        if self.request is not None:
+            return (self.request,)
         return tuple(self.changes or {}) if self.waiting is None else tuple(self.reset or {})
 
+    def _get_changes(self) -> dict[object, object]:
+        """Return the number each value adds, or 1 for the kind of a network change."""
+        if self.request is not None:
+            return {self.request: 1}
+        return dict(self.changes or {})
+
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
-        """Return what the law requires of a system: continuous time."""
-        return RequirementSpec(time=(_ContinuousTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('jump', 'jump', time=frozenset({'continuous'})))
 
     def _check_clock(self) -> None:
         """Raise an error for a jump with both or neither of a rate and a waiting time.
@@ -106,9 +121,11 @@ class JumpLaw(BaseLaw):
         raise ValidationError(error_msg)
 
     def _check_reset(self) -> None:
-        """Raise an error for a `CallSpec` as the waiting time or a function in the reset."""
-        if isinstance(self.waiting, CallSpec):
-            error_msg = 'The waiting time of a jump takes a function `f(rng, size=, t=, **values)`, not a `CallSpec`.'
+        """Raise an error for a `Call` as the waiting time or a function in the reset."""
+        if isinstance(self.waiting, Call):
+            error_msg = (
+                'The waiting time of a jump takes a function `f(random_state, size=, t=, **values)`, not a `Call`.'
+            )
             raise ValidationError(error_msg)
         if any(self._is_function(value) for value in (self.reset or {}).values()):
             error_msg = (
@@ -118,7 +135,23 @@ class JumpLaw(BaseLaw):
             raise ValidationError(error_msg)
 
     def _check_changes(self) -> None:
-        """Raise an error for an increment that holds a symbol."""
+        """Raise an error for a symbolic increment or a bad change of a network."""
+        owner = f'The jump law {self.label!r}'
+        if self.request is not None:
+            if self.changes:
+                error_msg = (
+                    f'{owner} has the request {self.request!r} and changes. A request changes the network and adds no '
+                    "value, so give it no changes, such as JumpLaw(rate, request='rewire')."
+                )
+                raise ValidationError(error_msg)
+            self._check_request(self.request, self.request_params, owner, 'request_params')
+            return
+        if self.request_params is not None:
+            error_msg = (
+                f'{owner} has `request_params` but no request. Give the kind of the change of a network, such as '
+                "JumpLaw(rate, request='rewire', request_params={'keep': 'source'})."
+            )
+            raise ValidationError(error_msg)
         for state, increment in (self.changes or {}).items():
             if not self._is_function(increment) and not SR(increment).is_numeric():
                 error_msg = (
@@ -149,5 +182,7 @@ class JumpLaw(BaseLaw):
             changes:
                 The increment or the new value of every state the jump names.
         """
+        if self.request is not None:
+            return {}
         changes = dict(self.changes or {}) if self.waiting is None else dict(self.reset or {})
         return self._evaluate(changes, inputs)

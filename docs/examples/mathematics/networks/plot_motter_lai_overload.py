@@ -22,7 +22,7 @@ from skcomplex.systems.mathematics.networks import MotterLaiOverloadSystem
 SYSTEM = 'motter_lai_overload'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = MotterLaiOverloadSystem(tolerance=0.2).prepare().simulate(observers=[observer])
+trajectory = MotterLaiOverloadSystem(tolerance=0.2, random_state=0).prepare().simulate(observers=[observer])
 
 
 def giant_share(tolerance, attack, seed):

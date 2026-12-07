@@ -1,22 +1,23 @@
 """Test the `_base` module of `skcomplex.core.components.elements`."""
 
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import BaseElement, Element, VisualSpec
+from skcomplex.core.components.elements import BaseElement, Element
 from skcomplex.core.components.interactions import BaseInteraction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Visual
 
 
 class PopulationElement(Element):
     """Population with two values and a visual of its own."""
 
-    visual = VisualSpec('line')
+    _visual: ClassVar[Visual] = ('line', {})
 
     def __init__(self, label: str, n: float = 1.0, r: float = 0.5) -> None:
         super().__init__(label)
@@ -32,8 +33,8 @@ def test_element_stores_its_states_and_parameters():
 def test_element_prepares_the_visual_of_its_class():
     """Test that preparing an element sets the drawing its class gives as its default visual."""
     element = PopulationElement('rabbits').prepare()
-    assert element.default_visual_ == VisualSpec('line')
-    assert Element('ball', values={'x': 1.0}).prepare().default_visual_ == VisualSpec()
+    assert element.default_visual_ == ('line', {})
+    assert Element('ball', values={'x': 1.0}).prepare().default_visual_ == ('scalars', {})
 
 
 def test_elements_derive_from_the_element_base_only():
@@ -54,14 +55,14 @@ class CellElement(Element):
 def test_element_tags_hold_the_domains_of_its_states_before_it_is_prepared():
     """Test that boolean cells on a lattice have the domain boolean and the space lattice, before they are prepared."""
     cells = CellElement('cells', space=LatticeSpace((4,)))
-    tags = cells.get_tags()
+    tags = cells.get_tags().system_tags
     assert (tags.domains, tags.space) == ({'boolean'}, {'lattice'})
     assert not hasattr(cells, 'size_')
 
 
 def test_element_tags_hold_no_law_kinds():
     """Test that an element, which sets no laws, has no law kinds."""
-    assert CellElement('cell').get_tags().laws == frozenset()
+    assert CellElement('cell').get_tags().system_tags.laws == frozenset()
 
 
 class _FallingBall(Element):

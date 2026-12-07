@@ -5,13 +5,14 @@ from typing import Annotated
 
 import pytest
 
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import step, where
 from skcomplex.core.engine.runtime import ConservationObserver
 from skcomplex.core.errors import SimulationError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Quantity
 from skcomplex.systems.biology.common.populations import PopulationElement
 
 

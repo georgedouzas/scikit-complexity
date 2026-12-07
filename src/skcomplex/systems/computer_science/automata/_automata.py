@@ -1,75 +1,87 @@
-"""Automata systems: elementary rules, life, and turmites, as local rules on cells."""
+"""Automata systems: elementary rules and life as local rules on cells, and turmites."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, Protocol, cast
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import (
-    BaseSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-    RadiusNeighborhood,
-)
+from ....core.components.spaces import LatticeSpace, Neighborhood
+from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import AnyArray, Array, Observable, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 from ._codes import Wolfram
 from ._life_rule import LifeRuleInteraction
 
-ELEMENTARY = LatticeNeighborhood(((-1,), (0,), (1,)))
-VON_NEUMANN = RadiusNeighborhood(1, metric='manhattan', center=True)
+ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
+MOVES = ((-1, 0), (0, 1), (1, 0), (0, -1))
 
 
-class AntCellElement(Element):
-    """Cell of Langton's ant: a color, and the heading of the ant on it or -1.
+class AntView(AgentViewProtocol, Protocol):
+    """View of Langton's ant, with its states as attributes."""
 
-    A `LangtonsAntInteraction` turns the ant right on a white cell and left on a black one, flips the cell's color, and
-    moves the ant one cell forward. With `space`, the element holds one cell on every site.
+    row: int
+    column: int
+    heading: int
+    colors: npt.NDArray[np.uint8] | frozenset[tuple[int, int]]
+
+
+class AntElement(Element):
+    """Langton's ant: its cell, its heading, and the colours of the cells it walks on.
+
+    A `LangtonsAntInteraction` turns the ant right on a white cell and left on a black one, flips the colour of that
+    cell, and moves the ant one cell forward. The element is one agent, so a run records its states at every frame.
 
     Args:
         label:
-            The label of the cells.
+            The label of the ant.
 
-        color:
-            The initial color, 0 for white and 1 for black, or one color per cell.
+        row:
+            The row of the cell of the ant.
 
-        ant:
-            The initial heading of an ant on the cell, 0 to 3 for north, east, south, and west, or -1 for none, or one
-            heading per cell.
+        column:
+            The column of the cell of the ant.
 
-        space:
-            The space with one cell on every site, such as a lattice, or `None` for one cell.
+        heading:
+            The heading of the ant, 0 to 3 for north, east, south, and west.
+
+        colors:
+            An object array that holds the colours of the cells, either one integer array with 0 for white and 1 for
+            black on a torus or one frozenset of the row and column of every black cell on the plane, or `None` for
+            none.
 
     Examples:
-        >>> from skcomplex.systems.computer_science.automata import AntCellElement
-        >>> AntCellElement('cell').ant
-        -1
+        >>> from skcomplex.systems.computer_science.automata import AntElement
+        >>> AntElement('ant', row=4, column=4, heading=1).heading
+        1
     """
 
     def __init__(
         self,
         label: str,
         *,
-        color: Annotated[float | Array, {0, 1}] = 0,
-        ant: Annotated[float | Array, ZZ] = -1,
-        space: BaseSpace | None = None,
+        row: Annotated[int, ZZ] = 0,
+        column: Annotated[int, ZZ] = 0,
+        heading: Annotated[int, {0, 1, 2, 3}] = 0,
+        colors: AnyArray | None = None,
     ) -> None:
-        super().__init__(label, space=space)
-        self.color = color
-        self.ant = ant
+        super().__init__(label, n_members=1)
+        self.row = row
+        self.column = column
+        self.heading = heading
+        self.colors = colors
 
 
 class ElementaryRuleInteraction(Interaction):
@@ -115,39 +127,62 @@ class ElementaryRuleInteraction(Interaction):
 
 
 class LangtonsAntInteraction(Interaction):
-    """Move of Langton's ant over the colored cells.
+    """Move of Langton's ant over the coloured cells of a torus or of the plane.
 
-    The ant turns right on a white cell and left on a black one, flips the color of the cell it leaves, and moves one
-    cell forward. Every cell holds its color and the heading of an ant on it, or -1 for none.
+    The ant turns right on a white cell and left on a black one, flips the colour of that cell, and moves one cell
+    forward. On a torus, whose colours are an array, it crosses the edges. On the plane, whose colours are the set of
+    black cells, it never wraps. A step reads and changes the cell of the ant alone.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The cells whose states `color` and `ant` the ant changes.
+            The ant whose states `row`, `column`, `heading`, and `colors` the move changes.
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LangtonsAntInteraction
-        >>> LangtonsAntInteraction('ant', target='cells').target
-        'cells'
+        >>> LangtonsAntInteraction('move', target='ant').target
+        'ant'
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: Role = 'ant') -> None:
         super().__init__(label)
         self.target = target
 
+    def _move(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
+        """Turn the ant on its cell, flip the colour of the cell, and step forward.
+
+        The colours are copied before the flip, so the colours a run recorded at earlier frames stay as they were.
+        """
+        del system
+        ant = cast('AntView', agent)
+        if isinstance(ant.colors, frozenset):
+            self._move_on_plane(ant, ant.colors)
+        else:
+            self._move_on_torus(ant, ant.colors.copy())
+
     @staticmethod
-    def _get_next(*values: Array, **kwargs: object) -> tuple[Array, Array]:
-        """Return the next colors and ants from the von Neumann neighbourhoods of both states."""
-        colors, ants = values[:5], values[5:]
-        color = np.where(ants[0] >= 0, 1 - colors[0], colors[0])
-        ant = np.full(color.shape, -1.0)
-        arrivals = {1: 2, 2: 1, 3: 3, 4: 0}
-        for column, heading in arrivals.items():
-            turned = np.where(colors[column] == 0, (ants[column] + 1) % 4, (ants[column] + 3) % 4)
-            ant = np.where((ants[column] >= 0) & (turned == heading), turned, ant)
-        return color, ant
+    def _move_on_plane(ant: AntView, black: frozenset[tuple[int, int]]) -> None:
+        """Turn the ant on its cell of the plane, flip the cell, and step forward."""
+        cell = (ant.row, ant.column)
+        heading = (ant.heading + (3 if cell in black else 1)) % 4
+        ant.row += MOVES[heading][0]
+        ant.column += MOVES[heading][1]
+        ant.heading = heading
+        ant.colors = black ^ {cell}
+
+    @staticmethod
+    def _move_on_torus(ant: AntView, colors: npt.NDArray[np.uint8]) -> None:
+        """Turn the ant on its cell of the torus, flip the cell, and step across edges."""
+        cell = (ant.row, ant.column)
+        heading = (ant.heading + (3 if colors[cell] else 1)) % 4
+        colors[cell] = 1 - colors[cell]
+        rows, columns = colors.shape
+        ant.row = (ant.row + MOVES[heading][0]) % rows
+        ant.column = (ant.column + MOVES[heading][1]) % columns
+        ant.heading = heading
+        ant.colors = colors
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the move of the ant as the law.
@@ -157,10 +192,7 @@ class LangtonsAntInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        states = (context.target.color, context.target.ant)
-        self.laws_: list[BaseLaw] = [
-            UpdateLaw(states, self._get_next, neighborhood=VON_NEUMANN, label=self.label),
-        ]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._move, label=self.label)]
 
 
 class ElementaryAutomatonSystem(BaseSystem):
@@ -172,7 +204,7 @@ class ElementaryAutomatonSystem(BaseSystem):
         rule:
             The Wolfram number from 0 to 255.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
         initial:
@@ -181,49 +213,89 @@ class ElementaryAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Wolfram 1983
+        - Charbonneau 2017
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> trajectory = ElementaryAutomatonSystem(90, size=7).prepare().simulate(until=2)
+        >>> trajectory = ElementaryAutomatonSystem(rule=90, n_cells=7, until=2).prepare().simulate()
         >>> trajectory.get_values('cells.alive')[-1].astype(int).tolist()
         [0, 1, 0, 0, 0, 1, 0]
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'elementary', 'chaos')
-    references = ('Wolfram 1983', 'Charbonneau 2017')
-    until = 100
-    dt = 1
+    _topics = ('lattice', 'elementary', 'chaos')
 
     def __init__(
         self,
-        rule: int = 30,
         *,
-        size: int = 101,
+        rule: int = 30,
+        n_cells: int = 101,
         initial: Sequence[float] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.rule = rule
-        self.size = size
+        self.n_cells = n_cells
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of a ring of cells and its elementary rule."""
-        super()._prepare(context)
-        values = np.zeros(self.size) if self.initial is None else np.asarray(self.initial, dtype=float)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells and its elementary rule."""
+        values = np.zeros(self.n_cells) if self.initial is None else np.asarray(self.initial, dtype=float)
         if self.initial is None:
-            values[self.size // 2] = 1.0
-        self.system_ = System(
+            values[self.n_cells // 2] = 1.0
+        return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.size))],
+            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells))],
             interactions=[ElementaryRuleInteraction('rule', target='cells', rule=self.rule)],
         )
 
@@ -249,75 +321,125 @@ class GameOfLifeSystem(BaseSystem):
         survive:
             The numbers of live neighbours that keep a live cell alive.
 
-        random_state:
-            The seed or generator of the random initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gardner 1970
+        - Downey 2018
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
-        >>> GameOfLifeSystem((20, 30)).prepare().simulate(until=1).get_lattice('cells.alive').shape
+        >>> GameOfLifeSystem(
+        ...     shape=(20, 30), random_state=0, until=1
+        ... ).prepare().simulate().get_lattice('cells.alive').shape
         (2, 20, 30)
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'life', 'emergence')
-    references = ('Gardner 1970', 'Downey 2018')
-    until = 100
-    dt = 1
+    _topics = ('lattice', 'life', 'emergence')
 
     def __init__(
         self,
-        shape: Sequence[int] = (100, 100),
         *,
+        shape: Sequence[int] = (100, 100),
         density: float = 0.3,
         initial: npt.ArrayLike | None = None,
         born: Sequence[int] = (3,),
         survive: Sequence[int] = (2, 3),
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.density = density
         self.initial = initial
         self.born = born
         self.survive = survive
-        self.random_state = random_state
 
     def _get_cells(self) -> Array:
         """Return the initial cells, given or alive with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        random = np.random.default_rng(self.random_state).random(tuple(self.shape))
+        random = check_random_state(self.random_state).random(tuple(self.shape))
         return (random < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the cells of a torus and their life-like rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells of a torus and their life-like rule."""
         cells = BinaryCellElement('cells', alive=self._get_cells().ravel(), space=LatticeSpace(tuple(self.shape)))
         rule = LifeRuleInteraction('rule', target='cells', born=self.born, survive=self.survive)
-        self.system_ = System(self.label, elements=[cells], interactions=[rule])
+        return System(self.label, elements=[cells], interactions=[rule])
 
 
 class LangtonsAntSystem(BaseSystem):
     """Langton's ant, which builds a periodic highway after a chaotic transient.
 
-    It wanders chaotically for about 10,000 steps before it builds the highway. The system has the colors `cells.color`
-    and the ant `cells.ant`.
+    From a blank start it wanders chaotically for about 10,000 steps before it builds the highway, a cycle of 104 steps
+    that moves it two cells along a diagonal. The system has the ant `ant`, with its cell `ant.row` and `ant.column`,
+    its heading `ant.heading`, and the colours `ant.colors`, which a run records at every frame. On a torus the frames
+    hold arrays of the colours. On the unbounded plane, which `shape=None` gives, the ant never wraps and the frames
+    hold frozensets of the row and column of every black cell, so memory grows with the black cells and not with a
+    lattice. A step changes the cell of the ant alone, so long runs stay fast.
 
     Args:
         shape:
-            The number of rows and columns of the torus.
+            The number of rows and columns of the torus, or `None` for the unbounded plane.
+
+        colors:
+            The initial colours of the cells, or `None` for a blank start. On a torus they are an array of the shape
+            with 0 for white and 1 for black. On the plane they are a sequence of the row and column of every black
+            cell.
+
+        start:
+            The row and column of the initial cell of the ant, or `None` for the middle of the torus or the cell
+            `(0, 0)` of the plane.
 
         heading:
             The initial heading of the ant, 0 to 3 for north, east, south, and west.
@@ -325,50 +447,165 @@ class LangtonsAntSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    Raises:
+        ValidationError:
+            The colours are not 0 or 1 with the shape of the torus, the black cells of the plane are not pairs of
+            integers, or the start lies outside the torus.
+
+    References:
+        - Langton 1986
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LangtonsAntSystem
-        >>> int((LangtonsAntSystem((9, 9)).prepare().system_.elements[0].ant >= 0).sum())
-        1
+        >>> trajectory = LangtonsAntSystem(shape=(9, 9), until=2, dt=1).prepare().simulate()
+        >>> trajectory.get_values('ant.column').ravel().tolist()
+        [4, 5, 5]
+        >>> plane = LangtonsAntSystem(shape=None, until=2, dt=1).prepare().simulate()
+        >>> sorted(plane.get_values('ant.colors')[-1, 0])
+        [(0, 0), (0, 1)]
     """
 
-    field = 'computer_science/automata'
-    topics = ('lattice', 'ant', 'emergence')
-    references = ('Langton 1986',)
-    until = 11000
-    dt = 100
+    _topics = ('lattice', 'ant', 'emergence')
 
     def __init__(
         self,
-        shape: Sequence[int] = (80, 80),
         *,
+        shape: Sequence[int] | None = (80, 80),
+        colors: npt.ArrayLike | None = None,
+        start: Sequence[int] | None = None,
         heading: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 11000,
+        dt: float | None = 100,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
+        self.colors = colors
+        self.start = start
         self.heading = heading
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the colored cells and the ant on them."""
-        super()._prepare(context)
-        ant = np.full(tuple(self.shape), -1.0)
-        ant[self.shape[0] // 2, self.shape[1] // 2] = self.heading
-        cells = AntCellElement(
-            'cells',
-            color=np.zeros(ant.size),
-            ant=ant.ravel(),
-            space=LatticeSpace(tuple(self.shape)),
-        )
-        self.system_ = System(
+    def _get_colors(self) -> AnyArray:
+        """Return an object array that holds the initial colours of the torus or plane.
+
+        Returns:
+            colors:
+                One array of colours on a torus, or one set of black cells on the plane.
+
+        Raises:
+            ValidationError:
+                The colours are not 0 or 1 with the shape of the torus, or the black cells are not pairs of integers.
+        """
+        holder = np.empty(1, dtype=object)
+        if self.shape is None:
+            holder[0] = self._get_black_cells()
+            return holder
+        shape = tuple(self.shape)
+        colors = np.zeros(shape) if self.colors is None else np.asarray(self.colors)
+        if colors.shape != shape or not np.isin(colors, (0, 1)).all():
+            error_msg = (
+                f'The colors must be 0 or 1 with the shape {shape} of the torus, but they have the shape '
+                f'{colors.shape} and the values {np.unique(colors).tolist()}.'
+            )
+            raise ValidationError(error_msg)
+        holder[0] = colors.astype(np.uint8)
+        return holder
+
+    def _get_black_cells(self) -> frozenset[tuple[int, int]]:
+        """Return the row and column of every initial black cell of the plane.
+
+        Returns:
+            cells:
+                The black cells, as pairs of a row and a column.
+
+        Raises:
+            ValidationError:
+                The black cells are not pairs of integers.
+        """
+        cells = np.empty((0, 2), dtype=int) if self.colors is None else np.asarray(self.colors)
+        if cells.size == 0:
+            return frozenset()
+        if cells.shape != (len(cells), 2) or not np.issubdtype(cells.dtype, np.integer):
+            error_msg = (
+                'On the plane the colors must be the row and column of every black cell, pairs of integers, but they '
+                f'have the shape {cells.shape} and the type {cells.dtype}.'
+            )
+            raise ValidationError(error_msg)
+        return frozenset((row, column) for row, column in cells.tolist())
+
+    def _get_start(self) -> tuple[int, int]:
+        """Return the row and column of the initial cell of the ant.
+
+        Returns:
+            start:
+                The row and the column of the ant at the start.
+
+        Raises:
+            ValidationError:
+                The start lies outside the torus.
+        """
+        if self.shape is None:
+            row, column = (0, 0) if self.start is None else self.start
+            return int(row), int(column)
+        rows, columns = self.shape
+        row, column = (rows // 2, columns // 2) if self.start is None else self.start
+        if not (0 <= row < rows and 0 <= column < columns):
+            error_msg = f'The start {(row, column)} lies outside the torus of the shape {(rows, columns)}.'
+            raise ValidationError(error_msg)
+        return int(row), int(column)
+
+    def _build_system(self) -> System:
+        """Return the system of the ant on the coloured cells of a torus or of the plane."""
+        row, column = self._get_start()
+        ant = AntElement('ant', row=row, column=column, heading=int(self.heading), colors=self._get_colors())
+        return System(
             self.label,
-            elements=[cells],
-            interactions=[LangtonsAntInteraction('ant', target='cells')],
+            elements=[ant],
+            interactions=[LangtonsAntInteraction('move', target='ant')],
         )

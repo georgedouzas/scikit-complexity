@@ -6,22 +6,23 @@ The DC motor is built from components and a Lagrangian.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, RateLaw
 from ....core.components.laws.utils import step
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.mechanics import EulerLagrangeInteraction
 from ..common.electrical import (
     BranchInteraction,
@@ -38,6 +39,8 @@ POSITIVE = RealSet.open(0, oo)
 class InertiaElement(Element):
     """Rotating inertia of the angle `phi`, a coordinate of a Lagrangian.
 
+    The rotation of `DcMotorSystem` holds the moment of inertia and the viscous friction.
+
     Args:
         label:
             The label of the element, unique among the components of its system.
@@ -45,15 +48,9 @@ class InertiaElement(Element):
         phi:
             The initial angle, whose derivative `phi'` is the angular velocity.
 
-        J:
-            The moment of inertia.
-
-        b:
-            The coefficient of viscous friction.
-
     Examples:
         >>> from skcomplex.systems.engineering.mechatronics import InertiaElement
-        >>> InertiaElement('rotor', J=0.5).J
+        >>> InertiaElement('rotor', phi=0.5).phi
         0.5
     """
 
@@ -62,19 +59,16 @@ class InertiaElement(Element):
         label: str,
         *,
         phi: object = 0.0,
-        J: Annotated[object, POSITIVE] = 1.0,
-        b: Annotated[object, POSITIVE] = 1.0,
     ) -> None:
         super().__init__(label)
         self.phi = phi
-        self.J = J
-        self.b = b
 
 
 class TireInteraction(Interaction):
     """Tire spring between a wheel and a road that steps up to `height` at the time `at`.
 
-    The tire pushes the wheel with the force `kt (road - y)`, which accelerates the wheel divided by its mass.
+    The tire pushes the wheel with the force `kt (road - y)`, which accelerates the wheel divided by its mass, a
+    parameter of the suspension of the car, which holds the masses of both coordinates.
 
     Args:
         label:
@@ -87,7 +81,8 @@ class TireInteraction(Interaction):
             The name of the displacement of the wheel.
 
         mass:
-            The name of the mass of the wheel.
+            The parameter of another interaction that holds the mass of the wheel, as `'<interaction>.<name>'`,
+            such as `'suspension.m2'`.
 
         kt:
             The stiffness of the tire.
@@ -104,7 +99,7 @@ class TireInteraction(Interaction):
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -112,7 +107,7 @@ class TireInteraction(Interaction):
         *,
         target: Role,
         state: str = 'y2',
-        mass: str = 'm2',
+        mass: str = 'suspension.m2',
         kt: Annotated[float, POSITIVE] = 160000.0,
         height: float = 0.05,
         at: float = 0.5,
@@ -135,7 +130,7 @@ class TireInteraction(Interaction):
         super()._prepare(context)
         wheel, t = getattr(context.target, self.state), context.t
         force = context.kt * (step(t, context.at, context.height) - wheel)
-        self.laws_: list[BaseLaw] = [RateLaw(wheel.diff(t, 2), force / getattr(context.target, self.mass))]
+        self.laws_: list[BaseLaw] = [RateLaw(wheel.diff(t, 2), force / self._read_parameter(context, self.mass))]
 
 
 class MotorCouplingInteraction(BranchInteraction):
@@ -238,11 +233,37 @@ class DcMotorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fritzson 2015
 
     Examples:
         >>> from skcomplex.systems.engineering.mechatronics import DcMotorSystem
@@ -250,30 +271,44 @@ class DcMotorSystem(BaseSystem):
         0.3
     """
 
-    field = 'engineering/mechatronics'
-    topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
-    references = ('Fritzson 2015',)
-    until = 10.0
-    dt = 0.01
-    observables = (
+    _topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
+    _observables = (
         Observable('speed', _get_speed_of_rotor),
         Observable('current', _get_current_of_winding),
     )
 
     def __init__(
         self,
-        V: float = 12.0,
         *,
+        V: float = 12.0,
         R: float = 1.0,
         L: float = 0.5,
         k: float = 0.5,
         J: float = 0.1,
         b: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.V = V
         self.R = R
         self.L = L
@@ -281,27 +316,39 @@ class DcMotorSystem(BaseSystem):
         self.J = J
         self.b = b
 
+    def _check(self) -> None:
+        """Raise an error for a moment of inertia or a friction of the rotor that is not positive.
+
+        Raises:
+            ValidationError:
+                The moment of inertia `J` or the friction `b` is not positive, named in the message.
+        """
+        super()._check()
+        for name, value in (('J', self.J), ('b', self.b)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _get_rotor_lagrangian(s: SimpleNamespace) -> Expression:
         """Return the kinetic energy of the rotor."""
-        energy: Expression = s.target.J * s.target.phi.diff(s.t) ** 2 / 2
+        energy: Expression = s.J * s.target.phi.diff(s.t) ** 2 / 2
         return energy
 
     @staticmethod
     def _get_rotor_dissipation(s: SimpleNamespace) -> Expression:
         """Return the Rayleigh dissipation of the viscous friction of the rotor."""
-        dissipation: Expression = s.target.b * s.target.phi.diff(s.t) ** 2 / 2
+        dissipation: Expression = s.b * s.target.phi.diff(s.t) ** 2 / 2
         return dissipation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        return System(
             self.label,
             elements=[
                 *[Element(name, values={'v': 0.0}) for name in ('supply', 'middle', 'terminal', 'neutral')],
                 *[Element(name, values={'i': 0.0}) for name in ('source', 'coil', 'winding', 'earth')],
-                InertiaElement('rotor', J=self.J, b=self.b),
+                InertiaElement('rotor'),
             ],
             interactions=[
                 VoltageSourceInteraction('mains', a='supply', b='neutral', branch='source', V=self.V),
@@ -314,6 +361,7 @@ class DcMotorSystem(BaseSystem):
                     states='phi',
                     lagrangian=self._get_rotor_lagrangian,
                     dissipation=self._get_rotor_dissipation,
+                    params={'J': self.J, 'b': self.b},
                 ),
                 MotorCouplingInteraction(
                     'motor',
@@ -366,11 +414,37 @@ class QuarterCarSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Fritzson 2015
 
     Examples:
         >>> from skcomplex.systems.engineering.mechatronics import QuarterCarSystem
@@ -378,17 +452,13 @@ class QuarterCarSystem(BaseSystem):
         0.1
     """
 
-    field = 'engineering/mechatronics'
-    topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
-    references = ('Fritzson 2015',)
-    until = 10.0
-    dt = 0.005
-    observables = (Observable('energy', _get_spring_energy),)
+    _topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
+    _observables = (Observable('energy', _get_spring_energy),)
 
     def __init__(
         self,
-        height: float = 0.05,
         *,
+        height: float = 0.05,
         at: float = 0.5,
         m1: float = 250.0,
         m2: float = 30.0,
@@ -396,10 +466,28 @@ class QuarterCarSystem(BaseSystem):
         b: float = 1000.0,
         kt: float = 160000.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.005,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.height = height
         self.at = at
         self.m1 = m1
@@ -408,17 +496,17 @@ class QuarterCarSystem(BaseSystem):
         self.b = b
         self.kt = kt
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        car = Element('car', values={'y1': 0.0, 'y2': 0.0, 'm1': self.m1, 'm2': self.m2})
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        car = Element('car', values={'y1': 0.0, 'y2': 0.0})
         suspension = SpringDamperInteraction(
             'suspension',
             target='car',
             states=('y1', 'y2'),
-            masses=('m1', 'm2'),
+            m1=self.m1,
+            m2=self.m2,
             k=self.k,
             b=self.b,
         )
         tire = TireInteraction('tire', target='car', kt=self.kt, height=self.height, at=self.at)
-        self.system_ = System(self.label, elements=[car], interactions=[tire, suspension])
+        return System(self.label, elements=[car], interactions=[tire, suspension])

@@ -6,23 +6,22 @@ The module covers the fixed-energy sandpile, the Zhang sandpile, and branching a
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, either, where
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.avalanches import TopplingInteraction
 
 THRESHOLD = 4
@@ -107,7 +106,7 @@ class ToppleInteraction(Interaction):
         4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, threshold: int = 4) -> None:
         super().__init__(label)
@@ -127,7 +126,7 @@ class ToppleInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        neighborhood = RadiusNeighborhood(1, metric='manhattan', center=True)
+        neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         self.laws_ = [
             UpdateLaw(context.target.height, self._get_topple, neighborhood=neighborhood, label=self.label),
         ]
@@ -160,61 +159,91 @@ class FixedEnergySandpileSystem(BaseSystem):
         density:
             The mean number of grains per site.
 
-        random_state:
-            The seed or generator of the initial grains.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial grains.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Dickman, Vespignani, and Zapperi 1998
+        - Vespignani et al. 2000
+        - Gros 2015
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import FixedEnergySandpileSystem
-        >>> trajectory = FixedEnergySandpileSystem((8, 8), density=2.0).prepare().simulate(until=2)
+        >>> trajectory = FixedEnergySandpileSystem(shape=(8, 8), density=2.0, until=2).prepare().simulate()
         >>> trajectory.get_values('pile.height').shape
         (3, 64)
     """
 
-    field = 'physics/criticality'
-    topics = ('lattice', 'absorbing states', 'phase transition', 'conservation', 'sandpile')
-    references = ('Dickman, Vespignani, and Zapperi 1998', 'Vespignani et al. 2000', 'Gros 2015')
-    until = 500
-    dt = 1
-    observables = (Observable('activity', _get_active, group='pile'),)
+    _topics = ('lattice', 'absorbing states', 'phase transition', 'conservation', 'sandpile')
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
+        shape: Sequence[int] = (32, 32),
         density: float = 2.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('activity', _get_active, group='pile'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.density = density
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the pile, built from its model parameters.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the pile, built from its model parameters."""
         size = int(np.prod(self.shape))
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         grains = rng.integers(size, size=round(self.density * size))
         heights = np.bincount(grains, minlength=size).astype(float)
         space = LatticeSpace(tuple(self.shape), boundary='periodic')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[GrainSiteElement('pile', height=heights, space=space)],
             interactions=[ToppleInteraction('topple', target='pile', threshold=THRESHOLD)],
@@ -240,44 +269,80 @@ class ZhangSandpileSystem(BaseSystem):
         threshold:
             The energy at which a site relaxes, which is also the largest packet.
 
-        random_state:
-            The seed or generator of the initial energies.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the initial energies.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Zhang 1989
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import ZhangSandpileSystem
-        >>> ZhangSandpileSystem((8, 8)).prepare().system_.interactions[0].mode
+        >>> ZhangSandpileSystem(shape=(8, 8)).prepare().system_.interactions[0].relaxation
         'reset'
     """
 
-    field = 'physics/criticality'
-    topics = ('lattice', 'avalanches', 'power law', 'continuous energy', 'sandpile')
-    references = ('Zhang 1989', 'Jensen 2023')
-    until = 10000
-    dt = 100
+    _topics = ('lattice', 'avalanches', 'power law', 'continuous energy', 'sandpile')
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
+        shape: Sequence[int] = (32, 32),
         threshold: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10000,
+        dt: float | None = 100,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.shape = shape
         self.threshold = threshold
-        self.random_state = random_state
 
     @staticmethod
     def _load(packet: float, energies: Array, *, random: np.random.Generator, **kwargs: object) -> Array:
@@ -290,15 +355,9 @@ class ZhangSandpileSystem(BaseSystem):
         following[tuple(rng.integers(size) for size in energies.shape)] += rng.uniform(0.0, packet)
         return following
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the Zhang sandpile, a continuous sandpile whose unstable sites give away all their energy.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        energies = np.random.default_rng(self.random_state).uniform(0.0, self.threshold, size=tuple(self.shape))
+    def _build_system(self) -> System:
+        """Return the Zhang sandpile, a continuous sandpile whose unstable sites give away all their energy."""
+        energies = check_random_state(self.random_state).uniform(0.0, self.threshold, size=tuple(self.shape))
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         avalanche = TopplingInteraction(
             'avalanche',
@@ -306,10 +365,10 @@ class ZhangSandpileSystem(BaseSystem):
             state='energy',
             threshold=self.threshold,
             share=1 / 4,
-            mode='reset',
+            relaxation='reset',
             drive=partial(self._load, self.threshold),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[EnergySiteElement('pile', energy=energies.ravel(), space=space)],
             interactions=[avalanche],
@@ -321,15 +380,17 @@ class BranchingInteraction(Interaction):
 
     Every step, each of the `z` active sites of generation `g` makes two active sites of the next generation with the
     probability `p`. The avalanche ends at the last generation or with no active site. Then the `z` sites of the last
-    generation leave, `p` changes by `(1 - z) / N` with `N = 2^(generations + 1) - 1` sites, and a new avalanche starts
-    from one site.
+    generation leave, `sigma` takes their number, `p` changes by `(1 - z) / N` with `N = 2^(generations + 1) - 1`
+    sites, and a new avalanche starts from one site. Every avalanche is recorded as an `avalanche` event, whose profile
+    holds the active sites of every generation before the last.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The path of the tree, whose values are the probability `p`, the active sites `z`, and the generation `g`.
+            The path of the tree, whose values are the probability `p`, the active sites `z`, the generation `g`, and
+            the dissipation `sigma` of the last avalanche that ended.
 
         generations:
             The number of generations of the tree, at least 1.
@@ -340,7 +401,7 @@ class BranchingInteraction(Interaction):
         10
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, generations: int = 10) -> None:
         super().__init__(label)
@@ -367,9 +428,15 @@ class BranchingInteraction(Interaction):
         sites = 2 ** (self.generations + 1) - 1
         dissipated = where(tree.g >= self.generations, tree.z, 0)
         self.laws_ = [
-            UpdateLaw(tree.z, where(ends, 1, 2 * draw('children', 'binom', n=tree.z, p=tree.p))),
+            UpdateLaw(
+                tree.z,
+                where(ends, 1, 2 * draw('children', 'binom', n=tree.z, p=tree.p)),
+                activity=where(tree.g < self.generations, tree.z, 0),
+                label='avalanche',
+            ),
             UpdateLaw(tree.g, where(ends, 0, tree.g + 1)),
             UpdateLaw(tree.p, where(ends, tree.p + (1 - dissipated) / sites, tree.p)),
+            UpdateLaw(tree.sigma, where(ends, dissipated, tree.sigma)),
         ]
 
 
@@ -385,8 +452,10 @@ class SelfOrganizedBranchingSystem(BaseSystem):
     probability changes by `(1 - sigma) / N` with `N = 2^(generations + 1) - 1` sites. A supercritical `p` makes large
     dissipating avalanches that lower it, and a subcritical one lets energy accumulate, so `p` organizes itself to the
     critical value `p_c = 1 / 2`, where the branching ratio `2 p` is 1. The process advances one generation per step, so
-    a step is a time of the avalanche and avalanches follow each other without pause. The system has the probability
-    `tree.p`, the active sites `tree.z`, and the generation `tree.g`.
+    a step is a time of the avalanche and avalanches follow each other without pause. Every avalanche is recorded as an
+    `avalanche` event, whose profile holds the active sites of every generation before the last and whose size is
+    their sum. The system has the probability `tree.p`, the active sites `tree.z`, the generation `tree.g`, and the
+    dissipation `tree.sigma` of the last avalanche that ended.
 
     Args:
         p:
@@ -398,47 +467,85 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Zapperi, Lauritsen, and Stanley 1995
+        - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SelfOrganizedBranchingSystem
-        >>> SelfOrganizedBranchingSystem(0.4).prepare().system_.elements[0].values['p']
+        >>> SelfOrganizedBranchingSystem(p=0.4).prepare().system_.elements[0].values['p']
         0.4
+        >>> trajectory = SelfOrganizedBranchingSystem(p=0.5, random_state=0, until=100).prepare().simulate()
+        >>> trajectory.events[0].profile[0]
+        1
     """
 
-    field = 'physics/criticality'
-    topics = ('branching process', 'avalanches', 'mean field', 'self-organized criticality', 'stochastic')
-    references = ('Zapperi, Lauritsen, and Stanley 1995', 'Jensen 2023')
-    until = 30000
-    dt = 1
+    _topics = ('branching process', 'avalanches', 'mean field', 'self-organized criticality', 'stochastic')
 
     def __init__(
         self,
-        p: float = 0.3,
         *,
+        p: float = 0.3,
         generations: int = 10,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.p = p
         self.generations = generations
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the tree of the self-organized branching process.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the tree of the self-organized branching process."""
+        return System(
             self.label,
-            elements=[Element('tree', values={'p': self.p, 'z': 1, 'g': 0})],
+            elements=[Element('tree', values={'p': self.p, 'z': 1, 'g': 0, 'sigma': 0})],
             interactions=[BranchingInteraction('branching', target='tree', generations=self.generations)],
         )

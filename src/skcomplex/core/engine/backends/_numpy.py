@@ -6,25 +6,15 @@
 from collections.abc import Mapping
 from dataclasses import replace
 
-from ...components.laws import ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _SampleLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, NoiseKind, OrderKind
+from ..._tags import BackendTags, Tags
+from ...components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...enums import FormKind
 from ...errors import ValidationError
 from ...types import VectorFunction
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
-from ..problems._reduction_schedule_spec import ReductionScheduleSpec
-from ._base import BaseBackend
-from ._lowered_functions_spec import LoweredFunctionsSpec
-from ._support_spec import SupportSpec
+from ..problems._lowered_kernels import LoweredKernels, _BoundaryLaw
+from ..problems._neighborhood_kernel import _ReductionSchedule
+from ._base import BaseBackend, _LoweredFunctions
 
 
 class NumpyBackend(BaseBackend):
@@ -45,35 +35,42 @@ class NumpyBackend(BaseBackend):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.backends import NumpyBackend
         >>> from skcomplex.core.systems import System
-        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumpyBackend())
-        >>> system.prepare().simulate(until=0).problem.backend
+        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumpyBackend(), until=0)
+        >>> system.prepare().simulate().problem.backend
         'numpy'
     """
 
-    @classmethod
-    def _get_support(cls) -> SupportSpec:
-        """Return what the backend writes functions of.
-
-        It is the times, spaces, laws, noise, and orders.
-        """
-        return SupportSpec(
-            time={_ContinuousTime, _DiscreteTime, _StaticTime},
-            space={None, BaseSpace},
-            laws={
-                _BoundaryLaw,
-                EventLaw,
-                ConstraintLaw,
-                JumpLaw,
-                _LocalRuleLaw,
-                NoiseLaw,
-                BilinearLaw,
-                RateLaw,
-                _RuleLaw,
-                _SampleLaw,
-                UpdateLaw,
-            },
-            noise=frozenset(NoiseKind),
-            orders=frozenset(OrderKind),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do."""
+        return Tags(
+            'backend',
+            backend_tags=BackendTags(
+                time=frozenset({'continuous', 'discrete', 'static'}),
+                law_forms=frozenset(
+                    {
+                        'agent',
+                        'array',
+                        'flux',
+                        'linear program',
+                        'objective',
+                        'relaxation',
+                        'bilinear',
+                        'boundary',
+                        'constraint',
+                        'event',
+                        'jump',
+                        'lattice',
+                        'map',
+                        'noise',
+                        'rate',
+                        'renewal',
+                        'sampling',
+                    },
+                ),
+                noise=frozenset({'conserved', 'correlated', 'diagonal', 'fractional', 'shared'}),
+                orders=frozenset({'fractional', 'integer'}),
+                neighbor_sets=True,
+            ),
         )
 
     @classmethod
@@ -81,7 +78,7 @@ class NumpyBackend(BaseBackend):
         """Return the name of the backend that problems record."""
         return 'numpy'
 
-    def _run(self, inputs: LoweredKernelsSpec | None) -> None:
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels, evaluated with NumPy.
 
         Args:
@@ -93,11 +90,11 @@ class NumpyBackend(BaseBackend):
                 No kernels are passed.
         """
         if inputs is None:
-            error_msg = 'A backend runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `apply`.'
             raise ValidationError(error_msg)
         form, size, kernels = inputs.form, inputs.size, inputs.kernels
         boundary = kernels.get(_BoundaryLaw)
-        lowering = LoweredFunctionsSpec(
+        lowering = _LoweredFunctions(
             drift=(
                 BaseBackend._get_adding_function(kernels.get(RateLaw, []), size)
                 if form in (FormKind.ODE, FormKind.FRACTIONAL, FormKind.SDE, FormKind.STATIC)
@@ -132,10 +129,10 @@ class NumpyBackend(BaseBackend):
 
     @staticmethod
     def _copy_with_reductions(
-        lowering: LoweredFunctionsSpec,
-        reductions: ReductionScheduleSpec | None,
+        lowering: _LoweredFunctions,
+        reductions: _ReductionSchedule | None,
         kernels: Mapping[type, list[LawKernel]] | None = None,
-    ) -> LoweredFunctionsSpec:
+    ) -> _LoweredFunctions:
         """Return a lowering whose functions evaluate the reductions before their kernels.
 
         The reductions are evaluated at the state they receive.
@@ -170,7 +167,7 @@ class NumpyBackend(BaseBackend):
     def _get_wrapped(
         function: VectorFunction | None,
         kind: type,
-        reductions: ReductionScheduleSpec,
+        reductions: _ReductionSchedule,
         kernels: Mapping[type, list[LawKernel]] | None,
     ) -> VectorFunction | None:
         """Return a function that evaluates the reductions before it.

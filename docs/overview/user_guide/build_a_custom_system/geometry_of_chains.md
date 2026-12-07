@@ -23,7 +23,8 @@ The distance is 5.0, the hypotenuse of a right triangle with sides 3 and 4.
 
 ## The three kinds
 
-The argument `kind` picks the measure. The call is `chain_shape(source, kind='gyration', group=None, reference=None)`.
+The argument `kind` picks the measure. The call is `chain_shape(source, kind='gyration', kind_params=None,
+group=None)`, and `kind_params` holds the `reference` of `'rmsd'`.
 
 - `'gyration'` gives the radius of gyration per frame, the root mean square distance of the points from their centre.
 - `'end-to-end'` gives the distance between the first and the last point.
@@ -39,7 +40,7 @@ turn = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 moved = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.5]])
 frames = np.array([native, native @ turn, moved])
 (
-    chain_shape(frames, kind='rmsd', reference=native).values.round(3).tolist(),
+    chain_shape(frames, kind='rmsd', kind_params={'reference': native}).values.round(3).tolist(),
     chain_shape(frames, kind='gyration').values.round(3).tolist(),
     chain_shape(frames, kind='end-to-end').values.round(3).tolist(),
 )

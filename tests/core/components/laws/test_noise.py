@@ -11,7 +11,7 @@ from skcomplex.core.components.laws import NoiseLaw, RateLaw
 from skcomplex.core.components.laws.utils import laplacian
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, HeunSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -79,14 +79,20 @@ def _density(space, laws, values, **settings):
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
-@pytest.mark.parametrize('solver', [EulerMaruyamaSolver, HeunSolver])
+@pytest.mark.parametrize('method', ['euler-maruyama', 'heun'])
 @pytest.mark.parametrize('boundary', ['periodic', 'zero-flux'])
-def test_conserved_noise_keeps_total(backend, solver, boundary):
+def test_conserved_noise_keeps_total(backend, method, boundary):
     """Test that a field with only conserved noise keeps its total within 1e-9 relative over 1000 steps."""
     values = np.random.default_rng(0).random((8, 6))
     space = LatticeSpace((8, 6), boundary={'rho': boundary})
-    system = _density(space, _shake, {'rho': values, 'a': 0.5}, solver=solver(dt=0.01), backend=backend)
-    trajectory = system.simulate(until=10, random_state=0, dt=1.0)
+    system = _density(
+        space,
+        _shake,
+        {'rho': values, 'a': 0.5},
+        solver=SDESolver(method=method, dt=0.01),
+        backend=backend,
+    )
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=10, dt=1.0)
     sites = trajectory.get_values('f.rho').reshape(len(trajectory.times), -1)
     np.testing.assert_allclose(sites.sum(axis=1), values.sum(), rtol=1e-9)
     assert np.abs(sites[-1] - values.ravel()).min() > 0
@@ -95,8 +101,8 @@ def test_conserved_noise_keeps_total(backend, solver, boundary):
 def test_conserved_noise_has_site_variance_of_links():
     """Test that every site of a periodic lattice gains the variance `2 d (a / h)^2` per unit time."""
     space = LatticeSpace((16, 16), spacing=0.5)
-    system = _density(space, _shake, {'rho': 0.0, 'a': 0.5}, solver=EulerMaruyamaSolver(dt=0.05))
-    sites = system.simulate(until=4, random_state=0, dt=4.0).get_values('f.rho')[-1]
+    system = _density(space, _shake, {'rho': 0.0, 'a': 0.5}, solver=SDESolver(dt=0.05))
+    sites = system.set_params(random_state=0).prepare().simulate(until=4, dt=4.0).get_values('f.rho')[-1]
     assert sites.var() == pytest.approx(4 * (0.5 / 0.5) ** 2 * 4, rel=0.15)
 
 
@@ -104,9 +110,9 @@ def test_conserved_noise_has_site_variance_of_links():
 def test_conserved_noise_gives_flat_structure_factor():
     """Test that diffusion with conserved noise has the flat structure factor `T / D` and a fixed mean."""
     values = {'rho': 0.0, 'D': 1.0, 'T': 0.5}
-    system = _density(LatticeSpace((16, 16)), _diffuse, values, solver=EulerMaruyamaSolver(dt=0.01))
-    trajectory = system.simulate(until=1000, random_state=0, dt=1.0)
+    system = _density(LatticeSpace((16, 16)), _diffuse, values, solver=SDESolver(dt=0.01))
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=1000, dt=1.0)
     frames = trajectory.get_values('f.rho')[50:].reshape(-1, 16, 16)
-    factor = spectrum(frames, kind='structure-factor', frames=True)
+    factor = spectrum(frames, kind='structure-factor', kind_params={'per_frame': True})
     np.testing.assert_allclose(factor.power, 0.5, rtol=0.1)
     np.testing.assert_allclose(np.abs(np.fft.fftn(frames, axes=(1, 2))[:, 0, 0]) ** 2, 0.0, atol=1e-18)

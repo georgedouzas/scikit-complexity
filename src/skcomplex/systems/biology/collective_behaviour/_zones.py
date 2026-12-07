@@ -6,15 +6,13 @@ Agents couple to the other agents within priority zones around them, as fish and
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import ClassVar, cast
 
 import numpy as np
 import numpy.typing as npt
 
-from ....core.base import BaseSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
@@ -22,125 +20,25 @@ from ....core.errors import ValidationError
 from ....core.types import Array, Role
 
 REDUCTIONS = ('sum', 'mean')
+RADIUS_SIZE = 4
 
 
 type AgentCombination = Callable[[AgentViewProtocol, SystemViewProtocol, Array | None, int | None], npt.ArrayLike]
-
-
-@dataclass(frozen=True, eq=False)
-class RadiusSpec(BaseSpec):
-    """Term of the other agents within a radius of an agent.
-
-    It is reduced by a sum or a mean, with a priority. Every other agent within `radius` gives the vector
-    `function(agent, other, system)`, and the terms reduce by `reduce`. Among several radii, only the radii of the
-    highest priority that hold another agent count.
-
-    Args:
-        radius:
-            The radius, a number or the name of a parameter of the agent.
-
-        function:
-            The term of one other agent, a function of the agent, the other agent, and the system view that returns a
-            vector.
-
-        reduce:
-            `'sum'` or `'mean'`.
-
-        priority:
-            The priority of the radius, higher first.
-
-    Raises:
-        ValidationError:
-            The reduction is unknown, the function is not callable, or the radius is negative, raised when its owner
-            checks it.
-
-    Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import RadiusSpec
-        >>> RadiusSpec(2.0, lambda agent, other, system: (1.0, 0.0), reduce='mean').reduce
-        'mean'
-    """
-
-    radius: float | str
-    function: Callable[..., object]
-    reduce: str = 'sum'
-    priority: int = 0
-
-    def _check(self) -> None:
-        """Raise an error for an unknown reduction, a bad function, or a negative radius.
-
-        The function must be callable.
-
-        Raises:
-            ValidationError:
-                The reduction is unknown, the function is not callable, or the radius is negative.
-        """
-        if self.reduce not in REDUCTIONS:
-            error_msg = f'The reduction of a radius is {self.reduce!r}. Use one of {", ".join(REDUCTIONS)}.'
-            raise ValidationError(error_msg)
-        if not callable(self.function):
-            error_msg = f'The function of a radius must be callable, but it is {self.function!r}.'
-            raise ValidationError(error_msg)
-        if not isinstance(self.radius, str) and not self.radius >= 0:
-            error_msg = f'The radius is {self.radius!r}. Give a nonnegative number or the name of a parameter.'
-            raise ValidationError(error_msg)
-
-
-@dataclass(frozen=True)
-class ClampSpec(BaseSpec):
-    """Clamp of the change of a vector.
-
-    It bounds the largest angle the vector turns and its norm. Every bound is a number, the name of a parameter of the
-    agent, or `None` for no bound. The vector turns from its current direction toward its new one by at most
-    `max_angle`, keeping the new norm, and its norm is then clipped between `min_norm` and `max_norm`. A zero vector
-    stays zero.
-
-    Args:
-        max_angle:
-            The largest angle in radians the vector turns, or `None`.
-
-        min_norm:
-            The smallest norm, or `None`.
-
-        max_norm:
-            The largest norm, or `None`.
-
-    Raises:
-        ValidationError:
-            A bound is negative, raised when its owner checks it.
-
-    Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import ClampSpec
-        >>> ClampSpec(min_norm=0.5, max_norm='speed').max_norm
-        'speed'
-    """
-
-    max_angle: float | str | None = None
-    min_norm: float | str | None = None
-    max_norm: float | str | None = None
-
-    def _check(self) -> None:
-        """Raise an error for a negative bound.
-
-        Raises:
-            ValidationError:
-                A bound is negative.
-        """
-        for name, value in (('max_angle', self.max_angle), ('min_norm', self.min_norm), ('max_norm', self.max_norm)):
-            if value is not None and not isinstance(value, str) and not value >= 0:
-                error_msg = f'The bound {name} of a clamp is {value!r}. Give a nonnegative number, a name, or None.'
-                raise ValidationError(error_msg)
+type Radius = tuple[float | str, Callable[..., object], str, int]
+type Bound = float | str | None
 
 
 class ZoneCouplingInteraction(Interaction):
     """Coupling of every agent of a group to the other agents within priority zones.
 
-    Every agent runs the coupling in its own activation in the phase `phase`. Every `RadiusSpec` of `radii` gives the
-    vector `function(agent, other, system)` of every other agent of the source group, or of the target group, within
-    its radius, reduced by its sum or mean. Only the radii of the highest priority that hold another agent count, and
-    their reductions add up. The states `write` of the agent form a vector `v`, which becomes
-    `combine(agent, system, reduction, priority)`, or `v` plus the reduction by default, where `reduction` and
-    `priority` are `None` when no radius holds another agent. `clamp` then bounds the angle the vector turns and its
-    norm.
+    Every agent runs the coupling in its own activation in the phase `phase`. Every tuple
+    `(radius, function, reduce, priority)` of `radii` gives the vector `function(agent, other, system)` of every other
+    agent of the source group, or of the target group, within its radius, reduced by its sum or mean. Only the radii of
+    the highest priority that hold another agent count, and their reductions add up. The states `write` of the agent
+    form a vector `v`, which becomes `combine(agent, system, reduction, priority)`, or `v` plus the reduction by
+    default, where `reduction` and `priority` are `None` when no radius holds another agent. The vector then turns from
+    its current direction toward its new one by at most `max_angle`, keeping the new norm, and its norm is clipped
+    between `min_norm` and `max_norm`. A zero vector stays zero.
 
     Args:
         label:
@@ -160,27 +58,42 @@ class ZoneCouplingInteraction(Interaction):
             the vector plus the reduction.
 
         radii:
-            The terms over the radii around an agent.
+            The terms over the radii around an agent, tuples `(radius, function, reduce, priority)`. The radius is a
+            number or the name of a parameter of the interaction, the function of the agent, the other agent, and the
+            system view returns a vector, `reduce` is `'sum'` or `'mean'`, and the integer priority ranks the radii,
+            higher first.
 
-        clamp:
-            The clamp of the turn and the norm of the vector, or `None`.
+        max_angle:
+            The largest angle in radians the vector turns, a number, the name of a parameter of the interaction, or
+            `None` for no bound.
+
+        min_norm:
+            The smallest norm of the vector, a number, the name of a parameter of the interaction, or `None`.
+
+        max_norm:
+            The largest norm of the vector, a number, the name of a parameter of the interaction, or `None`.
 
         phase:
             The phase of the step the agents run in, or `None` for the default phase.
 
+        params:
+            The parameters that the radii and bounds name, by name, or `None` for none. A subclass takes them as
+            arguments instead.
+
     Raises:
         ValidationError:
-            The target is not one group, there is no radius, or a radius or the clamp is invalid, raised by `prepare`.
+            The target is not one group, there is no radius, a radius is invalid, or a bound is negative, raised by
+            `prepare`.
 
     Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import RadiusSpec, ZoneCouplingInteraction
-        >>> term = RadiusSpec(1.0, lambda agent, other, system: (0, 0))
-        >>> zones = ZoneCouplingInteraction('zones', target='fish', write=('vx', 'vy'), radii=(term,))
-        >>> zones.prepare().radii[0].radius
-        1.0
+        >>> from skcomplex.systems.biology.collective_behaviour import ZoneCouplingInteraction
+        >>> term = (1.0, lambda agent, other, system: (0, 0), 'mean', 0)
+        >>> zones = ZoneCouplingInteraction('zones', target='fish', write=('vx', 'vy'), radii=[term], max_norm=2.0)
+        >>> zones.prepare().max_norm
+        2.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def __init__(
         self,
@@ -190,34 +103,74 @@ class ZoneCouplingInteraction(Interaction):
         source: str | None = None,
         write: str | Sequence[str] = 'x',
         combine: AgentCombination | None = None,
-        radii: Sequence[RadiusSpec] = (),
-        clamp: ClampSpec | None = None,
+        radii: Sequence[Radius] = (),
+        max_angle: Bound = None,
+        min_norm: Bound = None,
+        max_norm: Bound = None,
         phase: str | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.source = source
         self.write = write
         self.combine = combine
         self.radii = radii
-        self.clamp = clamp
+        self.max_angle = max_angle
+        self.min_norm = min_norm
+        self.max_norm = max_norm
         self.phase = phase
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
-                The target is not one group, there is no radius, or a radius or the clamp is invalid.
+                The target is not one group, there is no radius, a radius is invalid, or a bound is negative.
         """
-        super()._check_arguments()
+        super()._check()
         if not self.radii or not isinstance(self.target, str):
             error_msg = f'The zone coupling {self.label!r} needs one group of agents and at least one radius.'
             raise ValidationError(error_msg)
-        for spec in self.radii:
-            spec._check()
-        if self.clamp is not None:
-            self.clamp._check()
+        for index, item in enumerate(self.radii):
+            self._check_radius(index, item)
+        for name, value in (('max_angle', self.max_angle), ('min_norm', self.min_norm), ('max_norm', self.max_norm)):
+            if value is not None and not isinstance(value, str) and not value >= 0:
+                error_msg = (
+                    f'The {name} of the zone coupling {self.label!r} is {value!r}. Give a nonnegative number, the name '
+                    'of a parameter, or None.'
+                )
+                raise ValidationError(error_msg)
+
+    def _check_radius(self, index: int, item: object) -> None:
+        """Raise an error for a radius tuple of a bad length, reduction, function, or radius.
+
+        Args:
+            index:
+                The position of the tuple in `radii`.
+
+            item:
+                The tuple of the radius.
+
+        Raises:
+            ValidationError:
+                The tuple has not four items, the reduction is unknown, the function is not callable, or the
+                radius is negative.
+        """
+        where = f'The item {index} of the radii of the zone coupling {self.label!r}'
+        if not isinstance(item, tuple) or len(item) != RADIUS_SIZE:
+            error_msg = f'{where} is {item!r}. Give a tuple (radius, function, reduce, priority).'
+            raise ValidationError(error_msg)
+        radius, function, reduce, _ = item
+        if reduce not in REDUCTIONS:
+            error_msg = f'{where} has the reduction {reduce!r}. Use one of {", ".join(REDUCTIONS)}.'
+            raise ValidationError(error_msg)
+        if not callable(function):
+            error_msg = f'{where} has a function that is not callable, {function!r}.'
+            raise ValidationError(error_msg)
+        if not isinstance(radius, str) and not radius >= 0:
+            error_msg = f'{where} has the radius {radius!r}. Give a nonnegative number or the name of a parameter.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that updates every agent.
@@ -230,9 +183,9 @@ class ZoneCouplingInteraction(Interaction):
         self.laws_ = [UpdateLaw(context.target, self._update_member, phase=self.phase)]
 
     @staticmethod
-    def _get_bound(agent: AgentViewProtocol, bound: float | str) -> float:
-        """Return a bound given as a number or as the name of a parameter of the agent."""
-        return float(cast(float, getattr(agent, bound))) if isinstance(bound, str) else float(bound)
+    def _get_bound(system: SystemViewProtocol, bound: float | str) -> float:
+        """Return a bound given as a number or as the name of a parameter of the interaction."""
+        return float(system.get_parameter(bound)) if isinstance(bound, str) else float(bound)
 
     def _get_agent_reduction(
         self,
@@ -246,17 +199,16 @@ class ZoneCouplingInteraction(Interaction):
         groups = set(system.get_groups(self.source if self.source is not None else 'target'))
         found: dict[float, list[AgentViewProtocol]] = {}
         levels: dict[int, list[Array]] = {}
-        for spec in self.radii:
-            radius = self._get_bound(agent, spec.radius)
+        for item in self.radii:
+            bound, function, reduce, rank = item
+            radius = self._get_bound(system, bound)
             if radius not in found:
                 found[radius] = [other for other in agent.get_neighbors(radius=radius) if other.group in groups]
             others = found[radius]
             if not others:
                 continue
-            terms = np.array([np.asarray(spec.function(agent, other, system), dtype=float) for other in others])
-            levels.setdefault(spec.priority, []).append(
-                terms.mean(axis=0) if spec.reduce == 'mean' else terms.sum(axis=0),
-            )
+            terms = np.array([np.asarray(function(agent, other, system), dtype=float) for other in others])
+            levels.setdefault(rank, []).append(terms.mean(axis=0) if reduce == 'mean' else terms.sum(axis=0))
         if not levels:
             return None, None
         priority = max(levels)
@@ -281,18 +233,15 @@ class ZoneCouplingInteraction(Interaction):
         normal = normal / np.linalg.norm(normal)
         return norm * (np.cos(max_angle) * facing + np.sin(max_angle) * normal)
 
-    def _get_clamped(self, agent: AgentViewProtocol, current: Array, value: Array) -> Array:
+    def _get_clamped(self, system: SystemViewProtocol, current: Array, value: Array) -> Array:
         """Return a new vector with its turn and its norm clamped."""
-        clamp = self.clamp
-        if clamp is None:
-            return value
-        if clamp.max_angle is not None:
-            value = self._turn(current, value, self._get_bound(agent, clamp.max_angle))
+        if self.max_angle is not None:
+            value = self._turn(current, value, self._get_bound(system, self.max_angle))
         norm = float(np.linalg.norm(value))
         if norm == 0:
             return value
-        low = 0.0 if clamp.min_norm is None else self._get_bound(agent, clamp.min_norm)
-        high = np.inf if clamp.max_norm is None else self._get_bound(agent, clamp.max_norm)
+        low = 0.0 if self.min_norm is None else self._get_bound(system, self.min_norm)
+        high = np.inf if self.max_norm is None else self._get_bound(system, self.max_norm)
         return value * min(max(norm, low), high) / norm
 
     def _update_member(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -310,5 +259,5 @@ class ZoneCouplingInteraction(Interaction):
             value = np.asarray(combine(agent, system, reduction, priority), dtype=float)
         else:
             value = current if reduction is None else current + reduction
-        for name, item in zip(names, self._get_clamped(agent, current, value), strict=True):
+        for name, item in zip(names, self._get_clamped(system, current, value), strict=True):
             agent.set_value(name, float(item))

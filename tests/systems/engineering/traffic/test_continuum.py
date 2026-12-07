@@ -21,11 +21,11 @@ def test_lighthill_whitham_richards_shock_speed():
 
 def test_payne_conserves_cars_and_keeps_equilibrium():
     """Test that the Payne system conserves the cars and keeps uniform flow at the equilibrium speed."""
-    trajectory = PayneSystem(50).prepare().simulate(until=0.5, dt=0.1)
+    trajectory = PayneSystem(n_cells=50).prepare().simulate(until=0.5, dt=0.1)
     assert trajectory.get_values('road.rho').sum(axis=1) == pytest.approx(
         np.full(6, trajectory.get_values('road.rho')[0].sum()),
     )
-    uniform = PayneSystem(50, bump=0.0).prepare().simulate(until=0.5, dt=0.1)
+    uniform = PayneSystem(n_cells=50, bump=0.0).prepare().simulate(until=0.5, dt=0.1)
     assert np.ptp(uniform.get_values('road.q')[-1]) < 1e-12
 
 
@@ -54,3 +54,18 @@ def test_gkt_traffic_forms_stop_and_go_waves_at_unstable_densities():
         shifts.append((shift - 200 if shift > 100 else shift) * spacing)
     velocity = np.mean(shifts) / (lag / 60)
     assert -25.0 <= velocity <= -10.0
+
+
+def test_continuum_roads_hold_their_parameters_on_the_interactions():
+    """Test that the speeds, densities, and times are parameters of the interactions, set by nested name."""
+    lighthill = LighthillWhithamRichardsSystem(n_cells=20, vmax=2.0).prepare().system_
+    assert lighthill.get_params()['density__vmax'] == 2.0
+    assert 'road__vmax' not in lighthill.get_params()
+    payne = PayneSystem(n_cells=20, tau=0.25).prepare().system_.get_params()
+    assert (payne['flow__tau'], payne['flow__rho_max']) == (0.25, 1.0)
+    kerner = KernerKonhauserSystem(n_cells=20, c0=0.5).prepare().system_.get_params()
+    assert (kerner['flow__c0'], kerner['relaxation__V0'], kerner['viscosity__mu']) == (0.5, 1.0, 0.2)
+    gkt = GktTrafficSystem(n_cells=20, gamma=1.0).prepare().system_
+    assert gkt.get_params()['flow__gamma'] == 1.0
+    still = lighthill.set_params(density__vmax=0.0).prepare().simulate(until=0.2, dt=0.1).get_values('road.rho')
+    np.testing.assert_allclose(still[-1], still[0])

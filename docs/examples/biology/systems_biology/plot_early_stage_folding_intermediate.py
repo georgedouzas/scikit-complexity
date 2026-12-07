@@ -26,7 +26,9 @@ from skcomplex.systems.biology.systems_biology import (
 SYSTEM = 'early_stage_folding_intermediate'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = EarlyStageFoldingIntermediateSystem().prepare().simulate(observers=[observer], random_state=0, until=299)
+trajectory = (
+    EarlyStageFoldingIntermediateSystem(until=299).set_params(random_state=0).prepare().simulate(observers=[observer])
+)
 
 # %%
 # Projection and sampled cells
@@ -38,7 +40,7 @@ trajectory = EarlyStageFoldingIntermediateSystem().prepare().simulate(observers=
 structure = read_structure('5PTI')
 names, native = read_native_pairs(structure)
 path = EllipsePath().prepare()
-projected = path.run(native).angles_
+projected = path.apply(native).angles_
 curve = path.read_points(np.linspace(0, 2 * np.pi, 400))
 probabilities = read_cell_probabilities()
 residues = [residue for _, _, residue in structure.residues]

@@ -10,33 +10,28 @@ import numpy as np
 import numpy.typing as npt
 from scipy import fft
 
-from ..engine.runtime import Trajectory
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_real, _read_snapshots
+from ._base import _read_real, _read_snapshots, _validate_source
 from .types import DataSource
 
 MIN_LINE_POINTS = 2
 FIT_POINTS = 20
-TAGS = AnalysisTags(DataKind.AGENTS)
 
 
 @dataclass(frozen=True)
 class DisplacementResult:
     """A result of `displacement`, the mean squared distance travelled over every lag.
 
-    It holds the positions, the lags, the mean squared distance at every lag, the exponent of its growth with the lag, 1
+    It holds the lags, the mean squared distance at every lag, the exponent of its growth with the lag, 1
     for plain diffusion and 2 for straight flight, and the diffusion coefficient. It reports how molecules spread in a
     fluid, how cells crawl in a tissue, and how animals forage.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        positions:
-            The unwrapped positions, frames by particles by dimensions.
-
         lags:
             The lags in time.
 
@@ -61,13 +56,13 @@ class DisplacementResult:
         1.0
     """
 
-    positions: Array
     lags: Array
     msd: Array
     exponent: float
     diffusion: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents')))
 def displacement(
     source: DataSource,
     *,
@@ -104,7 +99,7 @@ def displacement(
 
     Returns:
         result:
-            The positions, the mean squared displacement at every lag, its exponent, and the diffusion coefficient.
+            The mean squared displacement at every lag, its exponent, and the diffusion coefficient.
 
     Raises:
         AnalysisError:
@@ -121,13 +116,14 @@ def displacement(
         >>> round(displacement(walks).exponent, 1)
         1.0
     """
+    _validate_source(displacement, source)
     if dt <= 0:
         error_msg = f'displacement has dt={dt!r}. Use a positive time step.'
         raise AnalysisError(error_msg)
     if lags is not None and min(lags, default=1) < 1:
         error_msg = f'displacement has lags={lags!r}. Use lags of 1 frame or more.'
         raise AnalysisError(error_msg)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         read = _read_snapshots(source, group).positions
         if read is None:
             error_msg = f'The agents of {group or "the first group"} have no positions. Use agents in a space.'
@@ -142,9 +138,9 @@ def displacement(
     slope = float(np.polyfit(all_lags[chosen], msd[chosen], 1)[0])
     diffusion = slope / (2 * positions.shape[2])
     if lags is None:
-        return DisplacementResult(positions, all_lags, msd, exponent, diffusion)
+        return DisplacementResult(all_lags, msd, exponent, diffusion)
     steps = np.asarray(lags, dtype=int)
-    return DisplacementResult(positions, steps * dt, msd[steps - 1], exponent, diffusion)
+    return DisplacementResult(steps * dt, msd[steps - 1], exponent, diffusion)
 
 
 def _get_msd(positions: Array) -> Array:

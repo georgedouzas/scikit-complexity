@@ -5,7 +5,7 @@
 
 from .....core.components.laws import BaseLaw
 from .....core.engine.compile import OperatorCompiler
-from .....core.engine.problems import BaseProblemSpec
+from .....core.engine.problems import BaseProblem
 from .....core.engine.types import Dissipators, Generators
 from ._dissipator import DissipatorLaw
 from ._generator import GeneratorLaw
@@ -35,7 +35,7 @@ class QuantumCompiler(OperatorCompiler):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QuantumCompiler, QubitElement
-        >>> compiler = QuantumCompiler().prepare(System(elements=[QubitElement('q')])).run()
+        >>> compiler = QuantumCompiler().prepare(System(elements=[QubitElement('q')])).apply()
         >>> compiler.problem_.dimensions, type(compiler.solver_).__name__
         ((2,), 'LindbladSolver')
     """
@@ -69,7 +69,7 @@ class QuantumCompiler(OperatorCompiler):
         else:
             super()._add_law(law, owner, generators, dissipators)
 
-    def _get_solver(self, problem: BaseProblemSpec) -> object:
+    def _get_solver(self, problem: BaseProblem) -> object:
         """Return `LindbladSolver`, the default solver of quantum systems.
 
         Args:

@@ -23,7 +23,7 @@ def _names(analyses: list) -> set[tuple[str, str | None]]:
 
 def test_discovery_of_a_lattice_system():
     """Test that an Ising system lists the structure factor, correlation length, clusters, and variance-mean law."""
-    discovery = _discover(IsingSystem(size=16).prepare().system_)
+    discovery = _discover(IsingSystem(shape=16).prepare().system_)
     assert discovery.kinds == ['field']
     assert {
         ('spectrum', 'structure-factor'),
@@ -37,7 +37,7 @@ def test_discovery_of_a_lattice_system():
 
 def test_discovery_of_a_system_with_several_kinds():
     """Test that an agent system on a lattice that records reporters lists agent, field, and series analyses."""
-    discovery = _discover(PheromoneForagingSystem().prepare().simulate(until=2, random_state=0))
+    discovery = _discover(PheromoneForagingSystem(random_state=0).prepare().simulate(until=2))
     assert discovery.kinds == ['agents', 'field', 'series']
     assert ('spectrum', 'structure-factor') in _names(discovery.analyses['field'])
     assert ('spectrum', 'power') in _names(discovery.analyses['series'])
@@ -45,7 +45,7 @@ def test_discovery_of_a_system_with_several_kinds():
 
 def test_discovery_of_an_agent_system():
     """Test that a Vicsek trajectory lists the alignment, nearest-neighbour, and displacement analyses under agents."""
-    discovery = _discover(VicsekSystem().prepare().simulate(until=3, random_state=0))
+    discovery = _discover(VicsekSystem(random_state=0).prepare().simulate(until=3))
     agents = discovery.analyses['agents']
     assert {('alignment', 'mean-vector'), ('neighbors', 'distances'), ('displacement', None)} <= _names(agents)
 
@@ -74,7 +74,7 @@ def test_discovered_analyses_run_on_arrays_without_a_simulation():
 
 def test_discovery_of_a_jump_path():
     """Test that a jump path lists Markov analyses, which run on its states."""
-    trajectory = PoissonProcessSystem(n_processes=1).prepare().simulate(30.0, random_state=0)
+    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
     discovery = _discover(trajectory)
     assert 'path' in discovery.kinds
     assert any(item.func is markov for item in discovery.analyses['path'])
@@ -86,7 +86,7 @@ def test_discovery_of_a_jump_path():
 def test_discovery_leaves_out_analyses_whose_tags_the_system_lacks():
     """Test that the Lyapunov exponents are listed for a deterministic system and left out for a stochastic one."""
     deterministic = applicable_analyses(LogisticGrowthSystem().prepare().simulate(until=5.0))
-    stochastic = applicable_analyses(OnOffIntermittencySystem().prepare().simulate(5.0, random_state=0))
+    stochastic = applicable_analyses(OnOffIntermittencySystem(random_state=0).prepare().simulate(5.0))
     assert ('lyapunov', 'largest') in _names(deterministic.analyses['series'])
     assert ('lyapunov', 'largest') not in _names(stochastic.analyses['series'])
     assert ('entropy', 'permutation') in _names(stochastic.analyses['series'])
@@ -101,3 +101,9 @@ def test_discovery_lists_only_core_analyses():
         function.__name__ in analysis.__all__ and getattr(analysis, function.__name__) is function
         for function in functions
     )
+
+
+def test_discovery_of_an_array_of_series_lists_the_correlation_network():
+    """Test that the series of a plain array offer the correlation network."""
+    analyses = _discover(np.random.default_rng(0).standard_normal((100, 4))).analyses['series']
+    assert ('correlation_network', 'significance') in _names(analyses)

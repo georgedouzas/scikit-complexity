@@ -7,7 +7,7 @@ Self-propelled particles align their headings when they meet.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -16,8 +16,7 @@ from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 from scipy.spatial import KDTree
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -25,7 +24,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 
 
 class FlockerView(AgentViewProtocol, Protocol):
@@ -62,7 +61,7 @@ class FlockerElement(Element):
         theta:
             The initial heading, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -74,7 +73,7 @@ class FlockerElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'theta', 'color_range': (0.0, 2 * math.pi)})
+    _visual = ('agents', {'color_by': 'theta', 'color_range': (0.0, 2 * math.pi)})
 
     def __init__(
         self,
@@ -83,10 +82,10 @@ class FlockerElement(Element):
         x: object = 0.0,
         y: object = 0.0,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.theta = theta
@@ -130,9 +129,9 @@ class BinaryCollisionsInteraction(Interaction):
         0.5
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -161,9 +160,9 @@ class BinaryCollisionsInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.fly)]
+        self.laws_ = [UpdateLaw(context, self._fly)]
 
-    def fly(self, system: SystemView) -> None:
+    def _fly(self, system: SystemView) -> None:
         """Move the particles for one unit of time.
 
         Every substep has self-diffusion and collisions.
@@ -178,7 +177,7 @@ class BinaryCollisionsInteraction(Interaction):
         headings = np.array([agent.theta for agent in agents], dtype=np.float64)
         speed, lam, sigma, d0 = (system.get_parameter(name) for name in ('speed', 'lam', 'sigma', 'd0'))
         substeps = max(1, round(system.get_parameter('substeps')))
-        tau, rng = 1.0 / substeps, system.rng
+        tau, rng = 1.0 / substeps, system.random_state
         touching = KDTree(positions, boxsize=size).query_pairs(d0)
         for _ in range(substeps):
             positions = np.mod(positions + speed * tau * np.column_stack([np.cos(headings), np.sin(headings)]), size)
@@ -255,51 +254,88 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         substeps:
             The number of substeps per unit of time.
 
-        random_state:
-            The seed or generator of the uniform initial positions and headings.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the uniform initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin, Droz, and Grégoire 2006
+        - Bertin, Droz, and Grégoire 2009
+        - Bertin 2021
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BinaryCollisionFlockingSystem
-        >>> BinaryCollisionFlockingSystem(10).prepare().system_.interactions[0].sigma
+        >>> BinaryCollisionFlockingSystem(n_particles=10).prepare().system_.interactions[0].sigma
         0.3
     """
 
-    field = 'physics/active_matter'
-    topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
-    references = ('Bertin, Droz, and Grégoire 2006', 'Bertin, Droz, and Grégoire 2009', 'Bertin 2021')
-    until = 200
-    dt = 1
-    observables = (
-        Observable('mean_cos', _get_cosine, group='birds'),
-        Observable('mean_sin', _get_sine, group='birds'),
-        Observable('polarization', _get_polarization),
-    )
+    _topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         size: float = 20.0,
         speed: float = 1.0,
         lam: float = 1.0,
         sigma: float = 0.3,
         d0: float = 0.5,
         substeps: int = 10,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (
+            Observable('mean_cos', _get_cosine, group='birds'),
+            Observable('mean_sin', _get_sine, group='birds'),
+            Observable('polarization', _get_polarization),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.n_particles = n_particles
         self.size = size
         self.speed = speed
@@ -307,17 +343,10 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         self.sigma = sigma
         self.d0 = d0
         self.substeps = substeps
-        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of self-propelled particles that flock through aligning binary collisions.
-
-        Args:
-            context:
-                The observables to compile with the problem, or `None` for none.
-        """
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    def _build_system(self) -> System:
+        """Return the system of self-propelled particles that flock through aligning binary collisions."""
+        rng = check_random_state(self.random_state)
         headings = rng.uniform(0.0, 2 * math.pi, self.n_particles)
         positions = rng.uniform(0.0, self.size, (self.n_particles, 2))
         birds = FlockerElement(
@@ -325,7 +354,7 @@ class BinaryCollisionFlockingSystem(BaseSystem):
             x=positions[:, 0],
             y=positions[:, 1],
             theta=headings,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         collisions = BinaryCollisionsInteraction(
@@ -337,4 +366,4 @@ class BinaryCollisionFlockingSystem(BaseSystem):
             d0=self.d0,
             substeps=float(self.substeps),
         )
-        self.system_ = System(self.label, elements=[birds], interactions=[collisions])
+        return System(self.label, elements=[birds], interactions=[collisions])
