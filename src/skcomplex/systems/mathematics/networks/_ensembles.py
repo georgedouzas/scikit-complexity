@@ -27,13 +27,16 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ..common.networks import NetworkNodeElement
 from ..common.networks._regulated_node import ACTIVITY_VISUAL
 from ..common.networks._vertex import DEGREE_VISUAL
 
 ENSEMBLES = ('erdos_renyi', 'watts_strogatz', 'newman_watts')
 STRATEGIES = ('random', 'targeted')
+REMOVALS: dict[str, dict[str, object]] = {'gradual': {'rate': 0.01}, 'once': {}}
+REMOVAL_KEYS = {'gradual': ('rate',), 'once': ('keep',)}
+MATRIX_DIMENSIONS = 2
 
 
 class DependentNodeElement(Element):
@@ -234,9 +237,10 @@ class FailingElement(Element):
 class AttackInteraction(Interaction):
     """Removal of the nodes of a network by random failures or by an attack on the nodes of the largest degree.
 
-    The degree of every node is read from the edges at the start of every step. Under random failures every node fails
-    with the probability `rate` per step, and under a targeted attack the nodes of the largest degree are removed, one
-    degree class per step.
+    The degree of every node is read from the edges at the start of every step. Under the gradual removal every node
+    fails with the probability `rate` per step under random failures, and under a targeted attack the nodes of the
+    largest degree are removed, one degree class per step. Under the removal once every node is removed in the first
+    step with the probability `1 - keep`, and no node is removed later.
 
     Args:
         label:
@@ -245,26 +249,59 @@ class AttackInteraction(Interaction):
         target:
             The nodes whose degrees the interaction sets and that fail.
 
-        rate:
-            The probability that a node fails in a step under random failures.
+        strategy:
+            `'random'` for random failures or `'targeted'` for attacks on the largest degree, read by the gradual
+            removal.
 
-        targeted:
-            Whether the nodes of the largest degree are attacked, in place of random failures.
+        removal:
+            `'gradual'` for removals at every step or `'once'` for one removal in the first step.
+
+        rate:
+            The probability that a node fails in a step under random failures and the gradual removal.
+
+        keep:
+            The probability that a node is kept under the removal once, one per node or shared.
+
+    Raises:
+        ValidationError:
+            The strategy or the removal is unknown.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import AttackInteraction
-        >>> AttackInteraction('removal', targeted=False).targeted
-        False
+        >>> AttackInteraction('removal', strategy='random', removal='once', keep=0.5).removal
+        'once'
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role = 'nodes', rate: float = 0.01, targeted: bool = True) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'nodes',
+        strategy: str = 'targeted',
+        removal: str = 'gradual',
+        rate: float = 0.01,
+        keep: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed(0, 1)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.strategy = strategy
+        self.removal = removal
         self.rate = rate
-        self.targeted = targeted
+        self.keep = keep
+
+    def _check(self) -> None:
+        """Raise an error for an unknown strategy or removal.
+
+        Raises:
+            ValidationError:
+                The strategy or the removal is unknown.
+        """
+        super()._check()
+        self._check_variant('strategy', self.strategy, STRATEGIES)
+        self._check_variant('removal', self.removal, tuple(REMOVALS))
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the degrees and the removals as the laws.
@@ -275,7 +312,12 @@ class AttackInteraction(Interaction):
         """
         super()._prepare(context)
         degree = neighbors(1)
-        removal = where(degree - reduction(degree, kind='max') >= 0, 1, 0) if self.targeted else context.rate
+        if self.removal == 'once':
+            removal = where(context.t <= 0, 1 - context.keep, 0)
+        elif self.strategy == 'targeted':
+            removal = where(degree - reduction(degree, kind='max') >= 0, 1, 0)
+        else:
+            removal = context.rate
         self.laws_: list[BaseLaw] = [
             UpdateLaw(context.target.degree, degree),
             UpdateLaw(None, removal, request='remove-node'),
@@ -283,18 +325,26 @@ class AttackInteraction(Interaction):
 
 
 class NetworkAttackSystem(BaseSystem):
-    """Failures or attacks on a scale-free network.
+    """Failures or attacks on a network, by default a scale-free one.
 
-    The network is robust to random failures but fragile to attacks on hubs.
+    A scale-free network is robust to random failures but fragile to attacks on hubs.
 
-    The network is a Barabási-Albert graph. Under random failures every node fails with probability `rate` per step, and
-    the giant component shrinks slowly. Under a targeted attack the nodes of the largest degree are removed every step,
-    and the giant component breaks up after a few percent of the nodes are gone. The system has the groups `nodes` and
-    `links`.
+    The network is the given graph, or a Barabási-Albert graph. Under the gradual removal, random failures remove every
+    node with the probability `rate` per step, and the giant component of a scale-free network shrinks slowly, while a
+    targeted attack removes the nodes of the largest degree every step, and the giant component breaks up after a few
+    percent of the nodes are gone. Under the removal once, every node is kept with the probability `keep` and the others
+    are removed in the first step, which is site percolation, or a targeted attack removes the share `1 - keep` of the
+    nodes of the largest degree in the first step. The network of every later frame is the kept subgraph. The system has
+    the groups `nodes` and `links`.
 
     Args:
+        graph:
+            The undirected NetworkX graph or the symmetric adjacency matrix, or `None` for the Barabási-Albert graph of
+            `n_nodes` and `edges`. Its nodes are numbered in its order, the given graph is not changed, and `clone`
+            copies it.
+
         n_nodes:
-            The number of nodes.
+            The number of nodes of the Barabási-Albert graph.
 
         edges:
             The number of edges every node of the Barabási-Albert graph joins with.
@@ -302,8 +352,16 @@ class NetworkAttackSystem(BaseSystem):
         strategy:
             `'random'` for random failures or `'targeted'` for attacks on the largest degree.
 
-        rate:
-            The probability that a node fails in a step under random failures.
+        removal:
+            `'gradual'` for removals at every step or `'once'` for one removal in the first step.
+
+        removal_params:
+            The settings of the removal, or `None` for its defaults. The gradual removal takes `rate`, the probability
+            that a node fails in a step under random failures, `0.01` by default, and no setting under a targeted
+            attack. The removal once takes `keep`, required: the probability that a node is kept, a float, a dict of
+            the probability by the initial degree, or a function of the initial degree, and a float only under a
+            targeted attack, for the share of the nodes kept. A dict can be pickled for parallel runs, and a lambda
+            cannot.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -339,17 +397,29 @@ class NetworkAttackSystem(BaseSystem):
 
     Raises:
         ValidationError:
-            The strategy is unknown.
+            The graph is directed or the matrix is not square and symmetric, the strategy or the removal is unknown,
+            `removal_params` is no dict, holds a setting the removal does not take, lacks `keep` under the removal
+            once, or holds `rate` under a targeted attack, or `keep` is no probability, is no float under a targeted
+            attack, or lacks a degree of the graph.
 
     References:
         - Albert, Jeong, and Barabási 2000
         - Cohen et al. 2000
+        - Callaway et al. 2000
         - Ramasco 2020
 
     Examples:
+        >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
         >>> trajectory = NetworkAttackSystem(n_nodes=50, random_state=0, until=3).prepare().simulate()
         >>> int(trajectory.get_network(-1).nodes.size) < 50
+        True
+        >>> graph = nx.gnp_random_graph(200, 0.02, seed=1)
+        >>> system = NetworkAttackSystem(
+        ...     graph=graph, strategy='random', removal='once', removal_params={'keep': 0.4}, random_state=0, until=2
+        ... )
+        >>> trajectory = system.prepare().simulate()
+        >>> 50 < int(trajectory.get_network(1).nodes.size) < 110
         True
     """
 
@@ -358,10 +428,12 @@ class NetworkAttackSystem(BaseSystem):
     def __init__(
         self,
         *,
+        graph: nx.Graph | npt.ArrayLike | None = None,
         n_nodes: int = 300,
         edges: int = 2,
         strategy: str = 'targeted',
-        rate: float = 0.01,
+        removal: str = 'gradual',
+        removal_params: Mapping[str, object] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100,
@@ -385,24 +457,149 @@ class NetworkAttackSystem(BaseSystem):
             backend=backend,
             backend_params=backend_params,
         )
+        self.graph = graph
         self.n_nodes = n_nodes
         self.edges = edges
         self.strategy = strategy
-        self.rate = rate
+        self.removal = removal
+        self.removal_params = removal_params
 
-    def _build_system(self) -> System:
-        """Return the system of the Barabási-Albert network and the removal of its nodes.
+    def _check(self) -> None:
+        """Raise an error for a graph, a strategy, a removal, or settings of the removal the system cannot take.
 
         Raises:
             ValidationError:
-                The strategy is unknown.
+                The graph is directed or the matrix is not square and symmetric, the strategy or the removal is
+                unknown, or the settings of the removal are invalid, named in the message.
         """
+        super()._check()
+        self._check_graph()
+        owner = f'the system {self.label!r}'
         if self.strategy not in STRATEGIES:
-            error_msg = f'Unknown strategy {self.strategy!r}. Use one of {", ".join(STRATEGIES)}.'
+            error_msg = f'Unknown strategy {self.strategy!r} of {owner}. Use one of {", ".join(map(repr, STRATEGIES))}.'
             raise ValidationError(error_msg)
-        space = NetworkSpace(nx.barabasi_albert_graph(self.n_nodes, self.edges, seed=self.random_state))
-        removal = AttackInteraction('removal', target='nodes', rate=self.rate, targeted=self.strategy == 'targeted')
-        return System(self.label, elements=[FailingElement('nodes', space=space)], interactions=[removal])
+        if self.removal not in REMOVALS:
+            error_msg = f'Unknown removal {self.removal!r} of {owner}. Use one of {", ".join(map(repr, REMOVALS))}.'
+            raise ValidationError(error_msg)
+        params = {} if self.removal_params is None else self.removal_params
+        if not isinstance(params, Mapping):
+            error_msg = f'The removal_params of {owner} are {params!r}. Give a dict of the settings of the removal.'
+            raise ValidationError(error_msg)
+        keys = REMOVAL_KEYS[self.removal]
+        for key in params:
+            if key not in keys:
+                error_msg = (
+                    f'Unknown key {key!r} in the removal_params of {owner}. The removal {self.removal!r} takes '
+                    f'{", ".join(map(repr, keys))}.'
+                )
+                raise ValidationError(error_msg)
+        if self.removal == 'gradual' and self.strategy == 'targeted' and 'rate' in params:
+            error_msg = (
+                f'The removal_params of {owner} hold a rate, which the strategy {self.strategy!r} does not read. Drop '
+                "it or use strategy='random'."
+            )
+            raise ValidationError(error_msg)
+        if self.removal == 'once':
+            self._check_keep(params, owner)
+
+    def _check_graph(self) -> None:
+        """Raise an error for a directed graph or a matrix that is not square and symmetric."""
+        if self.graph is None:
+            return
+        if isinstance(self.graph, nx.Graph):
+            if self.graph.is_directed():
+                error_msg = f'The graph of the system {self.label!r} is directed. Give an undirected graph.'
+                raise ValidationError(error_msg)
+            return
+        matrix = np.asarray(self.graph)
+        square = matrix.ndim == MATRIX_DIMENSIONS and matrix.shape[0] == matrix.shape[1]
+        if not square or not np.array_equal(matrix, matrix.T):
+            error_msg = (
+                f'The graph of the system {self.label!r} is a matrix of the shape {matrix.shape} that is not square '
+                'and symmetric. Give an undirected NetworkX graph or a symmetric adjacency matrix.'
+            )
+            raise ValidationError(error_msg)
+
+    def _check_keep(self, params: Mapping[str, object], owner: str) -> None:
+        """Raise an error for a missing kept probability, or one that is no probability or does not fit the strategy."""
+        if 'keep' not in params:
+            error_msg = (
+                f"The removal_params of {owner} lack 'keep', the probability that a node is kept, for the removal "
+                "'once'."
+            )
+            raise ValidationError(error_msg)
+        keep = params['keep']
+        degree_dependent = isinstance(keep, Mapping) or callable(keep)
+        if self.strategy == 'targeted' and degree_dependent:
+            error_msg = (
+                f'The keep in the removal_params of {owner} is a dict or a function of the degree, which the strategy '
+                "'targeted' does not take. Give the share of the nodes kept as a float."
+            )
+            raise ValidationError(error_msg)
+        if isinstance(keep, Mapping):
+            for degree, probability in keep.items():
+                self._check_probability(probability, f'The keep of the degree {degree!r} of {owner}')
+        elif not callable(keep):
+            self._check_probability(keep, f'The keep of {owner}')
+
+    @staticmethod
+    def _check_probability(value: object, name: str) -> None:
+        """Raise an error for a value that is no number in `[0, 1]`."""
+        number = isinstance(value, (int, float, np.integer, np.floating)) and not isinstance(value, bool)
+        if not number or not 0 <= cast(float, value) <= 1:
+            error_msg = f'{name} is {value!r}. Give a probability in [0, 1].'
+            raise ValidationError(error_msg)
+
+    def _get_graph(self) -> nx.Graph:
+        """Return the graph with its nodes numbered in its order, the Barabási-Albert graph by default."""
+        if self.graph is None:
+            return nx.barabasi_albert_graph(self.n_nodes, self.edges, seed=self.random_state)
+        graph = self.graph if isinstance(self.graph, nx.Graph) else nx.from_numpy_array(np.asarray(self.graph))
+        return nx.convert_node_labels_to_integers(graph)
+
+    def _get_keep(self, graph: nx.Graph) -> npt.NDArray[np.float64]:
+        """Return the probability that every node is kept, from its initial degree."""
+        keep = cast(Mapping[str, object], self.removal_params)['keep']
+        degrees = np.asarray([degree for _, degree in graph.degree()], dtype=int)
+        if self.strategy == 'targeted':
+            share = float(cast(float, keep))
+            order = np.lexsort((check_random_state(self.random_state).permutation(degrees.size), -degrees))
+            kept = np.ones(degrees.size)
+            kept[order[: round((1 - share) * degrees.size)]] = 0.0
+            return kept
+        if isinstance(keep, Mapping):
+            missing = sorted(set(degrees.tolist()) - set(keep))
+            if missing:
+                error_msg = (
+                    f'The keep of the system {self.label!r} lacks the degrees {missing} of the graph. Give the '
+                    'probability that a node is kept for every degree.'
+                )
+                raise ValidationError(error_msg)
+            return np.asarray([float(cast(float, keep[degree])) for degree in degrees.tolist()])
+        if callable(keep):
+            kept = np.asarray([float(keep(degree)) for degree in degrees.tolist()])
+            for degree, probability in zip(degrees.tolist(), kept.tolist(), strict=True):
+                self._check_probability(probability, f'The keep of the degree {degree} of the system {self.label!r}')
+            return kept
+        return np.full(degrees.size, float(cast(float, keep)))
+
+    def _build_system(self) -> System:
+        """Return the system of the network and the removal of its nodes.
+
+        Raises:
+            ValidationError:
+                The kept probabilities lack a degree of the graph, or one that a function gives is no probability.
+        """
+        graph = self._get_graph()
+        params = {} if self.removal_params is None else dict(self.removal_params)
+        if self.removal == 'once':
+            keep = self._get_keep(graph)
+            removal = AttackInteraction('removal', target='nodes', strategy=self.strategy, removal='once', keep=keep)
+        else:
+            rate = cast(float, params.get('rate', REMOVALS['gradual']['rate']))
+            removal = AttackInteraction('removal', target='nodes', strategy=self.strategy, rate=rate)
+        nodes = FailingElement('nodes', space=NetworkSpace(graph))
+        return System(self.label, elements=[nodes], interactions=[removal])
 
 
 class RandomGraphEnsemblesSystem(BaseSystem):
