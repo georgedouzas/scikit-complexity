@@ -60,6 +60,9 @@ the API of `system-data-and-run-query`: `system.prepare(data)` compiles once and
 - `'fqi'`: iterations of fitting the Q-function to `r + discount * max Q(next)` on the logged transitions. A
   scikit-learn regressor refits with `fit`, an Equinox module trains for a few epochs of the shared loop per iteration.
   The policy of the result is greedy in the Q-function.
+- Settings are keys of `method_params` in `METHOD_PARAMS`, as for the methods of `add-learning-foundation`:
+  `q_function` (required) for every method, `buffer` for `'dqn'` and `'sac'`, and the epsilon schedule and Polyak rate
+  for `'dqn'`. An unknown key raises `ValidationError` that names `train_policy`, the method, and the key.
 - Every method returns the trained system with `q_function` in the result, and the policy of the system reads it.
 - The Q-function is used inside the experiment. A scikit-learn regressor is fitted by the experiment, and no system or
   policy gains `fit` or `predict`.

@@ -13,17 +13,18 @@
   `src/skcomplex/core/experiments/_identify.py` with `pysindy.WeakPDELibrary`, and verify the noisy and noise-free
   Lorenz scenarios in `tests/core/experiments/test_identify.py`
 - [ ] 2.2 Add `ensemble` and `drop_terms` with `pysindy.EnsembleOptimizer`, seeded by the `random_state` of
-  `identify`, set the entry `inclusion` and the median coefficients, and verify the inclusion, reproducibility, and
+  `identify`, set `inclusion` of `fitted` and the median coefficients, and verify the inclusion, reproducibility, and
   invalid-size scenarios
 - [ ] 2.3 Add `parameters`, read from the conditions of observed runs, and `parameter_degree` with
-  `pysindy.ParameterizedLibrary`, hold the parameters as values of the surrogate element, set the entry `parameters`,
+  `pysindy.ParameterizedLibrary`, hold the parameters as values of the surrogate element, set `parameters` of `fitted`,
   and verify the Lorenz over `rho` and run-without-the-condition scenarios
 - [ ] 2.4 Share the input declarations of `_identify_modes` with `_identify_sparse` as a private helper of
-  `_identify.py`, add `inputs` to `METHOD_PARAMS['sindy']` and read the drive variables of observed runs, set the entry
+  `_identify.py`, add `inputs` to `METHOD_PARAMS['sindy']` and read the drive variables of observed runs, set the value
   `inputs`, and verify the forced oscillator and input-driven-by-data scenarios, with the DMD tests still passing
-- [ ] 2.5 Verify the mean-of-stochastic-replicates and swept-parameter-as-a-condition scenarios on runs built by
-  `observe`, once the foundation decides how `observe` reads the runs of `ensemble` and `sweep`
-- [ ] 2.6 Update the docstring of `identify` with the new settings and entries, the Equations learned from data
+- [ ] 2.5 Verify the swept-parameter-as-a-condition scenario on runs that `observe` builds from the trajectories of
+  prepared clones, and raise `ValidationError` naming `observe` when a dict of scores of `sweep` or `ensemble` is given
+  as data, verified by the scores-are-not-runs scenario
+- [ ] 2.6 Update the docstring of `identify` with the new settings and values of `fitted`, the Equations learned from data
   section of `docs/overview/user_guide/analyse.md`, and the changelog entry for the renamed `features`, and verify the
   doctests run
 - [ ] 2.7 Add `learned` to `METHOD_PARAMS['sindy']` and read the `system` of `identify`, evaluating the trained models
@@ -36,10 +37,10 @@
 
 ## 3. Settings of mode decomposition and slow coordinates
 
-- [ ] 3.1 Add the entries `eigenfunctions`, `eigenfunction_errors`, and `valid`, and the setting
+- [ ] 3.1 Add `eigenfunctions`, `eigenfunction_errors`, and `valid` to `fitted`, and the setting
   `eigenfunction_tolerance`, from the left eigenvectors, and verify the slow manifold and Duffing scenarios in
   `tests/core/experiments/test_identify.py`
-- [ ] 3.2 Fit the readout of the variables, set the entry `readout`, build the lifted system with one `Observable` per
+- [ ] 3.2 Fit the readout of the variables, set `readout` of `fitted`, build the lifted system with one `Observable` per
   variable in its `observables`, and verify the lifted run records `x` and `y`
 - [ ] 3.3 Add the setting `delays` with stacked lagged states, and verify the sine series and negative-delay scenarios
 - [ ] 3.4 Accept a list in the setting `dictionary`, keep the one of smallest error on the held-out samples or runs,
@@ -56,8 +57,8 @@
 ## 4. Cluster expansion
 
 - [ ] 4.1 Write the 2D one-particle and centre bases, the charge rule, and the pooled features with pure body orders in
-  `src/skcomplex/core/analysis/_cluster_expansion.py`, and verify equivariance, permutation invariance, and vanishing
-  of each body order on random environments in `tests/core/analysis/test_cluster_expansion.py`
+  `src/skcomplex/core/experiments/_cluster_expansion.py`, and verify equivariance, permutation invariance, and vanishing
+  of each body order on random environments in `tests/core/experiments/test_cluster_expansion.py`
 - [ ] 4.2 Add the 3D heading-frame basis with perpendicular and axial outputs, and verify 3D equivariance on random
   environments
 - [ ] 4.3 Read particle snapshots, form environments within `cutoff` and accelerations from velocities, fit with
@@ -68,9 +69,10 @@
 - [ ] 4.5 Add the 3-body and 4-body interactions, whose laws sum the fitted terms with
   `hyperedges(..., size=k, neighborhood=Neighborhood('radius', {'radius': cutoff}))`, and verify the
   `many_body_alignment_swarm` scenario
-- [ ] 4.6 Add the group-without-velocities error and the argument checks, export `cluster_expansion` and the frozen
-  `ClusterExpansionResult` from `skcomplex.core.analysis`, declare its analysis tags, and verify the error scenario
-- [ ] 4.7 Document `cluster_expansion` in the user guide and add a gallery example in
+- [ ] 4.6 Add the method `'cluster_expansion'` to `identify` with its keys in `METHOD_PARAMS`, filling `fitted` of
+  the `IdentificationResult`, add the group-without-velocities error and the checks of `method_params`, and verify the
+  error scenario in `tests/core/experiments/test_identify.py`
+- [ ] 4.7 Document the method `'cluster_expansion'` in the user guide and add a gallery example in
   `docs/examples/biology/collective_behaviour/` that learns the law of a swarm and plots the contribution of each body
   order, and verify the gallery build runs it
 

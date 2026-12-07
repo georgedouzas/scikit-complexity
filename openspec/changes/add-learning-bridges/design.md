@@ -246,7 +246,10 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
 
 ## Open Questions
 
-- `make_environment` and `make_parallel_environment` move from `skcomplex.core.engine.runtime` to a new module of
-  `skcomplex.core.systems`, since the runtime may not import the systems. The alternative is to put both bridges in
-  `skcomplex.systems.general.environments`, beside `GymnasiumSystem`, which would make Gymnasium and PettingZoo an
-  optional extra rather than runtime dependencies. To be decided before the bridges are built.
+- Settled on 2026-12-07: `make_environment` and `make_parallel_environment` live in the new module
+  `core/systems/_environments.py`, exported from `skcomplex.core.systems`, since they work on any system with a
+  `PolicyInteraction`, the runtime may not import the systems, and the model library holds examples, not functions
+  every field reads. Gymnasium and PettingZoo stay runtime dependencies, as the constitution requires for a library
+  the core uses. `GymnasiumSystem` and `PettingZooSystem` stay in `skcomplex.systems.general.environments`, since they
+  are recipes of an element and an interaction. Rejected: both bridges in `skcomplex.systems.general.environments`
+  with the two libraries as an optional extra, which would put a function of every system in the model library.

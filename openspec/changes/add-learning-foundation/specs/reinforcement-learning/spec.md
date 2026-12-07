@@ -52,6 +52,15 @@ Every random action of a `PolicyInteraction` SHALL be a named draw that `record_
 - **WHEN** a run with recorded draws is replayed with another seed
 - **THEN** the actions and the states equal those of the recorded run
 
+### Requirement: The settings of a policy method are keys of method_params
+`train_policy` SHALL take the settings that only one method reads as keys of `method_params`, listed with their
+defaults in `METHOD_PARAMS`, as `identify` and `calibrate` do, and SHALL keep as keywords only what every method reads.
+
+#### Scenario: Unknown setting of a method
+- **WHEN** `train_policy` with `'reinforce'` is given `method_params={'clip': 0.2}`
+- **THEN** it raises `ValidationError` that names `train_policy`, `'reinforce'`, and `clip`, and lists the keys the
+  method accepts
+
 ### Requirement: Training a policy is an experiment
 `train_policy(system, method=...)` SHALL clone the system, prepare the clone once, and train the weights of its every
 `PolicyInteraction`, with `'reinforce'` and `'ppo'` by the score of the recorded actions of rollouts cut at the
@@ -60,8 +69,8 @@ terminal observable, and with `'pathwise'` through the differentiable run. It SH
 epoch, discounted by its keyword `discount`.
 
 #### Scenario: Cart-pole balanced
-- **WHEN** `train_policy` with `'ppo'`, a two-layer policy, and a two-layer critic trains `CartPoleSystem` for 200 epochs
-  of 16 episodes with `random_state=0`
+- **WHEN** `train_policy` with `'ppo'`, a two-layer policy, and a two-layer critic in `method_params` trains
+  `CartPoleSystem` for 200 epochs of 16 episodes with `random_state=0`
 - **THEN** the mean return over 100 evaluation episodes of the trained system is at least 475, the threshold of
   Gymnasium's `CartPole-v1`
 

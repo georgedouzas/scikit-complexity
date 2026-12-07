@@ -134,7 +134,7 @@ runs inside the experiments, and pipelines train on the arrays of `make_arrays` 
 | `method='gradient'` and `method='derivatives'` of `identify`, and `IdentificationResult` for every method | 2, methods of the one experiment that makes a system from data | `core/experiments/_identify.py` | every field with data |
 | `train_policy`, `PolicyTrainingResult` | 2, an experiment over any system with a policy | `skcomplex.core.experiments` | as for `PolicyInteraction` |
 | `forecast_skill`, `ForecastSkillResult` | 2, an analysis that reads series by their tags | `skcomplex.core.analysis` | climate, ecology, epidemiology, finance, fluids, and every surrogate |
-| `initial`, `fit_noise`, `steps_ahead`, `windows`, and the fits of noise laws | 2, settings of `method='gradient'` in `method_params` | `core/experiments/_identify.py` | ecology and epidemiology (unknown initial populations and reporting noise), neuroscience and climate (long chaotic runs), finance and cell biology (stochastic models) |
+| `fit_initial`, `fit_noise`, `steps_ahead`, `windows`, and the fits of noise laws | 2, settings of `method='gradient'` in `method_params` | `core/experiments/_identify.py` | ecology and epidemiology (unknown initial populations and reporting noise), neuroscience and climate (long chaotic runs), finance and cell biology (stochastic models) |
 | `kind='time'` of `split_runs`, `noise='binomial'` | 2, options of a data function and of every reader of noise | `skcomplex.core.data`, and the owners of `noise` | every field whose data are one run (pelts, outbreaks, climate records), and epidemiology and ecology (under-reported counts) |
 | `UniversalLotkaVolterraSystem` | 3, one system | `biology/ecology/_universal_lotka_volterra.py` | biology |
 | `LearnedContactSIRSystem` | 3, one system | `biology/epidemiology/_learned_contact.py` | biology |
@@ -310,6 +310,13 @@ step a system of this library.
   So a system is made from data one way, as scikit-learn has one `cross_validate` for many estimators. A second
   function for the fits of a system was rejected as a second way of doing one thing, and `system` as the first
   positional argument as a break of every call of the surrogate methods.
+- **The methods of `identify`.** This change gives five: `'sindy'`, `'dmd'`, and `'reservoir'`, which build a
+  surrogate from data, and `'gradient'` and `'derivatives'`, which fit a given system. Every later function that makes
+  a runnable system from runs is one more surrogate method, never a function of its own: `'neural_operator'` of
+  `add-torch-surrogates`, `'cluster_expansion'` of `extend-law-discovery`, and `'graph_network'`,
+  `'hamiltonian_network'`, and `'force_matching'` of `add-neural-particle-simulators`. Each refuses `system`, fills
+  `fitted` of `IdentificationResult`, and adds its keys to `METHOD_PARAMS`, and the error for an unknown method lists
+  every method that exists at the time.
 - `data` is observed runs, any type `prepare` takes, or a list of them. `validation` keeps its meaning for every
   method: the share of the last observation times of every run held out, as `split_runs(kind='time')` holds them out.
   `scoring` scores the fitted system on them: one-step predictions for the surrogate methods, as today, and the forecast
@@ -319,11 +326,11 @@ step a system of this library.
   key. `trained`, required, names parameters as `get_params` names them, such as `predation__weights` or `growth__r`,
   as the bounds of `calibrate` do, and every named parameter becomes a trained state of the training system, so no
   parameter needs a marker. `loss`, `None` by default, takes `'likelihood'` when `noise` is not `'none'` and
-  `'squares'` otherwise. `noise` and `noise_params` are the string option of observed data. `initial`, `fit_noise`,
+  `'squares'` otherwise. `noise` and `noise_params` are the string option of observed data. `fit_initial`, `fit_noise`,
   `steps_ahead`, `windows`, `continuity`, and `paths` are below. `optimizer` and `optimizer_params` are those of
   `GradientDescentSolver`, `'adam'` with a learning rate of 1e-2 by default. `epochs` is 500, `batch_size` is `None`
   for every run, and `patience` is `None` for no early stop.
-- **Initial states and noise.** `initial` names dotted states, such as `'prey.x'`, whose initial values are fitted, one
+- **Initial states and noise.** `fit_initial` names dotted states, such as `'prey.x'`, whose initial values are fitted, one
   value per run, started from the first observed value where the state is observed and from the value of the system
   otherwise. `fit_noise=True` fits the scale of `noise` with the likelihood loss, one value per compared variable,
   started from `noise_params`. The key is not `noise`, which names the option. Fitting
@@ -335,7 +342,7 @@ step a system of this library.
   observation time at which all states are observed and scores the next `k` observations, the k step prediction
   error, which `k=1` makes the one step prediction error of system identification. It raises `ValidationError` naming
   the unobserved states otherwise. `windows=m` cuts every run into `m` windows whose start states are trained, as
-  `initial` trains the first one, and adds `continuity` times the squared gap between the end of each window and the
+  `fit_initial` trains the first one, and adds `continuity` times the squared gap between the end of each window and the
   start of the next, so unobserved states are allowed. `steps_ahead=None` and `windows=None` keep the error of the
   whole run. The key is not `horizon`, which `system-data-and-run-query` gives the frame times of a run, and
   `make_arrays` names the same count `steps_ahead`.
@@ -395,15 +402,21 @@ step a system of this library.
   holds the actions between them as drive data hold parameters, so the laws of the plant read them unchanged on every
   backend. The deterministic policy on the JAX backend is one more term of the traced function, so a closed loop is
   differentiable.
-- `train_policy(system, *, method='ppo', trained=None, critic=None, episodes=16, epochs=200, horizon=None,
-  discount=0.99, gae=0.95, clip=0.2, optimizer='adam', learning_rate=3e-4, executor='serial', random_state=None)` in
-  `core/experiments/_policy_training.py`. It clones the system, finds every `PolicyInteraction` by type, and trains
-  their weights, or the parameters named by `trained`. The clone is prepared once, and every rollout is one `simulate`
+- `train_policy(system, *, method='ppo', method_params=None, trained=None, episodes=16, epochs=200, horizon=None,
+  discount=0.99, optimizer='adam', learning_rate=3e-4, executor='serial', random_state=None)` in
+  `core/experiments/_policy_training.py`, the same shape as `identify` and `calibrate`. Decided on 2026-12-07. The
+  keywords are what every method reads; the settings of one method are keys of `method_params`, listed with their
+  defaults in `METHOD_PARAMS` and checked by `get_method_params`, which names `train_policy`, the method, and the key:
+  `'ppo'` takes `critic` (required), `gae=0.95`, and `clip=0.2`, and `'reinforce'` and `'pathwise'` take none.
+  Flat keywords for the settings of one method were rejected, since a keyword that some methods ignore is a silent
+  setting. It clones the system, finds every `PolicyInteraction` by type, and trains their weights, or the parameters
+  named by `trained`. The clone is prepared once, and every rollout is one `simulate`
   with recorded draws.
   - `'reinforce'` runs `episodes` rollouts with recorded draws through the runner of `ensemble`, cuts each at the first
     decision where the terminal observable is nonzero or at `horizon`, and takes the gradient of the log densities of
     the recorded actions times the discounted returns minus their mean, Williams (1992).
-  - `'ppo'` adds a critic, an Equinox module of the observation passed as `critic`, generalised advantage estimates
+  - `'ppo'` adds a critic, an Equinox module of the observation passed as `method_params['critic']`, generalised
+    advantage estimates
     (Schulman et al. 2015, arXiv 1506.02438), and the clipped surrogate objective of Schulman et al. (2017, arXiv
     1707.06347), with several passes over each batch of rollouts.
   - `'pathwise'` maximises the expected discounted reward through the differentiable run of a system whose tags hold
@@ -442,7 +455,7 @@ step a system of this library.
   The data are the hare and lynx pelts of 1900 to 1920 of the build tutorial, as distributed with Carpenter (2018),
   whose posterior means 0.55, 0.028, 0.80, and 0.024 are the reference values of the mechanistic fit. That model also
   estimates the two initial populations and the log-normal noise scale of each series, so the probe fits them with
-  `initial` and `fit_noise` under `noise='log-normal'`, and their posterior means are read from the case study as further reference values. The
+  `fit_initial` and `fit_noise` under `noise='log-normal'`, and their posterior means are read from the case study as further reference values. The
   held-out years are split with `split_runs(kind='time')`. Primitives: `rates`, `learned-functions`, `observed-data`,
   `learning`.
 - **`LearnedContactSIRSystem`** in `biology/epidemiology/_learned_contact.py`, with `population=763`, `beta`, `gamma`,
@@ -595,5 +608,6 @@ draft were never released, and are `identify(data, system=system, method='gradie
 - The runtime reads `PolicyInteraction` by type to hold its actions between decisions. The alternative is a policy in
   a nested discrete system that steps once per decision interval, as co-simulation already steps a discrete child
   inside a continuous parent, so the engine names no interaction class. To be decided before the policy is built.
-- `identify(initial=...)` names states whose initial values are fitted, while `calibrate(initial=...)` gives the
-  starting values of the fitted parameters. One of the two names should change.
+- Settled on 2026-12-07: the key of `identify(method='gradient')` that names states whose initial values are fitted is
+  `fit_initial`, beside `fit_noise`, so `initial` keeps its one meaning, the starting values of the fitted parameters
+  in `method_params` of `calibrate(method='local')`.

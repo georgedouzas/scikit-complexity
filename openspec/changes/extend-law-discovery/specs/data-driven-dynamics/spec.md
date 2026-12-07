@@ -64,23 +64,22 @@ input that its rate laws read, as the system of `identify(method='dmd')` does.
 - **WHEN** the `system` of the result is prepared and simulated with drive data of `u`
 - **THEN** the trajectory records the input at every frame, and the states follow the fitted laws
 
-### Requirement: Sparse identification from experiment results
+### Requirement: Sparse identification from runs of many parameter values
 `identify(data, method='sindy')` SHALL fit the observed runs that `observe` of `add-learning-foundation` builds from the
-runs of `ensemble` or `sweep`, one run per design point with `replicates='mean'` or one per replicate with
-`replicates='each'`, with the swept values as the conditions of every run.
-
-#### Scenario: Mean of stochastic replicates
-- **WHEN** the runs of `ensemble` over five initial states with 20 replicates each of a stochastic system is observed
-  with `replicates='mean'` and given as data
-- **THEN** the fit uses five runs, each the mean over its 20 replicates at every frame
+trajectories of prepared clones of a system, one run per parameter value, with the set values as the conditions of
+every run. It SHALL read no result of `sweep` or `ensemble`, which keep no trajectory.
 
 #### Scenario: Swept parameter as a condition
-- **WHEN** the runs of a `sweep` of `rho` over three values of a Lorenz system are observed and fitted with the setting
-  `parameters=('rho',)`
+- **WHEN** the trajectories of three clones of a Lorenz system with `rho` set to three values are observed and fitted
+  with the setting `parameters=('rho',)`
 - **THEN** the fit equals the fit of the same three runs read from a data frame through `as_dataset` within 1e-10
 
+#### Scenario: Scores are not runs
+- **WHEN** the dict that `sweep` returns is given as data
+- **THEN** it raises `ValidationError` that says `identify` reads runs and names `observe`
+
 ### Requirement: Koopman eigenfunctions
-The result of `identify(data, method='dmd')` SHALL hold `eigenfunctions`, the Koopman eigenfunctions as coefficients
+`fitted` of the result of `identify(data, method='dmd')` SHALL hold `eigenfunctions`, the Koopman eigenfunctions as coefficients
 over the observables of the left eigenvectors of the one-sample map, `eigenfunction_errors`, the relative error
 `|phi(g(t + dt)) - mu phi(g(t))|` over `|phi(g(t))|` of each on the held-out pairs, and `valid`.
 
@@ -128,7 +127,7 @@ the error of every candidate as `dictionary_errors`.
 - **THEN** it raises `ValidationError` that says the choice needs a positive validation share
 
 ### Requirement: Many-body interaction laws by cluster expansion
-`cluster_expansion(source, group, *, cutoff, order)` of `skcomplex.core.analysis` SHALL learn one acceleration law
+`identify(data, method='cluster_expansion', method_params={'group': ..., 'cutoff': ..., 'order': ...})` SHALL learn one acceleration law
 shared by the members of a particle group from trajectories with positions and velocities. The law SHALL read the
 velocity of a member and the relative positions and velocities of its neighbours within `cutoff`, and SHALL be a sum of
 one term per body order up to `order`.
@@ -144,12 +143,12 @@ one term per body order up to `order`.
 
 #### Scenario: Group without velocities
 - **WHEN** the group of the trajectory has positions but no velocities
-- **THEN** it raises `AnalysisError` that names the group and says the law needs positions and velocities
+- **THEN** it raises `ValidationError` that names the group and says the law needs positions and velocities
 
 ### Requirement: Body orders are separate
 The term of body order `k` SHALL be a sum over the distinct sets of `k - 1` neighbours, so it vanishes on every
-environment with fewer than `k - 1` neighbours, and the result SHALL hold the contribution of every body order to the
-acceleration of every sample.
+environment with fewer than `k - 1` neighbours, and `fitted` of the result SHALL hold the contribution of every body
+order to the acceleration of every sample.
 
 #### Scenario: Pairwise collective
 - **WHEN** it runs with `order=3` on runs of `bird_swarm`, whose law is pairwise
@@ -163,8 +162,9 @@ acceleration of every sample.
 
 ### Requirement: Cluster expansions are fitted by Bayesian ridge
 The coefficients SHALL be fitted by ridge regression whose penalty maximises the evidence of the training samples, with
-a penalty that grows with the polynomial degree of every basis function, so no samples are held out to choose it. The
-result SHALL hold the coefficients, the penalty, and the predictive standard deviation of the acceleration.
+a penalty that grows with the polynomial degree of every basis function, so no samples are held out to choose it.
+`fitted` of the result SHALL hold the coefficients, the penalty, and the predictive standard deviation of the
+acceleration.
 
 #### Scenario: Same data, same law
 - **WHEN** it runs twice on the same runs
@@ -175,7 +175,7 @@ result SHALL hold the coefficients, the penalty, and the predictive standard dev
 - **THEN** the predictive standard deviation is larger than its median over the training samples
 
 ### Requirement: Learned interaction laws are group systems
-The frozen `ClusterExpansionResult` of `cluster_expansion` SHALL hold `system`, a system of one particle group under
+The `IdentificationResult` of the method `'cluster_expansion'` SHALL hold `system`, a system of one particle group under
 continuous time whose velocity follows the learned law through one interaction per body order, each stating a `RateLaw`
 on the second derivative of the position, so `prepare`, `simulate`, `sweep`, and the analyses accept it like any group
 system.

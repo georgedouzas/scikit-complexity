@@ -61,7 +61,7 @@ from system identification to reinforcement learning, plug into the same parts.
   Its plain keywords read any system as an environment: `observation`, the paths it reads, `actions`, a dict from a
   parameter path to bounds or a list of choices, `reward` and `terminal`, observables, and `interval`, the time
   between decisions, all checked in its `_check`. No environment class is added. New
-  experiment `train_policy(system, *, method, ...)` with `'reinforce'` and `'ppo'`, on-policy by the score of recorded
+  experiment `train_policy(system, *, method, method_params, ...)` with `'reinforce'` and `'ppo'`, on-policy by the score of recorded
   draws, and `'pathwise'`, through the differentiable run of a system. It returns a frozen `PolicyTrainingResult` whose
   `system` holds the trained policy and whose `trajectory` records the training, epoch by epoch, for every method. A
   policy bound to a group acts for every member with shared weights. Off-policy and multi-agent methods are designed

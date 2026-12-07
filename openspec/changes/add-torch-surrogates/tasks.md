@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Check that `system-data-and-run-query`, `add-learning-foundation`, and `add-neural-particle-simulators` are
   applied, so the data of systems, `identify` with `IdentificationResult`, `split_runs`, `forecast_skill`, and
-  `force_matching` exist, and stop if they are not
+  the method `'force_matching'` of `identify` exist, and stop if they are not
 
 ## 2. Dependencies
 
@@ -80,9 +80,10 @@
   steps, in `tests/core/engine/solvers/test_lammps.py`
 - [ ] 6.4 Write `MaceInteraction` in `src/skcomplex/systems/physics/common/particles/_mace.py`. Test the map of symbols
   to kinds with a saved small model in `tests/systems/physics/common/particles/test_mace.py`
-- [ ] 6.5 Add `kind='equivariant'` to `force_matching` in `src/skcomplex/core/analysis/_force_matching.py`, whose result
-  system calls the private `_EquivariantForces` of that module. Test the Lennard-Jones, dimer, and bead-kinds scenarios
-  in `tests/core/analysis/test_force_matching.py`
+- [ ] 6.5 Add `kind='equivariant'` to the method `'force_matching'` of `identify` in
+  `src/skcomplex/core/experiments/_force_matching.py`, whose result system calls the private `_EquivariantForces` of
+  that module. Test the Lennard-Jones, dimer, and bead-kinds scenarios in
+  `tests/core/experiments/test_force_matching.py`
 - [ ] 6.6 Document the interaction in the user guide page on building a custom system
 
 ## 7. Physics-informed solver

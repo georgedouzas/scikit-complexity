@@ -42,41 +42,53 @@ created.
 
 ## Decisions
 
-- **Modules.** `core/analysis/_graph_network.py`, `_hamiltonian_network.py`, `_force_matching.py`, and
-  `_distribution_distance.py`, each with its frozen result, exported from `skcomplex.core.analysis` and declaring
-  `AnalysisTags('agents')`. A new package for learned surrogates was considered and rejected, since every analysis
-  is flat in `core/analysis`.
+- **Methods of `identify`.** Decided on 2026-12-07. The graph network, the Hamiltonian network, and force matching
+  each make a runnable system from runs, which is what `identify` does, so they are the methods `'graph_network'`,
+  `'hamiltonian_network'`, and `'force_matching'` of `identify(data, method=..., method_params=...)`, as
+  `'neural_operator'` of `add-torch-surrogates` is. Each builds a surrogate from the data alone and refuses `system`.
+  Their settings are keys of `method_params`, listed in `METHOD_PARAMS` and checked by `get_method_params`, and
+  `validation` and `random_state` are the keywords of `identify`. Each returns the `IdentificationResult` of every
+  method: `system`, `scores`, `training_error`, `validation_error`, and `fitted` with the values of the method. A
+  separate analysis per learner, each with its own result, was rejected as a second way of making a system from data.
+- **Modules.** `core/experiments/_graph_network.py`, `_hamiltonian_network.py`, and `_force_matching.py`, called by
+  `_identify.py`, and `core/analysis/_distribution_distance.py` with its frozen result, exported from
+  `skcomplex.core.analysis` and declaring `AnalysisTags('agents')`, since a distance measures runs and makes no
+  system. A new package for learned surrogates was considered and rejected.
 - **Radius graphs.** The periodic `cKDTree` search of `_neighbors.py` is hoisted to a private helper
   `_radius_pairs(positions, radius, box)` in `_base.py`, which returns the pairs and their minimum-image displacements.
   `neighbors` and the new functions share it. The rollout systems call the same helper at every step. Reusing the
   Numba cell lists was rejected, since they are private to compiled kernels and the graphs are needed in Python and
   JAX.
-- **Graph network.** `graph_network(source, *, radius, group=None, history=5, kinds=None, latent=64, layers=4,
-  noise=0.0, validation=0.2, epochs=100, batch=8, learning_rate=1e-3, horizon=0, random_state=None)`. It is GNS: node
+- **Graph network.** `identify(data, method='graph_network', method_params=...)` with the keys `radius` (required),
+  `group=None`, `history=5`, `kinds=None`, `latent=64`, `layers=4`, `noise=0.0`, `epochs=100`, `batch=8`,
+  `learning_rate=1e-3`, and `horizon=0`. It is GNS: node
   features are the last `history` velocities, normalised, and a learned embedding of the particle kind, edge features
   are the displacement and distance over `radius`, the processor is `layers` message-passing blocks of `eqx.nn.MLP` with
   residual updates and sums over neighbours by `jax.ops.segment_sum`, and the decoder gives accelerations. It is trained
   on the shared `_OptaxLoop` with Adam on the normalised acceleration error with random-walk input noise of size
   `noise`, as in 2309.16342, with whole runs held out by `split_runs` for validation. Static particles, given by
-  `kinds`, are not moved. The result holds `system`, `network`, `training_error`, `validation_error`, `rollout_error`,
-  and `forecast`. `rollout_error` is the result of `forecast_skill` of the forecast against the held-out frames, so the
+  `kinds`, are not moved. `fitted` holds `network`, `rollout_error`, and `forecast`. `rollout_error` is the result of
+  `forecast_skill` of the forecast against the held-out frames, so the
   error by lead time and the valid time come from one analysis. Its `system` is a `System` of one `Element(label,
   values=...)` with the positions and the recent velocities of every particle, and one `Interaction` whose `UpdateLaw`
   calls a vectorised `Call` that builds the graph and applies the network, as the reservoir method of `identify` does.
   Its time is discrete, since its law is an update.
-- **Hamiltonian network.** `hamiltonian_network(source, *, cutoff, masses=1.0, group=None, width=64, depth=3,
-  validation=0.2, epochs=500, learning_rate=1e-3, random_state=None)`. The potential is `Σ_{i<j} φ(r_ij)` with `φ` an
+- **Hamiltonian network.** `identify(data, method='hamiltonian_network', method_params=...)` with the keys `cutoff`
+  (required), `masses=1.0`, `group=None`, `width=64`, `depth=3`, `epochs=500`, and `learning_rate=1e-3`. The potential
+  is `Σ_{i<j} φ(r_ij)` with `φ` an
   `eqx.nn.MLP` of the distance, smoothly cut off at `cutoff`, which is invariant by construction. Training matches one
   velocity Verlet step of the learned forces, `-jax.grad` of the potential, to the next positions and velocities of the
-  data, differentiated through the step, on the shared loop. The result holds `system`, `network`, `radii`, `potential`,
-  and the errors. Its `system` is a particle group with an interaction bound with `among` and
+  data, differentiated through the step, on the shared loop. `fitted` holds `network`, `radii`, and `potential`. The
+  `system` is a particle group with an interaction bound with `among` and
   `within=Neighborhood('radius', {'radius': cutoff})` whose pair energy is `ObjectiveLaw(learned_function(network, r,
   weights=s.weights))`, the learned pair energy of `add-learning-foundation`, with the trained weights as an array
   parameter of the interaction. The engine turns the energy into rate laws on the second derivatives of the positions,
   so `SymplecticSolver` of order 2 and of order 4 splits it, and the system runs on the NumPy and JAX backends and
   differentiates in the weights. The vectorised `Call` that an earlier version of this design planned is not needed.
-- **Force matching.** `force_matching(source, *, forces, mapping=None, cutoff, basis='gaussian', size=32,
-  width=None, kind='linear', masses=None, group=None, random_state=None)`. Positions and forces are mapped by
+- **Force matching.** `identify(data, method='force_matching', method_params=...)` with the keys `forces` and
+  `cutoff` (required), `mapping=None`, `basis='gaussian'`, `size=32`, `width=None`, `kind='linear'`, `masses=None`, and
+  `group=None`. `fitted` holds `coefficients` or `network`, `radii`, `potential`, and `force_error`, the relative error
+  of the mapped forces. Positions and forces are mapped by
   `coarse_grain` with `mapping`, the forces with the transpose rule of the multiscale coarse-graining method, summing
   the forces of the particles of a bead. With `kind='linear'` the bead potential is `Σ_k c_k exp(-(r - r_k)² / (2 w²))`
   on `size` centres up to `cutoff`, and the coefficients solve the linear least squares of the mapped forces with
@@ -107,7 +119,8 @@ created.
   to the vertical second derivative of every fluid particle. Gravity and the kernel width are parameters of the
   interactions. The generalized wall conditions of Adami are replaced by fixed dummy particles, which the docstring
   states.
-- **Placement.** The four functions are analyses that read particle and agent trajectories by their tags, step 2, in
+- **Placement.** The three learners are methods of the experiment `identify`, step 2, in `skcomplex.core.experiments`,
+  and `distribution_distance` is an analysis that reads particle and agent trajectories by their tags, step 2, in
   `skcomplex.core.analysis`. Domains: fluids and soft matter in physics, molecular simulation in chemistry, collective
   behaviour in biology, crowds in social systems. `coarse_grain` gains its particle mapping in the core for the same
   domains. `SphDamBreakSystem` is step 3, one system, in `physics/fluids`.

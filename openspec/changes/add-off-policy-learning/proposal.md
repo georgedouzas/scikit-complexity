@@ -16,7 +16,9 @@ transitions from recorded runs, so this change adds the estimators and no concep
   of its policy, and gains `'fqi'`, fitted Q iteration from that data alone (Ernst, Geurts, and Wehenkel 2005), with a scikit-learn
   regressor or an Equinox module as the Q-function. The regressor is used inside the experiment. No system gains `fit`
   or `predict`.
-- `train_policy` gains `q_function`, the learned function of the action values, and `buffer`, the size of the store.
+- The new methods take their settings as keys of `method_params`, as every method of `train_policy` does:
+  `q_function`, the learned function of the action values, for all three, and `buffer`, the size of the store, for
+  `'dqn'` and `'sac'`. No keyword of `train_policy` is added.
 - `PolicyTrainingResult` gains `q_function`, the trained action values, `None` for on-policy methods.
 - Probes: `CartPoleSystem` of `add-learning-foundation` with `'dqn'`, and the existing `PendulumSwingUpSystem` with
   `'sac'`, compared with the energy-pumping controller of Åström and Furuta (2000) that the system already runs.

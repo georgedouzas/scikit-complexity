@@ -15,8 +15,8 @@ these methods can wrap the libraries the papers use instead of reimplementing th
   `rounds`, `estimator`, `summary`, and `embedding` with `embedding_params`, are keys of the existing `method_params`
   of `calibrate`, so no keyword is added.
 - **BREAKING: `CalibrationResult` gains `estimator`**, the trained estimator of a neural method, `None` otherwise.
-- **Neural operators.** `identify` gains the method `'neural_operator'`, beside `'sindy'`, `'dmd'`, and
-  `'reservoir'`, which learns a field-to-field map with neuraloperator (FNO by default, `'kind'` of `method_params`)
+- **Neural operators.** `identify` gains the method `'neural_operator'`, beside `'sindy'`, `'dmd'`, `'reservoir'`,
+  `'gradient'`, and `'derivatives'` of `add-learning-foundation`, which learns a field-to-field map with neuraloperator (FNO by default, `'kind'` of `method_params`)
   from observed runs or trajectories of a field system, with the conditions of every run as inputs of the map, so
   making a system from data stays one function. Its `IdentificationResult` holds a `system` whose update law steps the
   learned map, on any grid size. Probes: `GrayScottSystem` and `KuramotoSivashinskySystem`.
@@ -32,8 +32,8 @@ these methods can wrap the libraries the papers use instead of reimplementing th
   loads the published MACE models. It runs with the native particle solvers and in LAMMPS through the `fix external`
   that `LammpsSolver` already uses for laws it cannot translate. It is a recipe of `Interaction` and a `RateLaw`, so it
   stays out of the core, which holds only the bases of interactions.
-- **Coarse-grained network potentials.** `force_matching` of `add-neural-particle-simulators` gains
-  `kind='equivariant'`, which fits an equivariant network potential plus a prior to mapped forces.
+- **Coarse-grained network potentials.** The method `'force_matching'` of `identify`, from
+  `add-neural-particle-simulators`, gains `kind='equivariant'` in `method_params`, which fits an equivariant network potential plus a prior to mapped forces.
 - **Physics-informed solver.** New solver `PinnSolver` (deepxde), the `solver` setting of a field system, solves it from
   the rate laws its interactions state by a physics-informed network, with Fourier features and periodic or fixed boundaries (2308.08468). Its inverse mode is
   `calibrate(method='pinn')`, which fits parameters of a field system to sparse observed runs with the same network,
@@ -65,7 +65,7 @@ None.
 ## Impact
 
 - Core: `src/skcomplex/core/experiments/_calibration.py`, `_coverage.py`, and `_identify.py`, a new private
-  `core/experiments/_neural_operator.py`, a new `core/analysis/_pretrained_forecast.py`, `core/analysis/_force_matching.py` (from `add-neural-particle-simulators`), and a new
+  `core/experiments/_neural_operator.py`, a new `core/analysis/_pretrained_forecast.py`, `core/experiments/_force_matching.py` (from `add-neural-particle-simulators`), and a new
   `core/engine/solvers/_pinn.py`. `core/engine/solvers/_lammps.py` is only tested, since its `fix external` already
   runs interactions that set accelerations.
 - Systems: new modules `general/mechanics/_equivariant_potential.py`, `physics/common/particles/_mace.py`,
@@ -77,7 +77,7 @@ None.
   deepxde 1.15.1, with a CPU-only torch source for the lock file. The install grows by several hundred megabytes on
   CPU and by several gigabytes with the default CUDA wheels on Linux.
 - Builds on the methods, priors, result, and coverage of `calibrate` and `posterior_coverage`, already in the code since
-  `add-bayesian-calibration` was archived. Depends on `add-neural-particle-simulators` (`force_matching`, particle
+  `add-bayesian-calibration` was archived. Depends on `add-neural-particle-simulators` (the method `'force_matching'` of `identify`, particle
   `coarse_grain`), on `system-data-and-run-query`, whose data of systems `calibrate` and `identify` read as observed
   runs, and on `add-learning-foundation`: `identify` and its `IdentificationResult`, validation by `split_runs`,
   and forecasts scored by `forecast_skill`. Torch models train in the loops of their own libraries, the one stated

@@ -2,9 +2,9 @@
 
 ### Requirement: Physics-informed surrogates cover a range of parameters
 
-`parametric_surrogate(system, params=...)` SHALL train one physics-informed network on the laws of a field system over
-its domain, its time span, and the ranges of the named parameters, without runs of the system. Its result SHALL hold
-`system`, `training_error`, and `validation_error`, and the `system` SHALL give the field at any parameter value inside
+The experiment `parametric_surrogate(system, params=...)` SHALL train one physics-informed network on the laws of a field system over
+its domain, its time span, and the ranges of the named parameters, without runs of the system. Its frozen
+`ParametricSurrogateResult` SHALL hold `system`, `training_error`, and `validation_error`, and the `system` SHALL give the field at any parameter value inside
 the ranges without a new training or solve.
 
 #### Scenario: Diffusion sweep

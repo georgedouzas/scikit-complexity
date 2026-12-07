@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Force matching fits equivariant network potentials
-`force_matching` with `kind='equivariant'` SHALL fit a many-body equivariant network potential plus a repulsive prior
+`identify(data, method='force_matching')` with `kind='equivariant'` in `method_params` SHALL fit a many-body equivariant network potential plus a repulsive prior
 to the mapped forces, with a kind per bead, and the `system` of its result SHALL move the beads by the gradient of that
 potential.
 
@@ -16,4 +16,4 @@ potential.
 
 #### Scenario: Wrong number of bead kinds
 - **WHEN** the bead kinds differ in length from the number of beads of the mapping
-- **THEN** `AnalysisError` is raised and names both lengths
+- **THEN** `ValidationError` is raised and names both lengths

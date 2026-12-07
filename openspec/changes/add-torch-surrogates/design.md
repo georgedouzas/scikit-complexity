@@ -4,8 +4,8 @@ See proposal.md for the motivation. `calibrate` already has its `method` argumen
 `'abc_smc'`, `'mcmc'`, `'variational'`), priors read from the bounds, the private `_CalibrationObjective` in
 `core/experiments/_calibration.py`, posterior fields of `CalibrationResult`, and `posterior_coverage` in
 `core/experiments/_coverage.py`, all from the archived `add-bayesian-calibration`. The drafted
-`add-neural-particle-simulators` gives `force_matching` in `core/analysis/_force_matching.py`, with `kind='linear'`
-and `kind='network'`, and particle mappings in `coarse_grain`. Its network kind holds the learned pair energy as a
+`add-neural-particle-simulators` gives the method `'force_matching'` of `identify` in
+`core/experiments/_force_matching.py`, with `kind='linear'` and `kind='network'` in `method_params`, and particle mappings in `coarse_grain`. Its network kind holds the learned pair energy as a
 `learned_function` of `add-learning-foundation`, and its graph network runs a fitted Python map through an `UpdateLaw`
 with a vectorised `Call`, as `identify(method='reservoir')` does with `_ReservoirStep` in
 `core/experiments/_identify.py`.
@@ -81,7 +81,7 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
 - **torchmd-net is dropped.** Its 3.1.0 release is an sdist only. Installing it compiles torch C++ and CUDA extensions,
   which needs a compiler and torch at build time and fails under the isolated builds of pip and pdm. It also pulls
   `warp-lang` (28 to 150 MB per platform), `torch_geometric`, and `lightning`. Its role, a learned force field fitted
-  by force matching (2310.18278), is taken by mace-torch through `force_matching(kind='equivariant')`, so one torch
+  by force matching (2310.18278), is taken by mace-torch through `kind='equivariant'` of the method `'force_matching'`, so one torch
   potential library serves both the atomistic and the coarse-grained probes.
 - **neuraloperator does not declare torch** and pulls `wandb`, `tensorly`, `tensorly-torch`, `configmypy`, `zencfg`,
   and `h5py`. torch is declared by this project, so the wrapper never relies on it implicitly.
@@ -143,7 +143,8 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
 
 - **A method of `identify`.** Decided on 2026-12-07. A neural operator makes a runnable system from runs, which is what
   `identify` does, so it is the method `'neural_operator'` of `identify(data, method=..., method_params=...)` beside
-  `'sindy'`, `'dmd'`, and `'reservoir'`, and not a function of its own. It builds a surrogate from the data alone and
+  the surrogate methods `'sindy'`, `'dmd'`, and `'reservoir'` and the fits `'gradient'` and `'derivatives'` of
+  `add-learning-foundation`, a sixth method and not a function of its own. It builds a surrogate from the data alone and
   refuses `system`, as the other surrogate methods do. A separate analysis `neural_operator` was rejected as a second
   way of making a system from data, with its own result and its own split.
 - **Settings.** Keys of `method_params`, checked by `get_method_params`: `kind`, `'fno'` by default, `'tfno'`, or
@@ -220,13 +221,13 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   positions, calls the same `Call`, and writes the gradient back as per-atom values, while LAMMPS keeps the
   integrator, the thermostat, and the translated pair styles. This change only tests it. Alternatives: `pair_style mace` and `pair_style mliap unified`, which
   need a LAMMPS built with libtorch or with the PYTHON package. The wheel has neither.
-- **Coarse-grained fits.** `force_matching(kind='equivariant')` builds a small MACE model (`mace.modules.MACE`, two
+- **Coarse-grained fits.** `identify(data, method='force_matching', method_params={'kind': 'equivariant', ...})` builds a small MACE model (`mace.modules.MACE`, two
   interaction layers, few channels, cutoff from the argument) with one kind per bead type and trains it on the mapped
   forces with a force-only loss in a plain torch loop, beside the repulsive prior `(σ / r)^12` of the network kind of
   `add-neural-particle-simulators`. The core cannot import `EquivariantPotentialInteraction` of the systems packages, so the result system holds
-  an `Interaction` whose `RateLaw` calls a private `_EquivariantForces` of `core/analysis/_force_matching.py`, as
+  an `Interaction` whose `RateLaw` calls a private `_EquivariantForces` of `core/experiments/_force_matching.py`, as
   `reservoir` holds `_ReservoirStep`, and an `Interaction` bound with `within=` whose pair energy `ObjectiveLaw` is the
-  prior. The result also holds the fitted `network`, which `EquivariantPotentialInteraction` takes. Alternative:
+  prior. `fitted` of the result also holds the fitted `network`, which `EquivariantPotentialInteraction` takes. Alternative:
   mace-torch's training script, rejected because it reads files and a command line.
 
 ### Physics-informed solver
@@ -317,7 +318,7 @@ and the CPU-only install steps.
 
 ## Open Questions
 
-- `EquivariantPotentialInteraction` lives in `skcomplex.systems.general.mechanics`, so `force_matching` of the core
+- `EquivariantPotentialInteraction` lives in `skcomplex.systems.general.mechanics`, so the method `'force_matching'` of the core
   builds its result system with a private callable of its own, and the evaluation of an equivariant network is written
   twice. The alternative is a public law function of `skcomplex.core.components.laws.utils` that evaluates a network
   potential, which both would call. To be decided before the interaction is built.

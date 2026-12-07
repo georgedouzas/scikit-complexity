@@ -31,8 +31,14 @@ more than one series. The prediction of `identify(method='reservoir')` fits a mo
   estimating series `i` from the embedding of series `j` with the `k`-th library size. A skill that grows with the
   library size and saturates high reads as series `i` driving series `j`, the reading of Sugihara et al.
 - Both kinds take the delay and the dimension as `'delay'` does, chosen by the auto mutual information and the false
-  nearest neighbours when not given. A point is never its own neighbour. There is no Theiler window setting, since
-  kEDM has none, and the library and the test share of prediction are disjoint in time.
+  nearest neighbours when not given. A point is never its own neighbour. There is no Theiler window: the setting
+  `exclusion` is not accepted and raises `AnalysisError` that lists the settings of the kind, since kEDM excludes only
+  neighbours at distance zero, the library and the test share of prediction are disjoint in time, and the docstring
+  tells users of cross mapping to choose a delay past the autocorrelation time, the usual guard against close
+  neighbours in time.
+- On Linux aarch64, where kEDM publishes no wheel, the dependency is skipped by an environment marker and both kinds
+  raise `AnalysisError` that names kEDM and the platform. Every other part of the library, and the other kinds of
+  `embedding`, keep working there, so the supported platforms do not narrow.
 - `embedding` gains `random_state`, the seed of the random libraries of cross mapping.
 - `EmbeddingResult` gains the fields `horizons`, `library_sizes`, `skill`, and `error`, `None` for the other kinds.
 - Not breaking. The kinds `'delay'` and `'false-nearest-neighbors'` keep their results.
@@ -52,8 +58,8 @@ None.
 ## Impact
 
 - Code: `src/skcomplex/core/analysis/_embedding.py`, and `tests/core/analysis/test_embedding.py`.
-- Configuration: `pyproject.toml`, `pdm.lock`, the Project Profile of `openspec/constitution.md`, and the platform
-  paragraph of `README.md`.
+- Configuration: `pyproject.toml`, `pdm.lock`, the runtime dependencies of the Project Profile of
+  `openspec/constitution.md`, and the platform paragraph of `README.md`, which names the two kinds that need kEDM.
 - Docs: the Time series and information section of `docs/overview/user_guide/analyse.md`, with a runnable cross
   mapping of two coupled logistic maps and the direction of cross mapping stated once.
 - Dependencies: adds the runtime dependency `kedm>=0.10.1` (kEDM, MIT, last release 0.10.1 of 2026-01-14, wheels
@@ -61,4 +67,5 @@ None.
   use through `load_module`, and relocks with PDM. kEDM is the Kokkos implementation of the Sugihara lab's cppEDM
   reference (simplex, S-map, CCM). `pyEDM` is rejected for its non-commercial UCSD licence, and the other libraries
   surveyed are recorded with their verdicts in design.md. kEDM publishes no wheel for Linux on aarch64 and no source
-  distribution, so the Platforms line of the Project Profile narrows to Linux on x86_64.
+  distribution, so it is required with the marker `platform_machine != 'aarch64' or sys_platform != 'linux'`, and the
+  Platforms line of the Project Profile stays as it is.

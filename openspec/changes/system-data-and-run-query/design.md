@@ -139,8 +139,10 @@ pandas 2.2.2. The lock already holds 2026.9.0, pulled in by `dit`, `pydmd` and `
 - `TrajectoryResult.to_dataset()` lives in `skcomplex.core.engine.runtime` beside the trajectory, as a named method.
 - The type alias `Data` replaces `Run` and `Runs` in `skcomplex.core.experiments.types`, moved to the lowest package
   that names its types, so one alias names the accepted inputs.
-- Alternative considered: a package `skcomplex.core.data`, planned on 2026-11-10 and never created. It is not proposed,
-  since packages are created only with the user's approval, and the function has one consumer family.
+- Alternative considered: `as_dataset` in the package `skcomplex.core.data`, approved on 2026-11-10 and created by
+  `add-learning-foundation` for `observe`, `split_runs`, and `make_arrays`. Rejected, since `prepare` of `BaseSystem`
+  calls `as_dataset` and `skcomplex.core.data` sits above `skcomplex.core.systems` in the layers, so the conversion stays
+  beside `BaseSystem` and the data package imports it.
 
 ### 6. Roles and bindings
 

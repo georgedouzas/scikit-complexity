@@ -2,13 +2,17 @@
 
 ## 1. Dependency
 
-- [ ] 1.1 Add `kedm>=0.10.1` to the runtime dependencies of `pyproject.toml` with `pdm add "kedm>=0.10.1"`, add it
+- [ ] 1.1 Add `kedm>=0.10.1; platform_machine != 'aarch64' or sys_platform != 'linux'` to the runtime dependencies of
+  `pyproject.toml` with `pdm add`, add it
   to `DEP002` of the deptry settings, since it is imported by name through `load_module`, and relock with `pdm lock`.
   Verify that the lock resolves with the current numpy and Python pins and names the kEDM wheels for manylinux x86_64
   and macOS arm64
 - [ ] 1.2 Record `kedm` with its last release 0.10.1 of 2026-01-14 in the runtime dependencies of the Project Profile
-  of `openspec/constitution.md`, and narrow its Platforms line to Linux on x86_64 because kEDM publishes no aarch64
-  wheel and no source distribution. Verify that `nox -s checks` passes `deptry` and `pip-audit`
+  of `openspec/constitution.md` with its marker, keep the Platforms line, and open an upstream request for aarch64
+  wheels or a source distribution. Verify that `nox -s checks` passes `deptry` and `pip-audit`
+- [ ] 1.3 Make the kinds `'prediction'` and `'cross-mapping'` raise `AnalysisError` naming kEDM and the platform when
+  `load_module('kedm')` fails, and verify with `test_embedding_without_kedm`, which hides the module, the scenario
+  kEDM not installed
 
 ## 2. Analogue prediction
 
@@ -43,8 +47,9 @@
 - [ ] 4.1 Add analogue prediction and cross mapping to the Time series and information section of
   `docs/overview/user_guide/analyse.md`, with a runnable cross mapping of two coupled logistic maps that states the
   direction of the result once, and verify the page runs under `pytest-markdown-docs`
-- [ ] 4.2 State in the platform paragraph of the Installation section of `README.md` that Linux is supported on
-  x86_64 only, since kEDM has no aarch64 wheel, and verify the README runs under `pytest-markdown-docs`
+- [ ] 4.2 State in the platform paragraph of the Installation section of `README.md` that the kinds `'prediction'`
+  and `'cross-mapping'` of `embedding` need kEDM, which has no Linux aarch64 wheel, and verify the README runs under
+  `pytest-markdown-docs`
 - [ ] 4.3 Commit the change as a conventional `feat(analysis)` commit referencing #125, and verify `nox -s changelog`
   lists it
 

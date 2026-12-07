@@ -31,14 +31,14 @@
 
 ## 4. Parametric surrogates
 
-- [ ] 4.1 Add `parametric_surrogate` in `src/skcomplex/core/analysis/_parametric_surrogate.py`, lowering the named
-  parameters to parameter variables of the network, and return the surrogate result with `system`,
+- [ ] 4.1 Add `parametric_surrogate` in `src/skcomplex/core/experiments/_parametric_surrogate.py`, lowering the named
+  parameters to parameter variables of the network, and return the frozen `ParametricSurrogateResult` with `system`,
   `training_error`, and `validation_error`. Test the diffusion sweep scenario in
-  `tests/core/analysis/test_parametric_surrogate.py`
+  `tests/core/experiments/test_parametric_surrogate.py`
 - [ ] 4.2 Compute the validation error against solves of the system at held out parameter values. Test the validation
   scenario
 - [ ] 4.3 Make the surrogate system reject at `prepare` a parameter value outside its range. Test the scenario at
-  `k = 3.0` and the message naming `k` and its range in `tests/core/analysis/test_parametric_surrogate.py`
+  `k = 3.0` and the message naming `k` and its range in `tests/core/experiments/test_parametric_surrogate.py`
 - [ ] 4.4 Add the docstring with a short example, export the function, and add the gallery example of the diffusion
   sweep. Verify with the doctests and the gallery sample
 

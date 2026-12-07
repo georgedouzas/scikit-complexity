@@ -49,9 +49,19 @@ the motivation.
   Tp=h)` and compares the predictions with the observed test values `h` steps after the last coordinate of each delay
   point, giving the Pearson correlation and the root mean squared error with NumPy. kEDM weights the `dimension + 1`
   nearest library points by `exp(-d / d_1)` with `d_1` the nearest distance, as Sugihara and May (1990) do.
-- **No Theiler window.** kEDM drops every neighbour at distance zero, which keeps a point from being its own
-  neighbour in cross mapping, and has no wider exclusion. The setting `exclusion` of the first plan is dropped rather
-  than reimplemented around kEDM, since prediction already holds the library and the test apart in time.
+- **No Theiler window.** Decided on 2026-12-07. kEDM drops every neighbour at distance zero, which keeps a point
+  from being its own neighbour in cross mapping, and has no wider exclusion. The setting `exclusion` of the first plan
+  is dropped rather than reimplemented around kEDM: prediction already holds the library and the test apart in time,
+  and in cross mapping close neighbours in time are guarded by a delay past the autocorrelation time, which the
+  docstring states. Passing `exclusion` raises `AnalysisError` that lists the settings of the kind, so no setting is
+  silently ignored. A Theiler window can follow as a setting once kEDM offers one.
+- **Platforms without a wheel.** Decided on 2026-12-07. kEDM publishes wheels for Linux on x86_64 and macOS on arm64
+  only, and no source distribution. It is a runtime dependency with the marker `platform_machine != 'aarch64' or
+  sys_platform != 'linux'`, so installing the package on Linux aarch64 succeeds without it. There `load_module('kedm')`
+  fails, and the kinds `'prediction'` and `'cross-mapping'` raise `AnalysisError` that names kEDM, the platform, and
+  the two platforms with wheels. The other kinds of `embedding` and the rest of the library keep working, so the
+  Platforms line of the Project Profile does not narrow. Rejected: narrowing Linux to x86_64 for two kinds of one
+  analysis, and a second NumPy implementation of simplex and CCM, which would be a second way of computing one result.
 - **Time alignment.** A delay point is labelled by the time of its last coordinate, so the target of a prediction at
   horizon `h` and the estimated value of cross mapping are read at that time, as kEDM does with `Tp`. This keeps the
   estimate causal and matches Code 7.2 of Datseris and Parlitz.
@@ -90,9 +100,9 @@ the motivation.
 ## Risks / Trade-offs
 
 - [kEDM publishes wheels only for Linux on x86_64 and macOS on arm64, and no source distribution] → The two platforms
-  CI runs on are covered for every supported Python. Linux on aarch64, such as a container on Apple silicon, cannot
-  install the package, so a task narrows the Platforms line of the Project Profile to Linux on x86_64 and states it
-  in the installation docs.
+  CI runs on are covered for every supported Python. On Linux aarch64, such as a container on Apple silicon, the
+  marker skips kEDM, the two kinds raise a named error, and the installation docs state it. A request for aarch64
+  wheels or a source distribution is opened upstream.
 - [kEDM's CCM holds the full distance matrix of a pair, `float32` of `n` squared] → 10,000 time steps take 400 MB per
   pair. The docstring states the memory in the length of the series and the cost in the number of series, `n (n - 1)`
   ordered pairs.
@@ -109,6 +119,5 @@ the motivation.
 
 - The choice to read `[i, j]` as "`i` drives `j`" instead of storing the transposed array is a convention of the result
   only. It can be flipped before release without changing the methods or the tasks.
-- Narrowing Linux to x86_64 is the cost of kEDM. If Linux on aarch64 must stay supported, the alternative is to ask
-  kEDM upstream for aarch64 wheels or a source distribution before this change is applied, since the 24-month limit
-  and the licence rule out every other library in the survey.
+- Settled on 2026-12-07: Linux aarch64 stays supported, with the two kinds unavailable there until kEDM publishes an
+  aarch64 wheel or a source distribution.

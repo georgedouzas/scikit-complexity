@@ -55,7 +55,7 @@ residue with bond, angle, and repulsion priors plus an optional fitted network p
 - **THEN** the mean fraction of native contacts over the second half of the run exceeds 0.8
 
 #### Scenario: Coarse model from force matching
-- **WHEN** the coarse model takes the network fitted by `force_matching` with `kind='equivariant'` on mapped frames of
+- **WHEN** the coarse model takes the network fitted by the method `'force_matching'` of `identify` with `kind='equivariant'` on mapped frames of
   the fine model, and both run at the folding temperature
 - **THEN** the folded fraction of the coarse run lies within 0.15 of that of the fine run
 

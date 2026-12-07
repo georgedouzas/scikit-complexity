@@ -28,23 +28,24 @@
 
 ## 4. Learned particle systems
 
-- [ ] 4.1 Add `force_matching` in `src/skcomplex/core/analysis/_force_matching.py` with the linear Gaussian basis and
-  its bead system, whose interaction states the fitted sum as a symbolic pair energy, verified by
-  `tests/core/analysis/test_force_matching.py` (identity mapping on Lennard-Jones, mismatched forces) and its doctest
-- [ ] 4.2 Add the network kind of `force_matching` with the repulsive prior, trained on the shared loop, whose system
+- [ ] 4.1 Add the method `'force_matching'` of `identify` in `src/skcomplex/core/experiments/_force_matching.py`, with
+  its keys in `METHOD_PARAMS`, the linear Gaussian basis, and its bead system, whose interaction states the fitted sum
+  as a symbolic pair energy, verified by `tests/core/experiments/test_force_matching.py` (identity mapping on
+  Lennard-Jones, mismatched forces) and the doctest of `identify`
+- [ ] 4.2 Add the network kind of `'force_matching'` with the repulsive prior, trained on the shared loop, whose system
   holds the prior plus a learned pair energy with the weights as an array parameter of its interaction, and the dimer
   scenario, marked slow if needed
-- [ ] 4.3 Add `hamiltonian_network` in `src/skcomplex/core/analysis/_hamiltonian_network.py`, trained on the shared
-  loop, and its system with a learned pair energy, verified by `tests/core/analysis/test_hamiltonian_network.py`
-  (Lennard-Jones potential, invariance, learned pair energy on JAX, bounded energy error of a spring chain) and its
-  doctest
-- [ ] 4.4 Add `graph_network` in `src/skcomplex/core/analysis/_graph_network.py`, trained on the shared loop with runs
-  held out by `split_runs`, its system with one update law, and `rollout_error` from `forecast_skill`, verified by
-  `tests/core/analysis/test_graph_network.py` (rollout better than constant velocity on short dam-break runs, forecast
-  equal to the system's run, missing positions) and its doctest
-- [ ] 4.5 Export the four functions from `skcomplex.core.analysis`, add a section on learned particle systems to
-  `docs/overview/user_guide/analyse.md`, and verify its code blocks run and `tests/core/analysis/test_discovery.py`
-  passes
+- [ ] 4.3 Add the method `'hamiltonian_network'` of `identify` in
+  `src/skcomplex/core/experiments/_hamiltonian_network.py`, trained on the shared loop, and its system with a learned
+  pair energy, verified by `tests/core/experiments/test_hamiltonian_network.py` (Lennard-Jones potential, invariance,
+  learned pair energy on JAX, bounded energy error of a spring chain)
+- [ ] 4.4 Add the method `'graph_network'` of `identify` in `src/skcomplex/core/experiments/_graph_network.py`,
+  trained on the shared loop with runs held out by `split_runs`, its system with one update law, and `rollout_error`
+  from `forecast_skill` in `fitted`, verified by `tests/core/experiments/test_graph_network.py` (rollout better than
+  constant velocity on short dam-break runs, forecast equal to the system's run, missing positions)
+- [ ] 4.5 Export `distribution_distance` from `skcomplex.core.analysis`, add the three methods to the docstring of
+  `identify` and a section on learned particle systems to the calibrate page of the user guide, and verify its code
+  blocks run and `tests/core/analysis/test_discovery.py` passes
 
 ## 5. Gallery
 

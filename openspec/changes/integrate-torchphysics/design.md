@@ -7,8 +7,9 @@ See proposal.md for the motivation and the reason the change is postponed. The r
   states one `ObjectiveLaw` already states its energy. A space holds the boundary of each state, such as
   `LatticeSpace(64, boundary={'u': ('fixed', 0.0)})`, and the solver and the backend are settings of the system.
 - `add-torch-surrogates` adds torch with CPU wheels in CI, `PinnSolver` on deepxde for single physics-informed solves,
-  and `neural_operator` on neuraloperator for maps learned from runs.
-- Surrogate results follow `add-learning-foundation`: `system`, `training_error`, `validation_error`.
+  and the method `'neural_operator'` of `identify` on neuraloperator for maps learned from runs.
+- Learned systems follow `add-learning-foundation`: `IdentificationResult` holds `system`, `training_error`, and
+  `validation_error`, and every function that makes a system from data is a method of `identify`.
 - TorchPhysics 1.1.2 (Apache-2.0, released 2026-06-12, active repository at Qewton-Labs/torchphysics) describes a
   problem by spaces, domains, samplers, and conditions, and trains with PyTorch Lightning. It provides the Deep Ritz
   method and parameters as input variables of a network, beside PINNs and DeepONet.
@@ -24,7 +25,8 @@ See proposal.md for the motivation and the reason the change is postponed. The r
 **Non-Goals:**
 
 - Single physics-informed solves of rate laws, which stay with `PinnSolver` on deepxde.
-- DeepONet and Fourier operators learned from runs, which stay with `neural_operator` on neuraloperator.
+- DeepONet and Fourier operators learned from runs, which stay with the method `'neural_operator'` of `identify` on
+  neuraloperator.
 - Inverse problems with TorchPhysics. Calibration of fields keeps `calibrate(method='pinn')` of
   `add-torch-surrogates`.
 - Meshes. Both methods sample the domain of a regular space. Unstructured meshes keep finite elements.
@@ -48,8 +50,12 @@ Libraries surveyed for the two methods:
 `DeepRitzSolver` is a solver like any other, the `solver` setting of the system. It accepts a system whose only law is
 one `ObjectiveLaw` over a field on a space with fixed boundary values, and its support check, which `prepare` runs,
 checks this, so a wrong system fails at `prepare` with the names of the laws it cannot read. `parametric_surrogate` is
-an analysis function, not a solver, because its product is a new system over a range of parameters, the same shape as
-the other surrogate functions.
+an experiment of `skcomplex.core.experiments`, not a solver, because its product is a new system over a range of
+parameters, and it runs clones of the system at held-out parameter values to validate it, as experiments run clones.
+It is not a method of `identify`, which makes systems from data, since it trains on the laws of the system alone. Its
+frozen `ParametricSurrogateResult` holds `system`, `training_error`, and `validation_error`, with the names that
+`IdentificationResult` gives them. Decided on 2026-12-07; an analysis of `skcomplex.core.analysis` was rejected, since
+analyses read runs and make no system.
 
 ### Lowering through the prepared problem
 

@@ -9,19 +9,18 @@ or compare two particle sets as distributions, which is how the learned rollouts
 
 ## What Changes
 
-- New function `graph_network(source, ...)` in `core/analysis`. It trains an Equinox encoder-processor-decoder graph
-  network on particle trajectories, over radius graphs of every frame, to predict accelerations, on the shared Optax
-  loop of `add-learning-foundation`, and returns a frozen result whose `system` rolls the learned update out by an
-  update law.
-- New function `hamiltonian_network(source, ...)` in `core/analysis`. It learns a separable Hamiltonian, the kinetic
-  energy plus a permutation- and rotation-invariant network of pair distances, by matching symplectic steps to the
-  trajectories, and returns a result whose `system` is a particle group with a learned pair energy, an `ObjectiveLaw`
-  of a `learned_function` of the distance stated by an interaction bound with `within=`, that runs with the symplectic
-  solvers on the NumPy and JAX backends.
-- New function `force_matching(source, forces=..., mapping=...)` in `core/analysis`. It maps particles to beads and fits
-  a pair energy of the beads to the mapped forces, on a basis of radial functions by least squares or as an Equinox
-  network called through `learned_function`, and returns a result whose `system` runs the beads with the fitted
-  pair energy.
+- Three new methods of the experiment `identify`, since making a runnable system from runs is what `identify` does,
+  and each returns the frozen `IdentificationResult` of `add-learning-foundation`:
+  - `'graph_network'` trains an Equinox encoder-processor-decoder graph network on particle trajectories, over radius
+    graphs of every frame, to predict accelerations, on the shared Optax loop, and its `system` rolls the learned
+    update out by an update law.
+  - `'hamiltonian_network'` learns a separable Hamiltonian, the kinetic energy plus a permutation- and
+    rotation-invariant network of pair distances, by matching symplectic steps to the trajectories. Its `system` is a
+    particle group with a learned pair energy, an `ObjectiveLaw` of a `learned_function` of the distance stated by an
+    interaction bound with `within=`, that runs with the symplectic solvers on the NumPy and JAX backends.
+  - `'force_matching'` maps particles to beads and fits a pair energy of the beads to the mapped forces, on a basis of
+    radial functions by least squares or as an Equinox network called through `learned_function`. Its `system` runs
+    the beads with the fitted pair energy.
 - `coarse_grain` maps particle trajectories to bead trajectories with a mapping matrix or groups of particles, beside
   its grids and state densities.
 - New function `distribution_distance(source, reference, kind=...)` in `core/analysis`, the maximum mean discrepancy,
@@ -43,14 +42,17 @@ or compare two particle sets as distributions, which is how the learned rollouts
 
 ## Impact
 
-- Core: four new modules of `skcomplex.core.analysis`, an extension of `coarse_grain`, and a private radius-graph
+- Core: three new modules of `skcomplex.core.experiments` called by `_identify.py`, one new module of
+  `skcomplex.core.analysis` for `distribution_distance`, an extension of `coarse_grain`, and a private radius-graph
   helper in `core/analysis/_base.py`. No change to the engine.
 - Systems: `skcomplex.systems.physics.fluids`, with a new self-contained module.
 - Dependencies: none new. Equinox comes with `add-learning-foundation`, and jax and optax are already runtime
   dependencies. No torch.
-- Docs: the analysis guide, a gallery example, and the inventory with the primitive `particle-surrogates`.
+- Docs: the analysis guide for bead mappings and distances, the calibrate page of the user guide for the three
+  methods of `identify`, a gallery example, and the inventory with the primitive `particle-surrogates`.
 - Depends on `add-learning-foundation`: the networks train on its shared Optax loop with validation runs held out by
   `split_runs`, learned pair energies are `learned_function` calls in the `ObjectiveLaw` of an interaction bound with
   `within=`, whose weights are an array parameter of that interaction, and rollout errors are scored by
-  `forecast_skill`. Independent of the other drafts that build on it. `add-torch-surrogates` later adds torch-based
-  force fields on top of `force_matching`.
+  `forecast_skill`, and `identify` returns `IdentificationResult`. Independent of the other drafts that build on it.
+  `add-torch-surrogates` later adds torch-based force fields as the kind `'equivariant'` of the method
+  `'force_matching'`.

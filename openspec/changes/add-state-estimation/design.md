@@ -29,7 +29,7 @@
 
 **Non-Goals:**
 - 3D-Var and 4D-Var. Strong constraint 4D-Var is the fit of initial states by `identify(data, system=...,
-  method='gradient', method_params={'initial': ...})` in the foundation, and weak constraint 4D-Var can follow as an option of it.
+  method='gradient', method_params={'fit_initial': ...})` in the foundation, and weak constraint 4D-Var can follow as an option of it.
 - Learning model error or observation operators from assimilated states (Cheng et al. 2303.10462, sect. III and IV).
   It composes `assimilate` with `identify` and can be a gallery example once both exist.
 - Localisation of ensemble filters for large grids, iterated filtering, and expectation maximisation of noise

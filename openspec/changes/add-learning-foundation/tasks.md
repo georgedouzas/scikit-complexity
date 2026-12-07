@@ -112,7 +112,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
   fitted-system-is-a-system, and forecast-of-a-fitted-system scenarios in `tests/core/experiments/test_identify.py`
 - [ ] 5.3 Add the checks of a missing or refused `system`, of trained names against `get_params`, and of random law
   kinds, and verify the missing-system, system-given-to-a-surrogate-method, unknown-parameter, and jump-laws scenarios
-- [ ] 5.4 Add the keys `initial`, `noise`, `noise_params`, and `fit_noise` with the fitted initial states per run and the
+- [ ] 5.4 Add the keys `fit_initial`, `noise`, `noise_params`, and `fit_noise` with the fitted initial states per run and the
   noise scales per compared variable, fill `initial_states` and `noise_scales` of the result, and verify the
   initial-states-of-a-run and noise-scale scenarios
 - [ ] 5.5 Add the keys `steps_ahead`, with rollouts from every fully observed time, and `windows`, with trained window
@@ -147,8 +147,9 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
 - [ ] 6.6 Add `train_policy` and `PolicyTrainingResult` in `src/skcomplex/core/experiments/_policy_training.py` with
   the keyword `discount` and `'reinforce'` on rollouts of the `ensemble` runner cut at the terminal observable, export them, and verify the
   learning-improves-the-return, same-seed, and no-policy scenarios in `tests/core/experiments/test_policy_training.py`
-- [ ] 6.7 Add `'ppo'` with the critic, generalised advantage estimates, and the clipped surrogate objective on the shared
-  loop, and verify the cart-pole-balanced scenario, marked slow
+- [ ] 6.7 Add `'ppo'` with the keys `critic`, `gae`, and `clip` of `method_params` in `METHOD_PARAMS`, generalised
+  advantage estimates, and the clipped surrogate objective on the shared loop, and verify the cart-pole-balanced
+  scenario, marked slow, and the unknown-key scenario
 - [ ] 6.8 Add `'pathwise'` through `GradientDescentSolver` with a reward loss, and verify the
   pathwise-needs-a-differentiable-system scenario and a pendulum held upright by a trained deterministic policy
 - [ ] 6.9 Record the training of every method as the `trajectory` of `PolicyTrainingResult`, with the epochs as times
@@ -172,7 +173,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
   with both forms, export it, and verify the untrained-network scenario in
   `tests/systems/biology/ecology/test_universal_lotka_volterra.py`
 - [ ] 8.2 Read the posterior means of the initial populations and noise scales from Carpenter (2018), and verify the
-  mechanistic-fit scenario with `initial`, `noise='log-normal'`, and `fit_noise=True` and the held-out-years scenario with `split_runs(kind='time')` on
+  mechanistic-fit scenario with `fit_initial`, `noise='log-normal'`, and `fit_noise=True` and the held-out-years scenario with `split_runs(kind='time')` on
   the pelt records, read from the same source as the build tutorial
 - [ ] 8.3 Fetch the 1978 boarding school counts from the note of the British Medical Journal, check them against the
   R package `outbreaks`, and store them with their provenance as a data file of the epidemiology package read with

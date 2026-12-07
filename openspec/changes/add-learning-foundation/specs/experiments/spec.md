@@ -49,13 +49,13 @@ the system holds random laws other than noise laws, naming the keyword, the para
   are allowed
 
 ### Requirement: Identification fits initial states and noise scales
-`identify(method='gradient')` SHALL fit the initial values of the states named by the key `initial` of `method_params`,
+`identify(method='gradient')` SHALL fit the initial values of the states named by the key `fit_initial` of `method_params`,
 one value per run, and with `fit_noise=True` the scale of its `noise` for every compared variable by the likelihood
 loss, and SHALL report them as `initial_states` and `noise_scales` of the result.
 
 #### Scenario: Initial states of a run
 - **WHEN** a Lotka-Volterra system started 20% off the true initial states is identified on one noise-free run of 30
-  points with `'initial': ('prey.x', 'predators.x')` in `method_params`
+  points with `'fit_initial': ('prey.x', 'predators.x')` in `method_params`
 - **THEN** both fitted initial states are within 1% of the true ones, and the rates within 2%
 
 #### Scenario: Noise scale

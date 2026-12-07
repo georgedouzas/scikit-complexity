@@ -19,12 +19,15 @@ allows numpy 2. Until then it stays a recorded plan.
   integral over the domain of the space, with the fixed values of the boundary of the space as a penalty. It is the
   `solver` setting of the system, prepared by `system.prepare()` like every other solver, and `simulate` returns the
   field on the points of the space.
-- **Parametric physics-informed surrogates.** New analysis function `parametric_surrogate(system, params=...)` trains
+- **Parametric physics-informed surrogates.** New experiment `parametric_surrogate(system, params=...)` trains
   one physics-informed network over the field and the ranges of the parameters named as `get_params` names them, such
   as `params={'k': (0.5, 2.0)}` for the diffusion coefficient of a ready-made heat system or
-  `params={'diffusion__k': (0.5, 2.0)}` for a `System`. Its result follows the surrogate convention `system`,
-  `training_error`, `validation_error`. The `system` gives the field at any parameter value of the range without a new
-  solve, and the validation error compares it with solves of the system itself at held out parameter values.
+  `params={'diffusion__k': (0.5, 2.0)}` for a `System`. Its frozen `ParametricSurrogateResult` holds `system`,
+  `training_error`, and `validation_error`, the fields that `IdentificationResult` gives every learned system. It is an
+  experiment, not a method of `identify`, since it trains on the laws of a system rather than on data, and validates
+  by solving clones of the system at held-out parameter values, as `sweep` runs clones. The `system` gives the field
+  at any parameter value of the range without a new solve, and the validation error compares it with solves of the
+  system itself at held out parameter values.
 - **Dependency.** `torchphysics` becomes a runtime dependency, since the core uses it. It brings `pytorch-lightning`.
   The torch it needs is the one `add-torch-surrogates` already adds.
 - **No second way.** Single physics-informed solves of rate laws stay with `PinnSolver` on deepxde. TorchPhysics is not
@@ -44,9 +47,9 @@ None.
 ## Impact
 
 - Core: new `src/skcomplex/core/engine/solvers/_deep_ritz.py` and
-  `src/skcomplex/core/analysis/_parametric_surrogate.py`, with mirrored tests.
-- API: new public `DeepRitzSolver` in `skcomplex.core.engine.solvers` and `parametric_surrogate` in
-  `skcomplex.core.analysis`. Nothing existing changes.
+  `src/skcomplex/core/experiments/_parametric_surrogate.py`, with mirrored tests.
+- API: new public `DeepRitzSolver` in `skcomplex.core.engine.solvers`, and `parametric_surrogate` with its
+  `ParametricSurrogateResult` in `skcomplex.core.experiments`. Nothing existing changes.
 - Dependencies: `torchphysics` (1.1.2 or the first release that allows numpy 2) and its `pytorch-lightning`. The
   install grows by tens of megabytes over the torch stack of `add-torch-surrogates`.
 - Depends on `add-torch-surrogates` (torch, CPU wheels in CI, `PinnSolver` as the single solve path). It builds on

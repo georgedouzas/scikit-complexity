@@ -22,6 +22,11 @@ SHALL precede the test share in time, and no point SHALL be its own neighbour.
 - **WHEN** a user passes the setting `exclusion` to `'prediction'` or `'cross-mapping'`
 - **THEN** `embedding` raises `AnalysisError` that lists the settings the kind accepts
 
+#### Scenario: kEDM not installed
+- **WHEN** a user asks for `'prediction'` or `'cross-mapping'` on a platform where kEDM is not installed, such as Linux
+  aarch64
+- **THEN** `embedding` raises `AnalysisError` that names kEDM and the platforms that have its wheels
+
 ### Requirement: Cross mapping gives skill against library size
 `embedding(kind='cross-mapping')` SHALL embed every series of a source of two or more, and for every ordered pair
 estimate one series from the nearest neighbours in the embedding of the other, over seeded random libraries of every

@@ -11,9 +11,10 @@ trajectories, although the core runs such groups and 2611.08314 shows that a bod
 recovers the law, body order by body order, from few runs.
 
 The archived refactor `simplify-user-specs` folded the former analyses of sparse identification and mode decomposition
-into the experiment `identify(data, *, method, method_params, variables, scoring, validation, ...)`, whose result is a
-dict as `cross_validate` returns. This change is rebased on that experiment: every new option is a setting of
-`method_params` of its method, and every new output is an entry of the dict.
+into the experiment `identify(data, *, method, method_params, variables, scoring, validation, ...)`, and
+`add-learning-foundation` makes it return a frozen `IdentificationResult` for every method. This change is rebased on
+both: every new option is a setting of `method_params` of its method, and every new output is a value of `fitted` of
+the `IdentificationResult`.
 
 ## What Changes
 
@@ -41,14 +42,15 @@ dict as `cross_validate` returns. This change is rebased on that experiment: eve
   variables from the observables, so the lifted system records them as observables. It gains the setting `delays` for
   time-delay observables, and its setting `dictionary` takes a list of candidates, of which it keeps the one of
   smallest error on the held-out samples, with scikit-learn transformers.
-- New analysis `cluster_expansion` learns one shared acceleration law of the members of a group from particle
-  trajectories. The law is permutation invariant and rotation equivariant, split by body order, and fitted by Bayesian
-  ridge regression with scikit-learn. Its frozen `ClusterExpansionResult` holds the contribution of every body order
-  and a `System` of the group whose interactions state the learned law as rate laws, ready to `prepare` and `simulate`.
+- New method `'cluster_expansion'` of `identify` learns one shared acceleration law of the members of a group from
+  particle trajectories. The law is permutation invariant and rotation equivariant, split by body order, and fitted by
+  Bayesian ridge regression with scikit-learn. Its `IdentificationResult` holds the contribution of every body order in
+  `fitted` and a `System` of the group whose interactions state the learned law as rate laws, ready to `prepare` and
+  `simulate`. Making a system from data stays one function, as for every other surrogate method.
 - New system `OnlineOfflineActivityNetworkSystem` in `social/spreading`, a stochastic process of online engagement and
   offline participation on a network with its mean-field limit, the probe of the multi-run weak form.
 - **BREAKING:** the `features` of `identify(method='sindy')` name the terms of the chosen library, which may not be
-  monomials, and the dict gains the entries `inclusion`, `parameters`, and `inputs`. The dict of `'dmd'` gains
+  monomials, and `fitted` of `'sindy'` gains `inclusion`, `parameters`, and `inputs`. `fitted` of `'dmd'` gains
   `eigenfunctions`, `eigenfunction_errors`, `valid`, `readout`, and `dictionary_errors`.
 - No overlap with `add-conditional-transfer-and-discrete-sindy`, which adds the setting `discrete` of `'sindy'` for
   maps. This change adds no discrete fit and leaves the requirement "Surrogates are systems" to that change. The weak
@@ -65,26 +67,27 @@ None.
 
 - `data-driven-dynamics`: weak, ensemble, parametric, control, multi-run, and learned-term settings of
   `identify(method='sindy')`, slow coordinates by TICA and VAMP, Koopman eigenfunctions, delays, and dictionary choice
-  of `identify(method='dmd')`, and many-body interaction laws by cluster expansion, all as added requirements.
+  of `identify(method='dmd')`, and many-body interaction laws by the method `'cluster_expansion'`, all as added
+  requirements.
 - `model-library`: the system `OnlineOfflineActivityNetworkSystem`.
 
 ## Impact
 
 - Code: `src/skcomplex/core/experiments/_identify.py` (`METHOD_PARAMS`, `_identify_sparse`, `_identify_modes`, and
   the private helpers they share), `src/skcomplex/core/analysis/_embedding.py`, a new
-  `src/skcomplex/core/analysis/_cluster_expansion.py`, and a new module in `src/skcomplex/systems/social/spreading/`.
+  `src/skcomplex/core/experiments/_cluster_expansion.py`, and a new module in `src/skcomplex/systems/social/spreading/`.
 - Dependencies: `deeptime>=0.5.0` (0.5.0, released 2026-11-07, LGPL-3.0, wheels for Python 3.10 to 3.14) becomes a
   runtime dependency for TICA and VAMP. PySINDy, PyDMD, and scikit-learn are already runtime dependencies.
 - Lands after `system-data-and-run-query`, which makes `identify` read the data of systems with their `time`
   coordinate instead of `dt`, and turns schedules into drive data.
 - Depends on `add-learning-foundation`: observed runs are data along `sample` whose conditions are the parameters of
   the parametric library and whose drive variables are the control inputs, `observe` turns experiment results into
-  runs, `identify` takes a `system`, and `learned_function` and `identify(method='gradient')` train the networks whose
-  terms the learned-term setting recovers. The names used here are those of that change, and this change follows it
-  if its open question on merging the two forms of `identify` renames them.
+  runs, `identify` takes the keyword `system` and returns `IdentificationResult`, and `learned_function` and
+  `identify(method='gradient')` train the networks whose terms the learned-term setting recovers. The names used here
+  are those of that change.
 - Lands after or beside `add-conditional-transfer-and-discrete-sindy`. Both edit `METHOD_PARAMS['sindy']` and
   `_identify_sparse`, so the second to land rebases its edits on the first.
-- Builds on `add-many-body-neighbour-roles`, which is archived and implemented: the system of a `cluster_expansion`
+- Builds on `add-many-body-neighbour-roles`, which is archived and implemented: the system of a `'cluster_expansion'`
   above body order 2 states its k-body terms with the reduction
   `hyperedges(..., size=k, neighborhood=Neighborhood('radius', {'radius': r}))`, and its probes
   `ManyBodyAlignmentSwarmSystem` and `BirdSwarmSystem` exist in `biology/collective_behaviour`.
