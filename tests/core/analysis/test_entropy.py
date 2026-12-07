@@ -256,3 +256,33 @@ def test_ensemble_entropy_checks_the_reference_law():
         entropy([0, 1, 0, 1], kind='ensemble')
     with pytest.raises(AnalysisError, match='Outcomes must lie'):
         entropy([[0, 3]], kind='ensemble', kind_params={'reference': [0.5, 0.5]})
+
+
+def test_entropy_cd_of_the_shannon_class():
+    """Test that the (1, 1)-entropy of a dyadic law is its Shannon entropy in nats plus 1."""
+    probabilities = [0.5, 0.25, 0.125, 0.125]
+    value = _entropy('cd', probabilities, c=1, d=1, probabilities=True)[0]
+    assert value == pytest.approx(1 + 7 / 4 * math.log(2), abs=1e-9)
+
+
+def test_entropy_cd_of_the_tsallis_class():
+    """Test that the (q, 0)-entropy equals (S_q + 1) / q for the Tsallis entropy S_q."""
+    probabilities = [0.5, 0.25, 0.125, 0.125]
+    tsallis = _entropy('tsallis', probabilities, order=0.5, probabilities=True)[0]
+    value = _entropy('cd', probabilities, c=0.5, d=0, probabilities=True)[0]
+    assert value == pytest.approx((tsallis + 1) / 0.5, abs=1e-9)
+
+
+@pytest.mark.parametrize('settings', [{'c': 1.5}, {'c': 0}, {'d': -2}])
+def test_entropy_cd_rejects_exponents_out_of_range(settings: dict[str, float]):
+    """Test that exponents outside the range of the (c, d) classes raise an error stating the range."""
+    with pytest.raises(AnalysisError, match='0 < c <= 1'):
+        entropy([0.5, 0.5], kind='cd', kind_params={'probabilities': True, **settings})
+
+
+def test_entropy_cd_of_samples_equals_that_of_their_probabilities():
+    """Test that the (c, d)-entropy of samples equals that of their empirical probabilities."""
+    samples = np.random.default_rng(0).integers(0, 5, 2000)
+    probabilities = np.bincount(samples) / samples.size
+    from_samples = _entropy('cd', samples, c=0.7, d=0.5)[0]
+    assert from_samples == pytest.approx(_entropy('cd', probabilities, c=0.7, d=0.5, probabilities=True)[0], abs=1e-12)

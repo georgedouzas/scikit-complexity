@@ -562,6 +562,63 @@ The kind `'active-storage'` of `information` measures the information that the p
 next value. The kind `'transfer'` estimates the flow from every series to every other, by plug-in counts of symbols or
 by the nearest-neighbour estimator of `ennemi` on continuous values.
 
+### Entropies of growing phase spaces
+
+A system whose phase space grows slower or faster than exponentially with its size, such as a walker whose steps
+depend on its age, has an entropy of its own class `(c, d)`, from Hanel and Thurner. The kind `'cd'` of `entropy`
+gives this entropy in nats. The Shannon entropy is the class `(1, 1)`, and the Tsallis entropy the class `(q, 0)`. The
+kind `'entropy-class'` of `scaling` reads the exponents from how the logarithm of the phase-space volume `W` grows with
+the size `N`.
+
+```python continuation
+from skcomplex.core.analysis import scaling
+
+dyadic = [0.5, 0.25, 0.125, 0.125]
+shannon_class = entropy(dyadic, kind='cd', kind_params={'probabilities': True, 'c': 1, 'd': 1})
+growth = {
+    'exponential': (np.arange(10, 1001), lambda size: size * np.log(2)),
+    'algebraic': (np.geomspace(10, 1e6, 200), lambda size: 3 * np.log(size)),
+    'stretched exponential': (np.geomspace(100, 1e6, 200), np.sqrt),
+}
+classes = {
+    name: scaling(log_volume(sizes), kind='entropy-class', kind_params={'sizes': sizes})
+    for name, (sizes, log_volume) in growth.items()
+}
+(
+    round(float(shannon_class.entropy[0]) - 1, 4),
+    {name: result.exponent[0].round(2).tolist() for name, result in classes.items()},
+)
+```
+
+The class `(1, 1)` of a dyadic law gives 1 plus its Shannon entropy of 1.75 bits, or 1.2130 nats. The exponential
+growth `W = 2^N` is the Shannon class `(1, 1)`. The algebraic growth `W = N^3` is the class `(2/3, 0)` of the Tsallis
+entropy, and the stretched exponential growth `W = e^(N^(1/2))` is the class `(1, 2)`.
+
+The kind fits a line. As `N` grows, the ratio `W / (N W')`, which the result holds in `ratios`, tends to
+`(1 - c) + d / ln W`, so the kind fits it against `1 / ln W`, with the intercept `1 - c` and the slope `d`. A plot of
+the ratios against `1 / ln W` shows whether the sizes are large enough for the line. It uses the Agg backend of
+matplotlib, which draws to memory and opens no window.
+
+```python continuation
+import matplotlib
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(6, 4))
+for name, result in classes.items():
+    sizes, log_volume = growth[name]
+    ax.plot(1 / log_volume(sizes), result.ratios[0], label=name)
+ax.set_xlabel('1 / ln W')
+ax.set_ylabel("W / (N W')")
+ax.legend()
+plt.close(fig)
+[text.get_text() for text in ax.get_legend().get_texts()]
+```
+
+Each growth law draws a straight line. A slow correction of `ln W`, such as a power of `ln N`, bends the line at small
+sizes, and `fit_sizes` then keeps the fit to the largest sizes.
+
 ### Higher-order information and emergence
 
 Many variables may share information redundantly, when each tells the same, or synergistically, when only their

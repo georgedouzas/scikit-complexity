@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 import ordpy
-from scipy import stats
+from scipy import special, stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..enums import TieKind
@@ -27,6 +27,7 @@ KINDS: dict[str, dict[str, object]] = {
     'shannon': {'base': 2.0, 'probabilities': False},
     'renyi': {'order': 2.0, 'base': 2.0, 'probabilities': False},
     'tsallis': {'order': 2.0, 'probabilities': False},
+    'cd': {'c': 1.0, 'd': 1.0, 'probabilities': False},
     'block': {'dimension': 3, 'base': 2.0},
     'rate': {'dimension': 3, 'base': 2.0},
     'excess': {'dimension': 3, 'base': 2.0},
@@ -106,8 +107,13 @@ def entropy(
 
         kind:
             What to return. `'shannon'`, `'renyi'`, and `'tsallis'` give the entropy of the distribution of the
-            symbols. `'block'`, `'rate'`, and `'excess'` give the block entropies `S_0` to `S_m`, the entropy rate, and
-            the excess entropy of the blocks of up to `dimension` symbols, or of square patches of a field.
+            symbols. `'cd'` gives the `(c, d)`-entropy of Hanel and Thurner in nats,
+            `(e r / c) Σ Γ(1 + d, 1 - c ln p_i) - r` with `r = 1 / (1 - c + c d)` and the upper incomplete gamma
+            function `Γ`, eq. 6.59 of Thurner, Hanel, and Klimek (2018). It is `1 + H` for the Shannon entropy `H` in
+            nats at `(1, 1)`, eq. 6.61, and `(S_q + 1) / q` for the Tsallis entropy `S_q` at `(q, 0)`, eq. 6.62. Its
+            exponents lie in `0 < c <= 1`, as Theorem 1 of the book proves, while the box of eq. 6.57 misprints
+            `0 <= c < 1`. `'block'`, `'rate'`, and `'excess'` give the block entropies `S_0` to `S_m`, the entropy
+            rate, and the excess entropy of the blocks of up to `dimension` symbols, or of square patches of a field.
             `'lempel-ziv'` gives the number of new phrases of the LZ76 parsing. `'permutation'` gives the entropy of the
             ordinal patterns of length `dimension`, or of the windows `(columns, rows)` of a field. `'sample'` and
             `'approximate'` give the regularity of patterns of length `dimension`, close within `tolerance` standard
@@ -119,7 +125,8 @@ def entropy(
 
         kind_params:
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `order` is the
-            Rényi order or the Tsallis index, `base` the base of the logarithm, and `probabilities` whether every
+            Rényi order or the Tsallis index, `c` and `d` the exponents of the `(c, d)`-entropy, with `0 < c <= 1`,
+            `d > -1`, and `1 - c + c d > 0`, `base` the base of the logarithm, and `probabilities` whether every
             series is already a probability vector. `dimension` is the length of patterns, the largest block length,
             or the window `(columns, rows)` of a field, and `delay` the steps between the values of an ordinal
             pattern. `measure` is the entropy of the ordinal patterns, `'shannon'`, `'renyi'`, or `'tsallis'`, and
@@ -152,9 +159,14 @@ def entropy(
         >>> from skcomplex.core.analysis import entropy
         >>> entropy([0, 1, 0, 1]).entropy.tolist()
         [1.0]
+        >>> cd = entropy([0.5, 0.25, 0.125, 0.125], kind='cd', kind_params={'probabilities': True})
+        >>> round(float(cd.entropy[0]), 4)
+        2.213
     """
     _validate_source(entropy, source)
     params = _get_kind_params('entropy', kind, kind_params, KINDS)
+    if kind == 'cd':
+        _check_cd_exponents(params['c'], params['d'])
     if kind == 'permutation':
         _check_choice('entropy', 'measure', params['measure'], MEASURES)
         _check_choice('entropy', 'ties', params['ties'], TieKind)
@@ -215,7 +227,7 @@ def _compute(
     random_state: int | np.random.Generator | None,
 ) -> float | Array:
     """Return the entropy of one series or one frame."""
-    if kind in MEASURES:
+    if kind in {*MEASURES, 'cd'}:
         return _compute_distribution(values, kind, params)
     if kind in {'block', 'rate', 'excess'}:
         return _compute_blocks(values, kind, params)
@@ -228,7 +240,9 @@ def _compute(
 
 
 def _compute_distribution(values: npt.NDArray[np.generic], kind: str, params: dict[str, Any]) -> float:
-    """Return the Shannon, Rényi, or Tsallis entropy of symbols or probabilities."""
+    """Return the Shannon, Rényi, Tsallis, or (c, d) entropy of symbols or probabilities."""
+    if kind == 'cd':
+        return _cd_entropy(values, params['c'], params['d'], probabilities=params['probabilities'])
     if kind == 'renyi':
         return _renyi(values, params['order'], base=params['base'], probabilities=params['probabilities'])
     if kind == 'tsallis':
@@ -323,6 +337,24 @@ def _tsallis(values: npt.ArrayLike, index: float, *, probabilities: bool = False
     if index == 1:
         return _shannon(p, base=math.e, probabilities=True)
     return float((1 - np.sum(p**index)) / (index - 1))
+
+
+def _check_cd_exponents(c: float, d: float) -> None:
+    """Raise an error for exponents outside the range of the (c, d) classes."""
+    if 0 < c <= 1 and d > -1 and 1 - c + c * d > 0:
+        return
+    error_msg = (
+        f'entropy of kind cd has c={c!r} and d={d!r}. Use exponents with 0 < c <= 1, d > -1, and 1 - c + c d > 0.'
+    )
+    raise AnalysisError(error_msg)
+
+
+def _cd_entropy(values: npt.ArrayLike, c: float, d: float, *, probabilities: bool = False) -> float:
+    """Return the (c, d)-entropy `(e r / c) Σ Γ(1 + d, 1 - c ln p) - r` in nats with `r = 1 / (1 - c + c d)`."""
+    p = _distribution(values, probabilities=probabilities)
+    r = 1 / (1 - c + c * d)
+    upper = special.gamma(1 + d) * special.gammaincc(1 + d, 1 - c * np.log(p))
+    return float(math.e * r / c * np.sum(upper) - r)
 
 
 def _block_entropy(symbols: npt.ArrayLike, m: int, *, base: float = 2.0) -> float:
