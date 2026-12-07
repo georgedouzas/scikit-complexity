@@ -34,7 +34,7 @@ trajectory = system.prepare().simulate()
 trajectory.get_values('prey.x').round(1)[:6].tolist()
 ```
 
-[prepare][skcomplex.core.systems.System.prepare] checks the system, compiles its [laws](glossary.md#law) into one
+The `prepare` method of [System][skcomplex.core.systems.System] checks the system, compiles its [laws](glossary.md#law) into one
 problem, and picks a solver. [simulate][skcomplex.core.systems.System.simulate] advances the problem from time 0 to
 the end time `until` of the system in [frames](glossary.md#frame) of `dt`. Here a frame is one year. The simulated hares rise from 30.0 to 81.2
 thousand in 1903 and fall to 18.6 thousand in 1905, as the records do.

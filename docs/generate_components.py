@@ -451,29 +451,29 @@ The decay has the law kind `rate` and the time `continuous`, and the tank falls 
 
 ## An incompatible interaction
 
-The same reaction drawn as random events returns a `jump` law, which `RungeKuttaSolver(method='euler')` does not draw,
-so `prepare` raises a `TagError` that names the law kind.
+The decay above returns a `rate` law, which `GillespieSolver` does not integrate, since it draws jumps one event at a
+time. `prepare` raises a `TagError` that names the law form.
 
 ```python
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.core.engine.solvers import GillespieSolver
 from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 from skcomplex.systems.general.reactions import ReactionInteraction
 
 tank = Element('tank', values={'x': 10.0})
-decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5, mode='jump')
+decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
 sorted(decay.get_tags().system_tags.laws)
 try:
-    System(elements=[tank], interactions=[decay], solver=RungeKuttaSolver(method='euler')).prepare()
+    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
-assert 'laws jump' in message
+assert 'law forms rate' in message
 ```
 
-The reaction has the law kind `jump`. The message says that `RungeKuttaSolver(method='euler')` does not support it, and
-asks for a solver that supports it or for none.
+The reaction has the law kind `rate`. The message says that `GillespieSolver` does not fit it, and asks for a solver
+that fits or for none.
 """
     facts = _facts(_family_classes(interactions), 'interactions')
     header = ['Interaction', 'Roles and accepted domains', 'Law kinds']
@@ -518,30 +518,49 @@ system.simulate(until=5).get_values('queue.x')[-1]
 
 The law kind is `jump`, and with the seed 0 the queue holds 11 after five time units, near the mean of 10.
 
-## An incompatible law
+## A jump law under an ODE solver
 
-`RungeKuttaSolver(method='euler')` integrates rates and does not draw jumps, so `prepare` raises a `TagError` that names
-the law kind.
+An ODE solver such as `RungeKuttaSolver(method='euler')` does not draw jumps, so it runs a jump law as its mean: the
+arrivals add 2 units per time unit on average, and the queue grows as `2 t`.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 from skcomplex.systems.general.reactions import ReactionInteraction
 
 queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
+system = System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver(method='euler'), until=5, dt=0.1)
+round(float(system.prepare().simulate().get_values('queue.x')[-1]), 2)
+```
+
+The queue holds 10 after five time units, the mean of the jump process above.
+
+## An incompatible law
+
+`GillespieSolver` draws jumps and does not integrate rates, so `prepare` raises a `TagError` that names the law form of
+a decay at a rate.
+
+```python
+from skcomplex.core.components.elements import Element
+from skcomplex.core.engine.solvers import GillespieSolver
+from skcomplex.core.errors import TagError
+from skcomplex.core.systems import System
+from skcomplex.systems.general.reactions import ReactionInteraction
+
+tank = Element('tank', values={'x': 10.0})
+decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
 try:
-    System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver(method='euler')).prepare()
+    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
-assert 'laws jump' in message
+assert 'law forms rate' in message
 ```
 
-The message says that `RungeKuttaSolver(method='euler')` does not support the law kind `jump`, and asks for a solver
-that supports it or for none, which lets the tags choose the default.
+The message says that `GillespieSolver` does not fit the law form `rate`, and asks for a solver that fits or for none,
+which lets the tags choose the default.
 """
     facts = _facts(_family_classes(laws), 'laws')
     return _page('Laws', intro, ['Law', 'Kind', 'Time', 'Space', 'Randomness'], rows, f'{facts}\n\n{examples.strip()}')
@@ -1024,7 +1043,7 @@ The system is a jump process, and with the seed 0 the queue holds 11 after five 
 ## An incompatible system
 
 A system of a decay has rate equations, which `GillespieSolver` does not draw, so `prepare` raises a `TagError` that
-names the law kind.
+names the law form.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -1040,10 +1059,10 @@ try:
 except TagError as error:
     message = str(error)
 message
-assert 'laws rate' in message
+assert 'law forms rate' in message
 ```
 
-The message says that `GillespieSolver` does not support the law kind `rate`. Leave the solver out and the tags choose
+The message says that `GillespieSolver` does not fit the law form `rate`. Leave the solver out and the tags choose
 one that integrates rates.
 
 ## Find ready-made systems by tag
