@@ -35,8 +35,12 @@ the tags of the system or of the trajectory before doing any work. `simulate` SH
 tags, and SHALL reject a solver or a backend that does not support them, naming the tag.
 
 #### Scenario: A solver that does not fit
-- **WHEN** `simulate` is called with an ODE solver on a system whose tags hold the law kind `jump`
-- **THEN** it raises an error naming the solver and the law kind `jump` before compiling
+- **WHEN** a system whose laws all have the law form `rate` is prepared with `GillespieSolver`
+- **THEN** preparing raises a `TagError` naming the solver and the law form `rate`
+
+#### Scenario: A jump law under an ODE solver
+- **WHEN** a system with a jump law is prepared with an ODE solver such as `RungeKuttaSolver(method='euler')`
+- **THEN** the jump runs as the rate laws of its mean, and no error is raised
 
 #### Scenario: An analysis that needs a deterministic system
 - **WHEN** a Lyapunov analysis is given a trajectory of a system whose randomness is `stochastic`
