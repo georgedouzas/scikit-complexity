@@ -640,7 +640,19 @@ compares how well the macro past and the micro past predict the macro future. A 
 coarse-graining is closed.
 
 `epsilon_machine` reconstructs the causal states of a discrete series by causal-state splitting, with their
-transitions, statistical complexity, and entropy rate.
+transitions, statistical complexity, and entropy rate. A past that never fixes the causal state is dropped. The even
+process, whose runs of 0 between two 1s have even lengths, has such a past, the run of zeros that does not reveal its
+parity. Its machine has two causal states and a statistical complexity of `H(1/3)`, 0.918 bits, for every longest
+history from 2 on.
+
+```python continuation
+hidden = [0]
+for _ in range(20_000):
+    hidden.append({0: int(rng.random() < 0.5), 1: 2, 2: int(rng.random() < 0.5)}[hidden[-1]])
+even = [int(state == 0) for state in hidden]
+machine = epsilon_machine(even, max_length=4)
+len(machine.histories), round(machine.statistical_complexity, 2)
+```
 
 ## Invariants of dynamics
 
