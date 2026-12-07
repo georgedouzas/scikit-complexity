@@ -32,9 +32,10 @@ space SHALL name the metric of the neighbourhood agents query, and SHALL take no
   the offset `k + 3` modulo 6 is opposite to the offset `k`
 
 #### Scenario: Former neighbourhoods are gone
-- **WHEN** a user imports `MooreNeighborhood`, `VonNeumannNeighborhood`, `BoxNeighborhood`, `TriangularNeighborhood`,
-  or `GeneratorNeighborhood` from `skcomplex.core.components.spaces`
-- **THEN** the import fails with `ImportError`, since the project ships no alias for a removed class
+- **WHEN** a user needs the Moore, von Neumann, box, or triangular neighbourhood, or imports `GeneratorNeighborhood`
+  from `skcomplex.core.components.spaces`
+- **THEN** the first are `Neighborhood('radius')` with the metric `'chebyshev'`, `'manhattan'`, or `'hexagonal'`, and the
+  import fails with `ImportError`, since the project ships no alias for a removed class
 
 ### Requirement: Local rules update cells from neighbourhood patterns
 A local rule SHALL compute a cell's next value from the ordered values of its neighbourhood, given as a function, a
@@ -87,7 +88,7 @@ by state, unless the lattice group or its element type declares another visual.
 - **THEN** it sustains 30 steps per second, and the viewer shows the lattice as an image
 
 #### Scenario: Visual of the element type
-- **WHEN** an element type declares the visual `VisualSpec('heights')` and a lattice group of it is created without a
+- **WHEN** an element type declares the visual `('heights', {})` and a lattice group of it is created without a
   visual argument
 - **THEN** the group's visual is `heights`, not an image
 
@@ -117,12 +118,12 @@ and the sites that read them, and SHALL record the same avalanches as a full upd
 - **THEN** the run with an activity evaluates fewer than a tenth of the sites of the run without
 
 ### Requirement: Monte Carlo copies labels between neighbouring sites
-`SamplingInteraction` SHALL sample a state of integer labels on a `LatticeSpace` or a `NetworkSpace` with a region
-score and the move `'copy'`, which copies the label of a random neighbour into a random site, `hits` times per site and
+`RegionSamplingInteraction` SHALL sample a state of integer labels on a `LatticeSpace` or a `NetworkSpace` with a region
+score and the move `'copy'`, copying the label of a random neighbour into a random site, `hits` times per site and
 sweep, accepted by the Metropolis or the Glauber rule. The region score SHALL be the weighted contact energy between
 different labels of neighbouring sites plus elastic constraints `a_l (V_l - A_l)^2` and `b_l (S_l - B_l)^2` on the
 volume and the surface of every region, whose strengths and targets are functions of the labels. The sampler SHALL keep
-the volume and the surface of every label and update the two changed labels on every accepted copy. A network SHALL
+the volume and the surface of every label and update the two changed labels on each accepted copy. A network SHALL
 weigh contacts by the edge attribute `'weight'` and site volumes by the node attribute `'volume'`. A region score SHALL
 refuse moves other than `'copy'` and the heat-bath rule, and the move `'copy'` SHALL refuse other objectives.
 
@@ -144,7 +145,7 @@ refuse moves other than `'copy'` and the heat-bath rule, and the move `'copy'` S
 - **THEN** preparing the interaction raises a validation error
 
 ### Requirement: Groups on sites read values in the shape of their space
-A group on the sites of a lattice or of a network SHALL be a `GroupElement` on `'sites'`, with no second element class
+A group on the sites of a lattice or of a network SHALL be an `Element` given that `space`, one member per site, with no second element class
 for it. It SHALL take a value in the shape of the lattice, or a mapping from node to value on a network, as one row per
 site, and SHALL take the default visual of its space when its members declare none.
 

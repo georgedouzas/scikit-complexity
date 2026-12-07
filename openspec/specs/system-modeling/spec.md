@@ -258,10 +258,15 @@ into the group's kernel on every backend.
 
 ### Requirement: Reserved variable names are rejected
 Defining an element or agent type SHALL reject a state or parameter whose name is reserved by the component or by the
-views rules read it through, with a named label error raised when the type is created.
+views rules read it through, with a named label error raised when the type is created. The name `visual` is no longer
+reserved, since the drawing of a class is private.
 
 #### Scenario: State named visual
 - **WHEN** a user defines an element type with a state named `visual`
+- **THEN** the type is created, since `visual` is no longer a reserved name
+
+#### Scenario: State named label
+- **WHEN** a user defines an element type with a state named `label`
 - **THEN** a named label error is raised that names the state and lists the reserved names
 
 #### Scenario: Agent state named location
@@ -534,15 +539,14 @@ It SHALL be recorded in trajectories like a state, and it SHALL remain settable 
 - **THEN** the parameter changes in the trajectory only at steps where the expression exceeds the target
 
 ### Requirement: Core packages mirror the system definition
-The modelling packages of `skcomplex.core.components` SHALL be `systems`, `elements`, `interactions`, `spaces`, which
-holds space and time, and `laws`, each exporting the general components of one kind of building block of a system. A
+The modelling packages of `skcomplex.core.components` SHALL be `elements`, `interactions`, `spaces`, and `laws`, beside
+`skcomplex.core.systems`, each exporting the general components of one kind of building block of a system. A
 recipe that serves some fields only SHALL live under `skcomplex.systems`, never in a modelling package.
 
 #### Scenario: Components by kind
-- **WHEN** a user imports `CompositeSystem`, `Element`, `Interaction`, `LatticeSpace`, `DiscreteTime`, and
-  `ArrayUpdateLaw`
-- **THEN** they come from `core.components.systems`, `core.components.elements`, `core.components.interactions`,
-  `core.components.spaces`, `core.components.spaces`, and `core.components.laws`
+- **WHEN** a user imports `System`, `Element`, `Interaction`, `LatticeSpace`, and `UpdateLaw`
+- **THEN** they come from `core.systems`, `core.components.elements`, `core.components.interactions`,
+  `core.components.spaces`, and `core.components.laws`
 
 ### Requirement: Backends live by their reach
 Every backend SHALL live in `skcomplex.core.engine.backends`, an external simulator SHALL be a solver of
@@ -597,12 +601,14 @@ names.
 - **THEN** the clone has the same label, size, and values, and compiles to the same problem
 
 ### Requirement: Noise processes are not elements
-`WienerProcessSpec` SHALL derive from no component base, and an interaction SHALL bind it through a role that takes
-noise processes.
+A Wiener process SHALL be the tuple `(label, dimension, covariance)`, which is no component, and an interaction
+SHALL bind it through a role that takes noise processes, an argument annotated `WienerProcess` or a role
+declared with `role(noise=True)`, where interactions that bind one label share the processes.
 
 #### Scenario: Correlated noise
-- **WHEN** an interaction binds a `WienerProcessSpec` with covariance `C` and two noise laws draw its processes
-- **THEN** the increments over a step `h` have the covariance `h C`, and `WienerProcessSpec` is not a subclass of
+- **WHEN** an interaction binds a Wiener process `('market', 2, C)` with covariance `C` and two noise laws draw
+  its processes
+- **THEN** the increments over a step `h` have the covariance `h C`, and the process is a tuple, not a
   `BaseComponent`
 
 ### Requirement: Every element derives from one base
@@ -610,8 +616,9 @@ Elements and groups SHALL derive from `BaseElement`, which holds a label, declar
 returns laws. A modeller SHALL define a type of element by subclassing `Element`.
 
 #### Scenario: Hierarchy
-- **WHEN** a user checks `Element`, `GroupElement`, and `FieldElement` against `BaseElement`
-- **THEN** each is a subclass of `BaseElement`, and `CompositeSystem` and `BaseInteraction` are not
+- **WHEN** a user checks `Element`, a group `Element(..., size=N)`, and a field `Element(..., space=...)` against
+  `BaseElement`
+- **THEN** each is a `BaseElement`, and `System` and `BaseInteraction` are not
 
 ### Requirement: A system is defined by elements, interactions, and laws
 A system SHALL be defined by its elements and its interactions, which are components, and by the laws its
@@ -651,9 +658,9 @@ of separate interactions on one state SHALL sum. A misuse SHALL raise `Validatio
 - **THEN** `prepare` raises `ValidationError` whose message names the unpaired coordinate
 
 #### Scenario: Coordinate of order 2
-- **WHEN** a `HamiltonianInteraction` names a coordinate declared with `StateSpec(order=2)`
+- **WHEN** a `HamiltonianInteraction` names a coordinate whose second derivative another law gives a rate
 - **THEN** the compiler's report holds one error at the path of the interaction that names the state and gives the fix
-  `StateSpec(order=1)` or `EulerLagrangeInteraction`
+  of a coordinate of order 1 or `EulerLagrangeInteraction`
 
 ### Requirement: Core interactions are distinct operations
 The interactions of the core SHALL be `BaseInteraction` and `Interaction` alone. Interactions that generate laws from
@@ -664,8 +671,7 @@ binding.
 #### Scenario: No parametrised copy
 - **WHEN** the classes of `skcomplex.core.components.interactions` are listed
 - **THEN** none is a subclass that only fixes the rate, the flux, the guard, or the map function of another core class,
-  and none of `RateInteraction`, `JumpInteraction`, `MapInteraction`, `PairInteraction`, or `NeighborInteraction` is
-  among them
+  and a rate, a jump, a map, a pair, or a neighbour coupling is an `Interaction` with that law or binding
 
 #### Scenario: Specific form without a realization
 - **WHEN** a mathematics system needs an Ornstein-Uhlenbeck control or a graph diffusion
@@ -689,8 +695,8 @@ and the core SHALL import nothing from `skcomplex.systems`.
 
 #### Scenario: Recipes outside the core
 - **WHEN** a user builds a `ChoiceInteraction` with the `'fermi'` rule and a `MatchingInteraction` with
-  `StableMatchingSpec`
-- **THEN** both come from `skcomplex.systems.general`, built on the core `RuleLaw`, `UpdateLaw`, and `MatchLaw`, and no
+  `rule='stable'`
+- **THEN** both come from `skcomplex.systems.general`, built on the core `UpdateLaw` and `pairs`, and no
   field defines either again
 
 ### Requirement: Systems nest as components
@@ -707,7 +713,7 @@ that holds the interaction. Two direct children of a system with the same label 
 - **THEN** validation reports one issue whose path is the system and whose message names the duplicated label
 
 #### Scenario: A system is a component
-- **WHEN** a user checks whether a `CompositeSystem` instance is an instance of `BaseComponent`
+- **WHEN** a user checks whether a `System` instance is an instance of `BaseComponent`
 - **THEN** the check is true, the instance is an instance of `BaseSystem`, and it is not an instance of `BaseElement`
 
 ### Requirement: States and parameters follow from the laws
@@ -904,9 +910,10 @@ radius measured in the metric of its space. Spaces and neighbourhoods of one fie
 - **THEN** it lives in `skcomplex.systems.computer_science.common.automata`, and no module of the core names it
 
 ### Requirement: Elements are drawn as their class and values say
-An element class SHALL give its default drawing in its class attribute `visual`, whose numeric options MAY be
-expressions of the element's parameters. A group SHALL be drawn as its prepared member, or as its space when the space
-cannot show that drawing. A visualisation observer SHALL draw chosen elements otherwise by path.
+An element class SHALL give its default drawing through its private hook `_get_visual`, by default its private class
+attribute `_visual`, whose numeric options MAY be expressions of the element's parameters. A group SHALL be drawn as
+its prepared member, or as its space when the space cannot show that drawing. A visualisation observer SHALL draw
+chosen elements otherwise by path.
 
 #### Scenario: A radius from a parameter
 - **WHEN** a group of cells whose class is drawn with `{'radius': 'R_0 / 2'}` is prepared with `R_0 = 2.0`
@@ -917,7 +924,7 @@ cannot show that drawing. A visualisation observer SHALL draw chosen elements ot
 - **THEN** it is drawn as the sites of the graph
 
 #### Scenario: A drawing chosen at the run
-- **WHEN** a user simulates with `RerunObserver(visuals={'oscillators': VisualSpec('sites', {'states': ['theta']})})`
+- **WHEN** a user simulates with `RerunObserver(visuals={'oscillators': ('sites', {'states': ['theta']})})`
 - **THEN** the oscillators are drawn as sites, whatever their class says
 
 ### Requirement: Interactions type-check with either context
@@ -927,3 +934,44 @@ interaction written in the new style type-checks without suppressions.
 #### Scenario: A new-style interaction
 - **WHEN** `mypy` checks a test whose interaction reads `context.target.x` in `_prepare`
 - **THEN** it reports no error for that `_prepare`
+
+### Requirement: Model parameters live on interactions
+Every system of the library SHALL hold its model parameters on its interactions, as the `params` of a one-off
+interaction or the arguments of an interaction class, and its elements SHALL hold only states. This SHALL hold for
+the systems built on the general recipes, for agent models and for parameters that observables read.
+
+#### Scenario: Parameters of a recipe system
+- **WHEN** a user builds a system on `DynamicalSystem` with a model parameter `r`
+- **THEN** `get_params()` lists it under the label of the interaction the recipe builds, and no element of the system
+  holds `r`
+
+#### Scenario: Parameter read by an observable
+- **WHEN** an observable of a system reads a model parameter
+- **THEN** it reads the parameter from its interaction, and `set_params` on the nested name of the interaction changes
+  the observed value of the next run
+
+#### Scenario: Parameter read by an agent rule
+- **WHEN** a rule of an agent model reads a model parameter
+- **THEN** it reads it with `system.get_parameter(name)` from the interaction that holds it
+
+### Requirement: Values per member and shared values live on one interaction
+A fixed value per member, such as a mass or a natural frequency, SHALL be a `PerMember` parameter of an interaction.
+A value that several interactions read SHALL live on one of them, and the others SHALL read it as
+`s.<interaction>.<name>`.
+
+#### Scenario: Value per member
+- **WHEN** a system gives each oscillator its own natural frequency
+- **THEN** the frequencies are one `PerMember` parameter of an interaction, `set_params` changes them, and no element
+  holds them
+
+#### Scenario: Shared value
+- **WHEN** two interactions of a system read the same model parameter
+- **THEN** `get_params()` lists it once, and `set_params` on that name changes what both interactions read
+
+### Requirement: Parameters are read through one route
+The library SHALL read the parameters of a component through `get_params` or its private engine counterpart, and SHALL
+NOT read them with `getattr` by a computed name.
+
+#### Scenario: Convention check
+- **WHEN** the convention checks run over the library
+- **THEN** they report every `getattr` with a computed name on a component of the library

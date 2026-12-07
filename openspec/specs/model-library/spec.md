@@ -66,7 +66,7 @@ helper that builds an ideal gas of a given size and temperature.
 
 ### Requirement: Pair potentials for particle groups
 The physics module SHALL provide Lennard-Jones and soft-sphere pair interactions with a cutoff, built on the core
-`PairInteraction` on positions of order 2, which run on the native solvers and on the LAMMPS backend.
+`Interaction` with rates of the second derivative of the positions, which run on the native solvers and on the LAMMPS backend.
 
 #### Scenario: Lennard-Jones minimum
 - **WHEN** two members interact through a Lennard-Jones potential with `sigma = 1`
@@ -74,7 +74,7 @@ The physics module SHALL provide Lennard-Jones and soft-sphere pair interactions
 
 ### Requirement: Langevin thermostat
 The physics module SHALL provide a Langevin thermostat that adds drag and random forces to a particle group, built on
-its `RelaxationTimeInteraction`, a `RateInteraction` with the rate `(goal - x) / time` acting on the first derivative
+its `RelaxationTimeInteraction`, an `Interaction` with the `RateLaw` of rate `(goal - x) / time` acting on the first derivative
 of the position, which runs on the native SDE solvers and on the LAMMPS
 backend.
 
@@ -120,19 +120,21 @@ logistic ODE, and the harvest depends on the number of farmers through an aggreg
 ### Requirement: Ready-made systems are classes
 Every ready-made system SHALL be a class on `BaseSystem`, or on a general system of `skcomplex.systems.general` such as
 `ReactionNetworkSystem`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, or `StockFlowSystem`,
-in the module of its subfield. It SHALL take its model parameters and its tuned run settings as arguments of its
-constructor and SHALL give its field path, topics, and references. `all_systems()` SHALL find every such
-class, and SHALL list no general system of `skcomplex.systems.general`, which has no field.
+in the module of its subfield. It SHALL take its model parameters and its run settings `until`, `dt`, `observables`,
+`invariants` and `random_state` as arguments of its constructor, which `simulate` reads, and SHALL hold none of these
+settings as a class attribute. It SHALL give its topics as the private class attribute `_topics` and its references as
+a References section of its docstring, as scikit-learn keeps references in docstrings. `all_systems()` SHALL find
+every such class, and SHALL list no general system of `skcomplex.systems.general`, which has no field.
 
 #### Scenario: Browse the catalog
 - **WHEN** a user calls `all_systems(field='biology')` or `all_systems(field='biology/ecology')`
-- **THEN** the result holds the name and class of every system of that field or subfield, and each class gives its
-  field, topics, and references as class attributes
+- **THEN** the result holds the name and class of every system of that field or subfield, each class gives its field
+  through `get_field()`, and its docstring lists its references in a References section
 
 #### Scenario: Create by name
 - **WHEN** a user builds `LotkaVolterraSystem(a=0.2)`, imported from `skcomplex.systems.biology.ecology`
 - **THEN** the result is a system that `simulate` runs like the same system built from its components, to the tuned
-  end time of its class
+  end time that is the default of its parameter `until`
 
 ### Requirement: Every registered system runs through the generic interface
 Every registered system SHALL be created with its defaults, compiled, simulated, logged to Rerun, and cloned through the
@@ -1093,11 +1095,11 @@ system class whose mechanism the core provides SHALL use the core class and keep
 #### Scenario: Order book from the library
 - **WHEN** the finance systems build their order book, and an engineering system pairs riders with cars
 - **THEN** both use `MatchingInteraction` of `skcomplex.systems.general.matching`, the order book binds it to bids,
-  asks, money, and goods with `ContinuousMatchingSpec`, and the earlier of two same-limit sell orders trades first
+  asks, money, and goods with `rule='continuous'`, and the earlier of two same-limit sell orders trades first
 
 #### Scenario: Potential from the library
 - **WHEN** a user imports the Lennard-Jones potential from `skcomplex.systems.physics.common.particles`
-- **THEN** it is a realization built on the core `PairInteraction`, and the existing LAMMPS agreement tests pass with it
+- **THEN** it is a realization built on the core `Interaction`, and the existing LAMMPS agreement tests pass with it
 
 #### Scenario: Realization of one package
 - **WHEN** only the climate systems use `early_warning`
@@ -1105,7 +1107,7 @@ system class whose mechanism the core provides SHALL use the core class and keep
 
 #### Scenario: No copy across fields
 - **WHEN** the ecology meadow and the economics commons systems are built
-- **THEN** both build foraging and regrowth from the core `TransferInteraction` and `MapInteraction` and from
+- **THEN** both build foraging and regrowth from the core `Interaction` with `UpdateLaw` rules and from
   `BirthDeathInteraction` of `skcomplex.systems.general.agents`
 
 ### Requirement: Library systems keep their behaviour across the redesign
@@ -1192,10 +1194,10 @@ twice.
 
 ### Requirement: Repeated agent economy systems
 The library SHALL provide `GoodsTradersSystem`, `shops`, `barter`, `order_book`, `TragedyOfTheCommonsSystem`, and
-`ridesharing` as system classes, each with a curated gallery example. Each SHALL be a `CompositeSystem` under discrete
-time with a phases schedule, with agents as elements with rule laws in groups, built on the core's matching, transfer,
-and invariant laws and on the trading realizations of `skcomplex.systems.economics.realizations`, and none SHALL add a
-core primitive.
+`ridesharing` as system classes, each with a curated gallery example. Each SHALL be a `System` under discrete
+time with a phases schedule, with agents as elements with update rules in groups, built on the matching of
+`skcomplex.systems.general.matching`, transfer and invariant laws, and `skcomplex.systems.economics.common.exchange`,
+and none SHALL add a core primitive.
 
 #### Scenario: Barter reaches the contract curve
 - **WHEN** `barter` runs Edgeworth exchange between two traders with Cobb-Douglas preferences until no trade improves
@@ -1490,7 +1492,7 @@ blocked by this change, each with a curated gallery example, built on the classe
 - **THEN** the epidemic has two stable prevalences depending on the initial seed
 
 ### Requirement: Group mechanisms run as symbolic groupings
-`GalamMajoritySystem` and `PublicGoodsGameSystem` SHALL be built on `GroupingInteraction(form='symbolic')`, and SHALL agree with
+`GalamMajoritySystem` and `PublicGoodsGameSystem` SHALL be built on an `Interaction` with symbolic laws along `RandomPartition(k)`, and SHALL agree with
 their previous trajectories over 20 seeds. Kolkata and the minority game SHALL keep their agent forms.
 
 #### Scenario: Galam on the symbolic grouping
@@ -1548,7 +1550,7 @@ system class under discrete time in epochs. It SHALL nest the discrete map
   third position alone near 0 after training
 
 ### Requirement: The generalized Lotka-Volterra matrix is a parameter
-`GeneralizedLotkaVolterraSystem` SHALL hold its interaction matrix as a shaped parameter of a `CouplingInteraction`, so a
+`GeneralizedLotkaVolterraSystem` SHALL hold its interaction matrix as a shaped parameter of an `Interaction`, so a
 schedule or an experiment changes it, and SHALL keep its trajectory.
 
 #### Scenario: Rebuilt community keeps its trajectory
@@ -1620,7 +1622,7 @@ The library SHALL provide, as system classes built on the general interactions a
 - **THEN** the density concentrates into peaks, and the velocity at every step solves the force balance within 1e-10
 
 ### Requirement: Field couplings are interactions
-`legion` and `NanotubeGapJunctionExchangeSystem` SHALL write the coupling of their fields with `CouplingInteraction`, so
+`legion` and `NanotubeGapJunctionExchangeSystem` SHALL write the coupling of their fields with an `Interaction` along the edges of their space, so
 `TermanWangElement` and `ExchangingCellElement` hold only the dynamics of one site, and SHALL keep their trajectories.
 
 #### Scenario: Rebuilt couplings keep the trajectories
@@ -1632,8 +1634,8 @@ The library SHALL provide, as system classes built on the general interactions a
 ### Requirement: Kinetic equations of gases and plasmas
 The library SHALL provide the spatially inhomogeneous Boltzmann equation, its BGK system, the Vlasov-Poisson equation
 with Landau damping and two-stream set-ups, and the local Enskog equation as system classes under
-`physics/fluids` (Bellomo et al. 2017 §2.2–2.3), built on `PhaseSpace`, the physics `AdvectionInteraction` on
-`ConservationInteraction`, `EncounterInteraction`, and the physics `RelaxationTimeInteraction` on `RateInteraction`. The inventory SHALL record them as implemented.
+`physics/fluids` (Bellomo et al. 2017 §2.2–2.3), built on `PhaseSpace`, the physics `AdvectionInteraction` with a `RateLaw` of a
+divergence, `EncounterInteraction`, and the physics `RelaxationTimeInteraction` with a `RateLaw`. The inventory SHALL record them as implemented.
 
 #### Scenario: Sod shock tube near the fluid limit
 - **WHEN** the BGK system runs the Sod shock tube in one position and one velocity dimension at a Knudsen number of 1e-4
@@ -1659,7 +1661,7 @@ record it as implemented.
 The library SHALL provide `LQCellSurvivalSystem` in `biology/oncology`, `RandomEnergySystem` and `ContinuumPercolationSystem`
 in `physics/statistical_mechanics`, `OligopolyEquilibriaSystem` in `economics/markets`, `VonThunenSystem` in
 `economics/resources`, `GravityUrbanScalingSystem` in `social/organizations`, and `MandelbrotLeastEffortSystem` in
-`social/language`, as system classes under `StaticTime` that run through `simulate` and sweep
+`social/language`, as static system classes that run through `simulate` and sweep
 their parameters through `sweep`.
 
 #### Scenario: Fractionation
@@ -1701,9 +1703,9 @@ their parameters through `sweep`.
 
 ### Requirement: Dynamic equilibrium, satisfiability, and search systems
 The library SHALL provide the fictitious play of `OligopolyEquilibriaSystem` with `dynamics='fictitious-play'`, built on
-`ChoiceInteraction` and the economics `PayoffLearningInteraction` on `MapInteraction`, `perceptron_satisfiability` in `computer_science/neural_networks`,
+`ChoiceInteraction` and the economics `PayoffLearningInteraction`, `perceptron_satisfiability` in `computer_science/neural_networks`,
 built on `SatisfiabilityInteraction`, and `EvolutionaryOptimisersSystem` in `computer_science/evolutionary_computation`,
-built on `OptimizationInteraction` and on `SamplingInteraction` with `cooling`, all under discrete time.
+built on `OptimizationInteraction` and on `AnnealingInteraction` with cooling, all under discrete time.
 
 #### Scenario: Fictitious play of a discretised duopoly
 - **WHEN** `OligopolyEquilibriaSystem` runs with `dynamics='fictitious-play'` for 2000 rounds
@@ -1737,7 +1739,7 @@ the system inventory, with a gallery example whose analysis plot comes from a `s
 
 ### Requirement: Dry active nematics
 The library SHALL provide `DryActiveNematicsSystem` under the field path `physics/active_matter` as a system class
-built only from public names, a `FieldElement` on a lattice under continuous time: a conserved density coupled to a
+built only from public names, an `Element` with one member at every site of a lattice under continuous time: a conserved density coupled to a
 symmetric traceless alignment tensor, with an active current along the divergence of the tensor (1207.2929 §II.2). The
 inventory SHALL list it as implemented.
 
@@ -1768,13 +1770,14 @@ the Landau-de Gennes energy in its own package. The inventory SHALL list it as i
 - **THEN** the flow decays below the threshold and grows to a steady nonzero flow above it
 
 ### Requirement: Acausal component library
-The library SHALL provide the electrical connector and components with ports and equations in
-`skcomplex.systems.engineering.common.electrical`, and the thermal connector and components in
+The library SHALL provide the electrical components, whose constraints join the nodes of a circuit, in
+`skcomplex.systems.engineering.common.electrical`, and the thermal components in
 `skcomplex.systems.engineering.control`.
 
 #### Scenario: Connector from the library
-- **WHEN** a user imports the electrical connector from `skcomplex.systems.engineering.common.electrical`
-- **THEN** it is a `ConnectorSpec`, and no module of the core names it
+- **WHEN** a user imports the electrical components from `skcomplex.systems.engineering.common.electrical`
+- **THEN** each is an `Interaction` whose constraint laws add into the balance of the nodes it joins, and no module of
+  the core names them
 
 #### Scenario: Component Chua circuit
 - **WHEN** Chua's circuit is assembled from the electrical components with the values of `chua`
@@ -1808,7 +1811,7 @@ it builds.
 ### Requirement: Lattice gauge system samples the Wilson action
 The library SHALL provide `LatticeGaugeFieldsSystem` in `physics/waves`, after Schwichtenberg (2020 §2.1, §4.4). With its
 default Monte Carlo dynamics, it SHALL sample the Wilson action of U(1) or Z_N link angles on the cell complex of a
-periodic lattice under discrete time, through `WilsonSamplingInteraction`, a subclass of `SamplingInteraction` in its
+periodic lattice under discrete time, through `WilsonSamplingInteraction`, an `Interaction` whose `ObjectiveLaw` is the action, in its
 package, and its catalog entry SHALL declare the mean plaquette as an observable.
 
 #### Scenario: Plaquette against the exact result
@@ -1870,7 +1873,7 @@ gradient.
 ### Requirement: Gauge network agents
 The library SHALL provide `GaugeNetworkAgentsSystem` in `social/opinion_dynamics`, after Mihaylov and Cacciatori (2025,
 arXiv 2509.01581): agent phases on the nodes of a network and connections on its edges, the agents relaxing towards
-their neighbours' transported phases through `TransportedCouplingInteraction`, a subclass of `CouplingInteraction` in
+their neighbours' transported phases through `TransportedCouplingInteraction`, an `Interaction` along the edges, in
 its package, so frustrated loops prevent global agreement.
 
 #### Scenario: Frustration blocks agreement
@@ -2170,19 +2173,18 @@ curated gallery example and an inventory entry tagged with the system it builds.
 - **WHEN** `NextGenerationReservoirSystem` is fitted to a training window of the Lorenz flow
 - **THEN** its forecast stays within 10% of the attractor size of the true trajectory for at least one Lyapunov time
 
-### Requirement: The next-generation reservoir reuses the analysis readout
-`NextGenerationReservoirSystem` SHALL take its readout from the result of `reservoir(runs, kind='next_generation')` and SHALL
-NOT fit a readout of its own.
+### Requirement: The next-generation reservoir reuses the identified readout
+`NextGenerationReservoirSystem` SHALL take its readout from `identify(series, method='reservoir')` with a
+next-generation reservoir and SHALL NOT fit a readout of its own.
 
 #### Scenario: Agreement with the reservoir analysis
-- **WHEN** `NextGenerationReservoirSystem` is built from the readout of a `reservoir(runs, kind='next_generation')` result
-  fitted to a series, and both forecast from the end of that series
-- **THEN** the system's forecast over one Lyapunov time agrees with the analysis's `forecast` within 1e-6 of the
-  attractor size
+- **WHEN** `NextGenerationReservoirSystem` and the system that `identify` returns are fitted to the same series with the
+  same settings, and both forecast from the end of that series
+- **THEN** their forecasts over one Lyapunov time agree within 1e-6 of the attractor size
 
 ### Requirement: Multiscale network systems
 The library SHALL provide `PopularitySimilarityNetworkSystem` in `mathematics/networks` and `UrbanScalingInteractionsSystem` in
-`social/organizations`, both grown by `TopologyInteraction` with attachment weights of the hyperbolic distance, each
+`social/organizations`, both grown by an `Interaction` with `UpdateLaw('add-node', ...)` and attachment weights of the hyperbolic distance, each
 with a curated gallery example and an inventory entry tagged with the system it builds.
 
 #### Scenario: Hyperbolic degrees
@@ -2288,7 +2290,7 @@ backbone from its dihedral angles, and provide `fuzzy_oil_drop_measures`, a func
 The library SHALL provide `early_stage_folding_intermediate` in `biology/systems_biology` (Konieczny et al. 2023
 §3.7.1). Each residue's dihedral angles lie on an ellipse path on the Ramachandran map. The system SHALL project a native
 structure onto the path by the shortest periodic distance, and SHALL sample each residue's cell of the path with the
-heat-bath rule of `SamplingInteraction` from per-amino-acid probabilities estimated from the bundled structures.
+heat-bath rule of `SequenceSamplingInteraction` from per-amino-acid probabilities estimated from the bundled structures.
 
 #### Scenario: Projection onto the path
 - **WHEN** the native structure of BPTI is projected onto the ellipse path
@@ -3125,27 +3127,27 @@ the form had in the core, and its tests SHALL move with it.
 - **WHEN** the physics Langevin thermostat and BGK, the engineering optimal velocity, the chemistry reactors, the
   neuroscience populations, and the food sector of economics relax a state towards a goal
 - **THEN** they use `RelaxationTimeInteraction`, `SpeedAdaptationInteraction`, `MassExchangeInteraction`,
-  `LeakyIntegrationInteraction`, and `PartialAdjustmentInteraction`, each a subclass of `RateInteraction`, and every
-  run keeps its trajectory
+  `LeakyIntegrationInteraction`, and `PartialAdjustmentInteraction`, each a subclass of `Interaction` with a `RateLaw`,
+  and every run keeps its trajectory
 
 #### Scenario: Transport by field
 - **WHEN** the heat, fluid, ocean, and gel systems diffuse or advect a field, and the multilevel selection and forest
   size systems carry a density along a trait or a size
-- **THEN** physics uses `DiffusivityInteraction` on `RateInteraction` and `AdvectionInteraction` on
-  `ConservationInteraction`, social `SelectionDriftInteraction`, and biology `SizeGrowthInteraction`, both on
-  `ConservationInteraction`
+- **THEN** physics uses `DiffusivityInteraction` with a `RateLaw` and `AdvectionInteraction` with a `RateLaw` of a
+  divergence, social `SelectionDriftInteraction`, and biology `SizeGrowthInteraction`, both with a `RateLaw` of a
+  divergence
 
 #### Scenario: Pulses, kicks, and fractions
 - **WHEN** the circuit, magnetic levitation, and minimum-time control systems pulse a state, the impulsive oscillator
   kicks it, and radiotherapy gives dose fractions
 - **THEN** they use `PulseInteraction`, `KickInteraction`, and `IrradiationInteraction`, each a subclass of
-  `CrossingInteraction` whose guard is `periodic_guard`, and every event falls at the time it fell before
+  `Interaction` with an `EventLaw` whose guard is `periodic_guard`, and every event falls at the time it fell before
 
 #### Scenario: Learning and price search in economics
 - **WHEN** the oligopoly, Brock-Hommes, perishables, El Farol, and minority systems score options, and the shops search
   their prices
-- **THEN** they use `PayoffLearningInteraction` of `skcomplex.systems.economics.common` and `PriceAdjustmentInteraction`
-  of `skcomplex.systems.economics.markets`, both subclasses of `MapInteraction`
+- **THEN** they use `PayoffLearningInteraction` of `skcomplex.systems.economics.common.learning` and `PriceAdjustmentInteraction`
+  of `skcomplex.systems.economics.markets`, both subclasses of `Interaction` with an `UpdateLaw`
 
 #### Scenario: Physics-only interactions
 - **WHEN** the squirmers and the coupled traps move spheres through a Stokes fluid, and the metric cosmologies solve the
@@ -3167,16 +3169,16 @@ in `biology.collective_behaviour`, and the region and holonomy scores in their s
 #### Scenario: Zones of a flock
 - **WHEN** the Couzin flock and the leadership systems run with repulsion, orientation, and attraction zones
 - **THEN** both use `ZoneCouplingInteraction`, their trajectories equal those before the move, and the core
-  `CouplingInteraction` takes no argument `radii` or `clamp`
+  `Interaction` takes no argument `radii` or `clamp`
 
 #### Scenario: Search and satisfiability in computer science
 - **WHEN** `EvolutionaryOptimisersSystem` and `perceptron_satisfiability` run with the same seeds as before the move
-- **THEN** their reports are the same, and `skcomplex.core.specs` holds no algorithm or constraint spec of either
+- **THEN** their reports are the same, and no module of `skcomplex.core` holds an algorithm or constraint spec of either
 
 #### Scenario: Policy rules in economics
 - **WHEN** the banking, Mark-0, and commons systems set parameters from what they read every round
 - **THEN** each uses `PolicyRuleInteraction` of `skcomplex.systems.economics.common.policy`, and its trajectory equals
-  the one with the former `FeedbackInteraction`
+  the one before the move
 
 ### Requirement: Ready-made systems use the general system of their shape
 A ready-made system whose structure is that of a general system SHALL subclass it, imported from

@@ -8,7 +8,7 @@ the general interface and the interface never depends on a system.
 
 ### Requirement: Dependencies run from experiments to analysis to engine to components
 The packages of `skcomplex.core` SHALL import downward in the order `experiments`, `analysis`, `engine`, `components`,
-and the modules `base`, `types`, `specs`, and `errors` of `skcomplex.core` below them, so `analysis` never imports
+and the modules `base`, `types`, `enums`, and `errors` of `skcomplex.core` below them, so `analysis` never imports
 `experiments`, `engine` imports neither, `components` imports none of them, and those modules import no package.
 Within `components` and within `engine`, each package SHALL import only the packages listed before it.
 
@@ -42,7 +42,7 @@ Modules of `skcomplex.systems` SHALL import only public names of the packages of
 libraries, never private modules or names.
 
 #### Scenario: Private core import
-- **WHEN** a module of `skcomplex.systems` imports a private module, such as `skcomplex.core.engine.compile._compile`
+- **WHEN** a module of `skcomplex.systems` imports a private module, such as `skcomplex.core.engine.compile._compilation`
 - **THEN** the import contracts of the checks session fail and name the module and the import
 
 ### Requirement: System packages are self-contained
@@ -89,25 +89,20 @@ builds on earlier blocks of its document SHALL be marked as their continuation.
 - **THEN** the test session fails and names the document and the block
 
 ### Requirement: The package holds two subpackages
-The package SHALL expose exactly two subpackages, `skcomplex.core` and `skcomplex.systems`, and no module beside them:
-- `skcomplex.core.base`, `skcomplex.core.types`, `skcomplex.core.specs`, and `skcomplex.core.errors` hold the root
-  class `BaseConfig`, the type aliases, the specs, and the errors.
-- `skcomplex.core.components` holds what a system is: `base`, `spaces`, `laws`, `elements`, `interactions`, `system`,
-  and the types and specs that name them.
-- `skcomplex.core.engine` holds what turns a system into a trajectory: `problems`, `compile`, `backends`, `solvers`,
-  `runtime`, `translators`, and `viz`.
-- `skcomplex.core.analysis` holds what measures a trajectory, an array, or a system.
-- `skcomplex.core.experiments` holds what runs many systems.
-- `skcomplex.systems` holds the catalog of ready-made systems.
+The package SHALL expose exactly two subpackages, `skcomplex.core` and `skcomplex.systems`, the catalog of systems,
+and no module beside them. The root modules `base`, `types`, `enums`, and `errors` of `skcomplex.core` SHALL hold
+`BaseConfig`, the aliases, the enums, and the errors, and its packages `components`, `systems`, `engine`,
+`analysis`, and `experiments` SHALL hold the parts of a system, the systems of the core, what runs a system, what
+measures a run, and what runs many systems.
 
 #### Scenario: Framework imports
-- **WHEN** a user imports `Element` from `skcomplex.core.components.elements`, `simulate` from
+- **WHEN** a user imports `Element` from `skcomplex.core.components.elements`, `run_problem` from
   `skcomplex.core.engine.runtime`, `RK4Solver` from `skcomplex.core.engine.solvers`, `entropy` from
   `skcomplex.core.analysis`, and `sweep` from `skcomplex.core.experiments`
 - **THEN** every import succeeds
 
 #### Scenario: Old paths
-- **WHEN** a user imports `skcomplex.core.engine`, `skcomplex.core.analysis`, `skcomplex.core.errors`, or `skcomplex.systems`
+- **WHEN** a user imports `skcomplex.engine`, `skcomplex.analysis`, `skcomplex.errors`, or `skcomplex.models`
 - **THEN** the import fails, since the old paths keep no alias
 
 ### Requirement: The engine problems package holds what a system compiles to
@@ -144,26 +139,26 @@ whose subclasses are steps of one compilation.
 
 ### Requirement: Every class derives from the base it is
 Every element and group SHALL derive from `BaseElement`, every interaction from `BaseInteraction`, every space from
-`BaseSpace`, every law from `BaseLaw`, every problem from `BaseProblem`, every solver from `BaseSolver`, every backend
+`BaseSpace`, every law from `BaseLaw`, every problem from `BaseProblemSpec`, every solver from `BaseSolver`, every backend
 from `BaseBackend`, and every spec from `BaseSpec`, and every one of these bases
 SHALL derive from `BaseConfig`. Validation SHALL read a domain's kind from the domain.
 
 #### Scenario: Derived classes
 - **WHEN** a test checks every class whose name starts with `Base` in `skcomplex.core.components`, `skcomplex.core.engine`,
-  `skcomplex.core.analysis`, `skcomplex.core.experiments`, and `skcomplex.core.specs` against `BaseConfig`
+  `skcomplex.core.analysis`, and `skcomplex.core.experiments` against `BaseConfig`
 - **THEN** every check holds
 
 #### Scenario: Domain of a state
-- **WHEN** a quantum state declares a `HilbertDomain` and the system is validated
-- **THEN** validation reads its kind from the domain
+- **WHEN** a quantum state lives in a subsystem whose space follows `HilbertSpaceProtocol` and the system is validated
+- **THEN** validation reads its kind from that space
 
 #### Scenario: Solver over a base problem
-- **WHEN** a solver is written against `BaseSolver` alone and prepared with a `BaseProblem` of its form
+- **WHEN** a solver is written against `BaseSolver` alone and prepared with a `BaseProblemSpec` of its form
 - **THEN** it advances the problem through `run`
 
 ### Requirement: Bases are unrelated
 No base class SHALL derive from another, except that `BaseElement`, `BaseInteraction`,
-`BaseNeighborhood`, `BaseSpace`, `BaseTime`, and `BaseSystem` SHALL derive from `BaseComponent`, that `BaseLaw`
+`BaseNeighborhood`, `BaseSpace`, and `BaseSystem` SHALL derive from `BaseComponent`, that `BaseLaw`
 SHALL derive from `BaseSpec`, and that every
 configurable base, such as `BaseComponent`, `BaseSolver`, `BaseBackend`, and `BaseCompiler`, SHALL derive from
 `BaseConfig`, which derives from scikit-learn's `BaseEstimator`. `BaseSpec` SHALL derive from no base.
@@ -175,17 +170,17 @@ configurable base, such as `BaseComponent`, `BaseSolver`, `BaseBackend`, and `Ba
   `BaseConfig`
 
 #### Scenario: System and interaction
-- **WHEN** a test checks `CompositeSystem` and `BaseInteraction` against `BaseElement`
+- **WHEN** a test checks `System` and `BaseInteraction` against `BaseElement`
 - **THEN** neither is a subclass, and a system built with a nested system and an interaction compiles and runs
 
 ### Requirement: Classes are named after their base
-Every class whose ancestry reaches a base, or the concrete roots `Problem`, `Solver`, `CompositeSystem`, and `Schedule`, SHALL
+Every class whose ancestry reaches a base, or the concrete roots `Problem`, `Solver`, `System`, and `Schedule`, SHALL
 end with that concept's name, such as `Element`, `Interaction`, `Space`, `Time`, `Law`, `Domain`, `Problem`,
 `Solver`, or `Backend`, in the library, its systems, its tests, its documents, and the names given to `define`.
 
 #### Scenario: Framework names
-- **WHEN** a user imports `RateLaw` from `skcomplex.core.components.laws`, `Element` and `GroupElement` from
-  `skcomplex.core.components`, and `RK4Solver` from `skcomplex.core.engine.solvers`
+- **WHEN** a user imports `RateLaw` from `skcomplex.core.components.laws`, `Element` from
+  `skcomplex.core.components.elements`, and `RK4Solver` from `skcomplex.core.engine.solvers`
 - **THEN** every import succeeds
 
 #### Scenario: System names
@@ -193,16 +188,15 @@ end with that concept's name, such as `Element`, `Interaction`, `Space`, `Time`,
 - **THEN** each class's name ends with the concept of the base it derives from, and none ends with `Component`
 
 ### Requirement: What every package shares lives in root modules
-A module used by every package of the core SHALL live at the root of `skcomplex.core`, not in one package:
-`skcomplex.core.base` SHALL define `BaseConfig`, the root of every configurable class, `skcomplex.core.errors` SHALL
-define every error and warning, `skcomplex.core.specs` SHALL define the shared specs, and `skcomplex.core.types` SHALL
-define every type alias built from Python, NumPy, SciPy, and Sage types, one alias per type, such as `Array` for every
-float array. An alias that names a class of the library SHALL stay in the module of that class, and the catalog SHALL
-keep its own aliases.
+A module used by every package of the core SHALL live at the root of `skcomplex.core`: `base` SHALL define
+`BaseConfig`, the root of every configurable class, `errors` every error and warning, `enums` the shared named
+choices, and `types` every type alias built from Python, NumPy, SciPy, and Sage types, one alias per type, such as
+`Array` for every float array. An alias that names a class of the library SHALL stay in the module of that class, and
+the catalog SHALL keep its own aliases.
 
 #### Scenario: Root imports
 - **WHEN** a user imports `BaseConfig` from `skcomplex.core.base`, `ValidationError` from `skcomplex.core.errors`,
-  `StateSpec` from `skcomplex.core.specs`, and `Array` from `skcomplex.core.types`
+  and `Array` from `skcomplex.core.types`
 - **THEN** every import succeeds and none of these modules imports a package
 
 #### Scenario: One alias per type
@@ -284,14 +278,14 @@ The engine SHALL NOT list a compiler, a form, or a law kind other than those of 
 its compiler, and its solver that serve the systems of one field SHALL live in that field of the systems library.
 
 #### Scenario: No realization in the engine
-- **WHEN** a test searches the public names of `skcomplex.core.components`, `skcomplex.core.engine`, `skcomplex.core.specs`, and `skcomplex.core.types`
-  for `KochElement`, `CantorElement`, `SierpinskiElement`, and `grigorchuk_group`
+- **WHEN** a test searches the public names of `skcomplex.core.components`, `skcomplex.core.engine`, `skcomplex.core.systems`, and `skcomplex.core.types`
+  for `KochCurveSystem`, `CantorInteraction`, `SierpinskiInteraction`, and `grigorchuk_group`
 - **THEN** it finds none
 
 #### Scenario: Rewriting in the core and the engine
-- **WHEN** a user imports `WordElement` and `PatchElement` from `skcomplex.core.components.elements`, `ProductionLaw` and
-  `SubstitutionLaw` from `skcomplex.core.components.laws`, and `RewritingSolver` from `skcomplex.core.engine.solvers`
-- **THEN** every import succeeds, none of these modules imports `skcomplex.systems`, and the public names of
+- **WHEN** a user imports `WordElement`, `PatchElement`, `ProductionLaw`, `SubstitutionLaw`, and `RewritingSolver`
+  from `skcomplex.systems.general.rewriting`
+- **THEN** every import succeeds, the package imports no field package of `skcomplex.systems`, and the public names of
   `skcomplex.core.engine.compile` hold no compiler of a form of the library
 
 ### Requirement: The library calls its ready-made items systems
@@ -336,36 +330,36 @@ method `simulate` of a prepared system, and no free function `simulate` SHALL ex
 - **THEN** a system of that field prepares with it, and the engine core names no class of the field
 
 ### Requirement: Systems of the core form a components package
-The systems of the core SHALL live in the package `skcomplex.core.components.systems`, laid out like the packages of
-the other components of a system: a `_base` module with the base, one private module per class, and an `__init__`
-that re-exports the public names. The package SHALL re-export `BaseSystem`, `RunSettings`, and `CompositeSystem`.
-`skcomplex.core.components` SHALL hold no module of systems outside this package.
+The systems of the core SHALL live in the package `skcomplex.core.systems`, laid out like the packages of
+the components of a system: a `_base` module with the base, one private module per class, and an `__init__`
+that re-exports the public names. The package SHALL re-export `BaseSystem` and `System`.
+`skcomplex.core.components` SHALL hold no module of systems.
 
 #### Scenario: Import the systems of the core
-- **WHEN** a user imports `BaseSystem`, `RunSettings`, and `CompositeSystem` from `skcomplex.core.components.systems`
-- **THEN** every import succeeds, and the modules of the package are `_base` and `_composite`
+- **WHEN** a user imports `BaseSystem` and `System` from `skcomplex.core.systems`
+- **THEN** every import succeeds, and the modules of the package are `_base` and `_system`
 
 #### Scenario: Former modules are gone
 - **WHEN** a user imports `skcomplex.core.components.system` or `skcomplex.core.components.mass_action`
 - **THEN** the import fails with `ModuleNotFoundError`, since the project ships no alias for a moved module
 
 #### Scenario: Former class names are gone
-- **WHEN** a user imports `System`, `MassActionSystem`, or `ReactionNetworkSystem` from
-  `skcomplex.core.components.systems`
+- **WHEN** a user imports `ReactionNetworkSystem` or the former name of the general reaction network system from
+  `skcomplex.core.systems`
 - **THEN** the import fails with `ImportError`, since the project ships no alias for a renamed or moved class
 
 #### Scenario: Systems import the public package
-- **WHEN** a module of `skcomplex.systems` imports `BaseSystem`, `RunSettings`, or `CompositeSystem`
-- **THEN** it imports them from `skcomplex.core.components.systems`, and the import contracts of the checks session
+- **WHEN** a module of `skcomplex.systems` imports `BaseSystem` or `System`
+- **THEN** it imports them from `skcomplex.core.systems`, and the import contracts of the checks session
   pass
 
 ### Requirement: The base of systems imports no other module of its package
-The `_base` module of `skcomplex.core.components.systems` SHALL define `BaseSystem` and `RunSettings` and SHALL import
+The `_base` module of `skcomplex.core.systems` SHALL define `BaseSystem` and SHALL import
 no other module of its package. A concrete system module SHALL import the base downward.
 
 #### Scenario: Base module stands alone
-- **WHEN** the imports of `skcomplex.core.components.systems._base` are listed
-- **THEN** none of them names `_composite`, `_reaction_network`, or any other module of the package
+- **WHEN** the imports of `skcomplex.core.systems._base` are listed
+- **THEN** none of them names `_system`, `_reaction_network`, or any other module of the package
 
 #### Scenario: Building a system that is not a composite
 - **WHEN** a subclass of `BaseSystem` builds its components as a `BaseSystem` that is not its own composite and is
@@ -374,7 +368,7 @@ no other module of its package. A concrete system module SHALL import the base d
 
 #### Scenario: Composite of a ready-made system
 - **WHEN** `LotkaVolterraSystem().prepare().system_` is read
-- **THEN** it is an instance of `CompositeSystem` imported from `skcomplex.core.components.systems`
+- **THEN** it is an instance of `System` imported from `skcomplex.core.systems`
 
 ### Requirement: Core elements and neighbourhoods hold no parametrised copies
 The elements and spaces of the core SHALL hold no class that only fixes the arguments, the state name, or the order of
@@ -390,13 +384,13 @@ SHALL get no class.
 
 #### Scenario: Pure math convenience
 - **WHEN** a system needs the Moore neighbourhood, the von Neumann neighbourhood, or a group on the sites of a lattice
-- **THEN** it uses `BallNeighborhood` with a metric, which the lattice also builds as its default neighbourhood, or
-  `GroupElement` on `'sites'`, and no field package defines a copy of either
+- **THEN** it uses `Neighborhood('radius')` with a metric, which the lattice also builds as its default neighbourhood, or
+  an `Element` with `space=` the lattice, and no field package defines a copy of either
 
 #### Scenario: Cones are radius neighbourhoods
 - **WHEN** a flock looks at the neighbours within a radius and an angle around its heading
-- **THEN** it uses `RadiusNeighborhood(radius, angle=angle, direction='theta')`, the pairs equal those of the former
-  `ConeNeighborhood`, and `RadiusNeighborhood(radius)` has the angle `pi`
+- **THEN** it uses `Neighborhood('radius', {'radius': radius, 'angle': angle, 'direction': 'theta'})`, the pairs are those of the cone of
+  that radius and angle, and `Neighborhood('radius', {'radius': radius})` has the angle `pi`
 
 ### Requirement: Module constants lead the module under public names
 Every module constant of a Python file of the sources, the tests, and the documents, without the generated pages,
@@ -505,13 +499,13 @@ function of an equation by its name. Expressions SHALL print and compile as befo
 ### Requirement: The components package holds the base of every component
 `skcomplex.core.components.base` SHALL define `BaseComponent`, the base of every component, and SHALL import only the
 root modules of `skcomplex.core`. The base of each family of components SHALL live in the `_base` module of its
-package: `BaseElement` in `elements`, `BaseInteraction` in `interactions`, `BaseNeighborhood`, `BaseSpace`, and
-`BaseTime` in `spaces`, and `BaseSystem` in `systems`. The base of any other concept SHALL live in that concept's
+package: `BaseElement` in `elements`, `BaseInteraction` in `interactions`, `BaseNeighborhood` and `BaseSpace` in
+`spaces`, and `BaseSystem` in `systems`. The base of any other concept SHALL live in that concept's
 package, such as `BaseLaw`, the base of every law, in `laws`.
 
 #### Scenario: The bases of components
 - **WHEN** a user imports `BaseComponent` from `skcomplex.core.components.base`, and `BaseElement`,
-  `BaseInteraction`, `BaseLaw`, `BaseSpace`, `BaseTime`, and `BaseSystem` from their packages
+  `BaseInteraction`, `BaseLaw`, `BaseSpace`, and `BaseSystem` from their packages
 - **THEN** every import succeeds, and every base but `BaseComponent` and `BaseLaw` is a subclass of `BaseComponent`
 
 #### Scenario: Other bases
@@ -528,7 +522,7 @@ SHALL be qualified in prose, so that the bare word names a building block.
 
 #### Scenario: The base of every component
 - **WHEN** a user imports `BaseComponent` from `skcomplex.core.components.base`
-- **THEN** the import succeeds, and `BaseElement`, `BaseInteraction`, `BaseNeighborhood`, `BaseSpace`, `BaseTime`,
+- **THEN** the import succeeds, and `BaseElement`, `BaseInteraction`, `BaseNeighborhood`, `BaseSpace`,
   and `BaseSystem` are subclasses of it, and `BaseLaw` is not
 
 #### Scenario: Other meanings of part

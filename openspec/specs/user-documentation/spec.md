@@ -132,7 +132,7 @@ a compatible and an incompatible combination with the error it raises. The singl
   redirects
 
 ### Requirement: The documentation explains the system hierarchy
-The documentation SHALL hold a systems page that explains `BaseSystem`, the composite `CompositeSystem`, general systems of the
+The documentation SHALL hold a systems page that explains `BaseSystem`, the composite `System`, general systems of the
 core, and field realizations, with an executed example of a subclass that changes a ready-made system. The catalog
 pages SHALL show, for each system, its class, its import path, its model parameters, and its capability tags.
 
@@ -147,8 +147,8 @@ system, solver, spec, result, or error. The summary of a function SHALL be imper
 of a scientific field from the list of the field-term test.
 
 #### Scenario: A class summary
-- **WHEN** a reader reads the summary line of `DeclaredElement`
-- **THEN** it reads "An element whose states and parameters are given as data."
+- **WHEN** a reader reads the summary line of `Element`
+- **THEN** it reads "An element that holds named values of one thing or of a group of members."
 
 #### Scenario: A summary that hides the kind
 - **WHEN** the summary line of a public class of the core does not start with an article or does not name its kind
@@ -179,8 +179,9 @@ unchanged and import nothing from `skcomplex.systems`.
 
 #### Scenario: The elements page
 - **WHEN** a reader opens the elements page of the core components reference
-- **THEN** the section of `DeclaredElement` simulates an epidemic and a bank account with the same element class and
-  `RateInteraction`, shows an error it raises with the message and the fix, and subclasses it into a field realization
+- **THEN** the section of `Element` simulates an epidemic and a bank account with the same element class and an
+  `Interaction` with a `RateLaw`, shows an error it raises with the message and the fix, and subclasses it into a
+  field realization
 
 #### Scenario: The examples run
 - **WHEN** an example of a reference page raises an error it does not show or prints a wrong value
@@ -202,7 +203,7 @@ and links to its reference section, its API entry, and the catalog systems that 
 
 #### Scenario: The fact sheet of an element
 - **WHEN** a reader opens the family page of elements
-- **THEN** the fact sheet of `DeclaredElement` lists the variables it takes with their specs, the solvers that accept
+- **THEN** the fact sheet of `Element` lists the variables it takes with their specs, the solvers that accept
   it, and links to catalog systems that use it or its field realizations, such as the metabolic networks of biology
 
 #### Scenario: A new class
@@ -227,8 +228,8 @@ Every entry of an `Args` section of the core SHALL say what the value means, wit
 where they apply, and SHALL NOT describe how the code stores or processes it.
 
 #### Scenario: An argument with units
-- **WHEN** a reader reads the argument `variables` of `DeclaredElement`
-- **THEN** it says the value gives the initial value and the spec of each state and parameter by name, such as a state
+- **WHEN** a reader reads the argument `values` of `Element`
+- **THEN** it says the value gives the initial value of each state and parameter by name, such as a state
   `x` in `[0, oo)` in the units of the system, such as people or moles
 
 ### Requirement: Jargon is defined where it appears
@@ -249,8 +250,8 @@ docstring of a package `__init__` SHALL be one imperative line, followed by at m
 kinds of thing the package holds.
 
 #### Scenario: A private module
-- **WHEN** a reader opens the module that defines `DeclaredElement`
-- **THEN** its docstring is the single line "Define the element whose states and parameters are given as data."
+- **WHEN** a reader opens the module that defines `Element`
+- **THEN** its docstring is the single line "Define the element whose states and parameters its subclass declares."
 
 ### Requirement: Documents show every concept in runnable code
 The README, the user guide, the generated family and systems pages, and the gallery examples SHALL show every concept
@@ -362,7 +363,8 @@ shows code raising it, its message, and the fix.
 
 #### Scenario: Choosing a component
 - **WHEN** a reader starts the decision guide with a population that lives on a network and changes in discrete time
-- **THEN** the guide leads to `GroupElement` on a `NetworkSpace` with `DiscreteTime` and links their reference sections
+- **THEN** the guide leads to an `Element` with `size` on a `NetworkSpace` with an `UpdateLaw`, which steps in
+  discrete time, and links their reference sections
 
 ### Requirement: The guide documents the shared recipes and where a new component goes
 The core components guide SHALL hold a page on `skcomplex.systems.general`, the cross-domain recipes and general
@@ -373,7 +375,7 @@ placement rule of `package-layout` word for word, with one worked example per st
 #### Scenario: A recipe and its primitives
 - **WHEN** a reader opens the section of `ReactionInteraction` on the page of shared recipes
 - **THEN** it imports the class from `skcomplex.systems.general.reactions`, runs an epidemic and a chemical reaction
-  with it, and says that it is a `JumpInteraction` whose changes are the stoichiometric vector
+  with it, and says that it is an `Interaction` whose `JumpLaw` changes are the stoichiometric vector
 
 #### Scenario: Placing a new component
 - **WHEN** a contributor reads the placement rule on the page of shared recipes

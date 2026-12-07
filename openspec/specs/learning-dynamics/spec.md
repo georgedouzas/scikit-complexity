@@ -9,10 +9,10 @@ system, simulation, trajectory, and visualization interface as every other syste
 ## Requirements
 
 ### Requirement: Gradient-step laws evolve adaptive parameters over epochs
-`GradientStepLaw` SHALL be a discrete-time law, returned by a `TrainingInteraction` bound to a nested system through
-its role `system`, that trains adaptive parameters of that system named by dotted path. A system holding it under
-discrete time SHALL advance one epoch, a pass over its dataset, per unit of time, record the trained parameters with
-their inner paths and shapes, and hold the inner system's initial values in frame 0, without any subclass of `CompositeSystem`.
+A `TrainingInteraction` bound to a nested system through
+its role `system` SHALL train the parameters of that system named by dotted path in `trained`. A system holding it
+SHALL advance one epoch, a pass over its dataset, per unit of time, record the trained parameters with
+their inner paths and shapes, and hold the inner system's initial values in frame 0, without any subclass of `System`.
 
 #### Scenario: Epochs as frames
 - **WHEN** a system `elman` holding an Elman network `net` with 4 hidden units and a training interaction runs with
@@ -21,41 +21,40 @@ their inner paths and shapes, and hold the inner system's initial values in fram
   `(201, 1, 4)`, and its first row equals the initial readout weights of the inner system
 
 #### Scenario: Time between frames
-- **WHEN** a system holding a gradient-step law runs with `dt=0.5`
+- **WHEN** a system holding a training interaction runs with `dt=0.5`
 - **THEN** the simulation raises a named error that says the time between frames of a system that trains is a positive
   whole number of epochs and names the value
 
 #### Scenario: Untrained parameter path
-- **WHEN** a gradient-step law names `readout.V` as trained and the inner system has no such parameter
-- **THEN** the compiler's report holds an issue with the code `learning-trained-path` whose path is the law and whose
+- **WHEN** a training interaction names `readout.V` as trained and the inner system has no such parameter
+- **THEN** the compiler's report holds an issue with the code `learning-trained-path` whose path is the interaction and whose
   message names the path and lists the parameters of the inner system
 
 #### Scenario: Parameter not adaptive
-- **WHEN** a gradient-step law names a trained parameter that is not declared `adaptive=True`
-- **THEN** the compiler's report holds an issue with the code `learning-not-adaptive` whose fix says to declare the
-  parameter `ParameterSpec(adaptive=True)`
+- **WHEN** a training interaction names in `trained` a parameter of the inner system that carries no marker
+- **THEN** the compilation makes that parameter adaptive, since the paths of `trained` are the only declaration
 
 ### Requirement: Losses and metrics are observables of the inner system
-The loss of a gradient-step law SHALL be an `ObservableSpec` over the symbols of its nested system, evaluated at every
-inner step and averaged over the steps and sequences of a batch with the dataset's step weights. The law SHALL record
+The loss of a `TrainingInteraction` SHALL be an `Observable` over the symbols of its nested system, evaluated at every
+inner step and averaged over the steps and sequences of a batch with the dataset's step weights. The interaction SHALL record
 the mean training loss of each epoch as `<interaction path>/loss`, and every metric it names, another observable of the
 nested system, as `<interaction path>/<metric>`, averaged over the whole dataset with the trained parameters at the end
 of the epoch.
 
 #### Scenario: Loss at the start
-- **WHEN** a system holding a gradient-step law is compiled and its frame 0 is recorded
+- **WHEN** a system holding a training interaction is compiled and its frame 0 is recorded
 - **THEN** its metric equal to the loss matches the weighted mean of the loss observable over a NumPy run of the
   inner system on every sequence with the initial parameters, within 1e-10
 
 #### Scenario: Unknown loss
-- **WHEN** a gradient-step law is given a loss observable that reads a variable the nested system does not have
+- **WHEN** a training interaction is given a loss observable that reads a variable the nested system does not have
 - **THEN** the compiler's report holds an issue with the code `learning-unknown-observable` that names the loss and the
   missing variable
 
 ### Requirement: Datasets feed inner parameters at every step
-A `DatasetSpec` SHALL map dotted inner parameter paths to arrays of shape `(sequences, steps)` followed by the shape of
+The key `values` of the `data` of a `TrainingInteraction` SHALL map dotted inner parameter paths to arrays of shape `(sequences, steps)` followed by the shape of
 the parameter, and SHALL set each parameter to its value at the current inner step before the step's laws are evaluated,
-as a schedule does in a simulation. It SHALL take optional step weights of shape `(sequences, steps)`, and every
+as a schedule does in a simulation. The key `weights` SHALL take optional step weights of shape `(sequences, steps)`, and every
 sequence SHALL start from the inner system's initial states.
 
 #### Scenario: Inputs and targets
@@ -154,9 +153,9 @@ discrete time with rate, update, equation, and gradient-step laws. Without a sol
 - **THEN** the compiler's report holds one error with the code `solver-unsupported` that names `GradientDescentSolver`
 
 ### Requirement: Interactions take matrix-valued parameters
-An interaction parameter declared `ParameterSpec(shape=(first, second))` SHALL hold a matrix with one row per member
-of the group of the role `first` and one column per member of the group of the role `second`. The weights of `total`,
-`mean`, and `CouplingInteraction(mode='group')` SHALL accept it, and it SHALL be addressed by path, recorded with its
+An array argument of an interaction with one axis per role, as long as the group of that role, SHALL hold a matrix with one row per member
+of the group of the role `first` and one column per member of the group of the role `second`. The weights of `total`
+and `mean` SHALL accept it, and it SHALL be addressed by path, recorded with its
 shape, and changed or trained like a scalar parameter. The compiler SHALL report its roles not bound to groups.
 
 #### Scenario: Weighted input
@@ -174,8 +173,8 @@ shape, and changed or trained like a scalar parameter. The compiler SHALL report
   fix asks for a group
 
 ### Requirement: Tensors couple k members
-A parameter declared `ParameterSpec(shape=(role,) * k)` SHALL hold a k-body coupling tensor over the members of the
-group the role binds, and the reduction `contraction` SHALL contract it with one expression per index after the first,
+An array argument of an interaction with `k` axes as long as the group one role binds SHALL hold a k-body coupling tensor over the members of that
+group, and the reduction `contraction` SHALL contract it with one expression per index after the first,
 on the NumPy, Numba, and JAX backends.
 
 #### Scenario: Contraction against NumPy
@@ -188,7 +187,7 @@ on the NumPy, Numba, and JAX backends.
 - **THEN** the compiler reports an issue with the code `parameter-shape` that suggests a group
 
 #### Scenario: Tensor trains
-- **WHEN** a gradient-step law fits an adaptive tensor of order 3 over 4 members that a rate reads through
+- **WHEN** a training interaction fits a trained tensor of order 3 over 4 members that a rate reads through
   `contraction`
 - **THEN** its gradient agrees with central finite differences within 1e-6 relative error
 
@@ -222,10 +221,10 @@ written as update or rate laws on weight states, with no gradient-step law.
 - **THEN** its weight vector converges to that direction, up to sign, within 1e-2
 
 ### Requirement: Couplings read matrix weights with terms of both members
-`CouplingInteraction(mode='group')` SHALL take a shaped parameter as `weights` with a function that reads both members,
+A rate law SHALL multiply `total` with a shaped parameter as `weights` by terms of the reading member,
 so member `i` gets `sum_j W_ij f(i, j)`.
 
 #### Scenario: Generalized Lotka-Volterra coupling
-- **WHEN** a group of 5 species couples by `CouplingInteraction(mode='group', weights=a)` with the function
-  `target.x * source.x` and a shaped parameter `a` of shape `(5, 5)`
+- **WHEN** a group of 5 species couples by the rate `s.target.x * total(s.target.x, weights=s.a)`
+  with a shaped parameter `a` of shape `(5, 5)`
 - **THEN** the compiled rate of species `i` equals `x_i (a x)_i` within 1e-12 on the NumPy, Numba, and JAX backends

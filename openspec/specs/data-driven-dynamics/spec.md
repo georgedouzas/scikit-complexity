@@ -6,50 +6,63 @@ Lets a user fit runnable surrogate systems to trajectories, by mode decompositio
 ## Requirements
 
 ### Requirement: Linear surrogates by mode decomposition
-`mode_decomposition(source)` SHALL learn dynamic mode decomposition and extended DMD from trajectories and SHALL return a frozen result that holds the modes, the eigenvalues, a `system` that `simulate` runs, and a `forecast` of `horizon` samples.
+`identify(data, method='dmd')` SHALL learn dynamic mode decomposition and extended DMD from trajectories and SHALL
+return a dict that holds the modes, the eigenvalues, and a `system` that `simulate` runs.
 
 #### Scenario: Linear system recovered
-- **WHEN** `mode_decomposition` runs on a trajectory of a known linear ODE
+- **WHEN** `identify` with the method `'dmd'` runs on a trajectory of a known linear ODE
 - **THEN** the continuous eigenvalues of its result equal those of the system matrix within 1e-6
 
 ### Requirement: Sparse symbolic surrogates
-`sparse_identification(source)` SHALL learn sparse symbolic laws from trajectories that the compiler accepts, and SHALL return them in a frozen result.
+`identify(data, method='sindy')` SHALL learn sparse symbolic laws from trajectories that the compiler accepts, and
+SHALL return them in a dict with the candidate `features` and their `coefficients`.
 
 #### Scenario: Lorenz rediscovered
-- **WHEN** `sparse_identification` runs on a noise-free Lorenz trajectory with `degree=2`
+- **WHEN** `identify` with the method `'sindy'` runs on a noise-free Lorenz trajectory with the degree 2
 - **THEN** it recovers the seven nonzero terms of the Lorenz system with coefficients within 1%
 
 ### Requirement: Surrogates are systems
-The result of every surrogate function SHALL hold `system`, a `CompositeSystem` of one element with ordinary laws and a declared
-time, continuous for mode decomposition and sparse identification and discrete for reservoirs, and that system SHALL
+The result of `identify` SHALL hold `system`, a `System` of one element with ordinary laws whose kinds imply its time,
+continuous for mode decomposition and sparse identification and discrete for reservoirs, and that system SHALL
 validate and run through `simulate` like a hand-written system.
 
 #### Scenario: Surrogate validated
-- **WHEN** the `system` of the result of `sparse_identification` on a Lorenz trajectory is validated
-- **THEN** the report has no error, its time is continuous, and the automatic solver is an ODE solver
+- **WHEN** the `system` of the result of `identify` with the method `'sindy'` on a Lorenz trajectory is prepared
+- **THEN** it has no error, its time is continuous, and the automatic solver is an ODE solver
 
 #### Scenario: Reservoir under discrete time
-- **WHEN** the `system` of the result of `reservoir` is simulated
+- **WHEN** the `system` of the result of `identify` with the method `'reservoir'` is simulated
 - **THEN** it declares discrete time, and each step applies the readout once
 
 ### Requirement: Reservoir surrogates
-`reservoir(source)` SHALL learn echo state networks and next-generation reservoirs from trajectories and SHALL return a frozen result whose `system` runs the autonomous forecast and whose `forecast` holds `horizon` samples.
+`identify(data, method='reservoir')` SHALL learn echo state networks and next-generation reservoirs from trajectories
+and SHALL return a dict whose `system` starts at the last sample with the memory of the reservoir, so its run is the
+autonomous forecast.
 
 #### Scenario: Chaotic forecast
 - **WHEN** a next-generation reservoir is fitted on 40 Lyapunov times of a Lorenz trajectory
-- **THEN** its forecast stays within 10% of the attractor size for at least one Lyapunov time
+- **THEN** the run of its system stays within 10% of the attractor size for at least one Lyapunov time
 
 ### Requirement: Mode decomposition with control inputs
-`mode_decomposition` SHALL take `inputs`, the names of the variables that are control inputs, and SHALL then fit
-dynamic mode decomposition with control, `g(t + dt) = A g(t) + B u(t)`, on the variables or on the observables of its
-dictionary. Its result SHALL set `operator` and `input_matrix`, and its `system` SHALL take every input as a bounded adaptive
-parameter that its rate laws read.
+`identify(data, method='dmd')` SHALL take `inputs` in `method_params`, the names of the variables that are control
+inputs, and SHALL then fit dynamic mode decomposition with control, `g(t + dt) = A g(t) + B u(t)`, on the variables or
+on the observables of its dictionary. Its result SHALL hold `operator` and `input_matrix`, and its `system` SHALL take
+every input as a bounded adaptive parameter that its rate laws read.
 
 #### Scenario: Linear system with input
-- **WHEN** the analysis with one input runs on runs of a known linear system driven by a random
+- **WHEN** the experiment with one input runs on runs of a known linear system driven by a random
   piecewise-constant input
 - **THEN** `operator` and `input_matrix` equal the matrices of the system's one-sample map within 1e-6
 
 #### Scenario: Input as a control
-- **WHEN** the `system` of the analysis result is simulated with a schedule of its input parameter
+- **WHEN** the `system` of the result is simulated with a schedule of its input parameter
 - **THEN** the trajectory records the input at every frame, and the states follow the fitted map
+
+### Requirement: Identification is scored on held-out samples
+`identify` SHALL hold out the end of every run by `validation` and SHALL score the one-step predictions of the fitted
+model on the held-out samples with every metric of `scoring`, functions of the observed and the predicted values, as
+`score_<name>` entries of its result, NaN when no sample is held out.
+
+#### Scenario: Perfect fit of a linear system
+- **WHEN** `identify` with the method `'dmd'` runs on a trajectory of a known linear ODE
+- **THEN** `score_r2` is 1 within 1e-10, and it is NaN with `validation=0`

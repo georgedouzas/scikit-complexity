@@ -85,7 +85,7 @@ node and edge colors from states.
 - **THEN** it returns the nodes and edges present at frame 10
 
 ### Requirement: New nodes attach by weights that read them
-In the action `'add-node'`, the attachment weight, the condition, and the probability of `TopologyInteraction` SHALL
+In the action `'add-node'`, the attachment weight, the condition, and the probability of an `UpdateLaw` that requests it SHALL
 read the drawn values of the node being added as `namespace.source`, beside the symbols of the candidate node.
 
 #### Scenario: Attachment by distance

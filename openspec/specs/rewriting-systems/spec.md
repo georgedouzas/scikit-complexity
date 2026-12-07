@@ -63,10 +63,11 @@ both written as symbolic expressions of the predecessor's parameters and the sys
   longer rewritten because its condition is false
 
 ### Requirement: Turtles interpret words as geometry
-A `GeometrySpec` of `skcomplex.core.specs`, the turtle interpretation of L-systems, SHALL interpret a word as line
+The drawing keywords of `WordElement`, such as `angle` and `step`, the turtle interpretation of L-systems,
+SHALL interpret a word as line
 segments in two or three dimensions from declared symbol meanings: moving with or without drawing, turning by a
 parameter angle, pushing and popping its state with brackets, and scaling its step per generation. A module's first
-parameter SHALL override the step or the angle. A word SHALL take it as its `geometry`.
+parameter SHALL override the step or the angle. A word without an `angle` SHALL not be drawn.
 
 #### Scenario: Koch curve length
 - **WHEN** the word of the Koch L-system `F → F+F--F+F` with a 60° angle and a step of `3^-n` is interpreted at
@@ -122,18 +123,17 @@ rules from `_get_laws`. No rewriting rule SHALL be an interaction.
 - **THEN** the word is `ABAABABAABAAB`, and `ProductionLaw` is not a subclass of `BaseInteraction`
 
 ### Requirement: Rewriting components live in the core
-`WordElement` and `PatchElement` SHALL live in `skcomplex.core.components.elements`, and `ProductionLaw` and `SubstitutionLaw` in
-`skcomplex.core.components.laws`. Their specs SHALL live in `skcomplex.core.specs`, and `RewritingError` in `skcomplex.core.errors`.
-Field-specific elements, such as `KochElement`, and their system classes SHALL stay in `skcomplex.systems.mathematics.fractals`.
+`WordElement`, `PatchElement`, `ProductionLaw`, and `SubstitutionLaw` SHALL live in `skcomplex.systems.general.rewriting`.
+Their specs SHALL live in the same package, and `RewritingError` in `skcomplex.core.errors`.
+Field-specific components, such as `CantorInteraction`, and their system classes, such as `KochCurveSystem`, SHALL stay in `skcomplex.systems.mathematics.fractals`.
 
 #### Scenario: A rewriting system from the core alone
 - **WHEN** a user writes an L-system from a `WordElement` and a `ProductionLaw`, and runs it with `simulate` and no compiler
 - **THEN** it runs without importing a field module of `skcomplex.systems`
 
 ### Requirement: Rewriting runs in the engine
-The compiler and the problem of the rewriting form SHALL be private modules of `skcomplex.core.engine.compile` and
-`skcomplex.core.engine.problems`, and `RewritingSolver` SHALL live in `skcomplex.core.engine.solvers` and
-`GeometryVisual` in `skcomplex.core.engine.viz`.
+The compiler and the problem of the rewriting form SHALL be private modules of `skcomplex.systems.general.rewriting`,
+and `RewritingSolver` and `GeometryVisual` SHALL live in the same package.
 
 #### Scenario: The core imports no engine
 - **WHEN** the import contracts run

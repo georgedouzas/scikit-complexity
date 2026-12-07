@@ -8,7 +8,7 @@ flows balance, and simulate the result with the existing solvers.
 ## Requirements
 
 ### Requirement: Algebraic states are determined by equations
-`StateSpec(algebraic=True)` SHALL declare a state that no law integrates and whose value at every time is a solution of
+A value that a `ConstraintLaw` targets SHALL be an algebraic state that no law integrates and whose value at every time is a solution of
 the equations it appears in. A law that integrates an algebraic state SHALL raise a named error, and the trajectory
 SHALL record every algebraic state at every frame.
 

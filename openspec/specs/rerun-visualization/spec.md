@@ -289,7 +289,7 @@ element, so a view of an observed expression is not blank.
 - **THEN** the recording holds the series `hilsa/adult_weight`
 
 ### Requirement: Matrix-valued states are drawn as heat maps
-`MatrixVisual`, chosen by `VisualSpec('matrix')`, SHALL log a matrix-valued state or parameter as an image colored by
+`MatrixVisual`, chosen by the visual `('matrix', {})`, SHALL log a matrix-valued state or parameter as an image colored by
 value, one image per frame under `<path>/<variable>`, with a fixed color range when one is given and the range of the
 frame otherwise.
 
