@@ -391,6 +391,16 @@ class BaseSystem(BaseComponent[None]):
         """Return the parameters of the system and of its components by name."""
         return self.get_params(deep=True)
 
+    def _get_snapshot(self) -> dict[str, object]:
+        """Return the parameters of the system by name, with copies of their arrays.
+
+        `prepare` keeps them to tell later which parameters changed, so an array changed in place, such as one that
+        `np.asarray(system.get_params()[name])` returns, still counts as changed.
+        """
+        return {
+            name: value.copy() if isinstance(value, np.ndarray) else value for name, value in self._get_values().items()
+        }
+
     def _get_changed(self) -> list[str]:
         """Return the names of the parameters that changed since the system was prepared."""
         prepared = self._prepared_from
@@ -449,7 +459,7 @@ class BaseSystem(BaseComponent[None]):
             self.system_.equations_,
         )
         self.form_, self.solver_, self.backend_ = self.system_.form_, self.system_.solver_, self.system_.backend_
-        self._prepared_from = self._get_values()
+        self._prepared_from = self._get_snapshot()
 
     def _get_default_data(self) -> Data | None:
         """Return the history `prepare` takes when it is given no data, `None` for none.

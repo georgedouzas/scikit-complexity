@@ -35,5 +35,5 @@ def test_position_drifts_along_a_turning_heading():
     propulsion = SelfPropulsionInteraction('propulsion', target='swimmer', speed=2.0)
     turning = TurningInteraction('turning', target='swimmer', omega=1.0)
     system = System(elements=[swimmer], interactions=[propulsion, turning], space=ContinuousSpace(n_dim=2)).prepare()
-    trajectory = system.simulate(horizon=np.arange(0.0, math.pi + 0.1 / 2, 0.1))
+    trajectory = system.simulate(horizon=np.append(np.arange(0.0, math.pi, 0.1), math.pi))
     np.testing.assert_allclose(trajectory.get_values('swimmer.x')[-1], [0.0, 4.0], atol=1e-5)

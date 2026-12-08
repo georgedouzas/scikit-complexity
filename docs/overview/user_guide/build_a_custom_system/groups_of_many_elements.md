@@ -401,6 +401,8 @@ of this page bounces off the walls of its `ContinuousSpace(boundary='reflecting'
 Here 1000 walkers drift toward 0 with noise, and `UpdateLaw(x, abs(x))` reflects them at the wall at 0.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw

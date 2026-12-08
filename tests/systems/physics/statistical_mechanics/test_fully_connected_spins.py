@@ -43,6 +43,6 @@ def test_sherrington_kirkpatrick_energy_and_freezing():
 
 
 def test_curie_weiss_records_one_frame_per_sweep_by_default():
-    """Test that a Curie-Weiss run records one frame per unit of time, one sweep of the spins."""
-    trajectory = CurieWeissSystem(n_spins=10, random_state=0).prepare().simulate(horizon=20.0)
-    assert len(trajectory.times) == 21
+    """Test that a Curie-Weiss run over its tuned horizon records one frame per unit of time, one sweep."""
+    trajectory = CurieWeissSystem(n_spins=10, random_state=0).prepare().simulate()
+    np.testing.assert_allclose(trajectory.times, np.arange(31.0))

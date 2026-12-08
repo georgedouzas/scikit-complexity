@@ -314,8 +314,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """Return whether two values of a model parameter are equal by value.
 
         Estimators are equal when they have the same class and equal parameters, sequences and mappings when their
-        items are equal, and arrays when they have the same shape and entries. A value that cannot be compared is
-        taken as changed.
+        items are equal, and arrays when they have the same shape and entries, NaN equal to NaN. A value that cannot be
+        compared is taken as changed.
 
         Args:
             old:
@@ -339,13 +339,21 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         elif isinstance(old, list | tuple) and isinstance(new, list | tuple):
             equal = len(old) == len(new) and all(BaseComponent._is_equal(*pair) for pair in zip(old, new, strict=True))
         elif isinstance(old, np.ndarray) and isinstance(new, np.ndarray):
-            equal = old.shape == new.shape and bool(np.array_equal(old, new))
+            equal = old.shape == new.shape and BaseComponent._is_equal_array(old, new)
         else:
             try:
                 equal = bool(old == new)
             except (TypeError, ValueError):
                 equal = False
         return equal
+
+    @staticmethod
+    def _is_equal_array(old: np.ndarray, new: np.ndarray) -> bool:
+        """Return whether two arrays of the same shape hold equal entries, with NaN equal to NaN."""
+        try:
+            return bool(np.array_equal(old, new, equal_nan=True))
+        except TypeError:
+            return bool(np.array_equal(old, new))
 
     def _get_tags(self) -> Tags:
         """Return the tags the declarations show, with unknown laws by default."""
