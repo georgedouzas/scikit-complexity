@@ -24,10 +24,12 @@ from ....core.components.spaces import BaseSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Indices, Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, EvolutionInteraction
 
+MAX_LANDSCAPE_BITS = 20
 ORGANISMS = 'organisms'
 
 
@@ -89,29 +91,6 @@ class ClimberElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.genome = genome
         self.fitness = fitness
-
-    @staticmethod
-    @lru_cache(maxsize=16)
-    def _get_nk_tables(seed: int, n: int, k: int) -> Array:
-        """Return the fitness contributions of every locus.
-
-        There is one contribution for every configuration of the locus and its `k` neighbours.
-        """
-        return np.random.default_rng(seed).random((n, 2 ** (k + 1)))
-
-    @staticmethod
-    def _get_nk_fitness(genome: int, n: int, k: int, seed: int) -> float:
-        """Return the NK fitness of a genome.
-
-        It is the mean contribution of its loci, each read with the next `k` loci.
-        """
-        tables = ClimberElement._get_nk_tables(seed, n, k)
-        bits = [(genome >> locus) & 1 for locus in range(n)]
-        total = 0.0
-        for locus in range(n):
-            index = sum(bits[(locus + offset) % n] << offset for offset in range(k + 1))
-            total += tables[locus, index]
-        return total / n
 
 
 class IndividualView(AgentViewProtocol, Protocol):
@@ -227,6 +206,29 @@ class ClimbingInteraction(Interaction):
         self.k = k
         self.seed = seed
 
+    @staticmethod
+    @lru_cache(maxsize=16)
+    def _get_nk_tables(seed: int, n: int, k: int) -> Array:
+        """Return the fitness contributions of every locus.
+
+        There is one contribution for every configuration of the locus and its `k` neighbours.
+        """
+        return np.random.default_rng(seed).random((n, 2 ** (k + 1)))
+
+    @staticmethod
+    def _get_nk_fitness(genome: int, n: int, k: int, seed: int) -> float:
+        """Return the NK fitness of a genome.
+
+        It is the mean contribution of its loci, each read with the next `k` loci.
+        """
+        tables = ClimbingInteraction._get_nk_tables(seed, n, k)
+        bits = [(genome >> locus) & 1 for locus in range(n)]
+        total = 0.0
+        for locus in range(n):
+            index = sum(bits[(locus + offset) % n] << offset for offset in range(k + 1))
+            total += tables[locus, index]
+        return total / n
+
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the climbing rule of every climber.
 
@@ -249,7 +251,7 @@ class ClimbingInteraction(Interaction):
         """
         n, k, seed = (int(system.get_parameter(name)) for name in ('n', 'k', 'seed'))
         mutant = int(agent.genome) ^ (1 << int(system.random_state.integers(n)))
-        fitness = ClimberElement._get_nk_fitness(mutant, n, k, seed)
+        fitness = ClimbingInteraction._get_nk_fitness(mutant, n, k, seed)
         if fitness > agent.fitness:
             agent.genome = float(mutant)
             agent.fitness = fitness
@@ -961,7 +963,12 @@ class NKLandscapeSystem(BaseSystem):
     The agents start from random genomes.
 
     The landscape grows more rugged with `k`, from a single peak at `k = 0` to a random landscape at `k = n - 1`, so the
-    climbers end on more peaks of lower fitness. The system has the group `climbers`.
+    climbers end on more peaks of lower fitness. The system has the group `climbers`. The landscape the climbers walk
+    is fixed by `n_bits`, `k`, and `landscape_seed`, and needs no `prepare`. A genome is an integer whose bit `l` is
+    locus `l`, or a sequence of `n_bits` bits with locus 0 first. `get_fitness` returns the fitness of one genome for
+    any `n_bits`, `get_landscape` the fitnesses of all `2^n_bits` genomes indexed by their integers, and
+    `get_local_maxima` the sorted genomes whose fitness exceeds that of every genome one bit away, about `2^n / (n + 1)`
+    of them at `k = n - 1`. The last two hold the full landscape and take at most 20 bits.
 
     Args:
         climbers:
@@ -1017,6 +1024,8 @@ class NKLandscapeSystem(BaseSystem):
         >>> from skcomplex.systems.biology.evolution import NKLandscapeSystem
         >>> NKLandscapeSystem(climbers=5, random_state=0).prepare().system_.elements[0].n_members
         5
+        >>> len(NKLandscapeSystem(n_bits=6, k=0).get_local_maxima())
+        1
     """
 
     _topics = ('fitness landscape', 'agents', 'NK system', 'hill climbing', 'ruggedness')
@@ -1056,12 +1065,53 @@ class NKLandscapeSystem(BaseSystem):
         self.k = k
         self.landscape_seed = landscape_seed
 
+    def _check_landscape_size(self) -> None:
+        """Raise an error when the landscape is too large to hold in full.
+
+        Raises:
+            ValidationError:
+                The genome has more than 20 bits.
+        """
+        if self.n_bits > MAX_LANDSCAPE_BITS:
+            error_msg = (
+                f'NKLandscapeSystem holds the full landscape only up to {MAX_LANDSCAPE_BITS} bits, not n_bits='
+                f'{self.n_bits}; call `get_fitness` for single genomes instead.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_genome_code(self, genome: int | Sequence[int] | npt.ArrayLike) -> int:
+        """Return the integer of a genome given as an integer or as bits.
+
+        Args:
+            genome:
+                An integer whose bit `l` is locus `l`, or a sequence of `n_bits` bits with locus 0 first.
+
+        Returns:
+            code:
+                The integer of the genome.
+
+        Raises:
+            ValidationError:
+                The genome is out of range, or a sequence of another length or with an entry other than 0 or 1.
+        """
+        if isinstance(genome, (int, np.integer)) and not isinstance(genome, bool):
+            if not 0 <= int(genome) < 2**self.n_bits:
+                error_msg = f'The genome of NKLandscapeSystem must be an integer in [0, 2^{self.n_bits}), not {genome}.'
+                raise ValidationError(error_msg)
+            return int(genome)
+        bits = np.asarray(genome)
+        if bits.shape != (self.n_bits,) or not np.isin(bits, (0, 1)).all():
+            error_msg = (
+                f'The genome of NKLandscapeSystem must be an integer or a sequence of {self.n_bits} bits of 0 or 1, '
+                f'not {genome!r}.'
+            )
+            raise ValidationError(error_msg)
+        return int(np.sum(bits.astype(np.int64) << np.arange(self.n_bits)))
+
     def _build_system(self) -> System:
         """Return the system of agents on an NK landscape."""
         genomes = check_random_state(self.random_state).integers(0, 2**self.n_bits, size=self.climbers)
-        fitness = [
-            ClimberElement._get_nk_fitness(int(genome), self.n_bits, self.k, self.landscape_seed) for genome in genomes
-        ]
+        fitness = [self.get_fitness(int(genome)) for genome in genomes]
         climbers = ClimberElement(
             'climbers',
             genome=genomes.astype(float),
@@ -1076,3 +1126,60 @@ class NKLandscapeSystem(BaseSystem):
             seed=float(self.landscape_seed),
         )
         return System(self.label, elements=[climbers], interactions=[climbing])
+
+    def get_fitness(self, genome: int | Sequence[int] | npt.ArrayLike) -> float:
+        """Return the fitness of a genome on the landscape the climbers walk.
+
+        Args:
+            genome:
+                An integer whose bit `l` is locus `l`, or a sequence of `n_bits` bits with locus 0 first.
+
+        Returns:
+            fitness:
+                The mean contribution of the loci, in `[0, 1]`.
+
+        Raises:
+            ValidationError:
+                The genome is out of range, or a sequence of another length or with an entry other than 0 or 1.
+        """
+        code = self._get_genome_code(genome)
+        return ClimbingInteraction._get_nk_fitness(code, self.n_bits, self.k, self.landscape_seed)
+
+    def get_landscape(self) -> Array:
+        """Return the fitness of every genome, indexed by the integer of the genome.
+
+        Returns:
+            landscape:
+                The array of the `2^n_bits` fitnesses.
+
+        Raises:
+            ValidationError:
+                The genome has more than 20 bits.
+        """
+        self._check_landscape_size()
+        n, k = self.n_bits, self.k
+        tables = ClimbingInteraction._get_nk_tables(self.landscape_seed, n, k)
+        bits = (np.arange(2**n)[:, np.newaxis] >> np.arange(n)) & 1
+        total = np.zeros(2**n)
+        for locus in range(n):
+            index = sum(bits[:, (locus + offset) % n] << offset for offset in range(k + 1))
+            total += tables[locus, index]
+        return total / n
+
+    def get_local_maxima(self) -> Indices:
+        """Return the genomes whose fitness exceeds that of every genome one bit away.
+
+        Returns:
+            maxima:
+                The sorted integers of the genomes.
+
+        Raises:
+            ValidationError:
+                The genome has more than 20 bits.
+        """
+        landscape = self.get_landscape()
+        genomes = np.arange(len(landscape))
+        peaks = np.ones(len(landscape), dtype=bool)
+        for locus in range(self.n_bits):
+            peaks &= landscape > landscape[genomes ^ (1 << locus)]
+        return np.flatnonzero(peaks)

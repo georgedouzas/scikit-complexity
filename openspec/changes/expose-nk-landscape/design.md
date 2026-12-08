@@ -33,10 +33,13 @@ systems expose few public methods, and the constitution requires `get_` for a me
 - **Names.** `get_fitness`, `get_landscape`, and `get_local_maxima`, by the constitution's `get_` rule, where the
   issue writes `fitness` and `landscape`. `get_local_maxima` returns the genomes and not only their number, as the
   count is their length and the genomes are needed to compare with where climbers end.
-- **Private module functions.** `_get_nk_tables` and `_get_nk_fitness` leave `ClimberElement`, so the element holds
-  only its states, and become private functions of `_finite_populations.py` with the same arguments and values. A
-  vectorised `_get_nk_landscape(n, k, seed)` computes all genomes at once from `np.arange(2^n)` with bit shifts and
-  fancy indexing into the tables, and `get_fitness` on an integer keeps the scalar path.
+- **Private static methods of the climbing.** `_get_nk_tables` and `_get_nk_fitness` leave `ClimberElement`, so the
+  element holds only its states, and become private static methods of `ClimbingInteraction` with the same arguments
+  and values. Private module functions were planned first, but the constitution makes a function that classes read a
+  method of the first class that reads it, here `ClimbingInteraction`, which `NKLandscapeSystem` calls by its name, and
+  `check_classes_own_the_functions_they_read` enforces it. The vectorised landscape is the body of
+  `NKLandscapeSystem.get_landscape`, its only reader: it computes all genomes at once from `np.arange(2^n)` with bit
+  shifts and fancy indexing into the tables, and `get_fitness` on an integer keeps the scalar path.
 - **Limit of 20 bits.** `2^20` values take 8 MiB. Above it `get_landscape` and `get_local_maxima` raise
   `ValidationError` naming `n_bits`, and `get_fitness` still works for any `n_bits`.
 - **Strict maxima.** A local maximum exceeds every one-bit neighbour. Ties have probability zero with continuous
