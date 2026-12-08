@@ -146,12 +146,12 @@ SHALL stay within one turn after every step.
 
 ### Requirement: States declare an order with initial derivatives
 The order of a state SHALL be the highest derivative its laws give or read, and the compiler SHALL add the derivatives
-of orders 1 to `k - 1` as states named with primes. Their initial values SHALL come from the initial state and default
+of orders 1 to `k - 1` as states named with primes. Their initial values SHALL come from the start data and default
 to zero, and they SHALL appear in trajectories by name and be readable in laws with `derivative`.
 
 #### Scenario: Initial angular velocity
-- **WHEN** a pendulum interaction gives `theta.diff(t, 2)` and a run starts with `initial_state={"bob.theta'": 0.5}`
-  and `theta=0.1`
+- **WHEN** a pendulum interaction gives `theta.diff(t, 2)` and the system is prepared with the data
+  `{"bob.theta'": 0.5}` and `theta=0.1`
 - **THEN** the run starts with angle 0.1 and angular velocity 0.5, and the trajectory returns both `bob.theta` and
   `bob.theta'`
 
@@ -631,9 +631,9 @@ checks SHALL be an argument of the run.
 - **THEN** the trajectory holds `leverage`, and the system has no quantity among its components
 
 ### Requirement: Runs check invariants
-`system.simulate(invariants={name: tolerance})` on a prepared system SHALL check, at every frame, that each named observable stays within its
-tolerance of its first value, and SHALL raise `ConservationError` naming the observable and the first frame that
-breaks it.
+A system built with `invariants={name: tolerance}` SHALL check, at every frame of every run, that each named observable
+stays within its tolerance of its first value, and SHALL raise `ConservationError` naming the observable and the first
+frame that breaks it. `invariants` SHALL be a constructor parameter of the system, not an argument of `simulate`.
 
 #### Scenario: Violated invariant
 - **WHEN** a law creates wealth from nothing in a system whose run declares the observable `total_wealth` invariant
@@ -734,7 +734,7 @@ as `x(t=t - k)`, and delays as `x(t=t - tau)`. The library SHALL define no funct
 of a state SHALL be the highest derivative or lag its laws use.
 
 #### Scenario: A pushed particle
-- **WHEN** a user simulates a particle under gravity with `initial_state={"ball.x'": 1.5}`
+- **WHEN** a user prepares a particle under gravity with the data `{"ball.x'": 1.5}` and simulates it
 - **THEN** the run starts with the velocity 1.5, and `trajectory.get_values("ball.x'")` returns the velocity
 
 #### Scenario: A difference equation with two lags
@@ -850,7 +850,7 @@ Laws SHALL be frozen values, and systems SHALL also have `simulate`.
 - **THEN** the engine prepares a clone per binding, and the user's interaction has no `laws_`
 
 #### Scenario: A system is prepared and simulated
-- **WHEN** a user calls `system.prepare().simulate(until=10)`
+- **WHEN** a user calls `system.prepare().simulate(horizon=10)`
 - **THEN** the call returns a trajectory up to time 10
 
 ### Requirement: A system is parts, a space, a solver, and a backend

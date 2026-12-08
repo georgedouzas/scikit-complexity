@@ -184,3 +184,71 @@ that of the first member.
 - **WHEN** a user analyses the stability of `GeneralizedLotkaVolterraSystem` with `b = [1.0, 2.0]` and
   `a = [[-1, -0.5], [-0.5, -1]]` at the point `(0, 2)`
 - **THEN** the eigenvalues are 0 and -2, those of `diag(b + A x) + diag(x) A`
+
+### Requirement: Fixed points of periodic states cover one period
+For a state whose rates are all periodic in it, by its declared period or by being unchanged under a shift of `2π`,
+the fixed-point analysis SHALL return every fixed point in one period, each with its classification, and SHALL report
+points that differ by whole periods once.
+
+#### Scenario: Both branches of the Adler equation
+- **WHEN** a user analyses `AdlerEquationSystem(detuning=0.5, epsilon=1.0)` without `points`
+- **THEN** the fixed points are `-arcsin(Δω/ε)`, classified as an unstable node, and `π + arcsin(Δω/ε)`, equal to
+  `7π/6` at these values, classified as a stable node
+
+#### Scenario: Substituted parameters
+- **WHEN** a user analyses the same system with its parameters substituted before solving
+- **THEN** the fixed points are `-π/6` and `7π/6`, with the same classifications
+
+#### Scenario: Outside the locking range
+- **WHEN** a user analyses `AdlerEquationSystem(detuning=2.0, epsilon=1.0)` without `points`
+- **THEN** no fixed point is returned
+
+### Requirement: Found fixed points are real
+The fixed points that the analysis finds SHALL be real at the parameter values: a root whose value has an imaginary
+part above a relative tolerance of 1e-9 SHALL be dropped, and a real root written with complex numbers SHALL be kept.
+Points given by the user MUST be analysed as given.
+
+#### Scenario: Cusp outside the bistable region
+- **WHEN** a user analyses `CuspFormSystem(beta1=0.5)` without `points`
+- **THEN** one fixed point is returned, classified as a stable node
+
+#### Scenario: Purely imaginary roots
+- **WHEN** a user analyses `CuspFormSystem(beta1=0.0, beta2=-1.0)` without `points`
+- **THEN** the one fixed point 0 is returned, classified as a stable node
+
+#### Scenario: Three real roots in the irreducible case
+- **WHEN** a user analyses `CuspFormSystem(beta1=0.1, beta2=1.0)` without `points`
+- **THEN** three fixed points are returned, classified as a stable node, an unstable node, and a stable node
+
+### Requirement: Fixed points include neighbour sums
+The fixed-point analysis SHALL write every sum, mean, count, or normalized mean over the neighbours of a fixed graph
+out for every member, so the Jacobian, the fixed points, and the eigenvalues include the coupling. A neighbour
+reduction without an explicit symbolic form, or over neighbours that move, SHALL raise `AnalysisError` naming it, and
+the analysis MUST NOT treat an unexpanded reduction as a constant.
+
+#### Scenario: Tipping cascade near a fold
+- **WHEN** a user analyses `TippingCascadeNetworkSystem` on the path of four elements with `c = [1.2, 0, 0, 0]` and
+  `d = 0.17` at the point `x = [1.199, -0.633, -0.967, -0.997]`
+- **THEN** the Jacobian is `diag(1 - 3 x_i^2) + d A`, symmetric, its largest eigenvalue is about -0.175, and the point
+  is classified as a stable node
+
+#### Scenario: Fixed points of a network without points
+- **WHEN** a user analyses `TippingCascadeNetworkSystem` without `points`
+- **THEN** fixed points are returned, each with a zero rate in every node's equation, and no `TypeError` is raised
+
+#### Scenario: Neighbour maximum
+- **WHEN** a user analyses a system whose rate law reads the maximum over the neighbours
+- **THEN** `AnalysisError` is raised that names the maximum reduction
+
+### Requirement: Points give group states by name
+A point given to the fixed-point analysis SHALL accept a group state by its name with one value per member, as well
+as one value per component name, and SHALL raise `AnalysisError` that names the state when the number of values is
+not the number of members.
+
+#### Scenario: Group state as a list
+- **WHEN** a user gives the point `{'elements.x': [1.199, -0.633, -0.967, -0.997]}` for the four tipping elements
+- **THEN** the result is that of the point with the keys `elements.x[0]` to `elements.x[3]`
+
+#### Scenario: Wrong number of values
+- **WHEN** a user gives three values of `elements.x` for four elements
+- **THEN** `AnalysisError` is raised that names `elements.x` and its four members

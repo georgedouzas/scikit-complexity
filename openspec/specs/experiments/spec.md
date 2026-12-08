@@ -32,11 +32,11 @@ which gives the rows of model parameters and dotted initial states or component 
 - **THEN** the result holds 64 runs, each with a value of `r` and of `K` inside its bounds
 
 ### Requirement: Scenarios compare policies
-An experiment SHALL run named scenarios that override parameters and initial states before a run and change parameters
-at scheduled times during it.
+An experiment SHALL run named scenarios that override parameters before a run, set start values as data of `prepare`,
+and change parameters during it through drive data given to `simulate`.
 
 #### Scenario: Policy at a time
-- **WHEN** a scenario halves the harvesting effort at time 50 and the baseline keeps it
+- **WHEN** a scenario holds drive data that halves the harvesting effort at time 50 and the baseline keeps it
 - **THEN** both scenarios run with the same seeds, and their results differ only after time 50
 
 ### Requirement: Results are tidy and summarised
@@ -62,10 +62,10 @@ bounds, and returns them as fields of its result.
 - **THEN** the first-order indices in `first_order` of its result match the known values within 0.05
 
 ### Requirement: Calibration fits parameters to data
-`calibrate(system, data, bounds, ...)` of `skcomplex.core.experiments` SHALL fit the model parameters of a system within
-bounds to observed time series, and SHALL return a frozen `CalibrationResult` that holds the fitted system as `system`,
-the estimates as `estimates`, and the goodness of fit as `r2`, `rmse`, `mae`, and `mape`. Its `method` SHALL default to
-`'local'`, the local SciPy fit, so a call without `method` keeps its former estimates.
+`calibrate(system, data, bounds, ...)` SHALL fit the model parameters of a system within bounds to data of any type
+`prepare` takes, scoring each candidate against the variables its bindings compare, and SHALL return a frozen
+`CalibrationResult` holding the fitted `system`, the `estimates`, and the scores `r2`, `rmse`, `mae`, and `mape`. Its
+`method` SHALL default to `'local'`, the local SciPy fit, so a call without `method` keeps its former estimates.
 
 #### Scenario: Recover logistic parameters
 - **WHEN** a user calibrates the logistic growth system on data generated with `r = 0.8` and `K = 500` plus 1% noise
@@ -74,6 +74,11 @@ the estimates as `estimates`, and the goodness of fit as `r2`, `rmse`, `mae`, an
 #### Scenario: Default method
 - **WHEN** a user calibrates the logistic growth system without `method` and again with `method='local'`
 - **THEN** both results hold the same estimates
+
+#### Scenario: Forcing and observations in one dataset
+- **WHEN** a user calibrates a system on one `xarray.Dataset` that holds a forcing parameter and an observed state over
+  time
+- **THEN** every candidate run is driven by the forcing and scored against the observed state alone
 
 ### Requirement: Dead worker processes raise a named error
 An experiment run on processes SHALL raise a named error when its worker processes die, and the message SHALL name the
@@ -313,17 +318,22 @@ bounds, and each start of a real state from the real interval.
 - **THEN** the starts and the fractions equal those drawn before this change
 
 ### Requirement: Experiments prepare and simulate systems
-Every experiment function SHALL take a system that it clones, sets parameters on, prepares, and simulates, in the way
-`cross_val_score` fits and predicts. An experiment that varies only initial states or random states SHALL prepare once.
+Every experiment function SHALL take a system that it clones, sets parameters on, prepares with the history, and
+simulates with the query, in the way `cross_val_score` fits and predicts. An experiment that varies only start values,
+drive data, or random states SHALL compile once.
 
 #### Scenario: An ensemble prepares once
 - **WHEN** a user calls `ensemble(system, n_runs=100, random_state=0)`
-- **THEN** the system is prepared once and simulated 100 times with independent streams
+- **THEN** the system is compiled once and simulated 100 times with independent streams
 
 #### Scenario: A sweep prepares per point
-- **WHEN** a user calls `sweep(system, {'gravity__g': [1.62, 3.71, 9.81]}, until=1.4)`
+- **WHEN** a user calls `sweep(system, {'gravity__g': [1.62, 3.71, 9.81]}, horizon=1.4)`
 - **THEN** each point clones the system, sets the nested parameter, prepares, and simulates, and the user's system is
   unchanged
+
+#### Scenario: A sweep of start values compiles once
+- **WHEN** a user sweeps the dotted state `ball.x` over 10 values
+- **THEN** every point prepares the system with its start value as data, and the problem is compiled once
 
 ### Requirement: Ensembles vary the seed of each replicate's system
 An ensemble of a system that has a `random_state` parameter SHALL give every replicate a system seed spawned from the
@@ -336,3 +346,84 @@ experiment's seed, so replicates start from different initial states and stay re
 #### Scenario: Ensembles stay reproducible
 - **WHEN** the same ensemble runs twice with seed 3
 - **THEN** both return identical results
+
+### Requirement: Experiments route the horizon and the data
+Every experiment that runs a system SHALL take `horizon` and `data` and SHALL pass them unchanged to `simulate` and to
+`prepare` of every run, as `cross_validate` routes the arguments of `fit`, and SHALL take no `until` or `dt`. An
+experiment that fits data SHALL read the frame times from its data and take no `horizon`.
+
+#### Scenario: Horizon of an ensemble
+- **WHEN** a user calls `ensemble(system, n_runs=10, horizon=50)`
+- **THEN** every run ends at time 50
+
+#### Scenario: Removed arguments
+- **WHEN** a user calls `sweep(system, grid, until=10)` or `calibrate(system, data, bounds, dt=0.5)`
+- **THEN** Python raises a `TypeError` for the unexpected keyword
+
+#### Scenario: Frames of a calibration
+- **WHEN** `calibrate` fits a system to observed values at the times 0, 3, and 9
+- **THEN** every candidate run records frames at those times
+
+### Requirement: Basin stability samples every component of a vector state
+`basin_stability` SHALL draw every component of a state that is not a scalar, a vector or the states of the members
+of a group, on its own from the range of its path, and SHALL record one entry per component in every row, labelled
+`path[i]`. The serial and the vectorised runs SHALL start from the same drawn states.
+
+#### Scenario: Two components off the diagonal
+- **WHEN** a user runs `basin_stability` with seed 0 and 200 initial states over `{'bob.x': (-2, 2)}` on a system
+  whose element `bob` holds a state `x` of shape `(2,)`
+- **THEN** every row holds `bob.x[0]` and `bob.x[1]`, the runs start from those two values, and fewer than 1 percent
+  of the rows have `|bob.x[0] - bob.x[1]| < 1e-9`
+
+#### Scenario: Vectorised runs match the serial runs
+- **WHEN** the same call runs with `vectorized=True` and with `vectorized=False` and the same seed
+- **THEN** both results hold the same rows and the same labels
+
+#### Scenario: Nodes of a network element
+- **WHEN** a user runs `basin_stability` over `{'elements.x': (-2, 2)}` on `TippingCascadeNetworkSystem` on a path of
+  two nodes
+- **THEN** the two nodes of every run start from the two values `elements.x[0]` and `elements.x[1]` of its row
+
+### Requirement: Experiments accept indexed paths
+Every experiment that takes dotted paths SHALL accept an indexed path `path[i]`, or `path[i, j]` for a state of two
+axes, that names one component of a vector state or one member of a group. An indexed path SHALL override the value
+or range of its whole path for that component, and a component no path names SHALL keep the initial value of the
+system. An index out of range or an index on a scalar SHALL raise `ValidationError` naming the path and its shape.
+
+#### Scenario: Per-component ranges
+- **WHEN** a user runs `basin_stability` over `{'bob.x[0]': (-2, 2), 'bob.x[1]': (5, 6)}` on a system whose state
+  `bob.x` has shape `(2,)`
+- **THEN** every run starts with its first component in `[-2, 2]` and its second in `[5, 6]`
+
+#### Scenario: One component given
+- **WHEN** a user runs `basin_stability` over `{'bob.x[1]': (5, 6)}` on a system whose state `bob.x` starts at
+  `[1.0, 1.5]`
+- **THEN** every run starts with its first component at 1.0 and its second in `[5, 6]`
+
+#### Scenario: Index out of range
+- **WHEN** a user runs `basin_stability` over `{'bob.x[2]': (-2, 2)}` on a system whose state `bob.x` has shape
+  `(2,)`
+- **THEN** it raises `ValidationError`, whose message names `bob.x[2]` and the shape `(2,)`
+
+### Requirement: Classifiers of process runs are checked before the runs
+With `executor='process'`, `basin_stability` SHALL check that its classifier can be pickled before it starts any run,
+and SHALL raise `ExperimentError` otherwise, whose message names the classifier and tells the user to define it at
+module level or to use `executor='thread'`. A classifier defined at module level SHALL run on processes.
+
+#### Scenario: Module-level classifier on processes
+- **WHEN** a script with a main guard runs `basin_stability(MagneticPendulumSystem, {'x': (-2, 2), 'y': (-2, 2)},
+  cls, n=4, until=1, executor='process')` with a classifier `cls` defined at module level
+- **THEN** it returns fractions that sum to 1 and raises no `AttributeError` about a local object
+
+#### Scenario: Lambda classifier on processes
+- **WHEN** a script runs the same call with a lambda classifier
+- **THEN** it raises `ExperimentError` before any run, whose message names the classifier, module level, and
+  `executor='thread'`
+
+### Requirement: Basin labels keep their type
+`basin_stability` SHALL keep every label as its classifier returned it, so a classifier MAY return any hashable value,
+such as a string, a number, or a tuple, and the fractions and errors SHALL be keyed by those values.
+
+#### Scenario: Tuple labels
+- **WHEN** a user runs `basin_stability` of `LogisticGrowthSystem` with a classifier that returns `('a', 1)`
+- **THEN** the labels are tuples and the fractions are `{('a', 1): 1.0}`

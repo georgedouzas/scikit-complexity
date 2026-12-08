@@ -21,13 +21,18 @@ uses.
 ### Requirement: Ready-made systems are imported from their subfield
 Every ready-made system SHALL be a public class of its subfield package, imported as
 `from skcomplex.systems.<field>.<subfield> import <Name>System`, SHALL carry its field, topics, and references, and
-SHALL take its tuned run settings as the defaults of its parameters `until`, `dt`, `observables`, and `invariants`.
-`simulate` SHALL use the tuned run settings for every argument the call leaves out.
+SHALL take its tuned run settings as the private class attribute `_horizon`, documented in its docstring, and as the
+defaults of its parameters `observables` and `invariants`. `simulate` SHALL use the tuned horizon when the call gives
+none.
 
 #### Scenario: Direct use
 - **WHEN** a user runs `SIRSystem().prepare().simulate()` after
   `from skcomplex.systems.biology.epidemiology import SIRSystem`
-- **THEN** the run uses the class's tuned end time, solver, and observables
+- **THEN** the run uses the class's tuned horizon, solver, and observables
+
+#### Scenario: Tuned horizon in the docstring
+- **WHEN** a reader opens the docstring of a ready-made system whose class sets `_horizon`
+- **THEN** it states the end time and the frame spacing that `simulate()` uses by default
 
 ### Requirement: Systems are discovered with all_systems
 `all_systems(field=None, topics=(), tags=None)` SHALL return the name and class of every ready-made system, in the role
@@ -321,8 +326,8 @@ graph in continuous time, a susceptible host infected at the rate `beta` per inf
 recovering at the rate `gamma`, with the state `hosts.state` holding 0, 1 or 2 for susceptible, infected or removed.
 
 #### Scenario: Start from chosen nodes
-- **WHEN** `ContactNetworkEpidemicSystem(nx.path_graph(10), compartments='sir', gamma=0.0)` runs with
-  `initial_state={'hosts.state': x0}` where only node 0 is infected
+- **WHEN** `ContactNetworkEpidemicSystem(nx.path_graph(10), compartments='sir', gamma=0.0)` is prepared with the data
+  `{'hosts.state': x0}` where only node 0 is infected, and simulated
 - **THEN** the infected hosts at every frame form one path that starts at node 0
 
 #### Scenario: Final size of SIR
@@ -354,8 +359,9 @@ with an isolated node SHALL raise a `ValidationError` in this mode.
 - **THEN** `nodes.rank` sums to 1 at every frame and ends within `1e-6` of `k_i / 2L`
 
 ### Requirement: Voters start from given opinions and update one at a time
-`VoterSystem` SHALL take its opinions from `initial_state={'voters.opinion': x0}`, and `VoterSystem(update='single')`
-SHALL update one voter drawn uniformly per step, while `update='random-sequential'` SHALL stay the default.
+`VoterSystem` SHALL take its opinions from the start data `{'voters.opinion': x0}` of `prepare`, and
+`VoterSystem(update='single')` SHALL update one voter drawn uniformly per step, while `update='random-sequential'` SHALL
+stay the default.
 
 #### Scenario: Degree-weighted martingale on a star
 - **WHEN** 4000 runs of `VoterSystem(nx.star_graph(10), update='single')` start with the hub and five leaves at

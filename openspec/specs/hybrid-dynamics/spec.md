@@ -42,8 +42,9 @@ solver SHALL locate the crossing within its tolerance.
 - **THEN** the run stops at 3.2 and the trajectory ends with the state at the crossing
 
 ### Requirement: Drivers force laws in time
-Laws SHALL use step, ramp, pulse, pulse train, and interpolated series inputs of time, and the solver SHALL respect their
-discontinuities, also when it keeps one integrator across frames and the run has no end time.
+Laws SHALL use step, ramp, pulse, pulse train, and interpolated series inputs of time, and the solver SHALL respect
+their discontinuities, also when it keeps one integrator across frames and the run has no end time. A ramp whose end
+equals its start SHALL be a step to its height at the start.
 
 #### Scenario: Step response
 - **WHEN** a first-order system receives a step input at time 5
@@ -54,6 +55,10 @@ discontinuities, also when it keeps one integrator across frames and the run has
 - **WHEN** a decay receives a pulse train of period 21 and width 1/24 and runs with `ScipyODESolver` until time 10
 - **THEN** the next breakpoint after time 1 is 21, and the final state matches the analytic response within a relative
   tolerance of 1e-5
+
+#### Scenario: Zero-width ramp
+- **WHEN** a law uses a ramp from time 2 to time 2 of height 5
+- **THEN** the input is 0 before time 2 and 5 from time 2 on, with no division by zero
 
 ### Requirement: Noise follows a declared convention
 Each noise law SHALL declare Itô, Stratonovich, or anti-Itô noise through its convention, and the framework SHALL add
