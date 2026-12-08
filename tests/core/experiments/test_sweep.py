@@ -4,7 +4,7 @@ import numpy as np
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
@@ -21,6 +21,23 @@ def logistic_map():
     """Return the logistic map of the element `map`, with `x = 0.2` and `r = 3`."""
     logistic = Interaction('logistic', roles={'target': 'map'}, laws=_logistic)
     return System(elements=[Element('map', values={'x': 0.2, 'r': 3.0})], interactions=[logistic])
+
+
+def _decay(s):
+    """Return the decay `x' = -x`."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t), -x)]
+
+
+def decaying_vector():
+    """Return the decay of the element `bob`, whose state `x` of shape `(2,)` starts at `[1.0, 1.5]`."""
+    decay = Interaction('decay', roles={'target': 'bob'}, laws=_decay)
+    return System(elements=[Element('bob', values={'x': np.array([1.0, 1.5])})], interactions=[decay])
+
+
+def start(trajectory):
+    """Return the state `bob.x` a run starts from."""
+    return np.asarray(trajectory.get_values('bob.x')[0], dtype=float)
 
 
 def henon():
@@ -130,3 +147,9 @@ def test_verbose_sweep_logs_its_runs_and_a_quiet_one_logs_nothing(caplog):
     assert not caplog.records
     sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, until=1, verbose=1)
     assert [record.getMessage() for record in caplog.records] == ['1 of 2 calls done.', '2 of 2 calls done.']
+
+
+def test_an_indexed_path_sets_one_component_of_a_vector_state():
+    """Test that a sweep over the second component of a vector state keeps the first at its initial value."""
+    result = sweep(decaying_vector(), {'bob.x[1]': [0.0, 1.0]}, until=1, scoring={'start': start})
+    np.testing.assert_allclose(result['score_start'], [[1.0, 0.0], [1.0, 1.0]])
