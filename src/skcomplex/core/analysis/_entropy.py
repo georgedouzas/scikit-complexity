@@ -23,14 +23,15 @@ from ._utils import load_module
 from .types import DataSource
 
 MEASURES = ('shannon', 'renyi', 'tsallis')
+BLOCK_MEASURES = ('shannon', 'renyi')
 KINDS: dict[str, dict[str, object]] = {
     'shannon': {'base': 2.0, 'probabilities': False},
     'renyi': {'order': 2.0, 'base': 2.0, 'probabilities': False},
     'tsallis': {'order': 2.0, 'probabilities': False},
     'cd': {'c': 1.0, 'd': 1.0, 'probabilities': False},
-    'block': {'dimension': 3, 'base': 2.0},
-    'rate': {'dimension': 3, 'base': 2.0},
-    'excess': {'dimension': 3, 'base': 2.0},
+    'block': {'dimension': 3, 'base': 2.0, 'measure': 'shannon', 'order': 2.0},
+    'rate': {'dimension': 3, 'base': 2.0, 'measure': 'shannon', 'order': 2.0},
+    'excess': {'dimension': 3, 'base': 2.0, 'measure': 'shannon', 'order': 2.0},
     'lempel-ziv': {'normalize': True},
     'permutation': {'dimension': 3, 'delay': 1, 'normalize': True, 'measure': 'shannon', 'order': 2.0, 'ties': 'first'},
     'sample': {'dimension': 3, 'tolerance': 0.2},
@@ -113,7 +114,11 @@ def entropy(
             nats at `(1, 1)`, eq. 6.61, and `(S_q + 1) / q` for the Tsallis entropy `S_q` at `(q, 0)`, eq. 6.62. Its
             exponents lie in `0 < c <= 1`, as Theorem 1 of the book proves, while the box of eq. 6.57 misprints
             `0 <= c < 1`. `'block'`, `'rate'`, and `'excess'` give the block entropies `S_0` to `S_m`, the entropy
-            rate, and the excess entropy of the blocks of up to `dimension` symbols, or of square patches of a field.
+            rate, and the excess entropy of the blocks of up to `dimension` symbols, or of square patches of a field,
+            in their Shannon or Rényi `measure`. The rate is `S_m - S_{m-1}` at `m = dimension`, and the excess
+            entropy `S_m - m` times the rate. The Rényi rate of order 0 counts every word seen, so it needs every
+            allowed word of length `dimension` to appear, and the rate of order `inf` reads one word frequency, so it
+            is noisy.
             `'lempel-ziv'` gives the number of new phrases of the LZ76 parsing. `'permutation'` gives the entropy of the
             ordinal patterns of length `dimension`, or of the windows `(columns, rows)` of a field. `'sample'` and
             `'approximate'` give the regularity of patterns of length `dimension`, close within `tolerance` standard
@@ -129,7 +134,8 @@ def entropy(
             `d > -1`, and `1 - c + c d > 0`, `base` the base of the logarithm, and `probabilities` whether every
             series is already a probability vector. `dimension` is the length of patterns, the largest block length,
             or the window `(columns, rows)` of a field, and `delay` the steps between the values of an ordinal
-            pattern. `measure` is the entropy of the ordinal patterns, `'shannon'`, `'renyi'`, or `'tsallis'`, and
+            pattern. `measure` is the entropy of the ordinal patterns, `'shannon'`, `'renyi'`, or `'tsallis'`, or of
+            the blocks, `'shannon'` or `'renyi'`, with `order` the Rényi order of 0 or more or `inf`, and
             `ties` is `'first'` to rank equal values by position or `'random'` to rank them at random. `tolerance` is
             the largest distance of close patterns as a fraction of the standard deviation, `scales` the window lengths
             of the multiscale entropy, `normalize` whether to divide by the largest value, `dt` the time between
@@ -162,6 +168,9 @@ def entropy(
         >>> cd = entropy([0.5, 0.25, 0.125, 0.125], kind='cd', kind_params={'probabilities': True})
         >>> round(float(cd.entropy[0]), 4)
         2.213
+        >>> collision = {'dimension': 4, 'measure': 'renyi', 'order': 2}
+        >>> entropy([0, 1] * 500, kind='rate', kind_params=collision).entropy.round(6).tolist()
+        [0.0]
     """
     _validate_source(entropy, source)
     params = _get_kind_params('entropy', kind, kind_params, KINDS)
@@ -170,6 +179,8 @@ def entropy(
     if kind == 'permutation':
         _check_choice('entropy', 'measure', params['measure'], MEASURES)
         _check_choice('entropy', 'ties', params['ties'], TieKind)
+    if kind in {'block', 'rate', 'excess'}:
+        _check_block_measure(params['measure'], params['order'])
     dimension = params.get('dimension', 1)
     if isinstance(dimension, tuple) and kind != 'permutation':
         error_msg = (
@@ -253,11 +264,12 @@ def _compute_distribution(values: npt.NDArray[np.generic], kind: str, params: di
 def _compute_blocks(symbols: npt.NDArray[np.generic], kind: str, params: dict[str, Any]) -> float | Array:
     """Return the block entropies, the entropy rate, or the excess entropy of symbols."""
     max_m = int(params['dimension'])
+    measure = (params['measure'], params['order'])
     if kind == 'block':
-        return _block_entropies(symbols, max_m, base=params['base'])
+        return _block_entropies(symbols, max_m, measure, base=params['base'])
     if kind == 'rate':
-        return _entropy_rate(symbols, max_m, base=params['base'])
-    return _excess_entropy(symbols, max_m, base=params['base'])
+        return _entropy_rate(symbols, max_m, measure, base=params['base'])
+    return _excess_entropy(symbols, max_m, measure, base=params['base'])
 
 
 def _compute_permutation(
@@ -349,6 +361,19 @@ def _check_cd_exponents(c: float, d: float) -> None:
     raise AnalysisError(error_msg)
 
 
+def _check_block_measure(measure: str, order: float) -> None:
+    """Raise an error for a measure of the blocks other than Shannon and Rényi, or a negative order."""
+    if measure not in BLOCK_MEASURES:
+        error_msg = (
+            f'entropy of the block kinds has measure={measure!r}. Use one of {", ".join(BLOCK_MEASURES)}, since the '
+            'Tsallis entropy has no rate of this form.'
+        )
+        raise AnalysisError(error_msg)
+    if order < 0:
+        error_msg = f'entropy of the block kinds has order={order!r}. Use a Rényi order of 0 or more, or inf.'
+        raise AnalysisError(error_msg)
+
+
 def _cd_entropy(values: npt.ArrayLike, c: float, d: float, *, probabilities: bool = False) -> float:
     """Return the (c, d)-entropy `(e r / c) Σ Γ(1 + d, 1 - c ln p) - r` in nats with `r = 1 / (1 - c + c d)`."""
     p = _distribution(values, probabilities=probabilities)
@@ -357,8 +382,8 @@ def _cd_entropy(values: npt.ArrayLike, c: float, d: float, *, probabilities: boo
     return float(math.e * r / c * np.sum(upper) - r)
 
 
-def _block_entropy(symbols: npt.ArrayLike, m: int, *, base: float = 2.0) -> float:
-    """Return the entropy of the blocks of `m` consecutive symbols.
+def _block_entropy(symbols: npt.ArrayLike, m: int, measure: tuple[str, float], *, base: float = 2.0) -> float:
+    """Return the Shannon or Rényi entropy of the blocks of `m` consecutive symbols.
 
     For lattices, the blocks are square patches of side `m`.
     """
@@ -367,30 +392,44 @@ def _block_entropy(symbols: npt.ArrayLike, m: int, *, base: float = 2.0) -> floa
         return 0.0
     windows = np.lib.stride_tricks.sliding_window_view(array, (m,) * array.ndim)
     blocks = windows.reshape(-1, m**array.ndim)
-    return _shannon(
-        _probabilities([block.tobytes() for block in blocks]),
-        base=base,
-        probabilities=True,
-    )
+    return _measure_of(_probabilities([block.tobytes() for block in blocks]), *measure) / math.log2(base)
 
 
-def _block_entropies(symbols: npt.ArrayLike, max_m: int, *, base: float = 2.0) -> Array:
-    """Return the block entropies `S_0` to `S_max_m`."""
-    return np.asarray([_block_entropy(symbols, m, base=base) for m in range(max_m + 1)])
+def _block_entropies(
+    symbols: npt.ArrayLike,
+    max_m: int,
+    measure: tuple[str, float] = ('shannon', 1.0),
+    *,
+    base: float = 2.0,
+) -> Array:
+    """Return the block entropies `S_0` to `S_max_m` of a measure and its order."""
+    return np.asarray([_block_entropy(symbols, m, measure, base=base) for m in range(max_m + 1)])
 
 
-def _entropy_rate(symbols: npt.ArrayLike, max_m: int, *, base: float = 2.0) -> float:
+def _entropy_rate(
+    symbols: npt.ArrayLike,
+    max_m: int,
+    measure: tuple[str, float] = ('shannon', 1.0),
+    *,
+    base: float = 2.0,
+) -> float:
     """Return the entropy rate, the limit of `S_m - S_{m-1}`.
 
     It is estimated at the largest block length.
     """
-    entropies = _block_entropies(symbols, max_m, base=base)
+    entropies = _block_entropies(symbols, max_m, measure, base=base)
     return float(max(entropies[-1] - entropies[-2], 0.0))
 
 
-def _excess_entropy(symbols: npt.ArrayLike, max_m: int, *, base: float = 2.0) -> float:
+def _excess_entropy(
+    symbols: npt.ArrayLike,
+    max_m: int,
+    measure: tuple[str, float] = ('shannon', 1.0),
+    *,
+    base: float = 2.0,
+) -> float:
     """Return the excess entropy `S_m - m s` at the largest block length."""
-    entropies = _block_entropies(symbols, max_m, base=base)
+    entropies = _block_entropies(symbols, max_m, measure, base=base)
     return float(entropies[-1] - max_m * max(entropies[-1] - entropies[-2], 0.0))
 
 

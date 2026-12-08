@@ -619,6 +619,38 @@ plt.close(fig)
 Each growth law draws a straight line. A slow correction of `ln W`, such as a power of `ln N`, bends the line at small
 sizes, and `fit_sizes` then keeps the fit to the largest sizes.
 
+### Rényi entropy rates
+
+The block kinds `'block'`, `'rate'`, and `'excess'` read the Shannon or the Rényi `measure` of the words of a
+sequence, with the Rényi `order`. The Rényi rates of a Markov chain differ with the order, and their exact values are
+`log2(lambda) / (1 - alpha)` for the largest eigenvalue `lambda` of the matrix of `P_ij^alpha`. The rate of order 0 is
+the topological entropy, which counts the allowed words, and the rate of order 2 is the collision entropy rate.
+
+```python continuation
+transition = np.array([[0.9, 0.1], [0.4, 0.6]])
+chain = [0]
+draws = rng.random(200_000)
+for draw in draws[1:]:
+    chain.append(int(draw < transition[chain[-1], 1]))
+spectrum = {}
+for order in (0, 1, 2):
+    settings = {'dimension': 6, 'measure': 'renyi', 'order': order}
+    rate = float(entropy(chain, kind='rate', kind_params=settings).entropy[0])
+    weights = transition**order
+    exact = (
+        -np.sum(np.array([0.8, 0.2])[:, None] * transition * np.log2(transition))
+        if order == 1
+        else np.log2(max(abs(np.linalg.eigvals(weights)))) / (1 - order)
+    )
+    spectrum[order] = (round(rate, 2), round(float(exact), 2))
+spectrum
+```
+
+The estimates match the exact rates, 1 bit for order 0, 0.57 bit for the Shannon rate of order 1, and 0.30 bit for
+order 2. Order 1 gives the Shannon values exactly. The rate of order 0 counts every word seen once, so it needs every
+allowed word of length `dimension` to appear, and it falls when long words go unseen. The rate of order `inf` reads the
+frequency of the most common word alone, so it is noisy.
+
 ### Higher-order information and emergence
 
 Many variables may share information redundantly, when each tells the same, or synergistically, when only their

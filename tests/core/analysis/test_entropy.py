@@ -286,3 +286,86 @@ def test_entropy_cd_of_samples_equals_that_of_their_probabilities():
     probabilities = np.bincount(samples) / samples.size
     from_samples = _entropy('cd', samples, c=0.7, d=0.5)[0]
     assert from_samples == pytest.approx(_entropy('cd', probabilities, c=0.7, d=0.5, probabilities=True)[0], abs=1e-12)
+
+
+def _markov_chain(transition: np.ndarray, steps: int, seed: int) -> np.ndarray:
+    """Return the states of a Markov chain on the rows of a transition matrix, started in state 1."""
+    rng = np.random.default_rng(seed)
+    cumulative = np.cumsum(transition, axis=1)
+    states = np.ones(steps, dtype=np.int64)
+    draws = rng.random(steps)
+    for t in range(1, steps):
+        states[t] = int(np.searchsorted(cumulative[states[t - 1]], draws[t], side='right'))
+    return states
+
+
+def test_entropy_block_rejects_a_measure_or_an_order_out_of_range():
+    """Test that the Tsallis measure and a negative order of the block kinds raise an error."""
+    with pytest.raises(AnalysisError, match='shannon, renyi'):
+        entropy([0, 1, 0, 1], kind='block', kind_params={'measure': 'tsallis'})
+    with pytest.raises(AnalysisError, match='order=-1'):
+        entropy([0, 1, 0, 1], kind='rate', kind_params={'measure': 'renyi', 'order': -1})
+
+
+def test_entropy_block_reads_a_renyi_measure():
+    """Test that the block and rate kinds read the Rényi measure and order of issue 133."""
+    x = np.random.default_rng(0).integers(0, 2, 1000)
+    settings = {'dimension': 10, 'measure': 'renyi', 'order': 2}
+    assert entropy(x, kind='block', kind_params=settings).entropy.shape == (1, 11)
+    assert entropy(x, kind='rate', kind_params=settings).entropy.shape == (1,)
+
+
+def test_entropy_block_of_order_one_equals_shannon():
+    """Test that the Rényi block entropies of order 1 equal the Shannon ones of a sequence and of a lattice."""
+    rng = np.random.default_rng(3)
+    sequence = rng.integers(0, 3, 5000)
+    lattice = rng.integers(0, 2, (40, 40))
+    renyi = {'measure': 'renyi', 'order': 1}
+    for kind in ('block', 'rate', 'excess'):
+        expected = _entropy(kind, sequence, dimension=4)
+        assert _entropy(kind, sequence, dimension=4, **renyi) == pytest.approx(expected, abs=1e-12)
+    assert _entropy('block', lattice, dimension=3, **renyi) == pytest.approx(
+        _entropy('block', lattice, dimension=3),
+        abs=1e-12,
+    )
+
+
+@pytest.mark.parametrize(('order', 'tolerance'), [(0, 0.005), (0.5, 0.005), (2, 0.005), (math.inf, 0.05)])
+def test_entropy_rate_renyi_of_a_fair_coin(order: float, tolerance: float):
+    """Test that every Rényi rate of fair independent bits is 1 bit."""
+    bits = np.random.default_rng(0).integers(0, 2, 200_000)
+    rate = _entropy('rate', bits, dimension=6, measure='renyi', order=order)[0]
+    assert rate == pytest.approx(1, abs=tolerance)
+
+
+@pytest.mark.parametrize('order', [0, 0.5, 1, 2])
+def test_entropy_rate_renyi_of_the_golden_mean_shift(order: float):
+    """Test that every Rényi rate of the golden mean shift under its Parry measure is the log of the golden ratio."""
+    golden = (1 + math.sqrt(5)) / 2
+    parry = np.array([[0.0, 1.0], [1 / golden**2, 1 / golden]])
+    symbols = _markov_chain(parry, 200_000, 1)
+    rate = _entropy('rate', symbols, dimension=6, measure='renyi', order=order)[0]
+    assert rate == pytest.approx(math.log2(golden), abs=0.005)
+
+
+def test_entropy_rate_renyi_of_a_biased_markov_chain():
+    """Test that the Rényi rates of a biased chain equal the log of the largest eigenvalue of P^alpha over 1 - alpha."""
+    transition = np.array([[0.9, 0.1], [0.4, 0.6]])
+    symbols = _markov_chain(transition, 200_000, 2)
+    rates = []
+    for order in (0.5, 2):
+        expected = math.log2(max(abs(np.linalg.eigvals(transition**order)))) / (1 - order)
+        rate = _entropy('rate', symbols, dimension=6, measure='renyi', order=order)[0]
+        assert rate == pytest.approx(expected, abs=0.01)
+        rates.append(rate)
+    assert rates[0] - rates[1] > 0.4
+
+
+def test_entropy_block_of_order_zero_counts_distinct_words():
+    """Test that the order-0 block entropy of every length is the log of the number of distinct words."""
+    sequence = np.random.default_rng(4).integers(0, 3, 300)
+    blocks = _entropy('block', sequence, dimension=5, measure='renyi', order=0)[0]
+    for length in range(1, 6):
+        words = {tuple(window) for window in np.lib.stride_tricks.sliding_window_view(sequence, length)}
+        assert blocks[length] == pytest.approx(math.log2(len(words)), abs=1e-12)
+    assert blocks[0] == 0
