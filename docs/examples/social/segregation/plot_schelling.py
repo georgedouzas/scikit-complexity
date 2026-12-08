@@ -15,7 +15,6 @@ segregated than anyone's preference.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.analysis import neighbors
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.social.segregation import SchellingSystem
 
@@ -36,33 +35,26 @@ trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 # %%
 # Mild preferences, strong segregation
 # ------------------------------------
-# The like-neighbour share, the average share of a resident's neighbours that are of its kind, starts near one half
-# for random placement. It should climb within a few dozen steps far above the threshold that residents ask for, and
-# across thresholds the final share should exceed the threshold for every mild preference, Schelling's tipping. Very
-# demanding residents never settle, and their segregation falls back as they keep moving.
+# Every run records two segregation indices. The like-neighbour share `like_share`, the average share of a resident's
+# neighbours that are of its kind, starts near one half for random placement. It should climb within a few dozen steps
+# far above the threshold that residents ask for, and across thresholds the final share should exceed the threshold
+# for every mild preference, Schelling's tipping. Very demanding residents never settle, and their segregation falls
+# back as they keep moving. The share of the residents in the largest patch of one kind, `largest_cluster`, should
+# grow as the patches merge.
 
-
-def like_share(system, trajectory, frame):
-    """Return the like-neighbour share of the residents at a frame, with the kinds the relocation holds."""
-    residents = trajectory.get_agents('residents', frame)
-    kinds = np.asarray(system.system_.get_params()['relocation__kind'])
-    grid = np.full((SIDE, SIDE), -1.0)
-    columns, rows = np.asarray(residents.locations, dtype=int).T
-    grid[rows, columns] = kinds[residents.members]
-    return neighbors(grid, kind='like-share', kind_params={'empty': -1.0}).share[0]
-
-
+like_share = np.asarray(trajectory.get_values('like_share'), dtype=float)
+largest_cluster = np.asarray(trajectory.get_values('largest_cluster'), dtype=float)
 thresholds = np.linspace(0.1, 0.8, 8)
 finals = []
 for threshold in thresholds:
-    system = SchellingSystem(shape=(SIDE, SIDE), minority=0.5, threshold=threshold, random_state=0).prepare()
-    trajectory = system.simulate(until=STEPS)
-    finals.append(like_share(system, trajectory, STEPS))
+    run = SchellingSystem(shape=(SIDE, SIDE), minority=0.5, threshold=threshold, random_state=0).prepare()
+    finals.append(float(run.simulate(until=STEPS).get_values('like_share')[-1]))
 fig, (series, sweep) = plt.subplots(1, 2, figsize=(10, 4))
-series.plot(trajectory.times, [like_share(system, trajectory, frame) for frame in range(STEPS + 1)])
+series.plot(trajectory.times, like_share, label='like-neighbour share')
+series.plot(trajectory.times, largest_cluster, label='share in the largest patch')
 series.axhline(0.4, color='grey', linestyle=':', label='threshold 0.4')
 series.set_xlabel('step')
-series.set_ylabel('like-neighbour share')
+series.set_ylabel('share')
 series.set_title('Segregation emerges')
 series.legend()
 sweep.plot(thresholds, finals, 'o-', label='after 50 steps')
@@ -91,8 +83,7 @@ for count in choices:
         rule_params={'choices': count},
         random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=STEPS)
-    sorted_shares.append(like_share(system, trajectory, STEPS))
+    sorted_shares.append(float(system.simulate(until=STEPS).get_values('like_share')[-1]))
 fig, axis = plt.subplots(figsize=(5, 4))
 axis.plot(choices, sorted_shares, 'o-')
 axis.set_xscale('log', base=2)

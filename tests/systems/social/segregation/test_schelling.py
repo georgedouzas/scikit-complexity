@@ -3,48 +3,75 @@
 import numpy as np
 import pytest
 
+from skcomplex.core.analysis import neighbors
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.social.segregation import SchellingSystem
 
 from ..conftest import _run, _values
 
-
-def _similar_share(system, snapshot):
-    """Return the mean share of a resident's neighbours that have its kind, which the relocation holds."""
-    kind = np.asarray(system.system_.get_params()['relocation__kind'])[snapshot.members]
-    kinds = {tuple(location): value for location, value in zip(snapshot.locations.tolist(), kind, strict=True)}
-    shares = []
-    for (column, row), kind in kinds.items():
-        neighbors = [
-            kinds[(column + dx, row + dy)]
-            for dx in (-1, 0, 1)
-            for dy in (-1, 0, 1)
-            if (dx or dy) and (column + dx, row + dy) in kinds
-        ]
-        if neighbors:
-            shares.append(np.mean([neighbor == kind for neighbor in neighbors]))
-    return float(np.mean(shares))
+EMPTY = -1.0
 
 
-def test_schelling_segregation_increases():
-    """Test that the share of similar neighbours is higher after 100 steps than at the start."""
-    system = SchellingSystem(shape=(20, 20), threshold=0.5, random_state=0).prepare()
-    trajectory = system.simulate(until=100)
-    assert _similar_share(system, trajectory.get_agents('residents', 100)) > _similar_share(
-        system,
-        trajectory.get_agents('residents', 0),
-    )
+def _recorded(trajectory, name):
+    """Return the values of an observable of the run at every frame."""
+    return np.asarray(trajectory.get_values(name), dtype=float)
+
+
+def _kind_grid(system, snapshot, shape):
+    """Return the grid of the kinds of the residents of a snapshot, `EMPTY` for empty cells."""
+    kinds = np.asarray(system.system_.get_params()['relocation__kind'])[snapshot.members]
+    grid = np.full(shape, EMPTY)
+    places = np.asarray(snapshot.locations).astype(int)
+    grid[places[:, 0], places[:, 1]] = kinds
+    return grid
+
+
+@pytest.fixture(scope='module')
+def relaxed():
+    """Return a Schelling system of 40 by 40 cells with the minority 0.3, prepared, and its run until 100."""
+    system = SchellingSystem(shape=(40, 40), minority=0.3, threshold=0.5, random_state=0).prepare()
+    return system, system.simulate(until=100)
+
+
+def test_schelling_like_share_of_a_random_start(relaxed):
+    """Test that the like share of the random start is near `0.3^2 + 0.7^2`."""
+    _, trajectory = relaxed
+    assert _recorded(trajectory, 'like_share')[0] == pytest.approx(0.3**2 + 0.7**2, abs=0.03)
+
+
+def test_schelling_segregation_grows(relaxed):
+    """Test that the like share passes 0.75 and the largest one-kind cluster grows."""
+    _, trajectory = relaxed
+    like, cluster = _recorded(trajectory, 'like_share'), _recorded(trajectory, 'largest_cluster')
+    assert like[-1] > 0.75
+    assert cluster[-1] > cluster[0]
+    assert np.all((cluster > 0) & (cluster <= 1))
+
+
+def test_schelling_like_share_equals_the_analysis(relaxed):
+    """Test that the recorded like share equals the like share of the grid of kinds with fixed edges."""
+    system, trajectory = relaxed
+    for frame in (0, 50, 100):
+        grid = _kind_grid(system, trajectory.get_agents('residents', frame), (40, 40))
+        share = neighbors(grid, kind='like-share', kind_params={'empty': EMPTY, 'periodic': False}).share[0]
+        assert share == pytest.approx(_recorded(trajectory, 'like_share')[frame], abs=1e-12)
+
+
+def test_schelling_records_its_observables_beside_the_given_ones():
+    """Test that a run records the segregation observables, and not under the rule of blocks."""
+    system = SchellingSystem(shape=(8, 8), random_state=0).prepare()
+    assert [item.label for item in system.observables_] == ['like_share', 'largest_cluster']
+    blocks = SchellingSystem(shape=(10, 10), rule='blocks', random_state=0).prepare()
+    assert blocks.observables_ == ()
 
 
 def test_big_sort_segregation_grows_with_the_number_of_choices():
     """Test that residents who pick the best of a few empty cells segregate more with more choices."""
     shares = {}
     for choices in (1, 4, 10):
-        system = SchellingSystem(rule='big-sort', rule_params={'choices': choices}, random_state=0).prepare()
-        trajectory = system.system_.set_params(random_state=0).prepare().simulate(until=100)
-        shares[choices] = _similar_share(system, trajectory.get_agents('residents', 100))
-    first = SchellingSystem(shape=(20, 20), random_state=0).prepare()
-    start = _similar_share(first, first.simulate(until=0).get_agents('residents', 0))
+        system = SchellingSystem(rule='big-sort', rule_params={'choices': choices}, random_state=0)
+        shares[choices] = _recorded(system.prepare().simulate(until=100), 'like_share')[-1]
+    start = _recorded(SchellingSystem(shape=(20, 20), random_state=0).prepare().simulate(until=0), 'like_share')[0]
     assert abs(shares[1] - start) < 0.05
     assert start < shares[4] < shares[10]
 
