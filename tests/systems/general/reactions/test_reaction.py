@@ -61,7 +61,7 @@ def _epidemic(mode):
 
 def _states(mode, random_state=None):
     """Return the amounts of `S`, `I`, and `R` over 40 time units, one row per time."""
-    trajectory = _epidemic(mode).set_params(random_state=random_state).prepare().simulate(until=40, dt=1.0)
+    trajectory = _epidemic(mode).set_params(random_state=random_state).prepare().simulate(horizon=np.arange(41.0))
     return np.column_stack([trajectory.get_values(f'{name}.x') for name in ('S', 'I', 'R')])
 
 
@@ -123,7 +123,7 @@ def test_reaction_reads_modifiers_without_changing_them():
             ),
         ],
     )
-    trajectory = system.prepare().simulate(until=2, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.5)
     assert trajectory.get_values('E.x').tolist() == [1.0] * 5
     np.testing.assert_allclose(trajectory.get_values('S.x'), np.exp(-np.asarray(trajectory.times)), rtol=1e-4)
 
@@ -136,7 +136,7 @@ def test_reaction_moves_states_of_one_element_with_real_coefficients():
             ReactionInteraction('dimerization', reactants={('cell', 'x'): 2}, products={('cell', 'y'): 1.5}, k=0.5),
         ],
     )
-    trajectory = system.prepare().simulate(until=4, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(9) * 0.5)
     x, y = trajectory.get_values('cell.x'), trajectory.get_values('cell.y')
     times = np.asarray(trajectory.times)
     np.testing.assert_allclose(x, 1 / (1 + times), rtol=1e-4)
@@ -152,7 +152,7 @@ def test_reaction_sources_and_sinks_reach_their_balance():
             ReactionInteraction('degradation', reactants={('X', 'x'): 1}, k=0.5),
         ],
     )
-    trajectory = system.prepare().simulate(until=40, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(41.0))
     assert trajectory.get_values('X.x')[-1] == pytest.approx(4.0, rel=1e-4)
 
 
@@ -170,7 +170,7 @@ def test_reaction_takes_a_propensity_function():
             ),
         ],
     )
-    trajectory = system.prepare().simulate(until=0.001, dt=0.001)
+    trajectory = system.prepare().simulate(horizon=np.arange(2) * 0.001)
     rate = (trajectory.get_values('B.x')[-1] - trajectory.get_values('B.x')[0]) / 0.001
     assert rate == pytest.approx(8 / 9, rel=1e-3)
 
@@ -254,7 +254,7 @@ def test_reaction_runs_at_every_site_of_a_field():
     cells = ConcentrationElement('cells', x=values['x'], space=LatticeSpace((3,)))
     dimerization = ReactionInteraction('dimerization', target='cells', reactants={'x': 2}, products={'y': 1.5}, k=0.5)
     system = System(elements=[cells], interactions=[dimerization])
-    trajectory = system.prepare().simulate(until=4, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(9) * 0.5)
     x, y = trajectory.get_lattice('cells.x')[-1], trajectory.get_lattice('cells.y')[-1]
     np.testing.assert_allclose(x, values['x'] / (1 + values['x'] * 4), rtol=1e-4)
     np.testing.assert_allclose(y, 0.75 * (values['x'] - x), rtol=1e-4)
@@ -266,7 +266,7 @@ def test_reaction_jumps_in_every_member_of_a_group():
     group = ConcentrationElement('cells', x=values['x'], n_members=2)
     conversion = ReactionInteraction('conversion', target='cells', reactants={'x': 1}, products={'y': 1}, mode='jump')
     system = System(elements=[group], interactions=[conversion], random_state=0)
-    states = system.prepare().simulate(until=1, dt=0.5).states
+    states = system.prepare().simulate(horizon=np.arange(3) * 0.5).states
     totals = states[:, :2] + states[:, 2:]
     assert np.all(totals == values['x'])
     assert np.all(states == np.round(states))
@@ -279,7 +279,7 @@ def test_reaction_subclass_reads_species_under_its_own_roles():
         elements=[NonnegativeElement('A', x=8.0), NonnegativeElement('B')],
         interactions=[ConversionInteraction('conversion', source='A', sink='B', c=0.5)],
     )
-    trajectory = system.prepare().simulate(until=2, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.5)
     times = np.asarray(trajectory.times)
     np.testing.assert_allclose(trajectory.get_values('A.x'), 8 * np.exp(-0.5 * times), rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('A.x') + trajectory.get_values('B.x'), 8.0)
@@ -315,7 +315,7 @@ def test_reaction_scales_changes_by_parametric_coefficients(epsilon, delta):
         propensity=lambda s: s.target.x,
     )
     system = System(elements=[ScaledElement('box', epsilon=epsilon, delta=delta)], interactions=[conversion])
-    trajectory = system.prepare().simulate(until=1, dt=0.01)
+    trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.01)
     x = np.exp(-np.asarray(trajectory.times) / epsilon)
     np.testing.assert_allclose(trajectory.get_values('box.x'), x, rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('box.y'), epsilon / delta * (1 - x), rtol=1e-4, atol=1e-8)
@@ -333,7 +333,7 @@ def test_reaction_reads_its_params_in_coefficients_and_propensity():
     )
     system = System(elements=[ConcentrationElement('box', x=1.0, y=0.0)], interactions=[conversion])
     system.set_params(conversion__c=2.0)
-    trajectory = system.prepare().simulate(until=1, dt=0.01)
+    trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.01)
     x = np.exp(-4 * np.asarray(trajectory.times))
     np.testing.assert_allclose(trajectory.get_values('box.x'), x, rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('box.y'), 0.5 * (1 - x), rtol=1e-4, atol=1e-8)
@@ -350,7 +350,7 @@ def test_reaction_schedule_reads_its_params_through_the_system():
         params={'c': 0.1},
         schedule='synchronous',
     )
-    trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(until=3)
+    trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(horizon=3)
     np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
 
 
@@ -363,13 +363,13 @@ def _agent_decay(mode, size=2000):
 
 def test_reaction_schedule_steps_every_member_by_its_rate():
     """Test that a rule of a schedule in the mode `rate` adds the changes times the propensity of every member."""
-    trajectory = _agent_decay('rate', size=3).prepare().simulate(until=3)
+    trajectory = _agent_decay('rate', size=3).prepare().simulate(horizon=3)
     np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
 
 
 def test_reaction_schedule_jumps_whole_units_at_the_step_probability():
     """Test that a rule of a schedule in the mode `jump` moves one unit with the probability `1 - exp(-propensity)`."""
-    trajectory = _agent_decay('jump').set_params(random_state=0).prepare().simulate(until=1)
+    trajectory = _agent_decay('jump').set_params(random_state=0).prepare().simulate(horizon=1)
     counts = trajectory.get_agents('cells', 1).values['x']
     assert set(counts.tolist()) <= {2.0, 3.0}
     assert np.mean(counts == 2.0) == pytest.approx(1 - np.exp(-0.3), abs=0.03)
@@ -380,11 +380,11 @@ def test_reaction_agent_schedules_react_in_every_member_once(schedule):
     """Test that every agent schedule reacts once in every member per step, by its rate or at the step probability."""
     rate = _agent_decay('rate', size=3)
     rate.interactions[0].set_params(schedule=schedule)
-    trajectory = rate.prepare().simulate(until=3)
+    trajectory = rate.prepare().simulate(horizon=3)
     np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
     jump = _agent_decay('jump')
     jump.interactions[0].set_params(schedule=schedule)
-    counts = jump.set_params(random_state=0).prepare().simulate(until=1).get_agents('cells', 1).values['x']
+    counts = jump.set_params(random_state=0).prepare().simulate(horizon=1).get_agents('cells', 1).values['x']
     assert np.mean(counts == 2.0) == pytest.approx(1 - np.exp(-0.3), abs=0.03)
 
 
@@ -400,6 +400,6 @@ def test_get_laws_reads_a_renamed_target(mode):
         SiteReactionInteraction('dimerization', sites='cells', **arguments),
     ):
         system = System(elements=[cells], interactions=[dimerization], random_state=0)
-        states.append(system.prepare().simulate(until=2, dt=0.5).states)
+        states.append(system.prepare().simulate(horizon=np.arange(5) * 0.5).states)
     np.testing.assert_allclose(states[1], states[0])
     assert not np.allclose(states[0][-1], states[0][0])

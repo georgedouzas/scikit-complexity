@@ -129,10 +129,8 @@ class ReactionInteraction(Interaction):
         >>> system = System(
         ...     elements=[NonnegativeElement('S', x=990), NonnegativeElement('I', x=10), NonnegativeElement('R')],
         ...     interactions=[infection, recovery],
-        ...     until=50,
-        ...     dt=1.0,
         ... )
-        >>> states = system.prepare().simulate().states
+        >>> states = system.prepare().simulate(horizon=np.arange(51.0)).states
         >>> round(float(states[-1].sum()), 6)
         1000.0
 
@@ -142,7 +140,7 @@ class ReactionInteraction(Interaction):
         >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> decay = ReactionInteraction('decay', target='cells', reactants={'x': 1}, k=1.0)
         >>> cells = NonnegativeElement('cells', x=np.arange(3.0), space=LatticeSpace((3,)))
-        >>> trajectory = System(elements=[cells], interactions=[decay], until=1, dt=1.0).prepare().simulate()
+        >>> trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(horizon=np.arange(2.0))
         >>> np.round(trajectory.get_lattice('cells.x')[-1], 3).tolist()
         [0.0, 0.368, 0.736]
 
@@ -157,7 +155,7 @@ class ReactionInteraction(Interaction):
         ...     params={'epsilon': 0.5},
         ... )
         >>> box = Element('box', values={'x': 1.0})
-        >>> trajectory = System(elements=[box], interactions=[scaled], until=0.5, dt=0.01).prepare().simulate()
+        >>> trajectory = System(elements=[box], interactions=[scaled]).prepare().simulate(horizon=0.5)
         >>> round(float(trajectory.get_values('box.x')[-1]), 3)
         0.368
 
@@ -165,7 +163,7 @@ class ReactionInteraction(Interaction):
 
         >>> cells = Element('cells', values={'n': 3.0}, n_members=2)
         >>> decay = ReactionInteraction('decay', target='cells', reactants={'n': 1}, k=0.1, schedule='synchronous')
-        >>> trajectory = System(elements=[cells], interactions=[decay], until=2).prepare().simulate()
+        >>> trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(horizon=2)
         >>> np.round(trajectory.get_agents('cells', 2).values['n'], 6).tolist()
         [2.43, 2.43]
     """

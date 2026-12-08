@@ -72,7 +72,7 @@ def _auction(size, rng):
 def test_match_settles_transfers_and_realises_the_surplus():
     """Test that random quotes within budgets realise most of the surplus and the transfers conserve the money."""
     values, costs, system = _auction(50, np.random.default_rng(1))
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=30)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=30)
     requesters = trajectory.get_agents('buyers', 30).values
     providers = trajectory.get_agents('sellers', 30).values
     bought, sold = requesters['goods'] > 0, providers['goods'] < 0
@@ -102,7 +102,7 @@ def test_match_reads_the_states_named_by_a_pair():
         ],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1)
+    trajectory = system.prepare().simulate(horizon=1)
     assert trajectory.get_values('matching.value')[-1] == 7.0
     assert trajectory.get_values('matching.unmatched')[-1] == 0.0
 
@@ -306,7 +306,7 @@ def test_match_partners_considers_local_cells_and_distances_only():
             rule_params={'candidates': candidates},
         )
         system = System(elements=[requesters, providers], interactions=[matching], space=space, random_state=0)
-        trajectory = system.prepare().simulate(until=1)
+        trajectory = system.prepare().simulate(horizon=1)
         assert trajectory.get_values('matching.volume')[-1] == pytest.approx(expected)
 
 
@@ -351,7 +351,7 @@ def test_match_rejects_a_misspelled_state_instead_of_defaulting_it():
     _, _, system = _auction(5, np.random.default_rng(1))
     system.set_params(auction__cap='mony')
     with pytest.raises(ValidationError, match="no state 'mony'"):
-        system.set_params(random_state=0).prepare().simulate(until=1)
+        system.set_params(random_state=0).prepare().simulate(horizon=1)
 
 
 def test_match_partner_rule_settles_the_pairs_at_the_midpoint(clear):
@@ -385,7 +385,7 @@ def test_on_match_receives_every_match_as_keyword_arguments():
         interactions=[matching],
         random_state=0,
     )
-    system.prepare().simulate(until=1)
+    system.prepare().simulate(horizon=1)
     assert received == [['provider', 'quantity', 'requester', 'system', 'value']]
 
 
@@ -430,7 +430,7 @@ def test_match_functions_read_the_parameters_of_the_interaction(fee):
     _, _, system = _auction(20, np.random.default_rng(1))
     system.elements[0].set_params(cap=np.zeros(20))
     system.interactions[-1].set_params(on_match=_count_fees, params={'fee': 0.0})
-    trajectory = system.set_params(random_state=0, auction__fee=fee).prepare().simulate(until=5)
+    trajectory = system.set_params(random_state=0, auction__fee=fee).prepare().simulate(horizon=5)
     caps = trajectory.get_agents('buyers', 5).values['cap']
     matches = np.nansum(trajectory.get_values('auction.volume'))
     assert matches > 0

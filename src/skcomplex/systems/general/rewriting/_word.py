@@ -99,8 +99,8 @@ class WordElement(Element):
         >>> from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
         >>> laws = [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]
         >>> growth = RewritingInteraction('growth', target='algae', laws=laws)
-        >>> system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], until=5)
-        >>> system.prepare().simulate().get_values('algae.size').tolist()
+        >>> system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth])
+        >>> system.prepare().simulate(horizon=5).get_values('algae.size').tolist()
         [1.0, 2.0, 3.0, 5.0, 8.0, 13.0]
     """
 

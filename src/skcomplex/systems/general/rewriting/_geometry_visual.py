@@ -130,7 +130,7 @@ class GeometryVisual(BaseVisual):
             ... )
             >>> koch = WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3)
             >>> bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
-            >>> problem = System(elements=[koch], interactions=[bend], until=0).prepare().simulate().problem
+            >>> problem = System(elements=[koch], interactions=[bend]).prepare().simulate(horizon=0).problem
             >>> views = GeometryVisual(path=problem.elements[0].path).prepare(problem).views_
             >>> [type(view).__name__ for view in views]
             ['Spatial2DView', 'TimeSeriesView']

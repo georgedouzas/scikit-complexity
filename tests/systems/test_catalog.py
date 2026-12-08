@@ -59,13 +59,13 @@ def test_tuned_solver_depends_on_the_model_parameters():
     assert ActiveGelsSystem(shape=(4, 4)).prepare().solver_.dt == 5e-4
     polar = ActiveGelsSystem(shape=(4, 4), order='polar').prepare()
     assert polar.solver_.dt == 0.05
-    assert polar.simulate(until=2.0).times[-1] == 2.0
+    assert polar.simulate(horizon=2.0).times[-1] == 2.0
 
 
 def test_simulate_reads_the_run_settings_of_an_instance():
     """Test that the observables and invariants of an instance are those `simulate` records and checks."""
     system = AxelrodSystem(shape=(4, 4), random_state=0).prepare()
-    trajectory = system.simulate(until=1)
+    trajectory = system.simulate(horizon=1)
     assert system.observables_
     assert all(len(trajectory.get_values(spec.label)) == len(trajectory.times) for spec in system.observables_)
     assert OrderBookSystem().invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
@@ -182,16 +182,15 @@ def test_system_class_matches_components():
             MortalityInteraction('death', target='predators', d=0.4),
         ],
     )
-    first = LotkaVolterraSystem(a=0.2).prepare().system_.prepare().simulate(until=5, dt=0.1).states
-    second = built.prepare().simulate(until=5, dt=0.1).states
+    first = LotkaVolterraSystem(a=0.2).prepare().system_.prepare().simulate(horizon=np.arange(51) * 0.1).states
+    second = built.prepare().simulate(horizon=np.arange(51) * 0.1).states
     assert np.array_equal(first, second)
 
 
 def test_simulate_uses_the_tuned_settings():
-    """Test that simulating a system uses its tuned time between frames."""
-    trajectory = SIRSystem().prepare().simulate(until=20.0)
-    assert trajectory.times[-1] == 20.0
-    assert trajectory.times[1] - trajectory.times[0] == SIRSystem().dt
+    """Test that simulating a system without a horizon uses its tuned frame times."""
+    trajectory = SIRSystem().prepare().simulate()
+    np.testing.assert_array_equal(trajectory.times, SIRSystem._horizon)
 
 
 @pytest.mark.parametrize(
@@ -203,10 +202,15 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     """Test that a ready-made system is built, validated, compiled, simulated, logged, and cloned generically."""
     built = system()
     observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
-    dt = built.dt or 1.0
-    until = CONFORMANCE_FRAMES * dt if built.until is None else min(built.until, CONFORMANCE_FRAMES * dt)
+    tuned = system._horizon
+    if tuned is None:
+        horizon = float(CONFORMANCE_FRAMES)
+    elif np.ndim(tuned):
+        horizon = np.asarray(tuned)[: CONFORMANCE_FRAMES + 1]
+    else:
+        horizon = min(tuned, CONFORMANCE_FRAMES)
     built.set_params(random_state=0)
-    trajectory = built.prepare().simulate(until, observers=[observer])
+    trajectory = built.prepare().simulate(horizon, observers=[observer])
     assert _undeclared_laws(built.system_._composite) == []
     problem = trajectory.problem
     assert observer.logged_frames_ == len(trajectory.times)

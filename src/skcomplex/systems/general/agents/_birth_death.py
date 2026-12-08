@@ -143,7 +143,7 @@ class BirthDeathInteraction(Interaction):
         >>> from skcomplex.systems.general.agents import BirthDeathInteraction
         >>> cells = Element('cells', values={'mass': 8.0}, n_members=1, space=LatticeSpace((3, 3)))
         >>> division = BirthDeathInteraction('division', target='cells', birth=1.0, split=('mass',))
-        >>> trajectory = System(elements=[cells], interactions=[division], random_state=0, until=2).prepare().simulate()
+        >>> trajectory = System(elements=[cells], interactions=[division], random_state=0).prepare().simulate(horizon=2)
         >>> trajectory.get_agents('cells', 2).values['mass'].tolist()
         [2.0, 2.0, 2.0, 2.0]
     """
