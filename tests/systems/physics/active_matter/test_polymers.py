@@ -7,12 +7,12 @@ import pytest
 
 from skcomplex.systems.physics.active_matter import ActivePolymerSystem
 
-DURATION = 600.0
+FRAMES = np.arange(1201) * 0.5
 
 
 def _chain(v0):
     """Return the coordinates of the beads of a run of an active polymer, with frames every half time unit."""
-    trajectory = ActivePolymerSystem(v0=v0, random_state=0).prepare().simulate(horizon=DURATION)
+    trajectory = ActivePolymerSystem(v0=v0, random_state=0).prepare().simulate(horizon=FRAMES)
     return np.asarray(trajectory.get_values('chain.x')), np.asarray(trajectory.get_values('chain.y'))
 
 

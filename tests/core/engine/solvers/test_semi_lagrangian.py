@@ -63,7 +63,7 @@ def test_large_transport_steps_stay_stable_and_conserve_total() -> None:
     gas = AmountElement('gas', x=start, space=space)
     stream = _transport('s', 'gas', lambda s: [coordinate('v') * s.target.x, 0])
     system = System(elements=[gas], interactions=[stream], solver=SemiLagrangianSolver(dt=5 * spacing))
-    trajectory = system.prepare().simulate(horizon=np.arange(0.0, 4.0 + 5 * spacing / 2, 5 * spacing))
+    trajectory = system.prepare().simulate(horizon=np.append(np.arange(0.0, 4.0, 5 * spacing), 4.0))
     final = trajectory.get_values('gas.x')[-1].reshape(size, 8)
     assert np.abs(final).max() < 1.01 * start.max()
     assert abs(final.sum() / start.sum() - 1.0) < 1e-12

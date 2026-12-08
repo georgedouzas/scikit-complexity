@@ -42,9 +42,9 @@ def test_rice_food_balance_observes_the_yield_of_the_land():
     """Test that the food available reads the yield of the flows of the land, after `set_params` too."""
     built = RiceFoodBalanceSystem().prepare().system_
     observables = RiceFoodBalanceSystem().prepare().observables_
-    available = _simulate(built, observables=observables, horizon=0.0).get_values('region.food_available')[0]
+    available = _simulate(built, until=0.0, observables=observables).get_values('region.food_available')[0]
     built.set_params(land__crop_yield=6.4).prepare()
-    doubled = _simulate(built, observables=observables, horizon=0.0).get_values('region.food_available')[0]
+    doubled = _simulate(built, until=0.0, observables=observables).get_values('region.food_available')[0]
     assert doubled == pytest.approx(2 * available)
     with pytest.raises(ValidationError, match='food_per_capita'):
         RiceFoodBalanceSystem(food_per_capita=0.0).prepare()

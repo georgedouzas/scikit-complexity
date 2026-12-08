@@ -121,5 +121,5 @@ def test_gray_scott_streams_images(tmp_path):
         visual.apply(Frame(step, 0.0, trajectory.states[step], trajectory.parameters[-1], problem))
     assert recording.images == [('cells/u', 'Image'), ('cells/v', 'Image')] * 3
     observer = RerunObserver('gray-scott', save_path=tmp_path / 'gray-scott.rrd')
-    GrayScottSystem(shape=(32, 32), random_state=0).prepare().simulate(observers=[observer], horizon=40)
+    GrayScottSystem(shape=(32, 32), random_state=0).prepare().simulate(np.arange(3) * 20.0, observers=[observer])
     assert observer.logged_frames_ == 3

@@ -87,7 +87,9 @@ def _distances(alpha, seed):
 
 def test_active_passive_flocking_keeps_its_trajectory_with_the_defaults():
     """Test that the defaults give the trajectory saved before the second population was added, within 1e-10."""
-    trajectory = ActivePassiveFlockingSystem(n_agents=114, random_state=0).prepare().simulate(horizon=5.0)
+    trajectory = (
+        ActivePassiveFlockingSystem(n_agents=114, random_state=0).prepare().simulate(horizon=np.arange(11) * 0.5)
+    )
     saved = np.load(DEFAULTS)
     np.testing.assert_allclose(trajectory.times, saved['times'], rtol=0.0, atol=1e-10)
     names = {'positions': 'agents.x', 'velocities': "agents.x'"}

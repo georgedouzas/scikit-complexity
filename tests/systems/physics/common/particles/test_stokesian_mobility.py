@@ -158,7 +158,11 @@ def test_orientation_turns_with_the_angular_velocity_and_stays_unit():
         torque=lambda s: vector([0.0, 0.0, 1.0]),
     )
     system = _system(spin, [[0.0, 0.0, 0.0]], orientations=[[1.0, 0.0, 0.0]])
-    turn = system.prepare().simulate(horizon=np.arange(0.0, 16 * math.pi**2 + 0.1 / 2, 0.1)).get_values('spheres.p')
+    turn = (
+        system.prepare()
+        .simulate(horizon=np.append(np.arange(0.0, 16 * math.pi**2, 0.1), 16 * math.pi**2))
+        .get_values('spheres.p')
+    )
     assert turn[-1, 0] == pytest.approx([1.0, 0.0, 0.0], abs=1e-4)
     assert np.linalg.norm(turn[:, 0], axis=1) == pytest.approx(1.0, abs=1e-4)
 
@@ -173,7 +177,7 @@ def test_intrinsic_velocity_and_planar_torque():
         torque=lambda s: 8 * math.pi,
     )
     system = _system(swim, [[0.0, 0.0]], orientations=[[1.0, 0.0]])
-    trajectory = system.prepare().simulate(horizon=np.arange(0.0, math.pi / 2 + 0.01 / 2, 0.01))
+    trajectory = system.prepare().simulate(horizon=np.append(np.arange(0.0, math.pi / 2, 0.01), math.pi / 2))
     assert trajectory.get_values('spheres.p')[-1, 0] == pytest.approx([0.0, 1.0], abs=1e-4)
     assert trajectory.get_values('spheres.x')[-1, 0] == pytest.approx([2.0, 2.0], abs=1e-3)
 

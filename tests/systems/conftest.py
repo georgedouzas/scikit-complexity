@@ -1,5 +1,6 @@
 """Share the run helpers and the event observer of the system tests."""
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
@@ -26,10 +27,14 @@ def _configured(system: BaseSystem, **settings: object) -> BaseSystem:
 
 
 def _horizon(until: float | None, dt: float | None = None) -> float | npt.NDArray[np.float64] | None:
-    """Return the frame times from 0 to `until` every `dt`, or `until` alone at the default spacing without `dt`."""
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone at the default spacing without `dt`.
+
+    The last frame is `until` itself, even when it is not a whole number of steps, as the frames of a run were.
+    """
     if dt is None or until is None:
         return until
-    return np.arange(round(until / dt) + 1) * float(dt)
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
 
 
 def _drive(
