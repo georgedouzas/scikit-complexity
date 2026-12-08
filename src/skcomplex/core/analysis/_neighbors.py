@@ -31,7 +31,7 @@ KINDS: dict[str, dict[str, object]] = {
     'clark-evans': {'box': None},
     'radial-distribution': {'box': None, 'bins': 100, 'r_max': None},
     'radius': {'box': None, 'r_max': None},
-    'like-share': {'empty': None, 'diagonal': True},
+    'like-share': {'empty': None, 'diagonal': True, 'periodic': True},
 }
 
 
@@ -117,16 +117,18 @@ def neighbors(
             lattice in a plane. `'radial-distribution'` gives the radial distribution function `g(r)` in a periodic box,
             averaged over frames, 1 for an ideal gas. `'radius'` gives the pairs of agents within `r_max` of each
             other and the degree of every agent, across periodic edges in a box, which is the interaction graph of a
-            flock at every frame. `'like-share'` gives the mean share of the occupied neighbours of
-            an agent that share its state, on a periodic grid or along the edges of a network, near 1 when segregated.
+            flock at every frame. `'like-share'` gives the mean over the agents of a grid of the share of their
+            occupied neighbours that share their state, or the share of like ends over the edges of a network, near 1
+            when segregated.
 
         kind_params:
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `box` holds the
             sides of a periodic box, or `None` for the periodic space of a trajectory or for open space. `bins` is the
             number of distance bins of `g(r)`. `r_max` is the largest distance of `g(r)`, or `None` for half the
             smallest side, or the radius of `'radius'`, which needs one. `empty` is the state of empty cells, left out
-            as agents and as neighbours, or `None` when every cell is occupied, and `diagonal` whether grid cells that
-            share only a corner are neighbours, as in Schelling's Moore neighbourhood.
+            as agents and as neighbours, or `None` when every cell is occupied, `diagonal` whether grid cells that
+            share only a corner are neighbours, as in Schelling's Moore neighbourhood, and `periodic` whether the grid
+            wraps, or else has fixed edges beyond which a cell has no neighbours, as Schelling's grid.
 
         group:
             The path of the agent group of a trajectory, or `None` for the first one.
@@ -162,8 +164,8 @@ def neighbors(
         raise AnalysisError(error_msg)
     if kind == 'like-share':
         frames = _read_states(source, variables)
-        empty, diagonal = params['empty'], params['diagonal']
-        shares = [_like_neighbor_share(frame, attribute=attribute, empty=empty, diagonal=diagonal) for frame in frames]
+        settings = {name: params[name] for name in ('empty', 'diagonal', 'periodic')}
+        shares = [_like_neighbor_share(frame, attribute=attribute, **settings) for frame in frames]
         return NeighborsResult(share=np.asarray(shares))
     positions, sides = _read_positions(source, group, params['box'])
     r_max = params.get('r_max')
@@ -330,17 +332,52 @@ def _radial_distribution(
     return (edges[1:] + edges[:-1]) / 2, counts / ideal
 
 
+def _shifted_grid(grid: Array, shift: tuple[int, ...], *, periodic: bool) -> tuple[Array, npt.NDArray[np.bool_]]:
+    """Return the neighbours of every cell at an offset, and which lie in the grid.
+
+    A periodic grid wraps, so every neighbour lies in it.
+    """
+    other = np.roll(grid, shift, axis=tuple(range(grid.ndim)))
+    inside = np.ones(grid.shape, dtype=bool)
+    if periodic:
+        return other, inside
+    for axis, step in enumerate(shift):
+        edge = [slice(None)] * grid.ndim
+        edge[axis] = slice(0, step) if step > 0 else slice(grid.shape[axis] + step, None)
+        if step:
+            inside[tuple(edge)] = False
+    return other, inside
+
+
+def _grid_like_share(grid: Array, *, empty: float | None, diagonal: bool, periodic: bool) -> float:
+    """Return the mean share of like neighbours of the occupied cells with a neighbour."""
+    occupied = np.ones(grid.shape, dtype=bool) if empty is None else grid != empty
+    like = np.zeros(grid.shape)
+    count = np.zeros(grid.shape)
+    for shift in _shifts(grid.ndim, diagonal=diagonal):
+        other, inside = _shifted_grid(grid, shift, periodic=periodic)
+        present = inside & occupied if empty is None else inside & occupied & (other != empty)
+        like += present & (other == grid)
+        count += present
+    agents = occupied & (count > 0)
+    return float(np.mean(like[agents] / count[agents])) if agents.any() else 0.0
+
+
 def _like_neighbor_share(
     data: npt.ArrayLike | nx.Graph,
     *,
     attribute: str = 'state',
     empty: float | None = None,
     diagonal: bool = True,
+    periodic: bool = True,
 ) -> float:
     """Return the mean share of an agent's occupied neighbours that share its state.
 
-    The agents lie on a grid or a network.
+    On a grid it is the mean over the agents of their shares, and on a network the share of like ends over the edges.
     """
+    if not isinstance(data, nx.Graph):
+        grid = np.asarray(data, dtype=float)
+        return _grid_like_share(grid, empty=empty, diagonal=diagonal, periodic=periodic)
     own, other = _pairs(data, attribute, diagonal=diagonal)
     occupied = np.ones(own.size, dtype=bool) if empty is None else (own != empty) & (other != empty)
     agents = own[occupied]

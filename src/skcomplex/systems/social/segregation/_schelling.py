@@ -4,6 +4,7 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from functools import partial
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
@@ -11,7 +12,9 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
+from scipy import ndimage
 
+from ....core.analysis import neighbors
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -25,6 +28,7 @@ from ....core.types import Observable, PerMember, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 PHASE = 'default'
+EMPTY_CELL = -1.0
 RULES = {
     'threshold': (),
     'big-sort': ('choices', 'moving'),
@@ -344,6 +348,12 @@ class SchellingSystem(BaseSystem):
     `altruism`. It segregates above `beta = 2` and has the group `dwellers`, whose state `block` holds the block of
     every dweller.
 
+    Under the rules `'threshold'` and `'big-sort'` every run records two segregation indices beside the observables
+    given: `like_share`, the mean over the residents with a neighbour of the share of their Moore neighbours within the
+    grid that are of their kind, near `minority^2 + (1 - minority)^2` for a random start and near 1 when segregated,
+    as `neighbors(kind='like-share')` gives it for the grid of kinds with fixed edges, and `largest_cluster`, the share
+    of the residents in the largest cluster of one kind connected through Moore neighbours.
+
     Args:
         shape:
             The number of columns and rows, multiples of the block side under the rule `'blocks'`.
@@ -417,6 +427,15 @@ class SchellingSystem(BaseSystem):
         >>> blocks = SchellingSystem(shape=(8, 8), density=0.5, rule='blocks', rule_params={'side': 4}, random_state=0)
         >>> blocks.prepare().system_.elements[0].label
         'dwellers'
+
+        A run records the segregation indices:
+
+        >>> system = SchellingSystem(shape=(10, 10), random_state=0).prepare()
+        >>> [item.label for item in system.observables_]
+        ['like_share', 'largest_cluster']
+        >>> trajectory = system.simulate(until=5)
+        >>> bool(trajectory.get_values('like_share')[-1] > trajectory.get_values('like_share')[0])
+        True
     """
 
     _topics = ('segregation', 'agents', 'grid', 'stochastic')
@@ -494,6 +513,63 @@ class SchellingSystem(BaseSystem):
         """Return the settings of the rule, with the defaults of those not given."""
         return {**RULE_DEFAULTS, **(self.rule_params or {})}
 
+    @staticmethod
+    def _get_grid(residents: npt.ArrayLike, *, kinds: npt.NDArray[np.float64], shape: tuple[int, int]) -> np.ndarray:
+        """Return the grid of the kinds of the residents at their cells, `EMPTY_CELL` for empty cells."""
+        grid = np.full(shape, EMPTY_CELL)
+        for resident in np.asarray(residents, dtype=object).ravel():
+            x, y = (int(item) for item in resident.location)
+            grid[x, y] = kinds[resident.member]
+        return grid
+
+    @staticmethod
+    def _get_like_share(
+        residents: npt.ArrayLike,
+        *,
+        kinds: npt.NDArray[np.float64],
+        shape: tuple[int, int],
+    ) -> float:
+        """Return the mean share of like Moore neighbours within the grid over the residents with a neighbour."""
+        grid = SchellingSystem._get_grid(residents, kinds=kinds, shape=shape)
+        settings = {'empty': EMPTY_CELL, 'diagonal': True, 'periodic': False}
+        share = neighbors(grid, kind='like-share', kind_params=settings).share
+        return 0.0 if share is None else float(share[0])
+
+    @staticmethod
+    def _get_largest_cluster(
+        residents: npt.ArrayLike,
+        *,
+        kinds: npt.NDArray[np.float64],
+        shape: tuple[int, int],
+    ) -> float:
+        """Return the share of the residents in the largest cluster of one kind connected through Moore neighbours."""
+        grid = SchellingSystem._get_grid(residents, kinds=kinds, shape=shape)
+        occupied = int(np.sum(grid != EMPTY_CELL))
+        if not occupied:
+            return 0.0
+        largest = 0
+        for kind in np.unique(grid[grid != EMPTY_CELL]):
+            labels, count = ndimage.label(grid == kind, structure=np.ones((3, 3), dtype=int))
+            if count:
+                largest = max(largest, int(np.bincount(labels.ravel())[1:].max()))
+        return largest / occupied
+
+    @staticmethod
+    def _get_observables(kinds: npt.NDArray[np.float64], shape: tuple[int, int]) -> tuple[Observable, ...]:
+        """Return the observables `like_share` and `largest_cluster` of the residents."""
+        return (
+            Observable(
+                'like_share',
+                group='residents',
+                kind=partial(SchellingSystem._get_like_share, kinds=kinds, shape=shape),
+            ),
+            Observable(
+                'largest_cluster',
+                group='residents',
+                kind=partial(SchellingSystem._get_largest_cluster, kinds=kinds, shape=shape),
+            ),
+        )
+
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""
         if self.rule == 'blocks':
@@ -515,12 +591,13 @@ class SchellingSystem(BaseSystem):
                 kind=kinds,
             )
         )
-        return System(
+        system = System(
             self.label,
             elements=[residents],
             interactions=[relocation],
             space=LatticeSpace((width, height), boundary='fixed', capacity=1),
         )
+        return system.set_params(observables=self._get_observables(kinds, (width, height)))
 
     def _get_blocks(self) -> System:
         """Return the system of the dwellers that move between blocks."""

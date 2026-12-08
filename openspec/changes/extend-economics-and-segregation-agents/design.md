@@ -34,9 +34,12 @@
 
 ## Decisions
 
-- **Decided (user, 2026-12-07): `schedule` of `BoltzmannWealthSystem`, with the sweep as the default.** A string
-  option `schedule`, checked in `_check` against the module constant
-  `SCHEDULES = (ScheduleKind.RANDOM_SEQUENTIAL, ScheduleKind.RANDOM_SITE)` with a `ValidationError` that lists them.
+- **Decided (user, 2026-12-07): a schedule option of `BoltzmannWealthSystem`, with the sweep as the default.** A
+  string option `update`, checked in `_check` against the module constant
+  `UPDATES = (ScheduleKind.RANDOM_SEQUENTIAL, ScheduleKind.RANDOM_SITE)` with a `ValidationError` that lists them.
+  It is named `update`, not `schedule`, because every `BaseSystem` already reads `schedule` as the scheduled values of
+  its parameters during a run, and `VoterSystem` names its schedule of the same kind `update` (found during
+  implementation).
   The values are spelled in `ScheduleKind`, which `simplify-user-specs` made the one vocabulary of every owner that
   orders updates, each owner taking the subset that applies to it, so the issue's `'sweep'` is `'random-sequential'`,
   one update of every agent in a new random order, and its `'pair'` is `'random-site'`, as many agents drawn at
@@ -45,18 +48,25 @@
   `giver = integers(N, size=N)` and `receiver = (giver + integers(1, N, size=N)) % N`, distinct by construction, and
   applies the gifts one after another with `transfer`, so the order of exchanges within a step matters as in the
   asynchronous model. `'random-sequential'` keeps `_give` untouched, so its seeded runs are equal. Neither schedule
-  has settings, so there is no `schedule_params`. A Mesa activation option was considered, but the pair exchange
+  has settings, so there is no `update_params`. A Mesa activation option was considered, but the pair exchange
   changes who gives, not only the order, so it is a schedule of the system's law.
 - **Schelling observables.** For the rules `'threshold'` and `'big-sort'`, `_build_system` sets the observables
   `like_share` and `largest_cluster`, added to those the user gives, as `ActivePassiveFlockingSystem` sets its own with
-  `system.set_params(observables=...)`. Both are numeric observables of the frame that rebuild the grid of kinds from
-  the residents' cells and `relocation.kind`, with -1 for empty cells. `like_share` calls the private kernel of
-  `neighbors(kind='like-share')` with `empty=-1`, `diagonal=True`, and `periodic=False`, so the analysis and the
-  observable cannot drift. `largest_cluster` labels each kind with `scipy.ndimage.label` and a 3 by 3 structure and
-  divides the largest label count by the number of residents. SciPy is a dependency already; no in-house labelling.
-- **`periodic` of the like share.** `KINDS['like-share']` gains `periodic: True`. Without wrapping, the shifted grid is
-  padded with the empty state instead of rolled, so cells outside the grid count as empty and drop out. Wrapping
-  stays the default, so present results are unchanged.
+  `system.set_params(observables=...)`. Both rebuild the grid of kinds from the residents' cells and
+  `relocation.kind`, with -1 for empty cells. A function observable `f(t, values)` is refused for a system with agents,
+  so both are reductions of the group `residents` with no variable, whose reduction receives the residents' views and
+  reads each one's cell and its place among the starting members (found during implementation). `like_share` calls
+  the public `neighbors(kind='like-share')` with `empty=-1`, `diagonal=True`, and `periodic=False`, since a system
+  module must not import a private name of the core, so the analysis and the observable cannot drift.
+  `largest_cluster` labels each kind with `scipy.ndimage.label` and a 3 by 3 structure and divides the largest label
+  count by the number of residents. SciPy is a dependency already; no in-house labelling.
+- **`periodic` of the like share.** `KINDS['like-share']` gains `periodic: True`. Without wrapping, a neighbour
+  outside the grid is no neighbour, so it drops out. On a grid the like share is the mean over the agents of their
+  shares, as the docstring and the scenario "Fixed edges" (0.80625) define it; the kernel before this change averaged
+  over neighbour pairs, which equals the mean over agents only when every agent has as many occupied neighbours, as on
+  a full wrapped grid. A network keeps the share of like ends over its edges. Wrapping stays the default, so results
+  of full wrapped grids are unchanged, and results of wrapped grids with empty cells move from the pair mean to the
+  agent mean (found during implementation).
 - **Lifespans.** `ForagerElement` gains the state `age` (0 at the start). `ForagingInteraction` gains `lifespan`, per
   member with `PerMember('target')`, default `inf`, and a third law that ages the forager by one after it burns.
   `SugarscapeSystem` gains `lifespan: tuple[int, int] | None = None` and `replace: bool = False`, draws integer
@@ -65,7 +75,9 @@
   state `age`, so the scenario "Defaults unchanged" compares sugar and positions.
 - **Decided (user, 2026-12-07): replaced foragers draw fresh traits, in place.** With `replace=True`, `starvation`
   runs with `renew=True` and a `values` function that gives new sugar uniform in `[low_sugar, high_sugar]`, `age=0`,
-  and moves the agent to `system.get_random_empty_cell()`. The new traits, drawn from the ranges of the system, are
+  and moves the agent to a random cell no forager holds (every cell holds a patch agent, so
+  `system.get_random_empty_cell()` finds none; found during implementation). The new traits, drawn from the ranges of
+  the system, integers for the vision and the lifespan, are
   set with `system.set_parameter('foraging.vision', v, agent)`, and the same for `metabolism` and `lifespan`, since
   they are values per member of `ForagingInteraction` and the element holds only states. Renewing in place keeps each
   forager's entry among the starting members, which per-member values need; removing and creating agents would not,
@@ -76,7 +88,8 @@
   `SimulationError` for an agent created during the run. It is the write half of an existing read, in the core.
 - **`RatsSystem` docstring.** The docstring states the reactions (spontaneous alarm, contagion proportional to the
   nervous share, calming), names the model a mean-field contagion, and says it is not the comfort-zone rats of Gros
-  (Sec. 4.3.4). The inventory source is checked against the book.
+  (Sec. 4.3.1). The inventory source is checked against the book: Gros (2015) treats the comfort-zone rats in
+  Sec. 4.3.1 itself, and Sec. 4.3.4 is Opinion Dynamics, so the issue's 4.3.4 is a mis-citation and `Gr 4.3.1` stays.
 - **Placement.** `periodic` and `set_parameter` are step 2, core analysis and the engine view, used across fields.
   The schedule, observables, lifespans, and replacement are step 3, recipes in their subfields.
 

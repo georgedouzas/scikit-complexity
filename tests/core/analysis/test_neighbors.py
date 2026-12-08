@@ -90,6 +90,15 @@ def test_like_neighbor_share_same_index_on_two_domains():
         assert np.mean(shares) == pytest.approx(_global_like_share(grid[occupied]), abs=0.02)
 
 
+def test_like_neighbor_share_on_a_grid_with_fixed_edges():
+    """Test that fixed edges count only the cells inside the grid, while the grid wraps by default."""
+    grid = [[1, 1, 2, 2]] * 4
+    fixed = _neighbors('like-share', grid, periodic=False).share[0]
+    assert fixed == pytest.approx((8 * 1 + 4 * 5 / 8 + 4 * 3 / 5) / 16, abs=1e-12)
+    assert fixed == pytest.approx(0.80625, abs=1e-12)
+    assert _neighbors('like-share', grid).share[0] == pytest.approx(0.625, abs=1e-12)
+
+
 def test_like_neighbor_share_on_networks():
     """Test the like share along the edges of a network, and the error of a node without a state."""
     graph = nx.path_graph(4)

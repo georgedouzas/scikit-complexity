@@ -205,6 +205,17 @@ class SystemView:
     def _get_parameter_of(self, label: str, name: str) -> float:
         """Return the current value of a parameter of another interaction of the system.
 
+        Args:
+            label:
+                The label of the interaction.
+
+            name:
+                The name of the parameter.
+
+        Returns:
+            value:
+                The value.
+
         Raises:
             LabelError:
                 No interaction of the system of the owner has the label, or that interaction has no such parameter.
@@ -217,6 +228,17 @@ class SystemView:
 
     def _locate_of(self, label: str, name: str) -> tuple[Entry, slice]:
         """Return the entry and the slice of a parameter of another interaction.
+
+        Args:
+            label:
+                The label of the interaction.
+
+            name:
+                The name of the parameter.
+
+        Returns:
+            location:
+                The entry of the parameter and the slice of its values.
 
         Raises:
             LabelError:
@@ -237,6 +259,17 @@ class SystemView:
     def _get_interaction_path(self, label: str, name: str) -> str:
         """Return the path of the interaction of a label in the system of the owner.
 
+        Args:
+            label:
+                The label of the interaction.
+
+            name:
+                The name of the parameter read, for the message of an error.
+
+        Returns:
+            path:
+                The path of the interaction.
+
         Raises:
             LabelError:
                 No interaction of the system of the owner has the label.
@@ -253,21 +286,42 @@ class SystemView:
             raise LabelError(error_msg)
         return path
 
-    def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
-        """Return the value of a parameter per member for one agent.
+    def _locate_member(
+        self,
+        label: str,
+        name: str,
+        agent: AgentViewProtocol,
+        *,
+        action: str = 'read',
+    ) -> tuple[Entry, slice, int | None]:
+        """Return the entry, slice, and agent place of a parameter per member.
 
-        The parameter is of the owner or of another interaction. A parameter of one value is the value of every agent,
-        and a vector per member gives the component `name[j]` of the row of the agent.
+        The parameter is of the owner or of another interaction. The place is `None` for a parameter of one value.
+
+        Args:
+            label:
+                The label of another interaction, or `''` for the owner.
+
+            name:
+                The name of the parameter.
+
+            agent:
+                The agent.
+
+            action:
+                What the rules do with the value, `'read'` or `'set'`, for the messages of errors.
+
+        Returns:
+            location:
+                The entry of the parameter, the slice of its values, and the place of the agent among its rows.
 
         Raises:
             SimulationError:
-                The owner has no such parameter, the agent is no starting member of the group its role binds, or a
-                vector per member is read with no index.
+                The owner has no such parameter, or the agent is no starting member of the group its role binds.
 
             LabelError:
                 No interaction of the system of the owner has the label, or that interaction has no such parameter.
         """
-        name, bracket, index = name.partition('[')
         stepper = self._stepper
         layout = stepper.problem_.parameters
         path = self._get_interaction_path(label, name) if label else self._owner
@@ -277,32 +331,129 @@ class SystemView:
         elif layout.has(f'{path}.{name}'):
             entry, indices = layout.locate(f'{path}.{name}')
         else:
-            error_msg = f'{path or "The system"} has no parameter {name!r} to read for an agent.'
+            error_msg = f'{path or "The system"} has no parameter {name!r} to {action} for an agent.'
             raise SimulationError(error_msg)
-        values = stepper.parameters_[indices]
         if entry.size == 1:
-            return float(values[0])
+            return entry, indices, None
         record = next(item for item in stepper.problem_.interactions if item.path == path)
         shape = record.interaction.get_declarations().get(name, {}).get('shape') or ()
         group = record.roles.get(str(shape[0])) if len(shape) == 1 else None
         member = agent.member
         if group != agent.group or member is None or member >= entry.rows:
             error_msg = (
-                f'The rules of {self._owner or "the system"} read {shown} for the agent {agent.id} of {agent.group}, '
-                f'but {shown} holds one value per starting member of {group or "no group"}. Read it for an agent '
+                f'The rules of {self._owner or "the system"} {action} {shown} for the agent {agent.id} of '
+                f'{agent.group}, but {shown} holds one value per starting member of {group or "no group"}, and the '
+                f'agent has no entry among the starting members of that group. {action.capitalize()} it for an agent '
                 'that group starts with.'
             )
             raise SimulationError(error_msg)
+        return entry, indices, member
+
+    @staticmethod
+    def _get_member_index(shown: str, bracket: str, index: str, size: int, *, action: str) -> int:
+        """Return the component `j` of a vector per member named `name[j]`.
+
+        Args:
+            shown:
+                The name of the parameter in messages.
+
+            bracket:
+                The opening bracket of the index, or `''` for none.
+
+            index:
+                The text after the bracket, such as `'3]'`.
+
+            size:
+                The number of components of the vector.
+
+            action:
+                What the rules do with the value, `'read'` or `'set'`, for the message of an error.
+
+        Returns:
+            component:
+                The component.
+
+        Raises:
+            SimulationError:
+                The name has no index, or the index is not below the size of the vector.
+        """
+        if not bracket or not index.endswith(']') or not index[:-1].isdigit() or int(index[:-1]) >= size:
+            error_msg = (
+                f'{shown} holds a vector of {size} components per member. {action.capitalize()} one of them for the '
+                f'agent as {shown}[j], with j below {size}.'
+            )
+            raise SimulationError(error_msg)
+        return int(index[:-1])
+
+    def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
+        """Return the value of a parameter per member for one agent.
+
+        The parameter is of the owner or of another interaction. A parameter of one value is the value of every agent,
+        and a vector per member gives the component `name[j]` of the row of the agent.
+
+        Args:
+            label:
+                The label of another interaction, or `''` for the owner.
+
+            name:
+                The name of the parameter, or `name[j]` for a component of a vector per member.
+
+            agent:
+                The agent.
+
+        Returns:
+            value:
+                The value of the agent.
+
+        Raises:
+            SimulationError:
+                The owner has no such parameter, the agent is no starting member of the group its role binds, or a
+                vector per member is read with no index.
+        """
+        name, bracket, index = name.partition('[')
+        entry, indices, member = self._locate_member(label, name, agent)
+        values = self._stepper.parameters_[indices]
+        if member is None:
+            return float(values[0])
         row = values.reshape(entry.rows, -1)[member]
         if not entry.member_shape:
             return float(row[0])
-        if not bracket or not index.endswith(']') or not index[:-1].isdigit() or int(index[:-1]) >= len(row):
+        shown = f'{label}.{name}' if label else name
+        return float(row[self._get_member_index(shown, bracket, index, len(row), action='read')])
+
+    def _set_member_value(self, label: str, name: str, value: float, agent: AgentViewProtocol) -> None:
+        """Set the value of a parameter per member for one agent.
+
+        Args:
+            label:
+                The label of another interaction, or `''` for the owner.
+
+            name:
+                The name of the parameter, or `name[j]` for a component of a vector per member.
+
+            value:
+                The new value.
+
+            agent:
+                The agent.
+
+        Raises:
+            SimulationError:
+                The owner has no such parameter, the parameter holds one value for every agent, the agent is no
+                starting member of the group its role binds, or a vector per member is set with no index.
+        """
+        name, bracket, index = name.partition('[')
+        shown = f'{label}.{name}' if label else name
+        entry, indices, member = self._locate_member(label, name, agent, action='set')
+        if member is None:
             error_msg = (
-                f'{shown} holds a vector of {len(row)} components per member. Read one of them for the agent as '
-                f'{shown}[j], with j below {len(row)}.'
+                f'{shown} holds one value for every agent. Set it without an agent, as set_parameter({shown!r}, value).'
             )
             raise SimulationError(error_msg)
-        return float(row[int(index[:-1])])
+        width = entry.size // entry.rows
+        component = self._get_member_index(shown, bracket, index, width, action='set') if entry.member_shape else 0
+        position = int(indices.start or 0) + member * width + component
+        self._stepper._set_parameter_values(slice(position, position + 1), value)
 
     def _get_sequence_item(self, name: str) -> float | None:
         """Return one number of a sequence argument of the owner, or `None`.
@@ -799,10 +950,14 @@ class SystemView:
         """
         return self._stepper._get_observable(name)
 
-    def set_parameter(self, name: str, value: float) -> None:
+    def set_parameter(self, name: str, value: float, agent: AgentViewProtocol | None = None) -> None:
         """Set a parameter of any group or interaction during the run.
 
-        The trajectory records it like any parameter.
+        The trajectory records it like any parameter. Given an agent, it sets the value of that agent of a parameter
+        per member, as `get_parameter` reads it, such as `system.set_parameter('foraging.vision', 4, agent)` for the
+        vision of a renewed forager, and the other agents keep theirs. The name is then that of a parameter of the
+        owner, or `<label>.<name>` of another interaction of the same system, and a vector per member is set one
+        component at a time as `name[j]`.
 
         Args:
             name:
@@ -811,10 +966,19 @@ class SystemView:
             value:
                 The new value.
 
+            agent:
+                The agent whose value of a parameter per member to set, or `None` to set the whole parameter.
+
         Raises:
             SimulationError:
-                No parameter has that name.
+                No parameter has that name, or, given an agent, the parameter holds one value for every agent, the
+                agent has no entry among the starting members of its group, such as an agent created during the run,
+                or a vector per member is set with no index.
         """
+        if agent is not None:
+            label, dot, parameter = name.partition('.')
+            self._set_member_value(label if dot else '', parameter if dot else name, value, agent)
+            return
         layout = self._stepper.problem_.parameters
         full = name if layout.has(name) else f'{self._owner}.{name}'
         if not layout.has(full):
@@ -2204,6 +2368,13 @@ class MesaSolver(ExternalSolver):
                 The new value.
         """
         _, indices = self.problem_.parameters.locate(name)
+        self._set_parameter_values(indices, value)
+
+    def _set_parameter_values(self, indices: slice, value: float) -> None:
+        """Set a slice of the parameters during a step.
+
+        The rules read it at once and the trajectory records it.
+        """
         self.parameters_[indices] = value
         if self._live is not None:
             self._live[indices] = value
