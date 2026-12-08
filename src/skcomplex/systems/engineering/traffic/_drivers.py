@@ -11,7 +11,9 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
+from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -26,6 +28,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
 
 ROAD_WIDTH = 1.0
+BRAKING_MODES = ('driver', 'single')
 
 
 class MotoristView(AgentViewProtocol, Protocol):
@@ -84,11 +87,14 @@ class SafeDistanceInteraction(Interaction):
     """Speed rule of the cars of Charbonneau's traffic system.
 
     Every step a driver brakes by the braking when the car ahead is closer than the safe distance, and accelerates by
-    the acceleration otherwise, within the speed limit.
+    the acceleration otherwise, within the speed limit. The lead car keeps its distance to the car behind it instead.
+    The interaction holds the parameters of the rule and sets no law of its own. The road law of
+    `CarelessBrakingInteraction` applies the rule to every car and reads the parameters as `adjust.<name>`, so the label
+    of this interaction is `adjust`.
 
     Args:
         label:
-            The label of the interaction.
+            The label of the interaction, `adjust` in Charbonneau's traffic system.
 
         target:
             The path of the group of cars.
@@ -111,7 +117,7 @@ class SafeDistanceInteraction(Interaction):
         'cars'
     """
 
-    _law_classes = (UpdateLaw,)
+    _law_classes = ()
 
     def __init__(
         self,
@@ -131,38 +137,14 @@ class SafeDistanceInteraction(Interaction):
         self.speed_limit = speed_limit
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the speed rule of every car.
+        """Set no law, since the road law of `CarelessBrakingInteraction` applies the speed rule.
 
         Args:
             context:
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._adjust)]
-
-    def _adjust(self, agent: MotoristView, system: SystemView) -> None:
-        """Brake when the car ahead is too close and accelerate otherwise.
-
-        The car brakes when the car ahead is closer than the safe distance. The lead car, which has no car ahead, keeps
-        its distance to the car behind it instead.
-
-        Args:
-            agent:
-                The car.
-
-            system:
-                The system.
-        """
-        cars = cast(list[MotoristView], system.get_agents(self.target))
-        ahead = next((car for car in cars if int(car.rank) == int(agent.rank) + 1), None)
-        if ahead is None:
-            behind = next((car for car in cars if int(car.rank) == int(agent.rank) - 1), None)
-            distance = agent.x - behind.x if behind is not None else np.inf
-        else:
-            distance = ahead.x - agent.x
-        braking, acceleration = system.get_parameter('braking'), system.get_parameter('acceleration')
-        change = -braking if distance < system.get_parameter('safe_distance') else acceleration
-        agent.v = float(np.clip(agent.v + change, 0.0, system.get_parameter('speed_limit')))
+        self.laws_: list[BaseLaw] = []
 
 
 class DriverView(AgentViewProtocol, Protocol):
@@ -339,10 +321,12 @@ class RingRoadDrivingInteraction(Interaction):
 
 
 class CarelessBrakingInteraction(Interaction):
-    """System rule of Charbonneau's traffic system.
+    """Road law of Charbonneau's traffic system.
 
-    Every step, with probability `probability`, one random driver brakes by `braking` whatever the distance to the car
-    ahead. Then every car moves by its speed, but no closer than `gap` to the car ahead.
+    Every step the cars, sorted by rank, first take the speed rule of the interaction `adjust`, a
+    `SafeDistanceInteraction`. Then, under the mode `'driver'`, each driver brakes by `braking` with the probability
+    `probability`, whatever the distance to the car ahead. Under the mode `'single'`, one random driver brakes with the
+    probability instead. Then every car moves by its speed, but no closer than `gap` to the car ahead.
 
     Args:
         label:
@@ -352,13 +336,21 @@ class CarelessBrakingInteraction(Interaction):
             The path of the group of cars.
 
         probability:
-            The probability that a random driver brakes in a step.
+            The probability that a driver brakes at random in a step.
 
         gap:
             The smallest distance a car keeps to the car ahead.
 
         braking:
-            The speed the careless driver loses.
+            The speed a careless driver loses.
+
+        mode:
+            `'driver'` for each driver to brake with the probability, or `'single'` for one random driver to brake with
+            the probability.
+
+    Raises:
+        ValidationError:
+            The mode is unknown.
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import CarelessBrakingInteraction
@@ -376,12 +368,24 @@ class CarelessBrakingInteraction(Interaction):
         probability: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         gap: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         braking: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
+        mode: Annotated[str, FiniteEnumeratedSet(list(BRAKING_MODES))] = 'driver',
     ) -> None:
         super().__init__(label)
         self.cars = cars
         self.probability = probability
         self.gap = gap
         self.braking = braking
+        self.mode = mode
+
+    def _check(self) -> None:
+        """Raise an error for an unknown mode.
+
+        Raises:
+            ValidationError:
+                The mode is unknown.
+        """
+        super()._check()
+        self._check_variant('mode', self.mode, BRAKING_MODES)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of random braking and motion of the whole road.
@@ -393,26 +397,48 @@ class CarelessBrakingInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._drive)]
 
-    def _drive(self, system: SystemView) -> None:
-        """Make a random driver brake, then move every car.
+    @staticmethod
+    def _get_adjusted_speeds(
+        positions: npt.NDArray[np.float64],
+        speeds: npt.NDArray[np.float64],
+        system: SystemView,
+    ) -> npt.NDArray[np.float64]:
+        """Return the speeds after the speed rule of the interaction `adjust`, for cars sorted by rank."""
+        distances = np.append(np.diff(positions), positions[-1] - positions[-2] if len(positions) > 1 else np.inf)
+        braking, acceleration = system.get_parameter('adjust.braking'), system.get_parameter('adjust.acceleration')
+        changes = np.where(distances < system.get_parameter('adjust.safe_distance'), -braking, acceleration)
+        return np.clip(speeds + changes, 0.0, system.get_parameter('adjust.speed_limit'))
 
-        The driver brakes with the interaction's probability.
+    def _get_careless(self, n_cars: int, system: SystemView) -> npt.NDArray[np.bool_]:
+        """Return the mask of the drivers who brake at random in a step."""
+        if self.mode == 'driver':
+            return system.random_state.random(n_cars) < self.probability
+        careless = np.zeros(n_cars, dtype=bool)
+        if system.random_state.random() < self.probability:
+            careless[int(system.random_state.integers(n_cars))] = True
+        return careless
+
+    def _drive(self, system: SystemView) -> None:
+        """Adjust the speeds, make careless drivers brake, then move every car.
 
         Args:
             system:
                 The system.
         """
-        cars = sorted(cast(list[MotoristView], system.get_agents('cars')), key=lambda car: car.rank)
+        cars = sorted(cast(list[MotoristView], system.get_agents(self.cars)), key=lambda car: car.rank)
         if not cars:
             return
-        if system.random_state.random() < self.probability:
-            careless = cars[int(system.random_state.integers(len(cars)))]
-            careless.v = max(careless.v - system.get_parameter('braking'), 0.0)
-        gap = self.gap
-        positions = [car.x for car in cars]
-        for index, car in enumerate(cars):
-            moved = car.x + car.v
-            car.x = min(moved, positions[index + 1] - gap) if index + 1 < len(cars) else moved
+        positions = np.array([car.x for car in cars], dtype=float)
+        former = np.array([car.v for car in cars], dtype=float)
+        speeds = self._get_adjusted_speeds(positions, former, system)
+        careless = self._get_careless(len(cars), system)
+        speeds[careless] = np.maximum(speeds[careless] - self.braking, 0.0)
+        moved = positions + speeds
+        moved[:-1] = np.minimum(moved[:-1], positions[1:] - self.gap)
+        for index in np.flatnonzero(moved != positions):
+            cars[index].x = float(moved[index])
+        for index in np.flatnonzero(speeds != former):
+            cars[index].v = float(speeds[index])
 
 
 class CharbonneauTrafficSystem(BaseSystem):
@@ -420,15 +446,16 @@ class CharbonneauTrafficSystem(BaseSystem):
 
     Random braking of single drivers sets off traffic jams. Cars on a one-way road start at rest with random spacings
     between 3 and 17. Every step, each driver brakes by 3 when the car ahead is closer than the safe distance and
-    accelerates by 1 otherwise, within the speed limit. A random driver brakes with a probability every step, and then
-    every car moves by its speed. The system has the group `cars` of positions `x`, speeds `v`, and ranks `rank`.
+    accelerates by 1 otherwise, within the speed limit. Each driver then brakes by 3 with a probability, independently
+    of the others, and then every car moves by its speed. The system has the group `cars` of positions `x`, speeds `v`,
+    and ranks `rank`.
 
     Args:
         n_cars:
             The number of cars.
 
         probability:
-            The probability that a random driver brakes in a step.
+            The probability that each driver brakes at random in a step.
 
         safe_distance:
             The distance to the car ahead below which drivers brake.

@@ -10,6 +10,8 @@ from sage.all__sagemath_symbolics import sqrt, tanh
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.solvers import ScipyODESolver
+from skcomplex.core.enums import FormKind
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.engineering.common.traffic import CarElement
@@ -177,3 +179,17 @@ def test_delayed_car_following_instability(reaction, grows):
     trajectory = DelayedCarFollowingSystem(n_cars=5, reaction=reaction).prepare().simulate(until=60, dt=0.5)
     amplitudes = np.ptp(_cars(trajectory, 5, "x'")[60:], axis=0)
     assert (amplitudes[-1] > amplitudes[0]) == grows
+
+
+def test_delayed_car_following_without_reaction_time_is_an_ode():
+    """Test that a reaction time of 0 gives an ODE that matches the chain with a reaction time of 1e-3."""
+    undelayed = DelayedCarFollowingSystem(n_cars=3, T=0.0).prepare().simulate(until=20)
+    delayed = DelayedCarFollowingSystem(n_cars=3, T=1e-3).prepare().simulate(until=20)
+    assert undelayed.problem.form == FormKind.ODE
+    np.testing.assert_allclose(_cars(undelayed, 3, 'x'), _cars(delayed, 3, 'x'), rtol=0, atol=1e-2)
+
+
+def test_delayed_car_following_refuses_a_negative_reaction_time():
+    """Test that a negative reaction time is refused with the domain of `T`."""
+    with pytest.raises(ValidationError, match=r'T = -1.0 is not in its domain \[0, \+oo\)'):
+        DelayedCarFollowingSystem(n_cars=3, T=-1.0).prepare()

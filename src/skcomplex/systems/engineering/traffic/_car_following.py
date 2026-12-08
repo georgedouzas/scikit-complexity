@@ -86,7 +86,7 @@ class DelayedFollowingInteraction(Interaction):
 
     Both cars are seen a reaction time late. The speed of the follower follows the Gazis-Herman-Rothery law
     `x_f''(t) = λ (x_l' - x_f')(t - T) / (x_l - x_f)(t - T)^m` of the sensitivity `λ`, the reaction time `T`, and the
-    power `m` of the gap.
+    power `m` of the gap. The reaction time `T = 0` gives the undelayed model, an ordinary differential equation.
 
     Args:
         label:
@@ -102,7 +102,7 @@ class DelayedFollowingInteraction(Interaction):
             The sensitivity `λ`.
 
         T:
-            The reaction time.
+            The reaction time, 0 for the undelayed model.
 
         power:
             The power `m` of the gap.
@@ -122,7 +122,7 @@ class DelayedFollowingInteraction(Interaction):
         target: Role,
         leader: Role,
         reaction: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        T: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        T: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         power: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
@@ -133,7 +133,7 @@ class DelayedFollowingInteraction(Interaction):
         self.power = power
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the delayed response of the follower to its leader.
+        """Set the response of the follower to its leader, delayed unless the reaction time is 0.
 
         Args:
             context:
@@ -142,8 +142,9 @@ class DelayedFollowingInteraction(Interaction):
         super()._prepare(context)
         s, t = context, context.t
         leader, follower = s.leader.x, s.target.x
-        gap = (leader - follower)(t=t - s.T)
-        approach = (leader.diff(t) - follower.diff(t))(t=t - s.T)
+        seen = t - s.T if self.T else t
+        gap = (leader - follower)(t=seen)
+        approach = (leader.diff(t) - follower.diff(t))(t=seen)
         self.laws_: list[BaseLaw] = [RateLaw(follower.diff(t, 2), s.reaction * approach / gap**s.power)]
 
 
@@ -539,7 +540,8 @@ class DelayedCarFollowingSystem(BaseSystem):
     They react after a reaction time. Car `j + 1` follows car `j` as `x''_{j+1}(t) = λ Δv(t - T) / Δx(t - T)^power`,
     where `Δv` and `Δx` are the speed and position differences to the car ahead. The lead car drives at
     `u (1 - amplitude sin(ω t))`. Oscillations grow along the chain when `ω < 2 λ sin(ω T)` for the linear system,
-    `power = 0`. The system has the lead car `car_0` and the cars `car_<j>` behind it, with positions `x` and speeds
+    `power = 0`. The reaction time `T = 0` gives the undelayed Gazis-Herman-Rothery model, an ordinary differential
+    system. The system has the lead car `car_0` and the cars `car_<j>` behind it, with positions `x` and speeds
     `x'`.
 
     Args:
@@ -562,7 +564,7 @@ class DelayedCarFollowingSystem(BaseSystem):
             The reaction constant `λ`.
 
         T:
-            The reaction time.
+            The reaction time, 0 for the undelayed model.
 
         power:
             The power of the distance in the reaction, 0 for the linear system.
