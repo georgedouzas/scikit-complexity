@@ -197,6 +197,31 @@ The Lorenz system has the exponents 0.9, 0.0, and -14.57. The positive one makes
 period doublings. The experiments `orbit_diagram` and `basin_stability` run a system over parameters or initial
 conditions, as the tutorial [Run experiments](run_experiments.md) shows.
 
+### Rotation numbers
+
+`rotation_number` gives the mean frequency of a phase, the slope of the unwrapped phase against time, and its winding
+number, the turns per unit time or per iteration. The sine circle map `θ -> θ + Ω - K / (2π) sin 2πθ (mod 1)` locks
+its winding number to rational values over intervals of `Ω`, the Arnold tongues.
+
+```python continuation
+from skcomplex.core.analysis import rotation_number
+from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
+
+windings = []
+for Omega in (0.1, 0.3, 0.5):
+    circle = CircleMapSystem(theta=0.1, Omega=Omega, K=0.9, until=1000).prepare().simulate()
+    settings = {'period': 1.0, 'expected_step': Omega}
+    windings.append(rotation_number(circle, variables=['map.theta'], kind_params=settings).winding_numbers[0])
+np.round(windings, 3).tolist()
+```
+
+The map locks at the winding numbers 0 and 1/2 for `Ω` of 0.1 and 0.5, and winds 0.276 turns per iteration for `Ω`
+of 0.3, between those two tongues. The angle wraps around the period 1, so the
+setting `period` gives it, and `expected_step` tells the unwrapping that the map turns by about `Ω` per iteration.
+The kind `'phase'` reads the period of a phase state from the state itself, `2π` for the phases of a Kuramoto
+population, one frequency per oscillator. The kind `'plane'` measures the angle of a pair `(x, v)`, such as a state
+and its derivative, around its mean, clockwise, so an oscillator turning in its phase plane has a positive frequency.
+
 ## Sections
 
 A section reduces a flow to a map by keeping the states at chosen moments. A [Poincaré section](glossary.md#section) keeps the moments when a
