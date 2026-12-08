@@ -43,8 +43,6 @@ OPTIMIZER = 'L-BFGS-B'
 FD_STEP = 1e-5
 
 
-
-
 @dataclass(frozen=True)
 class IdentifiabilityResult:
     """A result of `identifiability`, the best fit and a verdict per parameter.
@@ -184,7 +182,8 @@ def _get_refits(
     """
     fit_seed, noise_seed = get_seeds(random_state, 2)
     best = calibrate(source, data, bounds, random_state=fit_seed, verbose=verbose)
-    series, dataset = _get_observations(source, data, 'likelihood')
+    series, observed = _get_observations(source, data, 'likelihood')
+    dataset = observed if observed is not None else xr.Dataset()
     compared = {
         target: name
         for name, (target, role) in prepare_system(build_system(source, {}), dataset).bindings_.items()
@@ -204,13 +203,20 @@ def _get_refits(
     verdicts = dict.fromkeys(best.estimates, VERDICTS[0])
     for level in noise:
         copies = [
-            xr.merge([
-                others,
-                as_dataset({
-                    compared[path]: (times, best.simulated[path] * (1 + level * rng.standard_normal(times.size)))
-                    for path, (times, _) in series.items()
-                }),
-            ])
+            xr.merge(
+                [
+                    others,
+                    as_dataset(
+                        {
+                            compared[path]: (
+                                times,
+                                best.simulated[path] * (1 + level * rng.standard_normal(times.size)),
+                            )
+                            for path, (times, _) in series.items()
+                        },
+                    ),
+                ],
+            )
             for _ in range(n_copies)
         ]
         fits = map_calls(fit, copies, executor)

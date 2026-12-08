@@ -91,5 +91,7 @@ def test_replicate_prepared_sets_a_parameter_per_member_of_an_interaction():
     values = np.asarray(replicated.prepare().simulate(np.arange(6.0)).get_values('map.x'))
     single = LogisticMapSystem(r=3.7).prepare().simulate(np.arange(6.0))
     np.testing.assert_allclose(values[:, 1], np.ravel(single.get_values('map.x')), atol=1e-12)
-    changed = np.asarray(replicated.set_params(logistic__r=[3.7, 2.9]).prepare().simulate(np.arange(6.0)).get_values('map.x'))
+    changed = np.asarray(
+        replicated.set_params(logistic__r=[3.7, 2.9]).prepare().simulate(np.arange(6.0)).get_values('map.x'),
+    )
     np.testing.assert_allclose(changed[:, 0], values[:, 1], atol=1e-12)

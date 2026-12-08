@@ -306,8 +306,10 @@ class NextGenerationReservoirSystem(BaseSystem):
         step: float,
     ) -> dict[str, Any]:
         """Return the identification of a next-generation reservoir fitted to a series."""
+        times = np.arange(len(series)) * step
+        data = {name: (times, series[:, index]) for index, name in enumerate(variables)}
         return identify(
-            series,
+            data,
             method='reservoir',
             method_params={
                 'kind': REQUIRED_KIND,
@@ -316,9 +318,7 @@ class NextGenerationReservoirSystem(BaseSystem):
                 'ridge': ridge,
                 'standardize': standardize,
             },
-            variables=list(variables),
             validation=0.0,
-            dt=step,
         )
 
     def _build_system(self) -> System:

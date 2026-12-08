@@ -24,7 +24,7 @@ def _satisfiable_shares(n_weights: int) -> np.ndarray:
     seeds = {'random_state': list(range(20))}
     scoring = {'satisfiable': lambda trajectory: trajectory.get_values('decide.satisfiable')}
     result = sweep(
-        PerceptronSatisfiabilitySystem(n_weights=n_weights, random_state=0), seeds, scoring=scoring, horizon=STEPS
+        PerceptronSatisfiabilitySystem(n_weights=n_weights, random_state=0), seeds, scoring=scoring, horizon=STEPS,
     )
     return result['score_satisfiable'].mean(axis=0)
 

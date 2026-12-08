@@ -327,7 +327,9 @@ def _simulate_task(task: _Task, prepared: Prepared) -> TrajectoryResult:
     if key not in prepared:
         prepared[key] = system.prepare()
     system = prepared[key]
-    history = dict(as_dataset(task.data).data_vars) if task.data is not None else {}
+    history: dict[str, object] = (
+        {str(name): value for name, value in as_dataset(task.data).data_vars.items()} if task.data is not None else {}
+    )
     if paths:
         states, parameters = _split_paths(get_problem(system), paths)
         history |= {**states, **parameters}

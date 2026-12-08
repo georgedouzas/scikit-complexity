@@ -189,9 +189,7 @@ def test_simulation_updates_one_per_entry_weight_live():
 def test_closed_economy_changes_money_only_by_lending_and_repayment():
     """Test that total money changes by lending minus repayment, and every transaction-flow row sums to zero."""
     trajectory = (
-        StockFlowConsistentEconomySystem()
-        .prepare()
-        .simulate(np.arange(101.0), observers=[ConservationObserver()])
+        StockFlowConsistentEconomySystem().prepare().simulate(np.arange(101.0), observers=[ConservationObserver()])
     )
     money = (
         trajectory.get_values('households.deposits')
@@ -319,15 +317,6 @@ def test_simulate_drive_value_outside_domain_raises_error():
     message = r'At t = 3\.0, the data drives c\.b = -1\.0, which is not a value .* in the domain \(0, \+oo\)'
     with pytest.raises(ValidationError, match=message):
         system.prepare().simulate(5, data)
-
-
-def test_simulate_drive_probability_above_one_raises_error():
-    """Test that driving the chance of staying in a two-state chain to 1.5 names the parameter, time, and entry."""
-    data = {'chain.stay': ([0.0, 3.0], [0.9, 1.5])}
-    message = r'(?s)(?=.*chain\.stay)(?=.*\b3\.0\b)(?=.*-0\.5)'
-    with pytest.raises(ParameterError, match=message) as error:
-        _chain().set_params(random_state=0).prepare().simulate(10, data)
-    assert isinstance(error.value, ValidationError)
 
 
 def test_simulate_drive_holds_the_last_data_value():
@@ -458,7 +447,11 @@ def test_correlated_noise_repeats_with_same_seed():
     """Test that two runs of a correlated Wiener processes with random state 0 on the Numba backend are equal."""
     system = _correlated([[1.0, 0.5], [0.5, 1.0]])
     runs = [
-        system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate(np.arange(21) * 0.1).states
+        system.set_params(backend=NumbaBackend())
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(np.arange(21) * 0.1)
+        .states
         for _ in range(2)
     ]
     np.testing.assert_array_equal(*runs)

@@ -2345,7 +2345,8 @@ def _horizon_faults(path: Path) -> list[tuple[int, str, str]]:
         horizons = [
             item
             for item in node.body
-            if isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == '_horizon' for target in item.targets)
+            if isinstance(item, ast.Assign)
+            and any(getattr(target, 'id', None) == '_horizon' for target in item.targets)
         ]
         if horizons and '`simulate()`' not in (ast.get_docstring(node) or ''):
             found.append((horizons[0].lineno, node.name, 'sets _horizon without stating it with `simulate()`'))

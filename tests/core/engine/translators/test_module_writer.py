@@ -53,7 +53,7 @@ def test_write_holds_the_horizon_and_no_run_setting(translate):
     """The system of a translated module keeps its frames in `_horizon` and takes no end time or spacing."""
     module = translate('signals.mdl')
     system_class = _get_system_class(module)
-    np.testing.assert_allclose(system_class._horizon, np.arange(41) * 0.25)
+    np.testing.assert_allclose(system_class._horizon, np.arange(81) * 0.25)
     assert not {'until', 'dt'} & set(system_class().get_params())
 
 

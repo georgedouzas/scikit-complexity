@@ -177,7 +177,7 @@ def _singular_level(cost, discount):
 def test_collocation_matches_riccati_solution():
     """Test that the collocation control of the scalar linear-quadratic problem matches the Riccati solution."""
     trajectory = _linear_quadratic(OptimalControlSolver(method_params={'nodes': 51})).simulate(
-        horizon=np.arange(21) * 0.05
+        horizon=np.arange(21) * 0.05,
     )
     np.testing.assert_allclose(trajectory.get_values('plant.u'), _riccati_control(trajectory.times), atol=1e-3)
 
@@ -260,7 +260,7 @@ def test_pontryagin_terminal_cost_pulls_the_state_to_zero(linear_quadratic):
     """Test that a terminal cost on the state lowers the state at the horizon and enters the cost of the solution."""
     free = linear_quadratic(OptimalControlSolver(method='pontryagin')).simulate(horizon=np.arange(11) * 0.1)
     pinned = linear_quadratic(OptimalControlSolver(method='pontryagin'), terminal=10.0).simulate(
-        horizon=np.arange(11) * 0.1
+        horizon=np.arange(11) * 0.1,
     )
     final = pinned.get_values('plant.x')[-1]
     assert abs(final) < abs(free.get_values('plant.x')[-1])

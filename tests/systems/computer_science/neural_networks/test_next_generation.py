@@ -52,7 +52,9 @@ def test_next_generation_reservoir_forecasts_lorenz():
 
 def _identified(values, steps, names=VARIABLES, **settings):
     """Return the variables of a run of the system that `identify` fits with a next-generation reservoir."""
-    result = identify(values, method='reservoir', method_params=settings, variables=names, validation=0.0)
+    times = np.arange(len(values), dtype=float)
+    data = {name: (times, values[:, index]) for index, name in enumerate(names)}
+    result = identify(data, method='reservoir', method_params=settings, validation=0.0)
     trajectory = result['system'].prepare().simulate(horizon=steps)
     return np.column_stack([trajectory.get_values(f'surrogate.{name}') for name in result['states'][: len(names)]])[1:]
 

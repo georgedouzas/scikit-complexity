@@ -63,7 +63,12 @@ def test_system_and_factory_give_the_same_run():
     results = [
         sweep(LogisticGrowthSystem(), {'r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
         sweep(LogisticGrowthSystem, {'r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
-        sweep(LogisticGrowthSystem().prepare().system_, {'growth.r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
+        sweep(
+            LogisticGrowthSystem().prepare().system_,
+            {'growth.r': [0.7]},
+            scoring=scoring,
+            horizon=np.arange(101) * 0.1,
+        ),
     ]
     for result in results[1:]:
         np.testing.assert_array_equal(results[0]['score_population'], result['score_population'])
@@ -79,7 +84,9 @@ def test_a_sweep_leaves_the_system_unchanged():
 def test_paths_of_states_and_parameters_change_one_run():
     """Test that a dotted state path changes the initial value and a parameter path the value for the whole run."""
     system = logistic_map()
-    result = sweep(system, [{'map.x': 0.5, 'map.r': 2.0}], scoring={'x': lambda run: run.get_values('map.x')}, horizon=3)
+    result = sweep(
+        system, [{'map.x': 0.5, 'map.r': 2.0}], scoring={'x': lambda run: run.get_values('map.x')}, horizon=3,
+    )
     assert result['score_x'][0].tolist() == [0.5, 0.5, 0.5, 0.5]
 
 
@@ -132,7 +139,8 @@ def test_serial_and_process_runs_are_identical():
             scoring={'peak': peak, 'I': infected},
             random_state=7,
             executor=executor,
-        horizon=50)
+            horizon=50,
+        )
         for executor in ('serial', 'process')
     ]
     np.testing.assert_array_equal(results[0]['score_I'], results[1]['score_I'])

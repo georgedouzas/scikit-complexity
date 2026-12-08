@@ -801,7 +801,7 @@ class Simulation(BaseConfig[None, float]):
             ValidationError:
                 Neither the call nor the simulation gives a horizon, or a frame time does not fit the form.
         """
-        super().apply(horizon, final)
+        super().apply(cast(float | None, horizon), final)
         return self
 
     def _apply(self, inputs: Horizon | None) -> None:

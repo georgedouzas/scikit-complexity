@@ -49,7 +49,8 @@ def test_simulation_invariants_name_the_observable_and_the_first_breaking_frame(
     """Test that a law creating wealth from nothing raises a conservation error at the first frame that breaks it."""
     with pytest.raises(ConservationError, match=r'invariant total_wealth changed from 40 to 44 at frame 1,'):
         _traders(_print).set_params(observables=[TOTAL_WEALTH], invariants={'total_wealth': 1e-9}).prepare().simulate(
-            horizon=5)
+            horizon=5,
+        )
 
 
 def test_invariant_observer_rejects_an_invariant_without_its_observable():

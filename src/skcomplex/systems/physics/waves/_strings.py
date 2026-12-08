@@ -137,7 +137,7 @@ class PotentialEnergyInteraction(GradientInteraction):
         >>> inertia = InertiaInteraction('inertia', target='ball', mass=2.0)
         >>> trap = PotentialEnergyInteraction('trap', target='ball', potential=lambda s: s.target.x[0] ** 2)
         >>> system = System(elements=[ball], interactions=[inertia, trap]).prepare()
-        >>> round(float(system.simulate(horizon=np.arange(0.0, np.pi + np.pi / 2, np.pi)).get_values('ball.x')[-1][0]), 3)
+        >>> round(float(system.simulate(horizon=[0.0, np.pi]).get_values('ball.x')[-1][0]), 3)
         -1.0
     """
 

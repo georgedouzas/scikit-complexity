@@ -13,7 +13,7 @@ from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 def test_as_dataset_dict_series() -> None:
     """A dict of `(times, values)` gives series over `time`, joined on the union of their times."""
     dataset = as_dataset({'prey.x': ([0.0, 1.0], [10.0, 12.0]), 'predator.x': ([1.0, 2.0], [3.0, 4.0])})
-    assert dataset['time'].values.tolist() == [0.0, 1.0, 2.0]
+    assert dataset['time'].to_numpy().tolist() == [0.0, 1.0, 2.0]
     assert dataset['prey.x'].dims == ('time',)
     assert np.isnan(dataset['prey.x'].sel(time=2.0).item())
     assert dataset['predator.x'].sel(time=2.0).item() == 4.0
@@ -36,8 +36,8 @@ def test_as_dataset_dataframe() -> None:
     """A DataFrame gives its index as `time` and its columns as variables."""
     frame = pd.DataFrame({'population.x': [1.0, 2.0, 4.0]}, index=[0.0, 0.5, 1.0])
     dataset = as_dataset(frame)
-    assert dataset['time'].values.tolist() == [0.0, 0.5, 1.0]
-    assert dataset['population.x'].values.tolist() == [1.0, 2.0, 4.0]
+    assert dataset['time'].to_numpy().tolist() == [0.0, 0.5, 1.0]
+    assert dataset['population.x'].to_numpy().tolist() == [1.0, 2.0, 4.0]
 
 
 def test_as_dataset_dataset() -> None:
@@ -50,7 +50,7 @@ def test_as_dataset_trajectory() -> None:
     """A trajectory converts with `to_dataset`."""
     trajectory = LogisticGrowthSystem().prepare().simulate(horizon=[0.0, 1.0, 2.0])
     dataset = as_dataset(trajectory)
-    assert dataset['time'].values.tolist() == [0.0, 1.0, 2.0]
+    assert dataset['time'].to_numpy().tolist() == [0.0, 1.0, 2.0]
     assert 'population.x' in dataset
 
 

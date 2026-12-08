@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType, SimpleNamespace
 from typing import ClassVar, Self, cast
 
@@ -658,7 +658,7 @@ class BaseSystem(BaseComponent[None]):
         return built.set_params(**settings).prepare(), {**self._drive, **drive}
 
     @staticmethod
-    def _get_nudging_laws(state: str) -> object:
+    def _get_nudging_laws(state: str) -> Callable[[SimpleNamespace], list[BaseLaw]]:
         """Return the function of the laws that pull a state toward the driven value `d`."""
 
         def get_laws(namespace: SimpleNamespace) -> list[BaseLaw]:
@@ -741,6 +741,22 @@ class BaseSystem(BaseComponent[None]):
         )
         raise ValidationError(error_msg)
 
+    def _is_agent_value(self, name: str, target: str) -> bool:
+        """Return whether an unbound data variable names a value of agents, which drive data set on every agent.
+
+        The values of a group of agents, such as the saving rate of savers, are held by the agents rather than by the
+        state vector, so data of `simulate` set them as they set a parameter.
+        """
+        unbound = name not in (self.bindings or {})
+        problem = self.system_._problem
+        return (
+            unbound
+            and self._variables.get(target) == 'state'
+            and not problem.states.has(
+                Layout.get_internal_name(target),
+            )
+        )
+
     def _get_query_drive(
         self,
         data: Data | None,
@@ -757,7 +773,7 @@ class BaseSystem(BaseComponent[None]):
         dataset = as_dataset(data)
         for name in dataset.data_vars:
             target, role = self._get_role(str(name), dataset[name])
-            if role != 'drive':
+            if role != 'drive' and not self._is_agent_value(str(name), target):
                 error_msg = (
                     f'The data of `simulate` hold {name}, whose role is {role}. The data of `simulate` drive the run '
                     f'over the horizon, so pass {role} values to `prepare`.'

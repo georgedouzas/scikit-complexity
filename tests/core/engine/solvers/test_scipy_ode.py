@@ -157,7 +157,7 @@ def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
     assert 'lband' in banded.jacobian_options_
     with pytest.raises(SolverError, match='dense 10000 x 10000 matrix'):
         _relaxing_group(10_000).set_params(solver=ScipyODESolver(method='LSODA')).prepare().simulate(
-            horizon=np.arange(3) * 0.5
+            horizon=np.arange(3) * 0.5,
         )
 
 

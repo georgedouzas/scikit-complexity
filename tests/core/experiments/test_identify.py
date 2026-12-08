@@ -71,7 +71,7 @@ def _driven_laws(s):
 
 def _held_input(seed):
     """Return a random piecewise-constant input, held over every 5 samples."""
-    values = np.random.default_rng(seed).uniform(-1.0, 1.0, 200)
+    values = _held_values(seed)
     return lambda t: float(values[round(t / STEP + 1e-9) // 5])
 
 
@@ -85,7 +85,7 @@ def _driven_runs():
             solver=solver,
         )
         .prepare()
-        .simulate(schedule={'driven.u': _held_input(seed)}, horizon=np.arange(0.0, 20.0 + STEP / 2, STEP))
+        .simulate(horizon=np.arange(201) * STEP, data={'driven.u': _held_data(seed, 20.0)['u']})
         for seed, start in enumerate((1.0, -2.0, 0.5))
     ]
 
@@ -120,7 +120,9 @@ def _lorenz_samples():
     """Return samples of the Lorenz attractor every 0.025 for 42 Lyapunov times after a transient."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-9, atol=1e-9)
     until = TRANSIENT + 42 * LYAPUNOV_TIME
-    trajectory = LorenzSystem(solver=solver).prepare().simulate(horizon=np.arange(0.0, until + LORENZ_STEP / 2, LORENZ_STEP))
+    trajectory = (
+        LorenzSystem(solver=solver).prepare().simulate(horizon=np.arange(0.0, until + LORENZ_STEP / 2, LORENZ_STEP))
+    )
     values = np.column_stack([trajectory.get_values(f'lorenz.{name}') for name in 'xyz'])
     return values[round(TRANSIENT / LORENZ_STEP) :]
 
@@ -137,11 +139,33 @@ def _damped_rotation():
     return np.column_stack([np.exp(-0.5 * times) * np.cos(2 * times), np.exp(-0.5 * times) * np.sin(2 * times)])
 
 
+def _data(values, labels=None, dt=1.0):
+    """Return arrays as data over `time`, one variable per column, or a list of data for a list or a 3-D array."""
+    if isinstance(values, list) or np.ndim(values) == 3:
+        return [_data(run, labels, dt) for run in values]
+    columns = np.asarray(values, dtype=float).reshape(len(values), -1)
+    names = labels if labels is not None else [str(index) for index in range(columns.shape[1])]
+    times = np.arange(len(columns)) * dt
+    return {name: (times, columns[:, index]) for index, name in enumerate(names)}
+
+
+def _held_values(seed):
+    """Return the values of a random piecewise-constant input, one per block of 5 samples."""
+    return np.random.default_rng(seed).uniform(-1.0, 1.0, 200)
+
+
+def _held_data(seed, until):
+    """Return the drive data of a random piecewise-constant input, changing every 5 samples up to `until`."""
+    times = np.arange(0.0, until + STEP / 2, 5 * STEP)
+    return {'u': (times, _held_values(seed)[: len(times)])}
+
+
 def _run(result, until, dt=None, initial=None):
     """Return the states of a run of the identified system, one column per state and one row per frame."""
     names = [f'surrogate.{name}' for name in result['states']]
     initial_state = None if initial is None else dict(zip(names, map(float, initial), strict=True))
-    trajectory = result['system'].prepare(initial_state).simulate(horizon=np.arange(0.0, until + dt / 2, dt))
+    horizon = until if dt is None else np.arange(round(until / dt) + 1) * dt
+    trajectory = result['system'].prepare(initial_state).simulate(horizon=horizon)
     return np.column_stack([np.ravel(trajectory.get_values(name)) for name in names])
 
 
@@ -160,7 +184,7 @@ def _fit_labels(labels, dt=0.1):
     """Return the mode decomposition of decaying series of the given variables, sampled every `dt`."""
     times = np.arange(30) * dt
     values = np.exp(-np.outer(times, np.arange(1, len(labels) + 1)))
-    return identify(values, method='dmd', variables=labels, dt=dt)
+    return identify(_data(values, labels, dt=dt), method='dmd')
 
 
 def test_identify_sindy_rediscovers_lorenz():
@@ -191,7 +215,7 @@ def test_identify_sindy_system_prepares_as_differential_equations():
 def test_identify_sindy_fits_an_array():
     """Test that SINDy fits the columns of an array with a degree-one library."""
     times = np.arange(0.0, 2.0, 0.001)
-    result = identify(np.exp(-2 * times), method_params={'degree': 1}, variables=['decay.n'], dt=0.001)
+    result = identify(_data(np.exp(-2 * times), ['decay.n'], dt=0.001), method_params={'degree': 1})
     assert result['features'] == ['1', 'n']
     assert result['coefficients'].round(3).tolist() == [[0.0, -2.0]]
     assert result['labels'] == ['decay.n']
@@ -204,7 +228,7 @@ def test_identify_sindy_system_continues_lotka_volterra():
     trajectory = LotkaVolterraSystem(solver=solver).prepare().simulate(horizon=np.arange(2001) * 0.01)
     names = ['prey.x', 'predators.x']
     values = np.column_stack([trajectory.get_values(name) for name in names])
-    result = identify(values[:1001], method_params={'threshold': 0.01}, variables=names, dt=0.01)
+    result = identify(_data(values[:1001], names, dt=0.01), method_params={'threshold': 0.01})
     assert isinstance(result['system'], System)
     forecast = _run(result, 0.5, 0.01, values[1000])[1:]
     assert np.allclose(forecast, values[1001:1051], rtol=0.01)
@@ -212,12 +236,7 @@ def test_identify_sindy_system_continues_lotka_volterra():
 
 def test_identify_sindy_keeps_its_reference_values():
     """Test the run of the system of SINDy against the values recorded before it became an experiment."""
-    result = identify(
-        _damped_rotation(),
-        method_params={'degree': 1, 'threshold': 0.01},
-        variables=['x', 'y'],
-        dt=0.05,
-    )
+    result = identify(_data(_damped_rotation(), ['x', 'y'], dt=0.05), method_params={'degree': 1, 'threshold': 0.01})
     assert _last_values(result, ['x', 'y'], 1.0, 0.01) == pytest.approx(
         [-0.25163852889586635, 0.5533559045838776],
         rel=1e-9,
@@ -248,7 +267,7 @@ def test_identify_dmd_system_continues_the_trajectory():
     """Test that the system of DMD run from the last sample continues the trajectory."""
     trajectory = _linear_trajectory()
     values = np.column_stack([trajectory.get_values(name)[:101] for name in NAMES])
-    result = identify(values, method='dmd', variables=NAMES, dt=0.05)
+    result = identify(_data(values, NAMES, dt=0.05), method='dmd')
     assert result['labels'] == NAMES
     assert result['states'] == ['x', 'y', 'z']
     forecast = _run(result, 2.5, 0.05, values[-1])[1:]
@@ -297,8 +316,8 @@ def test_identify_fits_several_runs():
     """Test that DMD fits the pairs of several runs of the same system, given as a list or a 3-D array."""
     times = np.arange(0.0, 5.0, 0.1)
     runs = [(start * np.exp(-0.5 * times))[:, None] for start in (1.0, -2.0)]
-    result = identify(runs, method='dmd', variables=['x'], dt=0.1)
-    stacked = identify(np.stack(runs), method='dmd', variables=['x'], dt=0.1)
+    result = identify(_data(runs, ['x'], dt=0.1), method='dmd')
+    stacked = identify(_data(np.stack(runs), ['x'], dt=0.1), method='dmd')
     assert stacked['eigenvalues'].tolist() == result['eigenvalues'].tolist()
     assert result['eigenvalues'].real.round(8).tolist() == [-0.5]
     assert result['system'].elements[0].values['x'] == 1.0
@@ -307,7 +326,7 @@ def test_identify_fits_several_runs():
 def test_identify_rejects_runs_of_other_variables():
     """Test that runs of different variables raise an error."""
     with pytest.raises(ValidationError, match='same variables'):
-        identify([_linear_trajectory(), np.zeros((10, 3))], method='dmd')
+        identify([_linear_trajectory(), _data(np.zeros((10, 3)))], method='dmd')
 
 
 def test_identify_rejects_no_run():
@@ -319,15 +338,15 @@ def test_identify_rejects_no_run():
 def test_identify_rejects_a_validation_share_of_one():
     """Test that a validation share outside `[0, 1)` raises an error."""
     with pytest.raises(ValidationError, match='validation share'):
-        identify(np.zeros((10, 2)), validation=1.0)
+        identify(_data(np.zeros((10, 2))), validation=1.0)
 
 
 def test_identify_rejects_an_unknown_method_and_setting():
     """Test that an unknown method and a setting of another method raise errors naming them."""
     with pytest.raises(ValidationError, match="method='koopman'"):
-        identify(np.zeros((10, 2)), method='koopman')
+        identify(_data(np.zeros((10, 2))), method='koopman')
     with pytest.raises(ValidationError, match='degree'):
-        identify(np.zeros((10, 2)), method='dmd', method_params={'degree': 2})
+        identify(_data(np.zeros((10, 2))), method='dmd', method_params={'degree': 2})
 
 
 def test_identify_dmd_recovers_the_map_with_an_input():
@@ -346,8 +365,8 @@ def test_identify_dmd_recovers_the_map_with_an_input():
     assert np.abs(result['input_matrix'] - input_matrix).max() < 1e-6
 
 
-def test_identify_dmd_system_with_an_input_follows_a_schedule():
-    """Test that the system records a scheduled input at every frame and that its states follow the fitted map."""
+def test_identify_dmd_system_with_an_input_follows_drive_data():
+    """Test that the system records an input given as drive data at every frame and its states follow the map."""
     result = identify(
         _driven_runs(),
         method='dmd',
@@ -358,7 +377,7 @@ def test_identify_dmd_system_with_an_input_follows_a_schedule():
     schedule = _held_input(7)
     solver = ScipyODESolver(method='DOP853', rtol=1e-11, atol=1e-11)
     prepared = result['system'].set_params(solver=solver).prepare()
-    run = prepared.simulate(schedule={'surrogate.u': schedule}, horizon=np.arange(0.0, 5.0 + STEP / 2, STEP))
+    run = prepared.simulate(horizon=np.arange(51) * STEP, data={'surrogate.u': _held_data(7, 5.0)['u']})
     recorded = run.get_values('surrogate.u')
     assert np.allclose(recorded, [schedule(time) for time in run.times])
     states = np.column_stack([run.get_values('surrogate.x'), run.get_values('surrogate.y')])
@@ -413,16 +432,36 @@ def test_identify_dmd_rejects_an_input_outside_the_variables():
         identify(_linear_trajectory(), method='dmd', method_params={'inputs': ['linear.q']})
 
 
-def test_identify_rejects_an_array_with_other_columns_than_variables():
-    """Test that an array whose columns differ in number from the named variables raises an error naming both."""
-    with pytest.raises(ValidationError, match='3 columns'):
-        identify(np.zeros((10, 3)), variables=['x', 'y'])
+def test_identify_rejects_variables_the_data_lack():
+    """Test that variables the data do not hold raise an error naming them."""
+    with pytest.raises(ValidationError, match='no variable z'):
+        identify(_data(np.zeros((10, 2)), ['x', 'y']), variables=['x', 'z'])
+
+
+def test_identify_reads_the_spacing_of_a_trajectory_dataset():
+    """Test that a trajectory converted to a dataset gives its frame spacing to the fit."""
+    result = identify(_linear_trajectory().to_dataset(), method='dmd')
+    operator = scipy.linalg.expm(np.array([[-0.5, 1.0, 0.0], [-1.0, -0.5, 0.0], [0.0, 0.0, -0.2]]) * 0.05)
+    assert result['operator'].shape == operator.shape
+
+
+def test_identify_rejects_uneven_times():
+    """Test that a series at uneven times raises an error that names the run and the method."""
+    data = {'x': ([0.0, 1.0, 3.0], [1.0, 0.5, 0.1])}
+    with pytest.raises(ValidationError, match=r"run 0 .* 'dmd'"):
+        identify(data, method='dmd')
+
+
+def test_identify_rejects_data_without_time():
+    """Test that data with no `time` coordinate raise an error."""
+    with pytest.raises(ValidationError, match='no `time` coordinate'):
+        identify({'x': 1.0}, method='dmd')
 
 
 def test_identify_dmd_names_an_input_apart_from_the_states():
     """Test that an input with the last part of the name of a state gets a name of its own."""
     values = np.random.default_rng(0).normal(size=(50, 2))
-    result = identify(values, method='dmd', method_params={'inputs': ['b.x']}, variables=['a.x', 'b.x'])
+    result = identify(_data(values, ['a.x', 'b.x']), method='dmd', method_params={'inputs': ['b.x']})
     assert result['inputs'] == ['x_input']
 
 
@@ -444,7 +483,7 @@ def test_identify_names_states_after_variables(labels, states):
 
 def test_identify_dmd_keeps_its_reference_values():
     """Test the run of the system of DMD against the values recorded before it became an experiment."""
-    result = identify(_damped_rotation(), method='dmd', variables=['x', 'y'], dt=0.05)
+    result = identify(_data(_damped_rotation(), ['x', 'y'], dt=0.05), method='dmd')
     assert _last_values(result, ['x', 'y'], 1.0, 0.01) == pytest.approx(
         [-0.25240559441454513, 0.5515162392689774],
         rel=1e-9,
@@ -456,7 +495,7 @@ def test_identify_reservoir_forecasts_lorenz_for_a_lyapunov_time():
     values = _lorenz_samples()
     trained = round(40 * LYAPUNOV_TIME / LORENZ_STEP)
     horizon = round(LYAPUNOV_TIME / LORENZ_STEP)
-    result = identify(values[: trained + 1], method='reservoir', variables=['x', 'y', 'z'], dt=LORENZ_STEP)
+    result = identify(_data(values[: trained + 1], ['x', 'y', 'z'], dt=LORENZ_STEP), method='reservoir')
     forecast = _run(result, horizon)[1:, :3]
     errors = np.linalg.norm(forecast - values[trained + 1 : trained + horizon + 1], axis=1)
     assert errors.max() < 0.1 * np.ptp(values, axis=0).max()
@@ -464,7 +503,7 @@ def test_identify_reservoir_forecasts_lorenz_for_a_lyapunov_time():
 
 def test_identify_reservoir_runs_under_discrete_time():
     """Test that the system of a reservoir prepares as a discrete map whose steps apply the readout once each."""
-    result = identify(_sine_values(), method='reservoir', variables=['x', 'y'])
+    result = identify(_data(_sine_values(), ['x', 'y']), method='reservoir')
     prepared = result['system'].prepare()
     assert prepared.form_ == FormKind.DISCRETE
     run = prepared.simulate(horizon=10)
@@ -473,7 +512,7 @@ def test_identify_reservoir_runs_under_discrete_time():
 
 def test_identify_reservoir_holds_memory_as_states():
     """Test that the states of the system are the variables and then the window of the reservoir."""
-    result = identify(_sine_values(), method='reservoir', method_params={'delay': 3}, variables=['x', 'y'])
+    result = identify(_data(_sine_values(), ['x', 'y']), method='reservoir', method_params={'delay': 3})
     assert result['states'] == ['x', 'y', *(f'memory_{index}' for index in range(6))]
     assert result['score_r2'] > 0.999
 
@@ -481,10 +520,9 @@ def test_identify_reservoir_holds_memory_as_states():
 def test_identify_reservoir_echo_state_network_continues_a_sine():
     """Test that an echo state network continues a sine wave."""
     result = identify(
-        _sine_values(),
+        _data(_sine_values(), ['x', 'y']),
         method='reservoir',
         method_params={'kind': 'echo_state', 'units': 100},
-        variables=['x', 'y'],
         validation=0.0,
         random_state=0,
     )
@@ -496,18 +534,18 @@ def test_identify_reservoir_echo_state_network_continues_a_sine():
 def test_identify_reservoir_rejects_an_unknown_kind():
     """Test that an unknown reservoir kind raises an error."""
     with pytest.raises(ValidationError, match='unknown'):
-        identify(np.zeros((10, 1)), method='reservoir', method_params={'kind': 'liquid'})
+        identify(_data(np.zeros((10, 1))), method='reservoir', method_params={'kind': 'liquid'})
 
 
 def test_identify_reservoir_rejects_series_shorter_than_the_warmup():
     """Test that series with no sample after the warmup raise an error."""
     with pytest.raises(ValidationError, match='warmup'):
-        identify(_sine_values(), method='reservoir', method_params={'warmup': 600}, variables=['x', 'y'])
+        identify(_data(_sine_values(), ['x', 'y']), method='reservoir', method_params={'warmup': 600})
 
 
 def test_identify_reservoir_reads_the_variables_as_they_are_without_standardizing():
     """Test that the setting leaves the mean at 0 and the scale at 1, and the system still follows a sine wave."""
-    result = identify(_sine_values(), method='reservoir', method_params={'standardize': False}, variables=['u', 'v'])
+    result = identify(_data(_sine_values(), ['u', 'v']), method='reservoir', method_params={'standardize': False})
     assert result['mean'].tolist() == [0.0, 0.0]
     assert result['scale'].tolist() == [1.0, 1.0]
     assert _run(result, 10)[-1, 0] == pytest.approx(np.sin(0.1 * 609), abs=0.01)
@@ -516,12 +554,10 @@ def test_identify_reservoir_reads_the_variables_as_they_are_without_standardizin
 def test_identify_reservoir_keeps_its_reference_values():
     """Test the run of the system of a reservoir against the values recorded before it became an experiment."""
     result = identify(
-        _damped_rotation(),
+        _data(_damped_rotation(), ['x', 'y'], dt=0.05),
         method='reservoir',
         method_params={'ridge': 1e-6},
-        variables=['x', 'y'],
         validation=0.0,
-        dt=0.05,
     )
     assert _last_values(result, ['x', 'y'], 10, 1) == pytest.approx(
         [-0.0024828568048470227, 0.004773226924693426],
@@ -532,7 +568,7 @@ def test_identify_reservoir_keeps_its_reference_values():
 def test_identify_logs_its_scores_when_verbose(caplog):
     """Test that `verbose=1` logs the fit and the scores, and that the default logs nothing."""
     with caplog.at_level('INFO', logger='skcomplex'):
-        identify(_damped_rotation(), method='dmd', variables=['x', 'y'], dt=0.05)
+        identify(_data(_damped_rotation(), ['x', 'y'], dt=0.05), method='dmd')
     assert not caplog.records
-    identify(_damped_rotation(), method='dmd', variables=['x', 'y'], dt=0.05, verbose=1)
+    identify(_data(_damped_rotation(), ['x', 'y'], dt=0.05), method='dmd', verbose=1)
     assert any('scores r2' in record.getMessage() for record in caplog.records)

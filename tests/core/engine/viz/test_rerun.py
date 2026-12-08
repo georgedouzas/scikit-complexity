@@ -314,7 +314,7 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('test', save_path=tmp_path / 'gas.rrd')
     IdealGasSystem(n_molecules=10_000, random_state=0).prepare().simulate(
-        observers=[observer], horizon=np.arange(3) * 0.01
+        observers=[observer], horizon=np.arange(3) * 0.01,
     )
     batches = [entry for entry in logged if entry[0] == 'gas']
     assert len(batches) == 3

@@ -123,7 +123,7 @@ def test_reduction_reads_a_parameter_per_member_of_the_group_it_reduces():
     intake = IntakeInteraction('intake', consumers='consumers', resources='resources', w=[1.0, 3.0])
     system = System(elements=[consumers, resources], interactions=[intake])
     np.testing.assert_allclose(
-        system.prepare().simulate(horizon=np.arange(2.0)).get_values('consumers.N')[-1], np.exp(2.0), rtol=1e-4
+        system.prepare().simulate(horizon=np.arange(2.0)).get_values('consumers.N')[-1], np.exp(2.0), rtol=1e-4,
     )
     trajectory = system.set_params(intake__w=[1.0, 1.0]).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('consumers.N')[-1], np.exp(1.0), rtol=1e-4)

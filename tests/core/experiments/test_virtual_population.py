@@ -38,7 +38,8 @@ def test_virtual_population_keeps_the_rows_inside_the_constraints():
         {'population.x': (50.0, 100.0)},
         n=20,
         random_state=0,
-    horizon=5.0)
+        horizon=5.0,
+    )
     assert isinstance(result, VirtualPopulationResult)
     assert list(result.plausible.columns) == ['r', 'population.x']
     assert result.plausible['population.x'].between(50.0, 100.0).all()
@@ -57,7 +58,8 @@ def test_virtual_population_names_the_constraint_that_rejects_most_rows():
             {'population.x': (1000.0, 2000.0)},
             n=10,
             random_state=0,
-        horizon=5.0)
+            horizon=5.0,
+        )
 
 
 @pytest.mark.parametrize(
@@ -81,7 +83,8 @@ def test_virtual_population_rejects_bad_settings(settings, match):
             n=10,
             random_state=0,
             **arguments,
-        horizon=5.0)
+            horizon=5.0,
+        )
 
 
 def test_virtual_population_needs_ten_plausible_rows_for_a_target():
@@ -95,7 +98,8 @@ def test_virtual_population_needs_ten_plausible_rows_for_a_target():
             n=5,
             target={'population.x': [20.0, 30.0]},
             random_state=0,
-        horizon=5.0)
+            horizon=5.0,
+        )
 
 
 def test_get_inclusion_peaks_at_one_where_the_target_is_dense():
@@ -116,7 +120,8 @@ def test_virtual_patients_have_a_plausible_baseline_diameter():
         {'diameter': (1.0, 10.0)},
         n=500,
         random_state=0,
-    horizon=BASELINE)
+        horizon=BASELINE,
+    )
     assert result.plausible['diameter'].between(1.0, 10.0).all()
     assert result.acceptance == len(result.plausible) / 500
     assert 0 < result.acceptance < 1
@@ -134,6 +139,7 @@ def test_virtual_patients_match_observed_log_ratios():
         n=2000,
         target={'log_ratio': target},
         random_state=0,
-    horizon=BASELINE)
+        horizon=BASELINE,
+    )
     assert result.inclusion.shape == (len(result.plausible),)
     assert stats.ks_2samp(result.selected['log_ratio'], target).statistic < 0.15

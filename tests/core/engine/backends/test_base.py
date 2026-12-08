@@ -81,7 +81,7 @@ def _problem(system, backend='auto'):
     return prepared.system_._problem if isinstance(prepared, BaseSystem) else prepared._problem
 
 
-def _run(system, until, solver='auto', backend='auto', random_state=None, dt=None):
+def _run(system, until, solver='auto', backend='auto', random_state=None, *, dt=None):
     """Return the trajectory of a system seeded and run with a solver on a backend, with frames `dt` apart if given."""
     system.set_params(solver=solver, backend=backend, random_state=random_state)
     horizon = until if dt is None else np.arange(round(until / dt) + 1) * dt

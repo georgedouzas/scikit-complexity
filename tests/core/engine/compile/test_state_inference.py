@@ -638,7 +638,7 @@ def test_get_declared_keeps_one_walker_with_a_vector_position_of_one_component_i
     system = System(elements=[walker], interactions=[drift], space=space).prepare()
     assert system.states_ == ('walker.x[i, 0]',)
     assert system.simulate(horizon=np.arange(3) * 0.5).get_values('walker.x').ravel()[-1] == pytest.approx(
-        end, abs=1e-3
+        end, abs=1e-3,
     )
 
 

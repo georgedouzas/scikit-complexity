@@ -3,9 +3,9 @@
 from dataclasses import replace
 from typing import Annotated
 
+import numpy as np
 import pytest
 
-import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw

@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
+import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import NN
 
-import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
@@ -67,7 +67,8 @@ def test_counting_states_start_from_integers():
         lambda trajectory: 'long' if trajectory.get_values('queue.count')[-1] > 5 else 'short',
         n=40,
         random_state=0,
-    horizon=np.arange(3.0))
+        horizon=np.arange(3.0),
+    )
     starts = [row['queue.count'] for row in result.rows]
     assert all(float(start).is_integer() and 0 <= start <= 5 for start in starts)
     assert {0, 5} <= set(starts)

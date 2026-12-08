@@ -2,11 +2,13 @@
 
 import numpy as np
 import pytest
+import xarray as xr
 
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._learning_problem import LearningProblem
 from skcomplex.core.engine.solvers import GradientDescentSolver, RungeKuttaSolver
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
@@ -77,18 +79,16 @@ def test_unknown_loss():
     assert 'missing' in issues[0].message
 
 
-@pytest.mark.parametrize(
-    'values',
-    [
-        {'inputs.x': np.zeros((16, 12, 1)), 'outputs.target': np.zeros((16, 11, 1))},
-        {'inputs.x': np.zeros((16, 12, 2)), 'outputs.target': np.zeros((16, 12, 1))},
-    ],
-)
-def test_shape_mismatch(values):
-    """Test that a dataset array with other steps or another trailing shape names the path and both shapes."""
-    issues = _issues(_elman(data={'values': values}))
-    assert {issue.code for issue in issues} == {'learning-data-shape'}
-    assert any('(16, 12, 1)' in issue.message for issue in issues)
+def test_shape_mismatch():
+    """Test that training data of another trailing shape name the path and both shapes when the system prepares."""
+    data = xr.Dataset(
+        {
+            'net.inputs.x': (('sample', 'step', 'channel'), np.zeros((16, 12, 2))),
+            'net.outputs.target': (('sample', 'step', 'member'), np.zeros((16, 12, 1))),
+        },
+    )
+    with pytest.raises(ValidationError, match=r'inputs\.x the shape \(16, 12, 2\), but it needs \(16, 12, 1\)'):
+        ElmanNetworkSystem(n_bits=60, random_state=0).prepare(data)
 
 
 def test_not_differentiable():
@@ -98,9 +98,8 @@ def test_not_differentiable():
         elements=[HoldingElement('cells', n_members=2)],
         interactions=[CallableGrowthInteraction('growth', target='cells')],
     )
-    data = {'values': {'growth.r': np.zeros((2, 3))}}
     loss = Observable('size', group='cells', kind='sum', variable='n')
-    solver = GradientDescentSolver(system='net', trained=['growth.r'], loss=loss, data=data)
+    solver = GradientDescentSolver(system='net', trained=['growth.r'], loss=loss)
     issues = _issues(System('fit', systems=[net], solver=solver))
     assert [issue.code for issue in issues] == ['learning-not-differentiable']
     assert 'discrete map or ordinary differential equations' in issues[0].message

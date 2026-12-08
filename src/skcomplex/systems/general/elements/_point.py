@@ -49,7 +49,7 @@ class PointElement(Element):
         >>> spring = lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)]
         >>> well = Interaction('well', roles={'target': 'ball'}, laws=spring)
         >>> system = System(elements=[ball], interactions=[well]).prepare()
-        >>> position = system.simulate(horizon=np.arange(0.0, np.pi / 2 + np.pi / 2 / 2, np.pi / 2)).get_values('ball.x')[-1]
+        >>> position = system.simulate(horizon=[0.0, np.pi / 2]).get_values('ball.x')[-1]
         >>> round(float(position[1]), 3)
         1.0
     """

@@ -112,7 +112,7 @@ def as_dataset(data: Data) -> xr.Dataset:
             coords={TIME: times},
         )
     if isinstance(data, Mapping):
-        return _get_mapping_dataset(data)
+        return _get_mapping_dataset(cast(Mapping[str, object], data))
     convert = getattr(data, 'to_dataset', None)
     if callable(convert):
         dataset = convert()

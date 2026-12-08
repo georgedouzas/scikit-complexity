@@ -391,7 +391,7 @@ def _read_run(
 
 
 def _read_series(
-    runs: Sequence[TrajectoryResult | Array],
+    runs: Sequence[TrajectoryResult | xr.Dataset],
     variables: Sequence[str] | None,
     method: str,
 ) -> tuple[list[Array], list[str], float]:

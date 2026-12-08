@@ -57,7 +57,7 @@ class DatasetSourceProtocol(Protocol):
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> record: DatasetSourceProtocol = LogisticGrowthSystem().prepare().simulate(horizon=1)
         >>> list(record.to_dataset().data_vars)
-        ['population.x']
+        ['population.x', 'growth.r', 'growth.K', 'growth.tau']
     """
 
     def to_dataset(self) -> xr.Dataset:
@@ -101,4 +101,3 @@ class SimulatorProtocol(Protocol):
                 The record of the run.
         """
         ...
-

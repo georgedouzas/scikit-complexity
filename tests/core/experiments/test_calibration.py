@@ -7,7 +7,12 @@ from sklearn.metrics import r2_score
 
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import CalibrationResult, calibrate
-from skcomplex.core.experiments._calibration import _CalibrationObjective, _check_priors, _numpyro_prior, _series_of
+from skcomplex.core.experiments._calibration import (
+    _CalibrationObjective,
+    _check_priors,
+    _get_observations,
+    _numpyro_prior,
+)
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.economics.markets import BrockHommesSystem
@@ -114,7 +119,8 @@ def test_point_fit_holds_no_posterior():
 def test_point_fit_searches_the_central_part_of_a_scipy_prior():
     """Test that a normal prior gives the search box of its central 99.9% and still fits."""
     priors = _check_priors({'r': stats.norm(0.8, 0.1), 'K': (100.0, 1000.0)})
-    objective = _CalibrationObjective(LogisticGrowthSystem(n=10.0), _series_of(_logistic_data()), priors)
+    series, dataset = _get_observations(LogisticGrowthSystem(n=10.0), _logistic_data(), 'squares')
+    objective = _CalibrationObjective(LogisticGrowthSystem(n=10.0), series, priors, data=dataset)
     low, high = objective.box
     np.testing.assert_allclose(low, [stats.norm(0.8, 0.1).ppf(0.0005), 100.0])
     np.testing.assert_allclose(high, [stats.norm(0.8, 0.1).ppf(0.9995), 1000.0])
@@ -137,10 +143,12 @@ def test_global_fit_is_reproducible_and_beats_the_midpoints():
     first = calibrate(BrockHommesSystem(n_traders=20), data, bounds, **settings)
     second = calibrate(BrockHommesSystem(n_traders=20), data, bounds, **settings)
     assert first.estimates == second.estimates
+    series, dataset = _get_observations(BrockHommesSystem(n_traders=20), data, 'squares')
     objective = _CalibrationObjective(
         BrockHommesSystem(n_traders=20),
-        _series_of(data),
+        series,
         _check_priors(bounds),
+        data=dataset,
         seeds=[0],
     )
     best = objective.get_loss(list(first.estimates.values()), 'squares')
@@ -299,7 +307,9 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
 
 def test_abc_smc_compares_summary_statistics():
     """Test that ABC-SMC compares the summaries of the series, here the three final counts."""
-    truth = SIRSystem(susceptible=48, infected=2, beta=0.006, mode='jump', random_state=0).prepare().simulate(horizon=30)
+    truth = (
+        SIRSystem(susceptible=48, infected=2, beta=0.006, mode='jump', random_state=0).prepare().simulate(horizon=30)
+    )
     times = np.arange(0.0, 31.0, 5.0)
     data = {path: (times, np.interp(times, truth.times, truth.get_values(path))) for path in ('S.x', 'I.x', 'R.x')}
 

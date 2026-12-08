@@ -4,6 +4,7 @@ import inspect
 import time
 
 import numpy as np
+
 from skcomplex.core.base import BaseConfig
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw

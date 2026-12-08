@@ -50,7 +50,8 @@ class PeriodicForceInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, PeriodicForceInteraction
         >>> ball, inertia = PointElement('ball'), InertiaInteraction('inertia', target='ball', mass=2.0)
         >>> force = PeriodicForceInteraction('drive', target='ball', F=2.0, omega=1.0)
-        >>> trajectory = System(elements=[ball], interactions=[inertia, force]).prepare().simulate(horizon=np.arange(2.0))
+        >>> system = System(elements=[ball], interactions=[inertia, force]).prepare()
+        >>> trajectory = system.simulate(horizon=np.arange(2.0))
         >>> round(float(trajectory.get_values('ball.x')[-1]), 3)
         0.46
     """

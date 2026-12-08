@@ -25,7 +25,7 @@ def _run(system, until):
     """Return the prepared system of the components and its trajectory."""
     prepared = system.prepare()
     return prepared.system_, _configured(prepared, random_state=0).prepare().simulate(
-        horizon=np.arange(0.0, until + 1 / 2, 1)
+        horizon=np.arange(0.0, until + 1 / 2, 1),
     )
 
 
