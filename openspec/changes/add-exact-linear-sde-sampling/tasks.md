@@ -20,7 +20,7 @@
   `dt = 1` gives one within 0.02 of 0; and that two runs with the same seed are equal
 - [x] 1.5 Verify with a test that two states driven by one shared process with unit noise and equal relaxation keep
   their initial difference times `e^(-k t)` within 1e-12, so shared and correlated noise enter the covariance
-- [ ] 1.6 Write the class docstring with the exact transition, the condition of linearity, the refusal, and a doctest,
+- [x] 1.6 Write the class docstring with the exact transition, the condition of linearity, the refusal, and a doctest,
   and add the solver to the solver section of `docs/overview/user_guide/simulate.md`, saying it is chosen explicitly
   and differs in its draws from `SDESolver`; verify the doctest runs and the page builds
 
@@ -40,10 +40,10 @@
   `docs/examples/mathematics/stochastic_processes/plot_ornstein_uhlenbeck.py` that compares the autocorrelation of
   series sampled at `dt = 1` by the exact solver and by Euler-Maruyama with `exp(-k |t|)`, and verify the gallery check
   passes
-- [ ] 2.5 Commit the solver and the system as conventional `feat` commits that reference #136, and verify
+- [x] 2.5 Commit the solver and the system as conventional `feat` commits that reference #136, and verify
   `nox -s changelog` lists them
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s checks`, the tests of `tests/core/engine/solvers/` and
+- [x] 3.1 Run `nox -s checks`, the tests of `tests/core/engine/solvers/` and
   `tests/systems/mathematics/stochastic_processes/`, and the strict docs build, and fix every finding

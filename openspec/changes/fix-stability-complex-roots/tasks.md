@@ -19,8 +19,8 @@
 
 ## 3. Docs and checks
 
-- [ ] 3.1 State in the stability section of `docs/overview/user_guide/analyse.md` that only real fixed points are
+- [x] 3.1 State in the stability section of `docs/overview/user_guide/analyse.md` that only real fixed points are
   returned, and verify the strict docs build passes
-- [ ] 3.2 Commit as a conventional `fix(analysis)` commit referencing #122, and verify `nox -s changelog` lists it
-- [ ] 3.3 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of the touched modules, and fix every
+- [x] 3.2 Commit as a conventional `fix(analysis)` commit referencing #122, and verify `nox -s changelog` lists it
+- [x] 3.3 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of the touched modules, and fix every
   finding

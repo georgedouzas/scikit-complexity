@@ -38,10 +38,10 @@
 - [x] 3.2 Add a section to the gallery example `docs/examples/mathematics/dynamical_systems/plot_rossler.py`, since
   the gallery keeps one example per system, which plots the master stability function of the Rössler flow coupled through `x` against `α`, as Fig. 10.4 of Datseris and
   Parlitz, and verify the gallery check passes
-- [ ] 3.3 Commit the kind and the option as conventional `feat` commits that reference #112, and verify
+- [x] 3.3 Commit the kind and the option as conventional `feat` commits that reference #112, and verify
   `nox -s changelog` lists them
 
 ## 4. Verification
 
-- [ ] 4.1 Run `nox -s checks`, the tests of `tests/core/analysis/test_lyapunov.py` and
+- [x] 4.1 Run `nox -s checks`, the tests of `tests/core/analysis/test_lyapunov.py` and
   `tests/systems/physics/synchronization`, the gallery check, and the strict docs build, and fix every finding

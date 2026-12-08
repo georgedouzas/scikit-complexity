@@ -29,12 +29,12 @@
   below 260 K and above 240 K instead of below 0, and keep the slow-ramp assertions; verify the test passes
 - [x] 2.6 Extend `docs/examples/physics/climate/plot_sutera_fraedrich_tipping.py` to run the bifurcation type until
   800, show the fall to the cold equilibrium, and name the ice floor in its text; verify the gallery check passes
-- [ ] 2.7 Commit the ramp fix and the bounded balance as conventional `fix` commits that reference #123, and verify
+- [x] 2.7 Commit the ramp fix and the bounded balance as conventional `fix` commits that reference #123, and verify
   `nox -s changelog` lists them
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s checks`, the tests of `tests/systems/physics/climate/` and `tests/core/components/laws/utils/`,
+- [x] 3.1 Run `nox -s checks`, the tests of `tests/systems/physics/climate/` and `tests/core/components/laws/utils/`,
   and the strict docs build, and fix every finding
 
 ## Workflow follow-up

@@ -42,9 +42,9 @@
   `Raises` lists the new errors) and add a doctest with an indexed path, and verify the doctest runs
 - [x] 4.2 Document vector states and indexed paths in the basin stability section of
   `docs/overview/user_guide/run_experiments.md`, and verify the page's Python blocks run under `pytest-markdown-docs`
-- [ ] 4.3 Commit the work as a conventional `fix(experiments)` commit that references #121, and verify
+- [x] 4.3 Commit the work as a conventional `fix(experiments)` commit that references #121, and verify
   `nox -s changelog` lists it
 
 ## 5. Verification
 
-- [ ] 5.1 Run `nox -s checks`, the tests of `tests/core/experiments`, and the strict docs build, and fix every finding
+- [x] 5.1 Run `nox -s checks`, the tests of `tests/core/experiments`, and the strict docs build, and fix every finding

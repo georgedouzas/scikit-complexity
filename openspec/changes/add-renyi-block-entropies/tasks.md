@@ -18,9 +18,9 @@
 - [x] 1.6 Add the Rényi spectrum of a Markov chain to the entropy section of `docs/overview/user_guide/analyse.md`, the
   rate of orders 0, 1, and 2 against the eigenvalue of `P^alpha`, with the caveats on orders 0 and `inf`, and verify the
   page builds
-- [ ] 1.7 Commit as a conventional `feat` commit that closes #133, and verify `nox -s changelog` lists it
+- [x] 1.7 Commit as a conventional `feat` commit that closes #133, and verify `nox -s changelog` lists it
 
 ## 2. Verification
 
-- [ ] 2.1 Run `nox -s checks`, `nox -s tests -- tests/core/analysis/test_entropy.py`, and the strict docs build, and
+- [x] 2.1 Run `nox -s checks`, `nox -s tests -- tests/core/analysis/test_entropy.py`, and the strict docs build, and
   fix every finding

@@ -50,10 +50,10 @@
 - [x] 4.2 State in the platform paragraph of the Installation section of `README.md` that the kinds `'prediction'`
   and `'cross-mapping'` of `embedding` need kEDM, which has no Linux aarch64 wheel, and verify the README runs under
   `pytest-markdown-docs`
-- [ ] 4.3 Commit the change as a conventional `feat(analysis)` commit referencing #125, and verify `nox -s changelog`
+- [x] 4.3 Commit the change as a conventional `feat(analysis)` commit referencing #125, and verify `nox -s changelog`
   lists it
 
 ## 5. Verification
 
-- [ ] 5.1 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of `tests/core/analysis/`, and fix
+- [x] 5.1 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of `tests/core/analysis/`, and fix
   every finding

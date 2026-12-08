@@ -29,8 +29,8 @@
 - [x] 2.4 Document `matrix`, `network`, and the orientation of the matrix in the docstring of `JainKrishnaSystem`, add
   a fixed-network section to `docs/examples/biology/evolution/plot_jain_krishna.py`, and verify the doctest and the
   gallery run
-- [ ] 2.5 Commit the work as conventional `feat` commits that reference #117, and verify `nox -s changelog` lists them
+- [x] 2.5 Commit the work as conventional `feat` commits that reference #117, and verify `nox -s changelog` lists them
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding
+- [x] 3.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding

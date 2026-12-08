@@ -35,10 +35,10 @@
 - [x] 4.4 Add a section to the gallery example `docs/examples/mathematics/dynamical_systems/plot_circle_map.py`,
   since the gallery keeps one example per system, which plots the winding number of the circle map at `K = 1` against
   `Omega` read by `rotation_number`, and verify the gallery check passes
-- [ ] 4.5 Commit the analysis as a conventional `feat(analysis)` commit that references #110, and verify
+- [x] 4.5 Commit the analysis as a conventional `feat(analysis)` commit that references #110, and verify
   `nox -s changelog` lists it
 
 ## 5. Verification
 
-- [ ] 5.1 Run `nox -s checks`, the tests of `tests/core/analysis`, the gallery check, and the strict docs build, and
+- [x] 5.1 Run `nox -s checks`, the tests of `tests/core/analysis`, the gallery check, and the strict docs build, and
   fix every finding

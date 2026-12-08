@@ -34,9 +34,9 @@
 
 ## 3. Release
 
-- [ ] 3.1 Commit each part as a conventional `feat` commit referencing #126, and verify `nox -s changelog` lists both
+- [x] 3.1 Commit each part as a conventional `feat` commit referencing #126, and verify `nox -s changelog` lists both
 
 ## 4. Verification
 
-- [ ] 4.1 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of `tests/core/analysis/` and
+- [x] 4.1 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of `tests/core/analysis/` and
   `tests/core/experiments/`, and fix every finding

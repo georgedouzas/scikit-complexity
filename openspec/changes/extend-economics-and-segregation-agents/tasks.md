@@ -57,6 +57,6 @@
 
 - [x] 5.1 Update the inventory entries `boltzmann_wealth`, `schelling`, and `sugarscape` in
   `docs/overview/inventory.toml` if their primitives change (`observables`), and verify the inventory check passes
-- [ ] 5.2 Commit each part as a conventional `feat` commit (and `docs` for the rats), and verify `nox -s changelog`
+- [x] 5.2 Commit each part as a conventional `feat` commit (and `docs` for the rats), and verify `nox -s changelog`
   lists them
-- [ ] 5.3 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding
+- [x] 5.3 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding

@@ -24,9 +24,9 @@
   the local clustering against the hyperedge degree with `1/(2h - 1)`, and the giant component of the projection
   against `c` with the branching prediction and against an Erdős-Rényi graph of the same mean degree, and verify the
   gallery check passes
-- [ ] 1.9 Commit the system as a conventional `feat` commit that closes #129, and verify `nox -s changelog` lists it
+- [x] 1.9 Commit the system as a conventional `feat` commit that closes #129, and verify `nox -s changelog` lists it
 
 ## 2. Verification
 
-- [ ] 2.1 Run `nox -s checks`, the tests of `tests/systems/mathematics/networks/test_hypergraphs.py`, and the strict
+- [x] 2.1 Run `nox -s checks`, the tests of `tests/systems/mathematics/networks/test_hypergraphs.py`, and the strict
   docs build, and fix every finding

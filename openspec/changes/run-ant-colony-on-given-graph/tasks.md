@@ -32,9 +32,9 @@
 - [x] 3.2 Add the source of the two-bridge experiment (Goss et al. 1989, Deneubourg et al. 1990) and keep the
   primitives of the `ant_colony_optimization` entry of `docs/overview/inventory.toml`, and verify the inventory check
   passes
-- [ ] 3.3 Commit the fix of parallel edges as a conventional `fix` commit and the given graph as a `feat` commit, both
+- [x] 3.3 Commit the fix of parallel edges as a conventional `fix` commit and the given graph as a `feat` commit, both
   referencing #130, and verify `nox -s changelog` lists them
 
 ## 4. Verification
 
-- [ ] 4.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding
+- [x] 4.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding

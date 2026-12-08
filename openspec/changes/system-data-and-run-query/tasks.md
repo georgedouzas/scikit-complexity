@@ -132,10 +132,10 @@ The guide pages run ready-made systems of every field, so they follow group 6. O
 - [x] 7.1 Update `docs/overview/user_guide/simulate.md` and `core_components/systems.md` to the settings, history and
   query, with a short runnable example of each role of data: a forecast with forcing, start values, nudging toward
   observations, and training data over samples. Verify `pytest-markdown-docs` passes on both pages.
-- [ ] 7.2 Update `calibrate.md`, `run_experiments.md`, `observe.md`, `analyse.md`, `troubleshooting.md` and
+- [x] 7.2 Update `calibrate.md`, `run_experiments.md`, `observe.md`, `analyse.md`, `troubleshooting.md` and
   `glossary.md` to `horizon`, data and bindings, with the new errors in the troubleshooting page. Verify
   `pytest-markdown-docs` passes on them and the troubleshooting check of `check_conventions.py` finds nothing.
-- [ ] 7.3 Update every other guide page under `docs/overview/user_guide` that holds a call site, including
+- [x] 7.3 Update every other guide page under `docs/overview/user_guide` that holds a call site, including
   `build_a_custom_system/learning_by_gradient_steps.md` and `build_a_custom_system/delays_events_drivers_and_noise.md`.
   Verify a search for `until=`, `dt=`, `initial_state=` and `schedule=` in simulate calls under `docs/overview` finds
   nothing and `pytest-markdown-docs` passes.
@@ -144,18 +144,18 @@ The guide pages run ready-made systems of every field, so they follow group 6. O
 
 ## 8. Static checks
 
-- [ ] 8.1 Run `nox -s checks` (ruff, mypy, bandit, pip-audit, deptry, pydoclint, interrogate, import-linter) and
+- [x] 8.1 Run `nox -s checks` (ruff, mypy, bandit, pip-audit, deptry, pydoclint, interrogate, import-linter) and
   `pdm checks conventions`, and fix every finding in code with no suppression. Verify both exit with 0.
 - [x] 8.2 Search the changed prose, docstrings, comments and error messages for semicolons, dashes used as punctuation,
   and hard-coded counts of models. Verify the search finds none.
 
 ## 9. Integration
 
-- [ ] 9.1 Compare every catalog system with the baseline of 1.2: frame times equal and final states within the
+- [x] 9.1 Compare every catalog system with the baseline of 1.2: frame times equal and final states within the
   conformance tolerances. Verify the comparison reports no difference.
 - [x] 9.2 Measure `python -X importtime -c "import skcomplex.core.systems"` before and after the xarray import and record
   the difference in the commit message. Verify the measurement is recorded.
-- [ ] 9.3 Run the full suite with `nox -s tests`, the documentation build with `nox -s docs`, and the gallery with
+- [x] 9.3 Run the full suite with `nox -s tests`, the documentation build with `nox -s docs`, and the gallery with
   `nox -s gallery`. Verify all three pass.
 
 ## Workflow follow-up

@@ -36,7 +36,7 @@
   `(1, 0.02, 0.1)` and panicked `(0.1, 0.05, 10)` agents, add the source `Ch 10.5` to the `active_passive_flocking`
   entry of `docs/overview/inventory.toml`, and verify the inventory and gallery checks pass (the gallery allows one
   example per system, so the crowd is not its own example)
-- [ ] 3.3 Commit as a conventional `feat` commit with a `BREAKING CHANGE` footer that names the removed `active` and
+- [x] 3.3 Commit as a conventional `feat` commit with a `BREAKING CHANGE` footer that names the removed `active` and
   `activity`, and verify `nox -s changelog` lists it
-- [ ] 3.4 Run `nox -s checks`, the tests of `tests/systems/physics/active_matter`, and the strict docs build, and fix
+- [x] 3.4 Run `nox -s checks`, the tests of `tests/systems/physics/active_matter`, and the strict docs build, and fix
   every finding

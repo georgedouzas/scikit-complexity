@@ -22,8 +22,8 @@
   doctest of `len(NKLandscapeSystem(n_bits=6, k=0).get_local_maxima())`, and verify the doctest runs
 - [x] 2.5 Add a section to `docs/examples/biology/evolution/plot_nk_landscape.py` that plots the count of local maxima
   against `k` with the reference `2^n / (n + 1)` at `k = n - 1`, and verify `nox -s gallery` runs it
-- [ ] 2.6 Commit the work as a conventional `feat` commit that references #116, and verify `nox -s changelog` lists it
+- [x] 2.6 Commit the work as a conventional `feat` commit that references #116, and verify `nox -s changelog` lists it
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding
+- [x] 3.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding

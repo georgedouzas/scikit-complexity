@@ -28,7 +28,7 @@
 
 ## 4. Docs and checks
 
-- [ ] 4.1 Add the neighbour sums and the point forms to the stability section of
+- [x] 4.1 Add the neighbour sums and the point forms to the stability section of
   `docs/overview/user_guide/analyse.md`, and verify the strict docs build passes
 - [x] 4.2 Commit as a conventional `fix(analysis)` commit referencing #134, and verify `nox -s changelog` lists it
 - [x] 4.3 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of the touched modules, and fix every

@@ -34,13 +34,13 @@
 
 ## 3. Documentation
 
-- [ ] 3.1 Add a section to `docs/examples/biology/evolution/plot_moran_process.py` that plots the fixation probability
+- [x] 3.1 Add a section to `docs/examples/biology/evolution/plot_moran_process.py` that plots the fixation probability
   of one cooperator against `w` for the prisoner's dilemma and the snowdrift game, exact against simulated, and verify
   `nox -s gallery` runs the example
 - [x] 3.2 Add the source of frequency-dependent fixation (Nowak et al. 2004, Nowak 2006 ch. 6) and the primitive
   `observables` to the `moran_process` entry of `docs/overview/inventory.toml`, and verify the inventory check passes
-- [ ] 3.3 Commit the work as conventional `feat` commits that reference #132, and verify `nox -s changelog` lists them
+- [x] 3.3 Commit the work as conventional `feat` commits that reference #132, and verify `nox -s changelog` lists them
 
 ## 4. Verification
 
-- [ ] 4.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding
+- [x] 4.1 Run `nox -s checks`, the tests of the touched modules, and the strict docs build, and fix every finding

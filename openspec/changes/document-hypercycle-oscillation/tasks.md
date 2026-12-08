@@ -12,9 +12,9 @@
   verify it passes
 - [x] 1.3 Check the text of `docs/examples/biology/evolution/plot_hypercycles.py` for the old claim about five or more
   members and correct it to name both regimes; verify the gallery check passes
-- [ ] 1.4 Commit as a conventional `docs` commit that references #138, and verify `nox -s changelog` lists it
+- [x] 1.4 Commit as a conventional `docs` commit that references #138, and verify `nox -s changelog` lists it
 
 ## 2. Verification
 
-- [ ] 2.1 Run `nox -s checks`, the tests of `tests/systems/biology/evolution/`, and the strict docs build, and fix every
+- [x] 2.1 Run `nox -s checks`, the tests of `tests/systems/biology/evolution/`, and the strict docs build, and fix every
   finding

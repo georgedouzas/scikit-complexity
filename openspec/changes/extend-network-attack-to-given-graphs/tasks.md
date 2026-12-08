@@ -41,11 +41,11 @@
   the gallery check passes
 - [x] 3.2 Update the inventory entry `network_attack` in `docs/overview/inventory.toml` if its primitives change, and
   verify the inventory check passes
-- [ ] 3.3 Commit the change as a conventional `feat` commit that references #128, with a `BREAKING CHANGE` footer that
+- [x] 3.3 Commit the change as a conventional `feat` commit that references #128, with a `BREAKING CHANGE` footer that
   names `rate` of `NetworkAttackSystem` moved into `removal_params` and `targeted` of `AttackInteraction` replaced by
   `strategy`, and verify `nox -s changelog` lists it
 
 ## 4. Verification
 
-- [ ] 4.1 Run `nox -s checks`, `pytest tests/systems/mathematics/networks/test_ensembles.py`, and the strict docs
+- [x] 4.1 Run `nox -s checks`, `pytest tests/systems/mathematics/networks/test_ensembles.py`, and the strict docs
   build, and fix every finding

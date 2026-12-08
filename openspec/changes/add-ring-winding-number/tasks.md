@@ -23,10 +23,10 @@
 
 - [x] 2.1 Add the winding of a ring to the section Fields and lattices of `docs/overview/user_guide/analyse.md`, with a
   runnable block on a twisted state, and verify it passes under `pytest-markdown-docs`
-- [ ] 2.2 Commit the change as a conventional `feat` commit that references #127, with a `BREAKING CHANGE` footer that
+- [x] 2.2 Commit the change as a conventional `feat` commit that references #127, with a `BREAKING CHANGE` footer that
   names `periodic` moved into `kind_params`, and verify `nox -s changelog` lists it
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s checks`, `pytest tests/core/analysis/test_defects.py`, and the strict docs build, and fix every
+- [x] 3.1 Run `nox -s checks`, `pytest tests/core/analysis/test_defects.py`, and the strict docs build, and fix every
   finding

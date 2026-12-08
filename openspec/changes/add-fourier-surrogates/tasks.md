@@ -25,10 +25,10 @@
 - [x] 2.1 Extend the `surrogate_test` paragraph of `docs/overview/user_guide/analyse.md` with the four kinds and a
   runnable IAAFT test of nonlinearity on the logistic map, replacing the hand-written phase randomisation the issue
   names, and verify the page runs under `pytest-markdown-docs`
-- [ ] 2.2 Commit the change as a conventional `feat(analysis)` commit referencing #124, and verify `nox -s changelog`
+- [x] 2.2 Commit the change as a conventional `feat(analysis)` commit referencing #124, and verify `nox -s changelog`
   lists it
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of `tests/core/analysis/`, and fix
+- [x] 3.1 Run `nox -s formatting`, `nox -s checks`, `nox -s docs`, and the tests of `tests/core/analysis/`, and fix
   every finding

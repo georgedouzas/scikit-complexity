@@ -30,9 +30,9 @@
 - [x] 3.1 Add the `(c, d)`-entropy and the estimate of the class of a growing phase space to the entropy section of
   `docs/overview/user_guide/analyse.md`, with the three growth laws and the plot of `ratios` against `1 / ln W`, and
   verify the page builds
-- [ ] 3.2 Commit as conventional `feat` commits that close #118, and verify `nox -s changelog` lists them
+- [x] 3.2 Commit as conventional `feat` commits that close #118, and verify `nox -s changelog` lists them
 
 ## 4. Verification
 
-- [ ] 4.1 Run `nox -s checks`, the tests of `tests/core/analysis/test_entropy.py` and `test_scaling.py`, and the strict
+- [x] 4.1 Run `nox -s checks`, the tests of `tests/core/analysis/test_entropy.py` and `test_scaling.py`, and the strict
   docs build, and fix every finding

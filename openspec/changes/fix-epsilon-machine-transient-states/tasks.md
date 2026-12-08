@@ -24,9 +24,9 @@
   run
 - [x] 2.7 Add the even process to the epsilon-machine paragraph of `docs/overview/user_guide/analyse.md`, two states
   and 0.918 bits, and verify the page builds
-- [ ] 2.8 Commit as a conventional `fix` commit that closes #119, and verify `nox -s changelog` lists it
+- [x] 2.8 Commit as a conventional `fix` commit that closes #119, and verify `nox -s changelog` lists it
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s checks`, the tests of `tests/core/analysis/test_computational_mechanics.py`, the gallery example
+- [x] 3.1 Run `nox -s checks`, the tests of `tests/core/analysis/test_computational_mechanics.py`, the gallery example
   `plot_markov_source.py`, and the strict docs build, and fix every finding

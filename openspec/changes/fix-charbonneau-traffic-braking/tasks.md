@@ -18,7 +18,7 @@
   arithmetic over the cars sorted once by rank, reading `adjust.safe_distance`, `adjust.braking`,
   `adjust.acceleration`, and `adjust.speed_limit` with `system.get_parameter`, remove the per-car law, and verify
   `test_charbonneau_cars_keep_order_and_distance` and a hand-computed three-car test with `probability=0` pass
-- [ ] 2.2 Add a test that `CharbonneauTrafficSystem(n_cars=300, random_state=0)` runs until 5000 in under 60 s with
+- [x] 2.2 Add a test that `CharbonneauTrafficSystem(n_cars=300, random_state=0)` runs until 5000 in under 60 s with
   the cars in order and at least the gap 1 apart, marked slow if the suite marks long runs, and verify it passes
 - [x] 2.3 Check that the visual of the system still logs `cars/x` as a time series, and verify the traffic scenario
   of `tests/core/engine/viz/test_rerun.py` passes
@@ -35,7 +35,7 @@
 
 - [x] 4.1 Rerun `docs/examples/engineering/traffic/plot_charbonneau_traffic.py`, update its text to the per-driver
   rule and the new mean speed, and verify the gallery check passes
-- [ ] 4.2 Commit the fix as a conventional `fix` commit that names the breaking change of seeded results, and verify
+- [x] 4.2 Commit the fix as a conventional `fix` commit that names the breaking change of seeded results, and verify
   `nox -s changelog` lists it
-- [ ] 4.3 Run `nox -s checks`, the tests of `tests/systems/engineering/traffic`, and the strict docs build, and fix
+- [x] 4.3 Run `nox -s checks`, the tests of `tests/systems/engineering/traffic`, and the strict docs build, and fix
   every finding

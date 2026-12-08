@@ -11,9 +11,9 @@
   passes
 - [x] 1.3 Add one sentence to `docs/examples/physics/synchronization/plot_aggregate_averaging_synchronization.py` that
   names the sufficient window `3/8 < kappa < 5/8` inside the shaded sharp window, and verify the gallery check passes
-- [ ] 1.4 Commit as a conventional `docs` commit that references #137, and verify `nox -s changelog` lists it
+- [x] 1.4 Commit as a conventional `docs` commit that references #137, and verify `nox -s changelog` lists it
 
 ## 2. Verification
 
-- [ ] 2.1 Run `nox -s checks`, the tests of `tests/systems/physics/synchronization/`, and the strict docs build, and fix
+- [x] 2.1 Run `nox -s checks`, the tests of `tests/systems/physics/synchronization/`, and the strict docs build, and fix
   every finding

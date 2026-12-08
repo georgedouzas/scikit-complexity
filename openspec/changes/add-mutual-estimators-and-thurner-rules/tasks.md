@@ -44,6 +44,6 @@
 
 ## 4. Commit and verification
 
-- [ ] 4.1 Commit as conventional `feat` and `docs` commits that close #120, and verify `nox -s changelog` lists them
-- [ ] 4.2 Run `nox -s checks`, the tests of the touched modules, the gallery examples, and the strict docs build, and
+- [x] 4.1 Commit as conventional `feat` and `docs` commits that close #120, and verify `nox -s changelog` lists them
+- [x] 4.2 Run `nox -s checks`, the tests of the touched modules, the gallery examples, and the strict docs build, and
   fix every finding
