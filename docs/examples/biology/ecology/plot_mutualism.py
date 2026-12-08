@@ -18,7 +18,7 @@ from skcomplex.systems.biology.ecology import MutualismSystem
 SYSTEM = 'mutualism'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = MutualismSystem(first=5.0, second=2.0, until=30).prepare().simulate(observers=[observer])
+trajectory = MutualismSystem(first=5.0, second=2.0).prepare().simulate(observers=[observer], horizon=30)
 
 # %%
 # With and without the partner
@@ -26,7 +26,7 @@ trajectory = MutualismSystem(first=5.0, second=2.0, until=30).prepare().simulate
 # Running each species alone, with the other set to zero, gives logistic growth to its carrying capacity of 50. With
 # the partner, both should settle clearly above that line.
 
-alone = MutualismSystem(first=5.0, second=0.0, until=30).prepare().simulate()
+alone = MutualismSystem(first=5.0, second=0.0).prepare().simulate(horizon=30)
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.plot(trajectory.times, trajectory.get_values('first.x'), label='first, with partner')
 ax.plot(trajectory.times, trajectory.get_values('second.x'), label='second, with partner')

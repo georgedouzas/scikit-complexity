@@ -11,7 +11,7 @@ from skcomplex.systems.biology.common.populations import LogisticGrowthInteracti
 def _run(interaction, n0, until=4.0, dt=0.01):
     """Return the times and the population of one compartment under one interaction."""
     system = System(elements=[CompartmentElement('population', x=n0)], interactions=[interaction])
-    trajectory = system.prepare().simulate(dt=dt, until=until)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('population.x'))
 
 
@@ -35,4 +35,4 @@ def test_logistic_growth_saturates():
         elements=[PopulationElement('p', x=5)],
         interactions=[LogisticGrowthInteraction('g', target='p', r=1.0, K=200)],
     )
-    assert system.prepare().simulate(dt=1.0, until=30).get_values('p.x')[-1] == pytest.approx(200, rel=1e-3)
+    assert system.prepare().simulate(horizon=np.arange(31.0)).get_values('p.x')[-1] == pytest.approx(200, rel=1e-3)

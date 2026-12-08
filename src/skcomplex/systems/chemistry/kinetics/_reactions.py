@@ -68,6 +68,8 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
     are numbers of molecules and the reactions are the random events of Gillespie's algorithm. The amounts are `E.x`,
     `S.x`, `C.x`, and `P.x`.
 
+    `simulate()` runs to time 50 in frames 0.5 apart by default.
+
     Args:
         enzyme:
             The initial amount of free enzyme.
@@ -93,17 +95,21 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -132,6 +138,8 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         ['jump']
     """
 
+    _horizon = np.arange(101) * 0.5
+
     _topics = ('enzyme kinetics', 'ode', 'jump process', 'gillespie')
 
     @staticmethod
@@ -157,10 +165,11 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         kinetics: str = 'rate',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -169,10 +178,11 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         super().__init__(
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -225,6 +235,8 @@ class ChemicalLangevinEquationSystem(BaseSystem):
     113 molecules and the noise switches between them within 200 time units. The number of molecules is `reactor.x`.
     Each channel holds its rate constant as `k`, and the autocatalysis and the production hold `A` and `B`.
 
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial number of molecules of `X`.
@@ -253,17 +265,21 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -290,6 +306,8 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         3.0
     """
 
+    _horizon = np.arange(4001) * 0.05
+
     _topics = ('sde', 'chemical Langevin equation', 'bistability', 'noise')
 
     def __init__(
@@ -304,10 +322,11 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         B: float = 2e5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -316,10 +335,11 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -397,6 +417,8 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
     total enzyme `E + C` and the total substrate `S + C + P` stay constant under the noise, as in the jump process. The
     amounts are `E.x`, `S.x`, `C.x`, and `P.x`.
 
+    `simulate()` runs to time 50 in frames 0.5 apart by default.
+
     Args:
         enzyme:
             The initial amount of free enzyme.
@@ -419,17 +441,21 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -455,6 +481,8 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         ['langevin', 'langevin', 'langevin']
     """
 
+    _horizon = np.arange(101) * 0.5
+
     _topics = ('enzyme kinetics', 'sde', 'chemical Langevin equation', 'noise')
 
     def __init__(
@@ -467,10 +495,11 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         k_catalysis: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -479,10 +508,11 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         super().__init__(
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

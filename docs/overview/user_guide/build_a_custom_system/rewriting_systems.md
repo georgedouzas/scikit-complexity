@@ -17,8 +17,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], until=5).prepare()
-trajectory = algae.simulate()
+algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth]).prepare()
+trajectory = algae.simulate(horizon=5)
 trajectory.get_values('algae.size').tolist(), trajectory.get_structure('algae', 5).text
 ```
 
@@ -32,7 +32,7 @@ There are two kinds of rewritten element.
   substitutions.
 
 `prepare` compiles a system of words or patches to the rewriting form, and every step is one generation.
-`system.simulate(until=n)` records the generations `0` to `n`. The structure itself lives next to the state vector.
+`system.simulate(horizon=n)` records the generations `0` to `n`. The structure itself lives next to the state vector.
 The states are the count of every symbol or prototile that is a word, and the size `<element>.size`.
 `TrajectoryResult.get_structure(path, frame)` returns the recorded structure of a frame, which later generations do not
 change.
@@ -70,8 +70,8 @@ class Shrinking(Interaction):
 
 
 word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
-plant = System(elements=[word], interactions=[Shrinking('shrinking', target='plant')], until=5).prepare()
-plant.simulate().get_structure('plant', 5).text
+plant = System(elements=[word], interactions=[Shrinking('shrinking', target='plant')]).prepare()
+plant.simulate(horizon=5).get_structure('plant', 5).text
 ```
 
 After five generations the word is `F(1) F(0.5) F(0.25) F(0.125) A(0.0625)`. The apex stops at 0.0625, since the
@@ -86,7 +86,7 @@ A production can take several forms.
   precedence over context-free productions.
 - **Parametric.** It binds the parameters of the predecessor to symbols, such as `x` above. Its condition and the
   parameters of its successor are expressions of these symbols and of the parameters of the interaction, such as
-  `shrinking.ratio`. A `schedule` changes those parameters between generations.
+  `shrinking.ratio`. Drive data of `simulate` change those parameters between generations.
 
 A generation
 that would make a word longer than `max_size` raises `RewritingError` before allocating it. The frames before it stay
@@ -112,7 +112,7 @@ from skcomplex.systems.general.rewriting import (
 
 word = WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3)
 bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
-curve = System(elements=[word], interactions=[bend], until=4).prepare().simulate().get_structure('koch', 4)
+curve = System(elements=[word], interactions=[bend]).prepare().simulate(horizon=4).get_structure('koch', 4)
 len(curve.get_segments()), round(curve.get_length(), 6)
 ```
 
@@ -136,8 +136,8 @@ pieces, each placed relative to it by an affine map, the dict of the keywords `s
 interval = {'interval': [(0, 0), (1, 0)]}
 thirds = [('interval', {'scale': 1 / 3}), ('interval', {'scale': 1 / 3, 'translation': (2 / 3, 0)})]
 removal = RewritingInteraction('removal', target='cantor', laws=[SubstitutionLaw('interval', thirds)])
-cantor = System(elements=[PatchElement('cantor', prototiles=interval)], interactions=[removal], until=5).prepare()
-trajectory = cantor.simulate()
+cantor = System(elements=[PatchElement('cantor', prototiles=interval)], interactions=[removal]).prepare()
+trajectory = cantor.simulate(horizon=5)
 trajectory.get_values('cantor.size')[-1], round(trajectory.get_values('cantor.length')[-1], 6)
 ```
 

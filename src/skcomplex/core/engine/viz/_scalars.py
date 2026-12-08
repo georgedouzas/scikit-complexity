@@ -122,7 +122,7 @@ class ScalarsVisual(BaseVisual):
         Examples:
             >>> from skcomplex.core.engine.viz import ScalarsVisual
             >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-            >>> problem = LotkaVolterraSystem(until=0).prepare().simulate().problem
+            >>> problem = LotkaVolterraSystem().prepare().simulate(horizon=0).problem
             >>> view = ScalarsVisual(path=problem.elements[0].path).prepare(problem).views_[0]
             >>> type(view).__name__, str(view.origin)
             ('TimeSeriesView', 'prey')

@@ -140,7 +140,7 @@ def test_validation_reports_an_element_with_an_invalid_label_by_its_path():
 
 def test_element_decays_at_its_own_rate():
     """Test that laws run with the values of the element they read."""
-    trajectory = _system(DecayingElement('a', n=1.0), _decay).prepare().simulate(until=1, dt=1)
+    trajectory = _system(DecayingElement('a', n=1.0), _decay).prepare().simulate(horizon=np.arange(2.0))
     assert np.isclose(trajectory.get_values('a.n')[-1], np.exp(-0.2), rtol=1e-3)
 
 
@@ -152,7 +152,7 @@ def test_expression_of_states_is_an_observable_of_the_laws():
         == '-debt_firm*r_firm*(debt_firm/equity_firm - 1)'
     )
     leverage = Observable('leverage', _firm_leverage)
-    trajectory = system.set_params(observables=[leverage]).prepare().simulate(until=2, dt=0.5)
+    trajectory = system.set_params(observables=[leverage]).prepare().simulate(horizon=np.arange(5) * 0.5)
     debt, equity = trajectory.get_values('firm.debt'), trajectory.get_values('firm.equity')
     np.testing.assert_allclose(trajectory.get_values('leverage'), debt / equity)
 
@@ -193,7 +193,7 @@ def test_numpy_scalar_values_match_floats():
         return [RateLaw(s.target.x, -0.5 * s.target.x), RateLaw(s.target.x, 1.0)]
 
     first, second = (
-        _system(Element('d', values={'x': 2.0}), laws).prepare().simulate(until=2, dt=0.5).get_values('d.x')
+        _system(Element('d', values={'x': 2.0}), laws).prepare().simulate(horizon=np.arange(5) * 0.5).get_values('d.x')
         for laws in (numpy_laws, float_laws)
     )
     assert np.array_equal(first, second)
@@ -319,7 +319,7 @@ def test_element_on_a_lattice_reads_values_of_the_lattice_shape_row_by_row():
     cells = Element('cells', values={'n': np.arange(6.0).reshape(2, 3)}, space=LatticeSpace((2, 3)))
     hold = Interaction('hold', roles={'target': 'cells'}, laws=_held)
     system = System(elements=[cells], interactions=[hold]).prepare()
-    assert system.simulate(until=1.0, dt=1.0).get_values('cells.n')[0].tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+    assert system.simulate(horizon=np.arange(2.0)).get_values('cells.n')[0].tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
 
 
 def test_element_on_a_lattice_rejects_values_of_another_count():

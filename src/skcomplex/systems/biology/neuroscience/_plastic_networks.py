@@ -446,6 +446,8 @@ class STDPNetworkSystem(BaseSystem):
     potentiation strengthens them, while the spread of the efficacies grows. The system has the phases `neurons.theta`,
     the traces `neurons.a` and `neurons.b`, and the efficacies `synapses.kappa` on the edges.
 
+    `simulate()` runs to time 150 in frames 0.5 apart by default.
+
     Args:
         n_neurons:
             The number of neurons.
@@ -480,17 +482,21 @@ class STDPNetworkSystem(BaseSystem):
         random_state:
             The seed or the generator of the network, the excitabilities, and the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -516,6 +522,8 @@ class STDPNetworkSystem(BaseSystem):
         (10,)
     """
 
+    _horizon = np.arange(301) * 0.5
+
     _topics = ('plasticity', 'stdp', 'adaptive network', 'theta neurons', 'ode')
 
     def __init__(
@@ -532,10 +540,11 @@ class STDPNetworkSystem(BaseSystem):
         kappa: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -544,10 +553,11 @@ class STDPNetworkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -603,6 +613,8 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
     the adaptation of the delays restores a partial synchrony. The system has the phases `unit_<i>.theta` of the units
     and the delays `axon_<i>_<j>.tau` of the axons from unit `i` to unit `j`.
 
+    `simulate()` runs to time 300 in frames 0.5 apart by default.
+
     Args:
         n_units:
             The number of units.
@@ -631,17 +643,21 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         random_state:
             The seed or the generator of the frequencies and the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -667,6 +683,8 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         16
     """
 
+    _horizon = np.arange(601) * 0.5
+
     _topics = ('adaptive delays', 'myelination', 'phase oscillators', 'adaptive network', 'dde')
 
     def __init__(
@@ -681,10 +699,11 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         tau0: float = 3.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -693,10 +712,11 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

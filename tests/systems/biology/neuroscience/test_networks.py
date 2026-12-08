@@ -72,7 +72,7 @@ def test_delayed_lif_network_rates():
         trajectory = (
             DelayedLIFNetworkSystem(n_neurons=5, J=J, probability=0.5, random_state=0)
             .prepare()
-            .system_.simulate(until=60, dt=1.0)
+            .system_.simulate(horizon=np.arange(61.0))
         )
         events = trajectory.events
         counts.append(len(events))
@@ -85,7 +85,7 @@ def test_delayed_lif_network_rates():
 
 def test_legion_segments_objects():
     """Test that LEGION synchronizes each object, alternates between objects, and keeps the background silent."""
-    trajectory = LegionSystem(epsilon=0.1, random_state=0).prepare().simulate(dt=0.5, until=120)
+    trajectory = LegionSystem(epsilon=0.1, random_state=0).prepare().simulate(horizon=np.arange(241) * 0.5)
     active = trajectory.get_values('oscillators.x').reshape(len(trajectory.times), -1) > 0
     first, second = active[:, [0, 1, 4]], active[:, [11, 15]]
     assert first.mean() > 0.1
@@ -101,7 +101,7 @@ def test_legion_segments_objects():
 
 def test_legion_defaults_fire_both_objects_in_a_short_run():
     """Test that both objects of the default LEGION network start an active phase within 100 time units."""
-    trajectory = LegionSystem(random_state=0).prepare().simulate(dt=0.5, until=100)
+    trajectory = LegionSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.5)
     active = trajectory.get_values('oscillators.x').reshape(len(trajectory.times), -1) > 0
     for sites in ([0, 1, 4], [11, 15]):
         on = active[:, sites].any(axis=1)
@@ -137,8 +137,8 @@ def test_legion_rates_equal_the_coupling_written_in_the_element():
 
 def test_legion_short_trajectory_equals_the_coupling_written_in_the_element():
     """Test that the trajectory of the rebuilt coupling equals the previous one before rounding grows."""
-    trajectory = LegionSystem(random_state=0).prepare().simulate(dt=0.5, until=1.5)
-    expected = _previous_legion().prepare().simulate(dt=0.5, until=1.5)
+    trajectory = LegionSystem(random_state=0).prepare().simulate(horizon=np.arange(4) * 0.5)
+    expected = _previous_legion().prepare().simulate(horizon=np.arange(4) * 0.5)
     assert np.abs(trajectory.get_values('oscillators.x') - expected.get_values('oscillators.x')).max() < 1e-10
     assert np.abs(trajectory.get_values('oscillators.y') - expected.get_values('oscillators.y')).max() < 1e-10
 
@@ -157,5 +157,5 @@ def test_inhibitor_drive_interaction_follows_most_active_oscillator():
         InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators'),
     ]
     system = System(elements=[oscillators, InhibitorElement('inhibitor')], interactions=interactions)
-    trajectory = system.prepare().simulate(dt=0.01, until=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(11) * 0.01)
     assert trajectory.get_values('inhibitor.z')[-1] == pytest.approx(1 - np.exp(-0.3), rel=1e-3)

@@ -24,7 +24,7 @@ def _neighbors(kind: str, source: object, **settings: object) -> NeighborsResult
 def _schelling_grid(side: int) -> np.ndarray:
     """Return the groups of a relaxed Schelling system with tolerance 0.5 on a grid, `EMPTY` for empty cells."""
     system = SchellingSystem(shape=(side, side), threshold=0.5, random_state=0).prepare()
-    trajectory = system.simulate(until=100)
+    trajectory = system.simulate(horizon=100)
     residents = trajectory.get_agents('residents', -1)
     group = np.asarray(system.system_.get_params()['relocation__kind'])[residents.members]
     grid = np.full((side, side), EMPTY)
@@ -65,7 +65,7 @@ def test_radial_distribution_of_a_gas_and_a_fluid():
 
 def test_neighbor_distances_of_every_frame_of_a_trajectory():
     """Test that a flock in a periodic box gives one distance per agent and frame and one ratio per frame."""
-    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=3)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(horizon=3)
     distances = _neighbors('distances', trajectory).distances
     assert distances.shape == (len(trajectory.times), trajectory.get_agents('flock', 0).ids.size)
     assert np.all(distances > 0)
@@ -77,7 +77,7 @@ def test_like_neighbor_share_same_index_on_two_domains():
     """Test that a relaxed Schelling system and a quenched Ising lattice exceed 0.75, unlike random arrangements."""
     rng = np.random.default_rng(0)
     schelling = _schelling_grid(40)
-    quench = IsingSystem(shape=64, temperature=1.0).prepare().simulate(until=200, dt=1)
+    quench = IsingSystem(shape=64, temperature=1.0).prepare().simulate(horizon=np.arange(201.0))
     ising = quench.get_lattice('spins.spin')[-1]
     for grid, empty in ((schelling, EMPTY), (ising, None)):
         assert _neighbors('like-share', grid, empty=empty).share[0] > 0.75
@@ -127,7 +127,7 @@ def test_radius_pairs_cross_a_periodic_edge():
 
 def test_radius_pairs_of_every_frame_of_a_flock():
     """Test that the pairs of a Vicsek flock are the agents within the radius at every frame, as its network."""
-    trajectory = VicsekSystem(n_particles=80, size=5.0, random_state=0).prepare().simulate(until=2)
+    trajectory = VicsekSystem(n_particles=80, size=5.0, random_state=0).prepare().simulate(horizon=2)
     result = _neighbors('radius', trajectory, r_max=1.0)
     assert len(result.pairs) == trajectory.times.size
     assert result.degrees.shape == (trajectory.times.size, 80)

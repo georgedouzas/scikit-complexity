@@ -162,7 +162,7 @@ def _ticking():
 
 def _run(system, until=1.0, dt=0.25):
     """Return the trajectory of a system."""
-    return system.prepare().simulate(until=until, dt=dt)
+    return system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _watcher(nonlinear=False, *interactions, x=0.0):
@@ -424,7 +424,7 @@ def test_noise_law_reads_a_symbolic_solution():
         laws=lambda s: [ConstraintLaw(s.target.y, 0.0, target=s.target.y), NoiseLaw(s.target.x, s.target.y)],
     )
     system = System(elements=[Element('watch', values={'x': 1.0, 'y': 0.0})], interactions=[laws], random_state=0)
-    trajectory = system.prepare().simulate(until=0.5, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(6) * 0.1)
     assert np.allclose(trajectory.get_values('watch.x').ravel(), 1.0)
 
 
@@ -465,7 +465,7 @@ def test_constraint_of_a_group_holds_for_every_member(rate, expected):
     """Test that a constraint of an interaction on a group holds for every point, in a map and in a DAE."""
     points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
     system = System(elements=[points], interactions=[SquareInteraction('square'), ShiftInteraction('shift', rate=rate)])
-    trajectory = system.prepare().simulate(until=2.0)
+    trajectory = system.prepare().simulate(horizon=2.0)
     np.testing.assert_allclose(trajectory.get_values('points.y')[-1], expected, rtol=1e-5)
 
 
@@ -474,4 +474,4 @@ def test_constraint_of_a_group_holds_for_every_member_of_a_static_system():
     points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
     system = System(elements=[points], interactions=[SquareInteraction('square')]).prepare()
     assert system.form_ == 'static solution'
-    np.testing.assert_allclose(system.simulate(until=1.0).get_values('points.y')[-1], [2.0, 8.0, 18.0])
+    np.testing.assert_allclose(system.simulate(horizon=1.0).get_values('points.y')[-1], [2.0, 8.0, 18.0])

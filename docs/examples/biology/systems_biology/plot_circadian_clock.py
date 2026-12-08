@@ -39,7 +39,7 @@ series.legend()
 rates = np.linspace(0.8, 1.6, 9)
 lengths = []
 for rate in rates:
-    run = CircadianClockSystem(v_d=rate, until=480).prepare().simulate()
+    run = CircadianClockSystem(v_d=rate).prepare().simulate(horizon=480)
     peaks, _ = find_peaks(run.get_values('clock.M'))
     lengths.append(np.diff(run.times[peaks][-4:]).mean())
 periods.plot(rates, lengths, 'o-')

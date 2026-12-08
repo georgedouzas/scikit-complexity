@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = EhrenfestUrnSystem(n_balls=BALLS, random_state=0).prepare().simulate(until=250, observers=[observer])
+trajectory = EhrenfestUrnSystem(n_balls=BALLS, random_state=0).prepare().simulate(observers=[observer], horizon=250)
 
 # %%
 # Relaxation and the binomial distribution
@@ -45,12 +45,12 @@ trajectory = EhrenfestUrnSystem(n_balls=BALLS, random_state=0).prepare().simulat
 steps = np.arange(301)
 urns = np.array(
     [
-        EhrenfestUrnSystem(n_balls=BALLS, random_state=seed).prepare().simulate(until=300).get_values('urn.n')
+        EhrenfestUrnSystem(n_balls=BALLS, random_state=seed).prepare().simulate(horizon=300).get_values('urn.n')
         for seed in range(200)
     ],
 )
 counts = np.asarray(
-    EhrenfestUrnSystem(n_balls=BALLS, random_state=1).prepare().simulate(until=20000).get_values('urn.n'),
+    EhrenfestUrnSystem(n_balls=BALLS, random_state=1).prepare().simulate(horizon=20000).get_values('urn.n'),
 )
 relaxed = counts[400:].astype(int)
 values = np.arange(BALLS + 1)

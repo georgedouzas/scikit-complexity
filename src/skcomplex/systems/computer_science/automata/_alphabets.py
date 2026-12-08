@@ -377,6 +377,8 @@ class SelfIndexedShiftSystem(BaseSystem):
     truncates the group: on a ball, a product outside it reads `-1`, a value that names no element and stays, and a
     finite group, without a radius, keeps every product. The system has the group elements `cells.value`.
 
+    `simulate()` runs to time 6 in frames 1 apart by default.
+
     Args:
         group:
             The group, a Sage or GAP group, or `None` for the free group of rank 2.
@@ -393,17 +395,21 @@ class SelfIndexedShiftSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -424,11 +430,13 @@ class SelfIndexedShiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
-        >>> SelfIndexedShiftSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values(
+        >>> SelfIndexedShiftSystem(radius=2, random_state=0).prepare().simulate(horizon=1).get_values(
         ...     'cells.value'
         ... ).shape
         (2, 17)
     """
+
+    _horizon = np.arange(7.0)
 
     _topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
 
@@ -440,10 +448,11 @@ class SelfIndexedShiftSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 6,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -452,10 +461,11 @@ class SelfIndexedShiftSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -490,6 +500,8 @@ class PowerSeriesAutomatonSystem(BaseSystem):
     `t^(i - 1)` alone. From the constant series 1 at one cell, the cells at step `s` hold `C(s, k) (-t)^k` at the `k`-th
     cell to the left, as long as `k` stays below the order. The system has the coefficients `cells.value`.
 
+    `simulate()` runs to time 12 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells of the periodic lattice.
@@ -510,17 +522,21 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -545,6 +561,8 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         (5, 3)
     """
 
+    _horizon = np.arange(13.0)
+
     _topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
 
     def __init__(
@@ -556,10 +574,11 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 12,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -568,10 +587,11 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -607,6 +627,8 @@ class SubtractionAutomatonSystem(BaseSystem):
     (Ceccherini-Silberstein and Coornaert 2023, Example 3.3.3). The cells sit on a segment with fixed ends that read 0,
     and start at `x_M` with `M = height`, its origin a quarter of the way along. The system has the cells `cells.value`.
 
+    `simulate()` runs to time 10 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells.
@@ -623,17 +645,21 @@ class SubtractionAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -662,6 +688,8 @@ class SubtractionAutomatonSystem(BaseSystem):
         [3.0, 3.0, 3.0, 3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
+    _horizon = np.arange(11.0)
+
     _topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
 
     def __init__(
@@ -672,10 +700,11 @@ class SubtractionAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -684,10 +713,11 @@ class SubtractionAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -723,6 +753,8 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     the cells down at every step, and cells far from the origin run off to minus infinity. The system has the cells
     `cells.value`.
 
+    `simulate()` runs to time 6 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells of the ring.
@@ -739,17 +771,21 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -771,10 +807,11 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import RealQuadraticAutomatonSystem
         >>> RealQuadraticAutomatonSystem(
-        ...     n_cells=8, random_state=0, until=1
-        ... ).prepare().simulate().get_values('cells.value').shape
+        ...     n_cells=8, random_state=0).prepare().simulate(horizon=1).get_values('cells.value').shape
         (2, 8)
     """
+
+    _horizon = np.arange(7.0)
 
     _topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
 
@@ -786,10 +823,11 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 6,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -798,10 +836,11 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -833,6 +872,8 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
     of the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
     the identity first. The system has the group elements `cells.value`.
 
+    `simulate()` runs to time 30 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells of the ring.
@@ -849,17 +890,21 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -881,10 +926,11 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GroupDifferenceAutomatonSystem
         >>> GroupDifferenceAutomatonSystem(
-        ...     n_cells=10, random_state=0, until=1
-        ... ).prepare().simulate().get_values('cells.value').shape
+        ...     n_cells=10, random_state=0).prepare().simulate(horizon=1).get_values('cells.value').shape
         (2, 10)
     """
+
+    _horizon = np.arange(31.0)
 
     _topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
 
@@ -896,10 +942,11 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -908,10 +955,11 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -20,7 +20,7 @@ SYSTEM = 'lighthill_whitham_richards'
 
 system = LighthillWhithamRichardsSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(dt=0.02, observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(51) * 0.02, observers=[observer])
 
 # %%
 # Shock speed

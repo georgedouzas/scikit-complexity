@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = NetworkAttackSystem(random_state=0).prepare().simulate(until=17, observers=[observer])
+trajectory = NetworkAttackSystem(random_state=0).prepare().simulate(observers=[observer], horizon=17)
 
 
 def giant_share(trajectory, frame, size):
@@ -56,7 +56,7 @@ size = 1000
 fig, axis = plt.subplots(figsize=(6, 4))
 for strategy, params in (('targeted', None), ('random', {'rate': 0.01})):
     system = NetworkAttackSystem(n_nodes=size, strategy=strategy, removal_params=params, random_state=0)
-    run = system.prepare().simulate(until=60)
+    run = system.prepare().simulate(horizon=60)
     removed = [1 - len(run.get_network(frame).nodes) / size for frame in range(len(run.times))]
     giants = [giant_share(run, frame, size) for frame in range(len(run.times))]
     axis.plot(removed, giants, 'o-', markersize=3, label=strategy)
@@ -84,7 +84,7 @@ shares = []
 for share in kept:
     params = {'keep': share}
     system = NetworkAttackSystem(graph=graph, strategy='random', removal='once', removal_params=params, random_state=0)
-    shares.append(giant_share(system.prepare().simulate(until=1), 1, graph.number_of_nodes()))
+    shares.append(giant_share(system.prepare().simulate(horizon=1), 1, graph.number_of_nodes()))
 fig, axis = plt.subplots(figsize=(6, 4))
 axis.plot(kept, shares, 'o-', markersize=3, label='largest component')
 axis.axvline(threshold, color='k', linestyle=':', label='threshold <k>/<k(k-1)>')

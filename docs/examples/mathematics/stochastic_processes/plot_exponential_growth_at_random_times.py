@@ -33,7 +33,7 @@ trajectory = (
     ExponentialGrowthAtRandomTimesSystem(n_samples=2000, random_state=0)
     .prepare()
     .simulate(
-        dt=0.05,
+        horizon=np.arange(401) * 0.05,
         observers=[observer],
     )
 )

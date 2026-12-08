@@ -25,9 +25,9 @@ STEPS = 150
 graph = nx.karate_club_graph()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    InteractingUrnsNetworkSystem(graph=graph, rho=6, nu=3, random_state=0, until=STEPS)
+    InteractingUrnsNetworkSystem(graph=graph, rho=6, nu=3, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(observers=[observer], horizon=STEPS)
 )
 
 # %%

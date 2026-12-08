@@ -121,7 +121,7 @@ def _lennard_jones_gas(n=100, interactions=(), space=None):
 
 def _run(system, solver, until, dt=0.05):
     """Return the trajectory of a run."""
-    return system.set_params(solver=solver).prepare().simulate(until=until, dt=dt)
+    return system.set_params(solver=solver).prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def test_lammps_starts_mpi_without_infiniband_by_default():
@@ -155,7 +155,7 @@ def test_lammps_rejects_population_system():
         solver=LammpsSolver(),
     )
     with pytest.raises(BackendError, match='LAMMPS') as error:
-        system.prepare().simulate(until=1)
+        system.prepare().simulate(horizon=1)
     for name in ('rabbits', 'foxes', 'growth', 'hunt', 'death'):
         assert name in str(error.value)
 
@@ -170,7 +170,7 @@ def test_lammps_rejects_pair_energy_without_lepton_form():
         space=ContinuousSpace(n_dim=2),
     )
     with pytest.raises(BackendError, match='arcsinh has no Lepton'):
-        system.set_params(solver=LammpsSolver()).prepare().simulate(until=0.1)
+        system.set_params(solver=LammpsSolver()).prepare().simulate(horizon=0.1)
 
 
 def test_lammps_rejects_groups_with_different_masses():
@@ -184,7 +184,7 @@ def test_lammps_rejects_groups_with_different_masses():
         space=ContinuousSpace(n_dim=2),
     )
     with pytest.raises(BackendError, match='different masses'):
-        system.set_params(solver=LammpsSolver()).prepare().simulate(until=0.1)
+        system.set_params(solver=LammpsSolver()).prepare().simulate(horizon=0.1)
 
 
 def test_lammps_custom_pair_energy_matches_native_forces():
@@ -298,9 +298,8 @@ def test_lammps_thermostat_temperature_changes_live():
         random_state=0,
     )
     trajectory = system.prepare().simulate(
-        until=20,
-        dt=0.5,
-        schedule={'bath.temperature': lambda t: 1.0 if t < 10 else 3.0},
+        np.arange(41) * 0.5,
+        data={'bath.temperature': (np.array([0.0, 10.0]), np.array([1.0, 3.0]))},
     )
     temperature = (trajectory.get_values("gas.x'") ** 2).sum(axis=2).mean(axis=1) / 2
     changed = int(np.argmax(trajectory.get_values('bath.temperature') == 3.0))
@@ -418,7 +417,7 @@ def _crowds(solver):
     )
     forces = CrowdsLennardJonesInteraction('lj', first='left', second='right')
     system = System(elements=[left, right], interactions=[forces], space=space, solver=solver)
-    return system.prepare().simulate(until=0.1, dt=0.05).get_values('right.x')
+    return system.prepare().simulate(horizon=np.arange(3) * 0.05).get_values('right.x')
 
 
 def test_lammps_runs_a_pair_force_within_a_radius_as_its_native_pair_style():

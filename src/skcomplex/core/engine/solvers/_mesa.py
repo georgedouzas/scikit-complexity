@@ -111,7 +111,7 @@ class SystemView:
     Examples:
         >>> from skcomplex.core.engine.solvers import MesaSolver, SystemView
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> problem = BoltzmannWealthSystem(n_agents=5, until=0).prepare().simulate().problem
+        >>> problem = BoltzmannWealthSystem(n_agents=5).prepare().simulate(horizon=0).problem
         >>> len(SystemView(MesaSolver().prepare(problem), 'traders').get_agents('traders'))
         5
     """
@@ -1011,7 +1011,7 @@ class AgentView:
     Examples:
         >>> from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> problem = BoltzmannWealthSystem(n_agents=5, until=0).prepare().simulate().problem
+        >>> problem = BoltzmannWealthSystem(n_agents=5).prepare().simulate(horizon=0).problem
         >>> agent = SystemView(MesaSolver().prepare(problem), 'traders').get_agents('traders')[0]
         >>> isinstance(agent, AgentView), agent.wealth
         (True, 1.0)
@@ -1486,8 +1486,8 @@ class MesaSolver(ExternalSolver):
         >>> from skcomplex.core.engine.solvers import MesaSolver
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
         >>> solver = MesaSolver(activation='random-sequential')
-        >>> system = BoltzmannWealthSystem(n_agents=10, solver=solver, random_state=0, until=5).prepare()
-        >>> int(system.simulate().get_agents('traders', 5).values['wealth'].sum())
+        >>> system = BoltzmannWealthSystem(n_agents=10, solver=solver, random_state=0).prepare()
+        >>> int(system.simulate(horizon=5).get_agents('traders', 5).values['wealth'].sum())
         10
     """
 

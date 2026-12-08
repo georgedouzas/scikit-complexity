@@ -71,7 +71,7 @@ class CoSimulationSolver(Solver):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> system = System(systems=[LogisticGrowthSystem(label='a'), LogisticGrowthSystem(label='b')])
-        >>> system.set_params(solver=CoSimulationSolver(split=True), until=1, dt=1).prepare().simulate().states.shape
+        >>> system.set_params(solver=CoSimulationSolver(split=True)).prepare().simulate(horizon=[1.0]).states.shape
         (2, 2)
     """
 

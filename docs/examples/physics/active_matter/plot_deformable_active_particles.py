@@ -19,7 +19,7 @@ from skcomplex.systems.physics.active_matter import DeformableActiveParticlesSys
 SYSTEM = 'deformable_active_particles'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-simulation = DeformableActiveParticlesSystem(random_state=0).prepare().simulate(until=100, observers=[observer])
+simulation = DeformableActiveParticlesSystem(random_state=0).prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Straight and circular motion
@@ -32,7 +32,7 @@ kappas = np.linspace(0.1, 1.5, 15)
 turning = []
 for kappa in kappas:
     system = DeformableActiveParticlesSystem(n_particles=2, kappa=kappa, random_state=0)
-    trajectory = system.prepare().simulate(until=100)
+    trajectory = system.prepare().simulate(horizon=100)
     velocity = np.asarray(trajectory.get_values('cells.v'))
     angle = np.unwrap(np.arctan2(velocity[..., 1], velocity[..., 0]), axis=0)
     turning.append(np.abs(angle[-1] - angle[-41]).mean() / 10.0)

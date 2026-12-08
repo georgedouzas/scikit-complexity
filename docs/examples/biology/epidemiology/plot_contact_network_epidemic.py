@@ -25,7 +25,7 @@ start = np.zeros(club.number_of_nodes())
 start[0] = 1.0
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = ContactNetworkEpidemicSystem(graph=club, beta=0.5, gamma=0.5, random_state=0).prepare()
-trajectory = system.simulate(initial_state={'hosts.state': start}, observers=[observer])
+trajectory = system.prepare({'hosts.state': start}).simulate(observers=[observer])
 
 # %%
 # Final size of SIR outbreaks
@@ -40,9 +40,7 @@ seed = np.zeros(1000)
 seed[0] = 1.0
 shares = []
 for run in range(60):
-    outbreak = (
-        outbreaks.set_params(random_state=run).prepare().simulate(until=60.0, initial_state={'hosts.state': seed})
-    )
+    outbreak = outbreaks.set_params(random_state=run).prepare({'hosts.state': seed}).simulate(horizon=60.0)
     shares.append(float((outbreak.get_values('hosts.state')[-1] == 2).mean()))
 transmissibility = 0.5 / 1.5
 expected = brentq(lambda share: share - 1 + np.exp(-5 * transmissibility * share), 1e-6, 1.0)

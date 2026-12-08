@@ -13,9 +13,7 @@ def test_labour_market_flow_balance():
     trajectory = (
         LabourMarketSystem(n_workers=150, n_firms=30, separation=separation, random_state=0)
         .prepare()
-        .simulate(
-            until=150,
-        )
+        .simulate(horizon=150)
     )
     window = slice(50, None)
     finding = np.nansum(trajectory.get_values('labour.volume')[window]) / np.nansum(
@@ -37,7 +35,7 @@ def test_offers_hold_the_parameters_of_firms_and_workers():
     system = LabourMarketSystem(n_workers=40, n_firms=10, random_state=0).prepare().system_
     params = system.get_params()
     assert (params['offers__low_wage'], params['offers__separation']) == (0.5, 0.05)
-    trajectory = system.set_params(offers__separation=0.0).prepare().simulate(until=20)
+    trajectory = system.set_params(offers__separation=0.0).prepare().simulate(horizon=20)
     assert (np.diff(trajectory.get_values('unemployment')) <= 1e-12).all()
 
 

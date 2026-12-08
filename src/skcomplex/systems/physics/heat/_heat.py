@@ -55,6 +55,8 @@ class HeatDiffusionSystem(BaseSystem):
 
     The system has the temperature `plate.u`.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         shape:
             The number of sites along every dimension.
@@ -74,17 +76,21 @@ class HeatDiffusionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -110,6 +116,8 @@ class HeatDiffusionSystem(BaseSystem):
         {'u': ('fixed', 0.0)}
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('field', 'diffusion', 'pde')
 
     def __init__(
@@ -121,10 +129,11 @@ class HeatDiffusionSystem(BaseSystem):
         boundary: str = 'zero-flux',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -133,10 +142,11 @@ class HeatDiffusionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -193,6 +203,8 @@ class HeatLShapeSystem(BaseSystem):
     temperatures. The default boundary temperature is harmonic, so the steady state is known. The system has the
     temperature `plate.u` at the nodes of the mesh.
 
+    `simulate()` runs to time 2 in frames 0.1 apart by default.
+
     Args:
         refine:
             The number of uniform refinements of the mesh.
@@ -209,17 +221,21 @@ class HeatLShapeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for implicit Euler steps of 0.05, the name of a solver, or a solver.
@@ -240,9 +256,11 @@ class HeatLShapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatLShapeSystem
-        >>> HeatLShapeSystem(refine=1, until=0).prepare().simulate().get_values('plate.u').shape[1]
+        >>> HeatLShapeSystem(refine=1).prepare().simulate(horizon=0).get_values('plate.u').shape[1]
         21
     """
+
+    _horizon = np.arange(21) * 0.1
 
     _topics = ('field', 'diffusion', 'finite element', 'mesh', 'pde')
 
@@ -254,10 +272,11 @@ class HeatLShapeSystem(BaseSystem):
         temperature: Callable[[Array, Array], Array] | float = harmonic,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = HEAT_L_SHAPE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -266,10 +285,11 @@ class HeatLShapeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -30,7 +30,7 @@ def _kind_grid(system, snapshot, shape):
 def relaxed():
     """Return a Schelling system of 40 by 40 cells with the minority 0.3, prepared, and its run until 100."""
     system = SchellingSystem(shape=(40, 40), minority=0.3, threshold=0.5, random_state=0).prepare()
-    return system, system.simulate(until=100)
+    return system, system.simulate(horizon=100)
 
 
 def test_schelling_like_share_of_a_random_start(relaxed):
@@ -70,8 +70,8 @@ def test_big_sort_segregation_grows_with_the_number_of_choices():
     shares = {}
     for choices in (1, 4, 10):
         system = SchellingSystem(rule='big-sort', rule_params={'choices': choices}, random_state=0)
-        shares[choices] = _recorded(system.prepare().simulate(until=100), 'like_share')[-1]
-    start = _recorded(SchellingSystem(shape=(20, 20), random_state=0).prepare().simulate(until=0), 'like_share')[0]
+        shares[choices] = _recorded(system.prepare().simulate(horizon=100), 'like_share')[-1]
+    start = _recorded(SchellingSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=0), 'like_share')[0]
     assert abs(shares[1] - start) < 0.05
     assert start < shares[4] < shares[10]
 

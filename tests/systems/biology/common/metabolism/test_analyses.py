@@ -39,7 +39,7 @@ def _core_system(parsimonious=False, **values):
 
 def _objective(system):
     """Return the greatest growth of the only program of a static system."""
-    trajectory = system.prepare().simulate(until=0.0)
+    trajectory = system.prepare().simulate(horizon=0.0)
     return -float(trajectory.get_values('cell.objective_0')[0])
 
 
@@ -52,7 +52,7 @@ def test_cobra_variability_fixes_growth_at_the_optimum():
 def test_cobra_parity_with_the_core_solve():
     """Test that COBRApy and the core agree on growth and on the parsimonious total flux."""
     system = _core_system(parsimonious=True)
-    problem = system.prepare().simulate(until=0.0).problem
+    problem = system.prepare().simulate(horizon=0.0).problem
     solved = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
     reconstruction = to_cobra(system.interactions[0], system.elements[0])
     growth = -problem.states.read(solved, 'cell.objective_0')

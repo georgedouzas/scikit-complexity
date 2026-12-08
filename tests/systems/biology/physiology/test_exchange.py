@@ -50,10 +50,16 @@ class _PreviousExchangeInteraction(Interaction):
 def test_closed_contour_cell_exchange_synchronizes_in_the_stability_domain():
     """Test that the contour cells synchronize at a stable equilibrium in its domain, and a chaotic one does not."""
     stable = (
-        ClosedContourCellExchangeSystem(r=2.5, random_state=0).prepare().simulate(dt=1, until=200).get_values('cells.x')
+        ClosedContourCellExchangeSystem(r=2.5, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(201.0))
+        .get_values('cells.x')
     )
     chaotic = (
-        ClosedContourCellExchangeSystem(r=3.9, random_state=0).prepare().simulate(dt=1, until=200).get_values('cells.x')
+        ClosedContourCellExchangeSystem(r=3.9, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(201.0))
+        .get_values('cells.x')
     )
     equilibrium = stable[-1]
     assert np.ptp(stable[-20:], axis=0).max() < 1e-9
@@ -72,7 +78,7 @@ def test_nanotube_gap_junction_exchange_destabilizes_past_the_threshold():
         system = (
             NanotubeGapJunctionExchangeSystem(graph=graph, xi=share * critical, x=0.1, random_state=0).prepare().system_
         )
-        final[share] = system.prepare().simulate(dt=0.5, until=200).get_values('cells.x')[-1].mean()
+        final[share] = system.prepare().simulate(horizon=np.arange(401) * 0.5).get_values('cells.x')[-1].mean()
     assert final[0.8] < 0.01
     assert final[1.2] > 10
 
@@ -100,8 +106,8 @@ def test_nanotube_gap_junction_exchange_keeps_the_trajectory_of_the_coupling_in_
         xi=params['exchange__xi'],
     )
     previous = System(elements=[cells], interactions=[exchange])
-    trajectory = system.prepare().simulate(dt=0.5, until=100)
-    expected = previous.prepare().simulate(dt=0.5, until=100)
+    trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.5)
+    expected = previous.prepare().simulate(horizon=np.arange(201) * 0.5)
     assert np.abs(trajectory.get_values('cells.x') - expected.get_values('cells.x')).max() < 1e-10
 
 
@@ -111,6 +117,6 @@ def test_contour_uptake_interaction_mixes_logistic_map_and_next_cell():
     cells = ContourCellElement('cells', x=x, n_members=3)
     uptake = ContourUptakeInteraction('uptake', target='cells', r=r, c=c, p=p)
     system = System(elements=[cells], interactions=[uptake])
-    found = system.prepare().simulate(until=1).get_values('cells.x')[-1]
+    found = system.prepare().simulate(horizon=1).get_values('cells.x')[-1]
     expected = (1 - c) * r * x * (1 - x) + c * np.roll(x, -1) ** p
     np.testing.assert_allclose(found, expected)

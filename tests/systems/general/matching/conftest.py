@@ -99,7 +99,7 @@ def _clear(
         ],
         random_state=0,
     )
-    system.prepare().simulate(until=steps)
+    system.prepare().simulate(horizon=steps)
     return records
 
 

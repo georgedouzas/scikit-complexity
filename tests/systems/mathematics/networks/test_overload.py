@@ -10,7 +10,7 @@ from skcomplex.systems.mathematics.networks import MotterLaiOverloadSystem
 
 def _giant(seed, **arguments):
     """Return the share of the nodes in the largest component after the cascade."""
-    trajectory = MotterLaiOverloadSystem(random_state=seed, **arguments).prepare().simulate(until=20)
+    trajectory = MotterLaiOverloadSystem(random_state=seed, **arguments).prepare().simulate(horizon=20)
     graph = trajectory.get_network(-1).get_graph()
     return max(len(component) for component in nx.connected_components(graph)) / 300
 
@@ -32,7 +32,7 @@ def test_a_larger_tolerance_keeps_more_of_the_network():
 def test_failed_nodes_carried_a_load_above_their_capacity():
     """Test that every node that fails after the attack carried more load on the network before than it holds."""
     system = MotterLaiOverloadSystem(tolerance=0.2, random_state=1).prepare().system_
-    trajectory = system.prepare().simulate(until=6)
+    trajectory = system.prepare().simulate(horizon=6)
     capacity = system.get_params()['overload__capacity']
     for frame in range(1, 5):
         before, after = trajectory.get_network(frame), trajectory.get_network(frame + 1)

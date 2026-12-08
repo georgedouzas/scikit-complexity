@@ -237,8 +237,8 @@ class RegionSamplingInteraction(Interaction):
         ... )
         >>> regions = np.kron(np.arange(4).reshape(2, 2), np.ones((4, 4)))
         >>> sites = Element('sites', values={'region': regions}, space=LatticeSpace((8, 8)))
-        >>> system = System(elements=[sites], interactions=[copies], random_state=0, until=20).prepare()
-        >>> final = system.simulate().states[-1]
+        >>> system = System(elements=[sites], interactions=[copies], random_state=0).prepare()
+        >>> final = system.simulate(horizon=20).states[-1]
         >>> sorted(np.unique(final).tolist())
         [0.0, 1.0, 2.0, 3.0]
     """
@@ -631,6 +631,8 @@ class CellularPottsSystem(BaseSystem):
     the mean of the homotypic ones raises the share of contacts between cells of one kind. The system has the states
     `tissue.cell`.
 
+    `simulate()` runs to time 2000 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the lattice, or of points of the disordered lattice, multiples of the
@@ -666,17 +668,21 @@ class CellularPottsSystem(BaseSystem):
         random_state:
             The seed or generator of the kinds of the cells and of the disordered lattice.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -709,6 +715,8 @@ class CellularPottsSystem(BaseSystem):
         >>> system.elements[0].space.graph.number_of_nodes()
         160
     """
+
+    _horizon = np.arange(2001.0)
 
     _topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
 
@@ -807,10 +815,11 @@ class CellularPottsSystem(BaseSystem):
         hits: int = 1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -819,10 +828,11 @@ class CellularPottsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

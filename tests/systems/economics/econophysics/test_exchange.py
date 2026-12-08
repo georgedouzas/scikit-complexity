@@ -22,7 +22,7 @@ def _wealth(trajectory, frames):
 @pytest.mark.parametrize('update', ['random-sequential', 'random-site'])
 def test_boltzmann_wealth_stays_constant(update):
     """Test that the total wealth of all traders equals its initial value at every frame under both updates."""
-    trajectory = BoltzmannWealthSystem(n_agents=100, update=update, random_state=0).prepare().simulate(until=50)
+    trajectory = BoltzmannWealthSystem(n_agents=100, update=update, random_state=0).prepare().simulate(horizon=50)
     totals = {float(total) for total in _wealth(trajectory, range(51)).sum(axis=1)}
     assert totals == {100.0}
 
@@ -41,14 +41,14 @@ def test_kinetic_wealth_exchange_conserves_money_and_approaches_an_exponential()
 def test_boltzmann_wealth_sweeps_keep_the_recorded_run():
     """Test that the default sweep repeats the wealth trajectory recorded before the pair exchange was added."""
     recorded = np.array(json.loads((files(__package__) / RECORDED_SWEEPS).read_text()))
-    trajectory = BoltzmannWealthSystem(n_agents=50, random_state=0).prepare().simulate(until=100)
+    trajectory = BoltzmannWealthSystem(n_agents=50, random_state=0).prepare().simulate(horizon=100)
     np.testing.assert_array_equal(_wealth(trajectory, range(101)), recorded)
 
 
 def test_boltzmann_wealth_pair_exchange_reaches_the_geometric_law():
     """Test that the pair exchange leaves half the agents broke and a quarter with one unit, the geometric law."""
     system = BoltzmannWealthSystem(n_agents=500, update='random-site', random_state=0)
-    wealth = _wealth(system.prepare().simulate(until=2000), range(1000, 2001))
+    wealth = _wealth(system.prepare().simulate(horizon=2000), range(1000, 2001))
     assert np.mean(wealth == 0) == pytest.approx(0.5, abs=0.02)
     assert np.mean(wealth == 1) == pytest.approx(0.25, abs=0.02)
 

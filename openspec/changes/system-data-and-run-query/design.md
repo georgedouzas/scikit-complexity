@@ -273,6 +273,46 @@ No deprecation period, since breaking changes need no aliases. The change lands 
 merged before the next starts, with fast checks per merge and the full suite at the end. Rollback is a revert of the
 merge commits of the change.
 
+## Implementation Decisions
+
+Choices the implementation made where the decisions above left room, for review.
+
+- `Data` names the trajectory through a protocol, `DatasetSourceProtocol` with `to_dataset()`, so the runtime types do
+  not import `TrajectoryResult` and no import cycle forms.
+- A composed `System` has no `_horizon`, so its `simulate()` raises the error that shows how to pass a horizon. Only
+  ready-made systems hold a tuned horizon.
+- `_horizon` keeps the old frames exactly: `np.arange(n + 1) * dt`, `np.arange(n + 1.0)` when `dt` is 1, the end time
+  appended when it is no whole number of steps, and the end time alone when a system gave only `until`.
+- The data of `simulate` drive the run from their first time, and drive data of `prepare` hold before it. Drive data
+  with no time apply from the start of the run.
+- A data variable of `simulate` that names a value of a group of agents, held by the agents and not by the state
+  vector, drives it, as schedules set agent values before. Other states in the data of `simulate` raise the error that
+  sends start values to `prepare`.
+- A parameter with members binds by its whole name, such as `cells.rate`, as well as by the name of each member.
+- The start time is the time of the start data, and start data at several times raise an error.
+- Nudging builds a separate copy of the built system with one private interaction per compared state, runs it over the
+  history, and leaves the problem of the user unchanged. It needs rate laws, so it takes only ordinary and stochastic
+  differential equations, since an update law takes no second law on the same state.
+- Learning leaves the system at the end state of the history, with `start_time_` the last history time. The values of
+  agent groups are not carried into `initial_state_`.
+- Training data reach the learning problem through `LearningProblem.get_with_data`. Their names are
+  `<nested system>.<path>` for the inner values and `solver/<label>` for the step weights of the loss and metrics.
+- `ElmanNetworkSystem` draws its stream when it builds, before its weights, so its runs match the old ones, and returns
+  it from `_get_default_data`.
+- Experiments prepare a shallow copy of the compiled system per run with `prepare_system`, which compiles once and
+  keeps runs on threads apart.
+- Calibration finds the compared variables by preparing the system with the data once, and every candidate is prepared
+  with the same data so forcing drives it. A trajectory recorded for the loss `'events'` still gives its scalar states.
+- `identify` no longer takes bare arrays, and every method rejects uneven times, since all of them step one sample at a
+  time.
+- `orbit_diagram` keeps `transient` and `keep`, and its default horizon is `transient + np.arange(keep)`.
+- `as_dataset` names the axes of dict values `member`, then `<name>_dim_<k>`.
+- The scenario "Scheduled probability above one" is not met. The engine has never checked the rows of a transition
+  matrix that a draw reads, before this change or after it, so the matching test was left out. A check needs the draw
+  kernels to validate their weights at run time, which is left for a follow-up.
+- `calibrate` with the old `dt=24` in the off-lattice tumour example now runs its candidates at the data times only,
+  every 48, which may change that stochastic run.
+
 ## Open Questions
 
 - Should drive data later take an interpolation option, such as `drive='previous'` or `'linear'` on the system? The

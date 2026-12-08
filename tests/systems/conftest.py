@@ -1,8 +1,9 @@
 """Share the run helpers and the event observer of the system tests."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
+import numpy.typing as npt
 
 from skcomplex.core.engine.problems import BaseProblem, Frame
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, TrajectoryResult
@@ -24,8 +25,29 @@ def _configured(system: BaseSystem, **settings: object) -> BaseSystem:
     return system.set_params(**given) if given else system
 
 
+def _horizon(until: float | None, dt: float | None = None) -> float | npt.NDArray[np.float64] | None:
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone at the default spacing without `dt`."""
+    if dt is None or until is None:
+        return until
+    return np.arange(round(until / dt) + 1) * float(dt)
+
+
+def _drive(
+    schedule: Mapping[str, Callable[[float], object]] | None,
+    times: npt.NDArray[np.float64],
+) -> dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]] | None:
+    """Return the drive data of functions of time evaluated at the frame times, or `None` without a schedule."""
+    if not schedule:
+        return None
+    return {
+        name: (times, np.asarray([function(time) for time in times], dtype=float))
+        for name, function in schedule.items()
+    }
+
+
 def _simulate(
     system: BaseSystem,
+    horizon: float | npt.NDArray[np.float64] | None = None,
     *,
     random_state: int | None = None,
     observables: Sequence[Observable] = (),
@@ -34,12 +56,12 @@ def _simulate(
     """Return the trajectory of a system, with the seed and the observables it takes, prepared first if needed."""
     prepared = getattr(system, 'system_', None) is system and random_state is None and not observables
     configured = _configured(system, random_state=random_state, observables=observables)
-    return (configured if prepared else configured.prepare()).simulate(**arguments)
+    return (configured if prepared else configured.prepare()).simulate(horizon, **arguments)
 
 
 def _run(system: BaseSystem, until: float, dt: float = 1, random_state: int = 0) -> TrajectoryResult:
     """Return the trajectory of a system run with a frame duration and a random state."""
-    return _simulate(system, until=until, dt=dt, random_state=random_state)
+    return _simulate(system, _horizon(until, dt), random_state=random_state)
 
 
 def _observables(observed: BaseSystem | None) -> list[Observable]:
@@ -53,7 +75,7 @@ def _run_monitored(system: BaseSystem, dt: float, until: float, observed: BaseSy
     The observables are the standard observables of the ready-made system `observed`, or none without one.
     """
     observables = _observables(observed)
-    return _simulate(system, until=until, dt=dt, observers=[ConservationObserver()], observables=observables)
+    return _simulate(system, _horizon(until, dt), observers=[ConservationObserver()], observables=observables)
 
 
 def _peak(trajectory: TrajectoryResult, name: str) -> float:
@@ -64,7 +86,7 @@ def _peak(trajectory: TrajectoryResult, name: str) -> float:
 def _series(system: BaseSystem, until: float) -> TrajectoryResult:
     """Return the trajectory of the composite of a ready-made system with frames at every step and its observables."""
     observables = _observables(system)
-    return _simulate(system.prepare().system_, until=until, dt=1, random_state=0, observables=observables)
+    return _simulate(system.prepare().system_, _horizon(until, 1), random_state=0, observables=observables)
 
 
 def _run_seeded(system: BaseSystem, until: float, dt: float, observed: BaseSystem | None = None) -> TrajectoryResult:
@@ -72,7 +94,7 @@ def _run_seeded(system: BaseSystem, until: float, dt: float, observed: BaseSyste
 
     The observables are the standard observables of the ready-made system `observed`, or none without one.
     """
-    return _simulate(system, until=until, dt=dt, random_state=0, observables=_observables(observed))
+    return _simulate(system, _horizon(until, dt), random_state=0, observables=_observables(observed))
 
 
 class EventsObserver(BaseObserver):

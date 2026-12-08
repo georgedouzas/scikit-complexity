@@ -1,5 +1,6 @@
 """Test the `_phase_rotation` module of `skcomplex.systems.physics.common.oscillators`."""
 
+import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
@@ -11,7 +12,7 @@ def test_phase_turns_at_the_natural_frequency():
     """Test that a free phase grows linearly at its natural frequency."""
     clock = Element('clock', values={'theta': 0.5})
     system = System(elements=[clock], interactions=[PhaseRotationInteraction('rotation', target='clock', omega=-1.5)])
-    trajectory = system.prepare().simulate(until=2.0, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.5)
     assert trajectory.get_values('clock.theta')[-1] == pytest.approx(0.5 - 3.0)
 
 
@@ -20,7 +21,7 @@ def test_every_member_turns_at_its_own_frequency():
     clocks = Element('clocks', values={'theta': [0.0, 1.0]}, n_members=2)
     rotation = PhaseRotationInteraction('rotation', target='clocks', omega=[2.0, -1.0])
     system = System(elements=[clocks], interactions=[rotation])
-    trajectory = system.prepare().simulate(until=1.0, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(3) * 0.5)
     assert trajectory.get_values('clocks.theta')[-1] == pytest.approx([2.0, 0.0])
 
 
@@ -29,5 +30,5 @@ def test_the_frequencies_follow_set_params():
     clocks = Element('clocks', values={'theta': [0.0, 0.0]}, n_members=2)
     system = System(elements=[clocks], interactions=[PhaseRotationInteraction('rotation', target='clocks')])
     system.set_params(rotation__omega=[0.5, 1.5])
-    phases = system.prepare().simulate(until=1.0, dt=0.5).get_values('clocks.theta')[-1]
+    phases = system.prepare().simulate(horizon=np.arange(3) * 0.5).get_values('clocks.theta')[-1]
     assert phases == pytest.approx([0.5, 1.5])

@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = SampleSpaceReducingSystem(random_state=0).prepare().simulate(until=40, dt=1, observers=[observer])
+trajectory = SampleSpaceReducingSystem(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(41.0))
 path = levels(trajectory)
 observer.recording_.send_columns(
     'levels/ball_0',
@@ -53,11 +53,7 @@ observer.recording_.flush()
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 states = np.arange(1, 100)
 for lam in (1.0, 0.7, 0.4, 0.0):
-    run = (
-        SampleSpaceReducingSystem(n_balls=200, n_states=100, lam=lam, random_state=1)
-        .prepare()
-        .simulate(until=1000, dt=1)
-    )
+    run = SampleSpaceReducingSystem(n_balls=200, n_states=100, lam=lam, random_state=1).prepare().simulate(horizon=1000)
     visits = np.bincount(levels(run)[100:].astype(int).ravel(), minlength=101)[1:100]
     (line,) = ax.loglog(states, visits / visits.sum(), '.', label=f'lam = {lam}')
     reference = states ** (-lam)
@@ -83,7 +79,7 @@ for restart in ('top', 'random'):
     run = (
         SampleSpaceReducingSystem(n_balls=200, n_states=10, restart=restart, random_state=2)
         .prepare()
-        .simulate(until=2000, dt=1)
+        .simulate(horizon=np.arange(2001.0))
     )
     visits = np.bincount(levels(run)[1:].astype(int).ravel(), minlength=11)[1:]
     ax.plot(states, visits * states / visits[0], 'o-', label=f"restart = '{restart}'")

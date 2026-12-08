@@ -21,7 +21,7 @@ from skcomplex.systems.biology.evolution import JainKrishnaSystem
 SYSTEM = 'jain_krishna'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = JainKrishnaSystem(random_state=1, until=1490).prepare().simulate(observers=[observer])
+trajectory = JainKrishnaSystem(random_state=1).prepare().simulate(observers=[observer], horizon=1490)
 
 # %%
 # The rise of the autocatalytic set
@@ -58,7 +58,7 @@ plt.show()
 # so the species outside the autocatalytic set die out.
 
 catalysis = np.array([[0, 1, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]], dtype=float)
-fixed = JainKrishnaSystem(n_species=4, matrix=catalysis, network='fixed', until=30, dt=1.0).prepare().simulate()
+fixed = JainKrishnaSystem(n_species=4, matrix=catalysis, network='fixed').prepare().simulate(horizon=np.arange(31.0))
 eigenvalues, eigenvectors = np.linalg.eig(catalysis)
 perron = np.abs(np.real(eigenvectors[:, np.argmax(np.real(eigenvalues))]))
 fig, ax = plt.subplots(figsize=(8, 4))

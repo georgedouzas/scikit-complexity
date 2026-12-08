@@ -249,7 +249,7 @@ class RuleKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
-        >>> kernel = GameOfLifeSystem(random_state=0, until=0).prepare().simulate().problem.lattice[0]
+        >>> kernel = GameOfLifeSystem(random_state=0).prepare().simulate(horizon=0).problem.lattice[0]
         >>> kernel.schedule, kernel.fused
         ('synchronous', True)
     """

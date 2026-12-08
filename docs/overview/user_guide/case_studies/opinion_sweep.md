@@ -125,7 +125,7 @@ effects = sensitivity(
     scoring='spread',
     method='morris',
     method_params={'n_trajectories': 10},
-    until=100,
+    horizon=100,
     random_state=0,
 )
 effects.ranking, {name: round(value, 4) for name, value in effects.mu_star.items()}

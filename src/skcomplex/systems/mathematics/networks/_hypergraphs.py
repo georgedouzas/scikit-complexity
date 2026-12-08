@@ -211,6 +211,8 @@ class HypergraphRandomWalkSystem(BaseSystem):
     distribution `p_i = D_i / sum_l D_l`, with `D_i = sum_e (|e| - 1)^2 e_i` the weight of the hyperedges of `i`. The
     system has the probabilities `nodes.p` and the weights `nodes.D`.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         hypergraph:
             The XGI hypergraph, or `None` for a random hypergraph of 30 nodes with hyperedges of sizes 2 to 5.
@@ -224,17 +226,21 @@ class HypergraphRandomWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -264,6 +270,8 @@ class HypergraphRandomWalkSystem(BaseSystem):
         [4.0, 4.0, 5.0, 1.0]
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('hypergraph', 'random walk', 'master equation', 'ode')
 
     def __init__(
@@ -273,10 +281,11 @@ class HypergraphRandomWalkSystem(BaseSystem):
         source: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -285,10 +294,11 @@ class HypergraphRandomWalkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -324,6 +334,8 @@ class GrowingSimplicialComplexSystem(BaseSystem):
     preferential attachment, and every triangle ages by one per step. The system has the groups `nodes`, `links`, and
     `triangles`, and the arrival `growth`.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         label:
             The label of the system, which names it when it is nested in another one.
@@ -331,17 +343,21 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -363,10 +379,12 @@ class GrowingSimplicialComplexSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GrowingSimplicialComplexSystem
-        >>> trajectory = GrowingSimplicialComplexSystem(random_state=0, until=10).prepare().simulate()
+        >>> trajectory = GrowingSimplicialComplexSystem(random_state=0).prepare().simulate(horizon=10)
         >>> trajectory.get_network(-1).hyperedges.shape
         (11, 3)
     """
+
+    _horizon = 300
 
     _topics = ('simplicial complex', 'hypergraph', 'growth', 'network geometry', 'scale-free')
 
@@ -375,10 +393,11 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         *,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -387,10 +406,11 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -510,6 +530,8 @@ class RandomUniformHypergraphSystem(BaseSystem):
     take a hypergraph, such as `HypergraphRandomWalkSystem`, accept. The system has the group `nodes` and their states
     `degree` and `clustering` in the projection and `hyperdegree`.
 
+    `simulate()` runs to time 1 in frames 1 apart by default.
+
     Args:
         n_nodes:
             The number of nodes.
@@ -526,17 +548,21 @@ class RandomUniformHypergraphSystem(BaseSystem):
         random_state:
             The seed or the generator of the hyperedges, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -566,6 +592,8 @@ class RandomUniformHypergraphSystem(BaseSystem):
         12.0
     """
 
+    _horizon = np.arange(2.0)
+
     _topics = ('network', 'hypergraph', 'random graph', 'clustering', 'percolation')
 
     def __init__(
@@ -576,10 +604,11 @@ class RandomUniformHypergraphSystem(BaseSystem):
         size: int = 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -588,10 +617,11 @@ class RandomUniformHypergraphSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

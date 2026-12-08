@@ -26,12 +26,16 @@ FIELD_CLASSES = (
 
 def _stock(interaction):
     """Return a system of one stock at 0 that the interaction relaxes."""
-    return System(elements=[Element('stock', values={'x': 0.0})], interactions=[interaction], until=1.0, dt=0.5)
+    return System(elements=[Element('stock', values={'x': 0.0})], interactions=[interaction])
 
 
 def test_relaxation_follows_the_exponential_approach():
     """Test that a constant goal and time give `goal (1 - exp(-t / time))`."""
-    trajectory = _stock(RelaxationInteraction('relax', target='stock', goal=2.0, time=0.5)).prepare().simulate()
+    trajectory = (
+        _stock(RelaxationInteraction('relax', target='stock', goal=2.0, time=0.5))
+        .prepare()
+        .simulate(np.arange(3) * 0.5)
+    )
     np.testing.assert_allclose(trajectory.get_values('stock.x'), 2.0 * (1 - np.exp(-trajectory.times / 0.5)), rtol=1e-5)
 
 
@@ -39,8 +43,8 @@ def test_relaxation_follows_the_exponential_approach():
 def test_relaxation_reads_a_number_goal_as_its_parameter(interaction_class):
     """Test that a sweep of the dotted path of a number goal changes the run, as `set_params` does."""
     system = _stock(interaction_class('relax', target='stock', goal=2.0, time=1.0))
-    dotted = sweep(system, [{'relax.goal': 2.0}, {'relax.goal': 4.0}])['score_stock.x']
-    nested = sweep(system, [{'relax__goal': 2.0}, {'relax__goal': 4.0}])['score_stock.x']
+    dotted = sweep(system, [{'relax.goal': 2.0}, {'relax.goal': 4.0}], horizon=np.arange(3) * 0.5)['score_stock.x']
+    nested = sweep(system, [{'relax__goal': 2.0}, {'relax__goal': 4.0}], horizon=np.arange(3) * 0.5)['score_stock.x']
     np.testing.assert_allclose(dotted, nested)
     assert dotted[1] == pytest.approx(2 * dotted[0])
 
@@ -48,9 +52,9 @@ def test_relaxation_reads_a_number_goal_as_its_parameter(interaction_class):
 def test_michaelis_menten_reads_a_number_vmax_as_its_parameter():
     """Test that a sweep of the dotted path of a number `vmax` changes the run, as `set_params` does."""
     uptake = MichaelisMentenInteraction('uptake', target='cell', reactants={'x': 1}, vmax=1.0, km=10.0)
-    system = System(elements=[CompartmentElement('cell', x=50.0)], interactions=[uptake], until=1.0, dt=0.5)
-    dotted = sweep(system, [{'uptake.vmax': 1.0}, {'uptake.vmax': 2.0}])['score_cell.x']
-    nested = sweep(system, [{'uptake__vmax': 1.0}, {'uptake__vmax': 2.0}])['score_cell.x']
+    system = System(elements=[CompartmentElement('cell', x=50.0)], interactions=[uptake])
+    dotted = sweep(system, [{'uptake.vmax': 1.0}, {'uptake.vmax': 2.0}], horizon=np.arange(3) * 0.5)['score_cell.x']
+    nested = sweep(system, [{'uptake__vmax': 1.0}, {'uptake__vmax': 2.0}], horizon=np.arange(3) * 0.5)['score_cell.x']
     np.testing.assert_allclose(dotted, nested)
     assert dotted[0] != pytest.approx(dotted[1])
 

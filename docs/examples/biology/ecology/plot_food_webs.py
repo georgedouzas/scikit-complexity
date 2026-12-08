@@ -21,7 +21,7 @@ SYSTEM = 'food_webs'
 
 system = FoodWebsSystem().prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(dt=0.5, observers=[observer], until=100)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.5)
 
 # %%
 # Stability of the equilibrium

@@ -9,17 +9,28 @@ from concurrent.futures import Executor
 from dataclasses import dataclass
 
 import numpy as np
-import numpy.typing as npt
 import pypesto
 import pypesto.optimize
 import pypesto.profile
+import xarray as xr
 
 from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime.types import Data
 from ..errors import ValidationError
+from ..systems import as_dataset
 from ..types import Array, check_random_state
-from ._calibration import _CalibrationObjective, _check_priors, _check_settings, _series_of, calibrate
+from ._calibration import _CalibrationObjective, _check_priors, _check_settings, _get_observations, calibrate
 from ._runs import _check_count, _check_source
-from ._utils import _check_experiment, check_executor, get_method_params, get_seeds, map_calls, set_verbosity
+from ._utils import (
+    _check_experiment,
+    build_system,
+    check_executor,
+    get_method_params,
+    get_seeds,
+    map_calls,
+    prepare_system,
+    set_verbosity,
+)
 from .types import Bounds, SystemSource
 
 METHOD_PARAMS: dict[str, dict[str, object]] = {
@@ -30,9 +41,6 @@ WEAK_FACTOR = 10.0
 VERDICTS = ('strong', 'weak', 'none')
 OPTIMIZER = 'L-BFGS-B'
 FD_STEP = 1e-5
-
-
-type Data = Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]]
 
 
 @dataclass(frozen=True)
@@ -163,7 +171,6 @@ def _get_refits(
     *,
     noise: Sequence[float],
     n_copies: int,
-    dt: float | None,
     random_state: int | np.random.Generator | None,
     executor: str | Executor,
     verbose: int,
@@ -174,15 +181,21 @@ def _get_refits(
     simulates at the data times, and is refitted from the best fit. A parameter takes its worst verdict over the levels.
     """
     fit_seed, noise_seed = get_seeds(random_state, 2)
-    best = calibrate(source, data, bounds, dt=dt, random_state=fit_seed, verbose=verbose)
-    series = _series_of(data)
+    best = calibrate(source, data, bounds, random_state=fit_seed, verbose=verbose)
+    series, observed = _get_observations(source, data, 'likelihood')
+    dataset = observed if observed is not None else xr.Dataset()
+    compared = {
+        target: name
+        for name, (target, role) in prepare_system(build_system(source, {}), dataset).bindings_.items()
+        if role == 'compare'
+    }
+    others = dataset.drop_vars(list(compared.values()))
     rng = np.random.default_rng(noise_seed)
     fit = functools.partial(
         calibrate,
         source,
         bounds=bounds,
         method_params={'initial': best.estimates},
-        dt=dt,
         random_state=fit_seed,
         verbose=verbose,
     )
@@ -190,10 +203,20 @@ def _get_refits(
     verdicts = dict.fromkeys(best.estimates, VERDICTS[0])
     for level in noise:
         copies = [
-            {
-                path: (times, best.simulated[path] * (1 + level * rng.standard_normal(times.size)))
-                for path, (times, _) in series.items()
-            }
+            xr.merge(
+                [
+                    others,
+                    as_dataset(
+                        {
+                            compared[path]: (
+                                times,
+                                best.simulated[path] * (1 + level * rng.standard_normal(times.size)),
+                            )
+                            for path, (times, _) in series.items()
+                        },
+                    ),
+                ],
+            )
             for _ in range(n_copies)
         ]
         fits = map_calls(fit, copies, executor)
@@ -213,7 +236,6 @@ def identifiability(
     *,
     method: str = 'profile',
     method_params: Mapping[str, object] | None = None,
-    dt: float | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
@@ -234,7 +256,8 @@ def identifiability(
             The system, whose clones take the parameters through `set_params`, or a factory of systems.
 
         data:
-            A mapping from state or observable path to its observed `(times, values)`.
+            The observations and forcing, any input `as_dataset` takes, such as a mapping from state or observable
+            path to its observed `(times, values)`.
 
         bounds:
             A mapping from model parameter to its `(low, high)` bounds or its SciPy prior, as `calibrate` takes them.
@@ -255,9 +278,6 @@ def identifiability(
             whose best is the best fit, 5 by default. Refits take `noise`, the relative noise levels such as 0.01 for
             1% of every value, `(0.01,)` by default, and `n_copies`, the number of noisy copies per level, 100 by
             default.
-
-        dt:
-            The time between frames, or `None` for the tuned one.
 
         random_state:
             The seed or the generator of the seeds of the start points, the runs, and the noise.
@@ -287,7 +307,7 @@ def identifiability(
     Examples:
         >>> from skcomplex.core.experiments import identifiability
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5, until=20, dt=1.0).prepare().simulate()
+        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=list(range(21)))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> identifiability(LogisticGrowthSystem(), data, {'r': (0.1, 2.0), 'K': (50.0, 500.0)}).verdicts
         {'r': 'identifiable', 'K': 'identifiable'}
@@ -311,7 +331,6 @@ def identifiability(
                 bounds,
                 noise=tuple(float(item) for item in noise),
                 n_copies=settings['n_copies'],
-                dt=dt,
                 random_state=seed,
                 executor=executor,
                 verbose=verbose,
@@ -320,5 +339,6 @@ def identifiability(
             error_msg = f'identifiability has level={settings["level"]!r}. It must lie between 0 and 1.'
             raise ValidationError(error_msg)
         _check_count('n_starts', settings['n_starts'])
-        objective = _CalibrationObjective(source, _series_of(data), _check_priors(bounds), seeds=[run_seed], dt=dt)
+        series, dataset = _get_observations(source, data, 'likelihood')
+        objective = _CalibrationObjective(source, series, _check_priors(bounds), data=dataset, seeds=[run_seed])
         return _get_profiles(objective, settings['level'], settings['n_starts'], seed)

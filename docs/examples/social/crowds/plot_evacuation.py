@@ -12,6 +12,7 @@ an S-shaped curve to the whole crowd.
 # speed. The blueprint shows the evacuated fraction, which rises from zero to one.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.solvers import KineticSolver
@@ -30,7 +31,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = EvacuationSystem()
-trajectory = system.prepare().simulate(until=20, dt=0.2, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(101) * 0.2)
 
 # %%
 # Particles against the gain and loss equations
@@ -44,10 +45,10 @@ particles = (
     system.set_params(solver=KineticSolver(n=5000))
     .set_params(random_state=0)
     .prepare()
-    .simulate(until=20, dt=0.2)
+    .simulate(horizon=np.arange(101) * 0.2)
     .get_values('evacuated')
 )
-crowded = EvacuationSystem(crowding=8.0).prepare().simulate(until=20, dt=0.2)
+crowded = EvacuationSystem(crowding=8.0).prepare().simulate(horizon=np.arange(101) * 0.2)
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(times, trajectory.get_values('evacuated'), label='gain and loss equations')
 ax.plot(times, particles, linestyle='--', label='5000 particles')

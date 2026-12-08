@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = EnergyReturnSystem(random_state=0).prepare().simulate(until=250, dt=1.0, observers=[observer])
+trajectory = EnergyReturnSystem(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(251.0))
 
 # %%
 # Three peaks

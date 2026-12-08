@@ -6,7 +6,7 @@
 import functools
 import re
 import sys
-from collections.abc import Callable, Hashable, Mapping, MutableMapping, Sequence
+from collections.abc import Hashable, Mapping, MutableMapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass
 from typing import Any, cast
@@ -16,13 +16,23 @@ import numpy.typing as npt
 
 from ..engine.problems import BaseProblem, Entry, Layout
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime.types import Data, Horizon
 from ..errors import ExperimentError, ValidationError
-from ..systems import BaseSystem
-from ._utils import build_system, check_executor, get_problem, get_seeds, map_calls, simulate_system, takes_seed
+from ..systems import BaseSystem, as_dataset
+from ._utils import (
+    build_system,
+    check_executor,
+    get_problem,
+    get_seeds,
+    map_calls,
+    prepare_system,
+    simulate_system,
+    takes_seed,
+)
 from .types import Row, Scorer, Scoring, SystemSource
 
 TIME_TOLERANCE = 1e-12
-SCENARIO_SETTINGS = ('overrides', 'schedule', 'system')
+SCENARIO_SETTINGS = ('overrides', 'data', 'system')
 INDEXED_PATH = re.compile(r'(?P<base>[^\[\]]+)\[(?P<index>[^\[\]]*)\]')
 
 
@@ -33,13 +43,13 @@ type Prepared = MutableMapping[Hashable, BaseSystem]
 class _Scenario:
     """A named variant of a system, built by `compare_scenarios`.
 
-    `overrides` maps a name `set_params` takes, or a dotted path, to its value before the run, `schedule` holds the
-    changes `(time, dotted parameter path, value)` during the run, and `system` replaces the system, or is `None`.
+    `overrides` maps a name `set_params` takes, or a dotted path, to its value before the run, `data` holds the drivers
+    of the run that `simulate` takes, and `system` replaces the system, or is `None`.
     """
 
     name: str = 'baseline'
     overrides: Mapping[str, object] | None = None
-    schedule: Sequence[tuple[float, str, object]] = ()
+    data: Data | None = None
     system: BaseSystem | None = None
 
 
@@ -60,11 +70,11 @@ class _Task:
         random_state:
             The seed of the replicate of the run.
 
-        until:
-            The end time of the run, or `None` for the tuned end time of the system.
+        horizon:
+            The end time or the frame times of the run, or `None` for the tuned horizon of the system.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+        data:
+            The history of the run that `prepare` takes, or `None` for none.
 
         scoring:
             The scorers of the run by name, or none for the last value of every observable or state.
@@ -74,8 +84,8 @@ class _Task:
     row: Row
     scenario: _Scenario
     random_state: int
-    until: float | None
-    dt: float | None
+    horizon: Horizon | None
+    data: Data | None
     scoring: tuple[tuple[str, Scorer], ...]
 
 
@@ -478,88 +488,15 @@ def _split_paths(
     return states, parameters
 
 
-def _step_function(
-    initial: npt.ArrayLike,
-    changes: Sequence[tuple[float, npt.ArrayLike]],
-) -> Callable[[float], npt.ArrayLike]:
-    """Return the step function of time of a series of changes.
-
-    It takes the value of the last change at or before a time, else the initial value.
-
-    Args:
-        initial:
-            The value before the first change.
-
-        changes:
-            The pairs of time and value, sorted by time.
-
-    Returns:
-        function:
-            The step function of time.
-    """
-
-    def value_at(time: float) -> npt.ArrayLike:
-        due = [value for start, value in changes if start <= time + TIME_TOLERANCE]
-        return due[-1] if due else initial
-
-    return value_at
-
-
-def _schedule(
-    problem: BaseProblem,
-    scenario: _Scenario,
-    parameters: Mapping[str, object],
-) -> dict[str, Callable[[float], npt.ArrayLike]]:
-    """Return every parameter a run fixes or a scenario changes as a function of time.
-
-    `simulate` reads these functions. A parameter given by dotted path keeps its value for the whole run. Before its
-    first change a scheduled parameter keeps its value, and every change holds from the first frame at or after its
-    time.
-
-    Args:
-        problem:
-            The compiled problem of the system.
-
-        scenario:
-            The scenario.
-
-        parameters:
-            The values of the run by dotted parameter path.
-
-    Returns:
-        schedule:
-            The function of time of every parameter by dotted path.
-    """
-    functions = {path: _step_function(np.asarray(value), []) for path, value in parameters.items()}
-    ordered = sorted(scenario.schedule, key=lambda change: change[0])
-    for path in dict.fromkeys(name for _, name, _ in ordered):
-        if path in parameters:
-            initial = np.asarray(parameters[path])
-        else:
-            layout, vector = (
-                (problem.states, problem.initial_state)
-                if path in problem.adaptive_parameters
-                else (problem.parameters, problem.initial_parameters)
-            )
-            try:
-                entry, indices = layout.locate(path)
-                initial = entry.decode(vector[indices]).reshape(entry.shape)
-            except KeyError:
-                initial = np.full((), np.nan)
-        changes = [(time, np.asarray(value)) for time, name, value in ordered if name == path]
-        functions[path] = _step_function(initial, changes)
-    return functions
-
-
 def _simulate_task(task: _Task, prepared: Prepared) -> TrajectoryResult:
     """Return the trajectory of one task.
 
-    Names without a dot are parameters, set on a clone of the system with `set_params` or passed to the factory, such
-    as the model parameter `r` or the nested name `growth__r`. Dotted paths of states replace initial values, and dotted
-    paths of parameters keep their value for the whole run. The seed of the replicate seeds the run unless the row sets
-    `random_state` itself. The runs of one structure, the source, the parameters, and the seed of a system that takes
-    one, share one prepared system and differ only by dotted paths. Arrays are written
-    in full in the key of a structure, so two arrays that differ never share one.
+    Names without a dot are parameters, set on a clone of the system with `set_params` or passed to the factory, such as
+    the model parameter `r` or the nested name `growth__r`. Dotted paths of states are start data of `prepare`, and
+    dotted paths of parameters drive the run with their value from the start. The seed of the replicate seeds the run
+    unless the row sets `random_state` itself. The runs of one structure, the source, the parameters, and the seed of a
+    system that takes one, share one prepared system and differ only by dotted paths. Arrays are written in full in the
+    key of a structure, so two arrays that differ never share one.
 
     Args:
         task:
@@ -583,21 +520,15 @@ def _simulate_task(task: _Task, prepared: Prepared) -> TrajectoryResult:
     if key not in prepared:
         prepared[key] = system.prepare()
     system = prepared[key]
-    initial_state, schedule = None, None
-    if paths or task.scenario.schedule:
-        problem = get_problem(system)
-        states, parameters = _split_paths(problem, paths, system.initial_state_)
-        functions = _schedule(problem, task.scenario, parameters)
-        initial_state = {**(system.initial_state_ or {}), **states} if states else None
-        schedule = {**(system.schedule or {}), **functions} if functions else None
-    return simulate_system(
-        system,
-        task.until,
-        dt=task.dt,
-        random_state=seed,
-        initial_state=initial_state,
-        schedule=schedule,
+    history: dict[str, object] = (
+        {str(name): value for name, value in as_dataset(task.data).data_vars.items()} if task.data is not None else {}
     )
+    if paths:
+        states, parameters = _split_paths(get_problem(system), paths, system.initial_state_)
+        history |= {**states, **parameters}
+    if history:
+        system = prepare_system(system, history)
+    return simulate_system(system, task.horizon, data=task.scenario.data, random_state=seed)
 
 
 def _run_task(task: _Task, prepared: Prepared) -> dict[str, Any]:
@@ -624,8 +555,8 @@ def _run_experiment(
     replicates: int,
     *,
     scoring: Scoring | None,
-    until: float | None,
-    dt: float | None,
+    horizon: Horizon | None,
+    data: Data | None,
     random_state: int | np.random.Generator | None,
     executor: str | Executor,
 ) -> dict[str, Any]:
@@ -652,11 +583,11 @@ def _run_experiment(
         scoring:
             The scorers by name, or `None` for the last value of every observable or state.
 
-        until:
-            The end time of every run, or `None` for the tuned one.
+        horizon:
+            The end time or the frame times of every run, or `None` for the tuned horizon of the system.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+        data:
+            The history every run is prepared with, or `None` for none.
 
         random_state:
             The seed or the generator of the seeds of the replicates.
@@ -683,7 +614,8 @@ def _run_experiment(
     seeds = get_seeds(random_state, replicates)
     runs = [(row, scenario, replicate) for row in rows for scenario in scenarios for replicate in range(replicates)]
     tasks = [
-        _Task(system, dict(row), scenario, seeds[replicate], until, dt, scorers) for row, scenario, replicate in runs
+        _Task(system, dict(row), scenario, seeds[replicate], horizon, data, scorers)
+        for row, scenario, replicate in runs
     ]
     scores = map_calls(functools.partial(_run_task, prepared={}), tasks, executor)
     result: dict[str, Any] = {'params': [task.row for task in tasks]}

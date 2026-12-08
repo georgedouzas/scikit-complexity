@@ -22,7 +22,7 @@ def _amplitude(r):
     field = PhaseFieldElement('cells', phi=phi, space=space)
     energy = SwiftHohenbergEnergyInteraction('energy', target='cells', state='phi', r=r)
     system = System(elements=[field], interactions=[energy], solver=SplitSolver(method='etdrk4', dt=0.1))
-    trajectory = system.prepare().simulate(until=60.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(61.0))
     return np.abs(trajectory.get_values('cells.phi')[-1]).max()
 
 
@@ -49,7 +49,7 @@ def test_uniform_amplitude_turns_on_the_limit_cycle():
     medium = GinzburgLandauElement('medium', u=np.ones(16), v=np.zeros(16), space=space)
     dynamics = GinzburgLandauInteraction('dynamics', target='medium', c=-1.5)
     system = System(elements=[medium], interactions=[dynamics], solver=SplitSolver(method='etdrk4', dt=0.01))
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     u, v = trajectory.get_values('medium.u')[-1], trajectory.get_values('medium.v')[-1]
     np.testing.assert_allclose(u**2 + v**2, 1.0, atol=1e-8)
     np.testing.assert_allclose(np.arctan2(v, u), 1.5, atol=1e-6)

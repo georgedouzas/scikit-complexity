@@ -79,6 +79,8 @@ class GrayScottSystem(ReactionDiffusionSystem):
     diffuse. The substrate is `cells.u` and the activator `cells.v`. The interaction `flow` holds the feed rate `F`,
     since the feed and the washouts of both species run at it, and the decay holds the kill rate `k`.
 
+    `simulate()` runs to time 2000 in frames 20 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -101,17 +103,21 @@ class GrayScottSystem(ReactionDiffusionSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -136,6 +142,8 @@ class GrayScottSystem(ReactionDiffusionSystem):
         >>> GrayScottSystem(shape=(32, 32), F=0.04).prepare().system_.get_params()['flow__F']
         0.04
     """
+
+    _horizon = np.arange(101) * 20.0
 
     _topics = ('field', 'reaction-diffusion', 'self-replication', 'pde')
 
@@ -169,10 +177,11 @@ class GrayScottSystem(ReactionDiffusionSystem):
         k: float = 0.065,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2000.0,
-        dt: float | None = 20.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = GRAY_SCOTT_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -182,10 +191,11 @@ class GrayScottSystem(ReactionDiffusionSystem):
             element='cells',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -243,6 +253,8 @@ class BrusselatorSystem(BaseSystem):
     `reactor.v`. On a periodic lattice both intermediates diffuse, so small noise around the steady state grows into a
     Turing pattern when `v` diffuses fast enough, and the concentrations are `cells.u` and `cells.v`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the periodic lattice, or `None` for one well-mixed reactor.
@@ -271,17 +283,21 @@ class BrusselatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -310,6 +326,8 @@ class BrusselatorSystem(BaseSystem):
         >>> BrusselatorSystem(shape=None, u=1.0, v=1.0).prepare().system_.elements[0].label
         'reactor'
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('ode', 'field', 'reaction-diffusion', 'Turing', 'oscillation', 'limit cycle', 'autocatalysis', 'pde')
 
@@ -351,10 +369,11 @@ class BrusselatorSystem(BaseSystem):
         v: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = BRUSSELATOR_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -363,10 +382,11 @@ class BrusselatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -417,6 +437,8 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
     The steady state `u = a + b`, `v = b / (a + b)^2` is stable without diffusion and unstable to perturbations of a
     band of wavelengths with it. The concentrations are `cells.u` and `cells.v`.
 
+    `simulate()` runs to time 200 in frames 5 apart by default.
+
     Args:
         shape:
             The number of sites along every dimension of the periodic lattice.
@@ -442,17 +464,21 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -479,6 +505,8 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         40.0
     """
 
+    _horizon = np.arange(41) * 5.0
+
     _topics = ('field', 'reaction-diffusion', 'Turing', 'pde')
 
     def __init__(
@@ -492,10 +520,11 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         spacing: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SCHNAKENBERG_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -505,10 +534,11 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
             element='cells',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

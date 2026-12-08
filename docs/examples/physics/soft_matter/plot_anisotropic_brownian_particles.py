@@ -18,7 +18,7 @@ from skcomplex.systems.physics.soft_matter import AnisotropicBrownianParticlesSy
 SYSTEM = 'anisotropic_brownian_particles'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-simulation = AnisotropicBrownianParticlesSystem(random_state=0).prepare().simulate(until=10, observers=[observer])
+simulation = AnisotropicBrownianParticlesSystem(random_state=0).prepare().simulate(observers=[observer], horizon=10)
 
 # %%
 # Rotation and anisotropy
@@ -28,7 +28,7 @@ simulation = AnisotropicBrownianParticlesSystem(random_state=0).prepare().simula
 # shrink as the axis turns, towards the mean coefficient `(D_par + 2 D_perp) / 3`.
 
 ellipsoids = AnisotropicBrownianParticlesSystem(D_par=1.5, D_perp=0.5, D_r=0.5, random_state=0).prepare()
-trajectory = ellipsoids.simulate(until=10)
+trajectory = ellipsoids.simulate(horizon=10)
 times = np.asarray(trajectory.times)
 axes = np.stack([np.asarray(trajectory.get_values(f'particles.u{name}')) for name in 'xyz'], axis=-1)
 positions = np.stack([np.asarray(trajectory.get_values(f'particles.{name}')) for name in 'xyz'], axis=-1)

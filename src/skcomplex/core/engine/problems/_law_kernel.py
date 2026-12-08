@@ -118,7 +118,7 @@ class _Output:
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> kernel = LogisticGrowthSystem(until=0).prepare().simulate().problem.jacobian.kernels[0]
+        >>> kernel = LogisticGrowthSystem().prepare().simulate(horizon=0).problem.jacobian.kernels[0]
         >>> kernel.outputs[0].expression
         -r_growth*x_population*(x_population/K_growth - 1)
     """
@@ -243,7 +243,7 @@ class LawKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> kernel = LogisticGrowthSystem(until=0).prepare().simulate().problem.jacobian.kernels[0]
+        >>> kernel = LogisticGrowthSystem().prepare().simulate(horizon=0).problem.jacobian.kernels[0]
         >>> kernel.owner, kernel.names['target.x']
         ('growth', 'population.x')
     """

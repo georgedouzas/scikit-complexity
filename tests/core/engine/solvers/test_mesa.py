@@ -116,9 +116,9 @@ def _read_neighbours(agent, system):
     PROBED.append((agent.id, system.dimensions, len(agent.get_neighbors(2.0)), len(agent.get_neighbors(4.0))))
 
 
-def _simulate(system, until=0, random_state=0):
+def _simulate(system, horizon=0, random_state=0):
     """Return the trajectory of a system on the Mesa solver."""
-    return system.set_params(solver=MesaSolver()).set_params(random_state=random_state).prepare().simulate(until=until)
+    return system.set_params(solver=MesaSolver()).set_params(random_state=random_state).prepare().simulate(horizon)
 
 
 def _concave_polygon():
@@ -207,9 +207,9 @@ def test_get_parameter_reads_one_number_of_a_sequence_argument():
         elements=[Element('agents', values={'wealth': 1.0}, n_members=2)],
         interactions=[Pay('pay', target='agents')],
     )
-    assert system.prepare().simulate(until=1).get_agents('agents', 1).values['wealth'].tolist() == [0.75, 0.75]
+    assert system.prepare().simulate(horizon=1).get_agents('agents', 1).values['wealth'].tolist() == [0.75, 0.75]
     system.set_params(pay__fees=(0.5, 0.25))
-    assert system.prepare().simulate(until=1).get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.5]
+    assert system.prepare().simulate(horizon=1).get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.5]
 
 
 class Tax(Interaction):
@@ -242,9 +242,9 @@ def _taxed_system(source='give', params=None):
 def test_get_parameter_reads_a_parameter_of_another_interaction():
     """Test that a rule reads `<label>.<name>` of another interaction of its system, also after `set_params`."""
     system = _taxed_system()
-    assert system.prepare().simulate(until=1).get_agents('town/agents', 1).values['wealth'].tolist() == [0.75, 0.75]
+    assert system.prepare().simulate(horizon=1).get_agents('town/agents', 1).values['wealth'].tolist() == [0.75, 0.75]
     system.set_params(town__give__transfer=0.5)
-    assert system.prepare().simulate(until=1).get_agents('town/agents', 1).values['wealth'].tolist() == [0.5, 0.5]
+    assert system.prepare().simulate(horizon=1).get_agents('town/agents', 1).values['wealth'].tolist() == [0.5, 0.5]
 
 
 @pytest.mark.parametrize(
@@ -257,7 +257,7 @@ def test_get_parameter_reads_a_parameter_of_another_interaction():
 def test_get_parameter_raises_label_error_for_unknown_labels(source, params, message):
     """Test that a rule reading a label or a parameter no interaction of its system has raises a `LabelError`."""
     with pytest.raises(LabelError, match=message):
-        _taxed_system(source, params).prepare().simulate(until=1)
+        _taxed_system(source, params).prepare().simulate(horizon=1)
 
 
 class Levy(Interaction):
@@ -307,11 +307,11 @@ def _levied_system(fee, breed=False):
 def test_get_parameter_reads_the_value_of_one_agent():
     """Test that rules and group observables read the value per member of every agent, also after `set_params`."""
     system = _levied_system([0.25, 0.5])
-    trajectory = system.prepare().simulate(until=1)
+    trajectory = system.prepare().simulate(horizon=1)
     assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.75, 0.5]
     assert trajectory.get_values('paid')[1] == pytest.approx(1.5)
     system.set_params(levy__fee=[0.5, 0.125])
-    trajectory = system.prepare().simulate(until=1)
+    trajectory = system.prepare().simulate(horizon=1)
     assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.875]
     assert trajectory.get_values('paid')[1] == pytest.approx(1.25)
 
@@ -331,9 +331,9 @@ def test_get_parameter_reads_the_vector_of_one_agent_from_an_entry_of_params():
         laws=lambda s: [UpdateLaw(s.target, _pay_taxes)],
     )
     system = System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[taxes])
-    trajectory = system.prepare().simulate(until=1)
+    trajectory = system.prepare().simulate(horizon=1)
     assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.5]
-    trajectory = system.set_params(taxes__taxes=np.zeros((2, 2))).prepare().simulate(until=1)
+    trajectory = system.set_params(taxes__taxes=np.zeros((2, 2))).prepare().simulate(horizon=1)
     assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [1.0, 1.0]
 
 
@@ -355,13 +355,13 @@ def test_get_parameter_raises_for_a_vector_per_member_with_no_index():
     )
     system = System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[taxes])
     with pytest.raises(SimulationError, match=r'Read one of them for the agent as taxes\[j\], with j below 2'):
-        system.prepare().simulate(until=1)
+        system.prepare().simulate(horizon=1)
 
 
 def test_get_parameter_raises_for_an_agent_created_during_the_run():
     """Test that reading a value per member of an agent the group does not start with raises a `SimulationError`."""
     with pytest.raises(SimulationError, match=r'holds one value per starting member of agents'):
-        _levied_system([0.25, 0.5], breed=True).prepare().simulate(until=2)
+        _levied_system([0.25, 0.5], breed=True).prepare().simulate(horizon=2)
 
 
 def _raise_first_fee(agent, system):
@@ -392,7 +392,7 @@ def _fee_system(rule):
 
 def test_set_parameter_sets_the_value_of_one_agent():
     """Test that a rule sets the value per member of one agent, which it reads from then on, and the other keeps."""
-    trajectory = _fee_system(_raise_first_fee).prepare().simulate(until=2)
+    trajectory = _fee_system(_raise_first_fee).prepare().simulate(horizon=2)
     assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.75]
     assert trajectory.get_agents('agents', 2).values['wealth'].tolist() == [0.0, 0.5]
 
@@ -400,7 +400,7 @@ def test_set_parameter_sets_the_value_of_one_agent():
 def test_set_parameter_raises_for_an_agent_created_during_the_run():
     """Test that setting a value per member of an agent the group does not start with raises a `SimulationError`."""
     with pytest.raises(SimulationError, match=r'has no entry among the starting members of that group'):
-        _fee_system(_breed_and_set_fee).prepare().simulate(until=2)
+        _fee_system(_breed_and_set_fee).prepare().simulate(horizon=2)
 
 
 class Culler(Interaction):
@@ -451,7 +451,7 @@ def test_elements_without_laws_are_passive_agents():
         interactions=[_rule('buy', 'shoppers', _buy, stalls='stalls')],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=2)
+    trajectory = system.prepare().simulate(horizon=2)
     assert [trajectory.get_agents('stalls', frame).values['stock'].tolist() for frame in (1, 2)] == [[1.0], [0.0]]
 
 
@@ -476,7 +476,7 @@ def test_rules_mixed_with_rates_raise_error():
 
 def test_agents_are_born_every_step():
     """Test that one offspring per agent per step gives 10, 20, 40, and 80 agents."""
-    trajectory = _breeders(10).prepare().simulate(until=3)
+    trajectory = _breeders(10).prepare().simulate(horizon=3)
     assert trajectory.get_values('herd.count').tolist() == [10.0, 20.0, 40.0, 80.0]
     assert len(trajectory.get_agents('herd', 3).ids) == 80
 
@@ -485,7 +485,7 @@ def test_system_rules_remove_agents():
     """Test that an interaction rule removes agents and frames report the agents alive."""
     walkers, wander = _walkers(5, LatticeSpace((5, 5), boundary='fixed'))
     system = System(elements=[walkers], interactions=[wander, Culler('cull', target='walkers')], random_state=0)
-    trajectory = system.prepare().simulate(until=3)
+    trajectory = system.prepare().simulate(horizon=3)
     assert trajectory.get_values('walkers.count').tolist() == [5.0, 4.0, 3.0, 2.0]
     assert 1 not in trajectory.get_agents('walkers', 1).ids.tolist()
 
@@ -495,14 +495,14 @@ def test_grid_neighbours(metric, expected):
     """Test that an agent in the middle of a 10 by 10 grid has 8 Moore or 4 von Neumann neighbouring cells."""
     space = LatticeSpace((10, 10), boundary='fixed', metric=metric)
     probe, rule = _probes('probe', 1, space, x=5, y=5)
-    snapshot = System(elements=[probe], interactions=[rule]).prepare().simulate(until=1).get_agents('probe', 1)
+    snapshot = System(elements=[probe], interactions=[rule]).prepare().simulate(horizon=1).get_agents('probe', 1)
     assert snapshot.values['cells'].tolist() == [expected]
 
 
 def test_network_neighbours_follow_edges():
     """Test that agents on a cycle network see their two neighbours."""
     nodes, rule = _probes('nodes', 6, NetworkSpace(nx.cycle_graph(6)))
-    snapshot = System(elements=[nodes], interactions=[rule]).prepare().simulate(until=1).get_agents('nodes', 1)
+    snapshot = System(elements=[nodes], interactions=[rule]).prepare().simulate(horizon=1).get_agents('nodes', 1)
     assert snapshot.values['near'].tolist() == [2.0] * 6
     assert sorted(snapshot.locations.tolist()) == list(range(6))
 
@@ -513,7 +513,7 @@ def test_continuous_neighbours_within_radius():
     values = {'near': 0.0, 'radius': 1.0, 'x': [1.0, 1.5, 8.0], 'y': [1.0, 1.0, 8.0]}
     drifters = Element('drifters', values=values, n_members=3, space=space)
     system = System(elements=[drifters], interactions=[_rule('count', 'drifters', _count_near)])
-    snapshot = system.prepare().simulate(until=1).get_agents('drifters', 1)
+    snapshot = system.prepare().simulate(horizon=1).get_agents('drifters', 1)
     assert snapshot.values['near'].tolist() == [1.0, 1.0, 0.0]
 
 
@@ -523,7 +523,7 @@ def test_continuous_neighbours_of_a_delaunay_triangulation():
     values = {'near': 0.0, 'x': [2.0, 6.0, 6.0, 2.0, 4.0], 'y': [2.0, 2.0, 6.0, 6.0, 4.0]}
     cells = Element('cells', values=values, n_members=5, space=space)
     system = System(elements=[cells], interactions=[_rule('count', 'cells', _count_triangulated)])
-    snapshot = system.prepare().simulate(until=1).get_agents('cells', 1)
+    snapshot = system.prepare().simulate(horizon=1).get_agents('cells', 1)
     assert snapshot.values['near'].tolist() == [3.0, 3.0, 3.0, 3.0, 4.0]
 
 
@@ -532,7 +532,7 @@ def test_agent_runs_are_reproducible():
     runs = []
     for _ in range(2):
         walkers, wander = _walkers(5, LatticeSpace((10, 10), boundary='fixed'))
-        runs.append(System(elements=[walkers], interactions=[wander], random_state=0).prepare().simulate(until=5))
+        runs.append(System(elements=[walkers], interactions=[wander], random_state=0).prepare().simulate(horizon=5))
     first, second = (run.get_agents('walkers', 5) for run in runs)
     assert np.array_equal(first.locations, second.locations)
     assert first.values['moves'].tolist() == [5.0] * 5
@@ -540,13 +540,13 @@ def test_agent_runs_are_reproducible():
 
 def test_agent_frames_use_integer_steps():
     """Test that agent-based systems reject a non-integer frame duration."""
-    with pytest.raises(ValidationError, match='positive integer'):
-        _breeders(2).prepare().simulate(until=1, dt=0.5)
+    with pytest.raises(ValidationError, match=r'0\.5, which is not a whole step'):
+        _breeders(2).prepare().simulate(horizon=np.arange(3) * 0.5)
 
 
 def test_boltzmann_wealth_keeps_wealth():
     """Test that the Boltzmann wealth system as an ordinary system keeps its total wealth and its agents' ids."""
-    trajectory = _money_system().set_params(random_state=0).prepare().simulate(until=100)
+    trajectory = _money_system().set_params(random_state=0).prepare().simulate(horizon=100)
     totals = {int(trajectory.get_agents('agents', frame).values['wealth'].sum()) for frame in range(101)}
     assert totals == {50}
     assert trajectory.get_agents('agents', 5).ids.tolist() == list(range(1, 51))
@@ -554,8 +554,8 @@ def test_boltzmann_wealth_keeps_wealth():
 
 def test_agent_parameter_changes_live():
     """Test that a parameter update reaches the rules of the agents."""
-    schedule = {'give.transfer': lambda t: 1.0 if t < 5 else 0.0}
-    trajectory = _money_system().set_params(random_state=0).prepare().simulate(until=10, schedule=schedule)
+    data = {'give.transfer': (np.array([0.0, 5.0]), np.array([1.0, 0.0]))}
+    trajectory = _money_system().set_params(random_state=0).prepare().simulate(10, data=data)
     frames = [trajectory.get_agents('agents', frame).values['wealth'] for frame in (7, 10)]
     assert np.array_equal(*frames)
 
@@ -618,7 +618,7 @@ class Census(Interaction):
         )
 
 
-def _census(looked_up='counted', space=None, schedule=None):
+def _census(looked_up='counted', space=None, data=None):
     """Return the records of a census of two groups of 42 and 43 agents nested in the subsystem `farm`."""
     SEEN.clear()
     farm = System(
@@ -631,13 +631,13 @@ def _census(looked_up='counted', space=None, schedule=None):
         ],
     )
     system = System(systems=[farm], space=space, random_state=0)
-    trajectory = system.prepare().simulate(until=3, schedule=schedule)
+    trajectory = system.prepare().simulate(3, data=data)
     return trajectory, list(SEEN)
 
 
 def test_rule_reads_parameter_of_nested_owner():
     """Test that a nested interaction reads its own parameter by name, also after a live update."""
-    _, records = _census(schedule={'farm/census.threshold': lambda t: 0.9 if t < 2 else 0.5})
+    _, records = _census(data={'farm/census.threshold': (np.array([0.0, 2.0]), np.array([0.9, 0.5]))})
     assert [record['threshold'] for record in records] == [0.9, 0.9, 0.5]
 
 
@@ -760,7 +760,7 @@ def _clocks(size, space=None, **values):
 
 def test_rules_read_system_time():
     """Test that rules read the system time k during the step that produces frame k."""
-    trajectory = _clocks(2).prepare().simulate(until=3)
+    trajectory = _clocks(2).prepare().simulate(horizon=3)
     assert [trajectory.get_agents('clocks', step).values['seen'].tolist() for step in (1, 2, 3)] == [
         [1.0, 1.0],
         [2.0, 2.0],
@@ -771,7 +771,7 @@ def test_rules_read_system_time():
 def test_one_agent_takes_one_entry_values():
     """Test that a group of one agent reads a one-entry position and a one-entry value as its own."""
     system = _clocks(1, LatticeSpace((5, 5), boundary='fixed'), n=[3.0], x=[1], y=[1])
-    snapshot = system.prepare().simulate(until=0).get_agents('clocks', 0)
+    snapshot = system.prepare().simulate(horizon=0).get_agents('clocks', 0)
     assert snapshot.locations.tolist() == [[1, 1]]
     assert snapshot.values['n'].tolist() == [3.0]
 
@@ -802,7 +802,7 @@ def test_agent_views_read_and_set_states_as_properties():
     UNDECLARED.clear()
     foragers = Element('foragers', values={'food': 0.0}, n_members=2)
     system = System(elements=[foragers], interactions=[_rule('forage', 'foragers', _forage)], random_state=0)
-    trajectory = system.prepare().simulate(until=3, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(4.0))
     assert trajectory.get_agents('foragers', 3).values['food'].tolist() == [3.0, 3.0]
     assert UNDECLARED
     assert all(UNDECLARED)
@@ -818,7 +818,7 @@ def test_memory_window():
     """Agents remember the last values of a value given with its oldest past value."""
     savers = Element('savers', values={'money': 0.0, 'money[-3]': 0.0, 'seen': 0.0}, n_members=2)
     system = System(elements=[savers], interactions=[_rule('save', 'savers', _save)], random_state=0)
-    trajectory = system.prepare().simulate(until=5)
+    trajectory = system.prepare().simulate(horizon=5)
     assert trajectory.get_agents('savers', 5).values['seen'].tolist() == [3.0, 3.0]
 
 
@@ -858,7 +858,7 @@ def _accounts(stall, stalls=None):
 
 def test_reference_states_name_members_of_another_group_by_id():
     """Test that initial positions in the referenced group become ids that `referenced` resolves to the members."""
-    trajectory = _accounts([1, -1, 0], [5.0, 7.0]).set_params(random_state=0).prepare().simulate(until=1)
+    trajectory = _accounts([1, -1, 0], [5.0, 7.0]).set_params(random_state=0).prepare().simulate(horizon=1)
     snapshot = trajectory.get_agents('accounts', 1)
     assert snapshot.values['seen'].tolist() == [7.0, -1.0, 5.0]
     assert snapshot.values['stall'].tolist() == [2.0, -1.0, 1.0]
@@ -866,7 +866,7 @@ def test_reference_states_name_members_of_another_group_by_id():
 
 def test_reference_to_a_group_the_system_lacks_names_no_member():
     """Test that a reference state names no member when the system has no referenced group."""
-    snapshot = _accounts([-1, -1]).set_params(random_state=0).prepare().simulate(until=1).get_agents('accounts', 1)
+    snapshot = _accounts([-1, -1]).set_params(random_state=0).prepare().simulate(horizon=1).get_agents('accounts', 1)
     assert snapshot.values['seen'].tolist() == [-1.0, -1.0]
 
 
@@ -892,7 +892,7 @@ def test_created_agent_takes_the_coordinates_of_its_location():
     """Test that an agent created at a cell without its positions takes the coordinates of that cell."""
     cells = Element('cells', values={'x': 0, 'y': 1, 'mass': 2.0}, n_members=1, space=LatticeSpace((5, 5)))
     system = System(elements=[cells], interactions=[Budding('budding')], random_state=0).prepare()
-    snapshot = system.simulate(until=1).get_agents('cells', 1)
+    snapshot = system.simulate(horizon=1).get_agents('cells', 1)
     assert snapshot.values['x'].tolist() == [0, 3]
     assert snapshot.values['y'].tolist() == [1, 4]
 
@@ -918,7 +918,7 @@ def test_agents_on_a_network_start_at_the_node_their_value_gives_and_move_by_cha
     """Test that more walkers than towns start at the towns their values `node` name and hop along the ring."""
     ring = NetworkSpace(nx.cycle_graph(TOWNS))
     walkers = Element('walkers', values={'node': ['Bree', 'Bree', 'Dale', 'Esgaroth']}, n_members=4, space=ring)
-    trajectory = System(elements=[walkers], interactions=[Hop('hop')], space=ring).prepare().simulate(until=1)
+    trajectory = System(elements=[walkers], interactions=[Hop('hop')], space=ring).prepare().simulate(horizon=1)
     assert trajectory.get_agents('walkers', 0).locations.tolist() == ['Bree', 'Bree', 'Dale', 'Esgaroth']
     assert trajectory.get_agents('walkers', 1).locations.tolist() == ['Dale', 'Dale', 'Esgaroth', 'Bree']
     assert trajectory.get_agents('walkers', 1).values['node'].tolist() == ['Dale', 'Dale', 'Esgaroth', 'Bree']
@@ -929,7 +929,7 @@ def test_initial_state_places_agents_on_the_nodes_it_names():
     ring = NetworkSpace(nx.cycle_graph(TOWNS))
     walkers = Element('walkers', values={'node': ['Bree', 'Bree', 'Dale', 'Esgaroth']}, n_members=4, space=ring)
     system = System(elements=[walkers], interactions=[Hop('hop')], space=ring).prepare()
-    trajectory = system.simulate(until=1, initial_state={'walkers.node': ['Dale', 'Esgaroth', 'Esgaroth', 'Bree']})
+    trajectory = system.prepare({'walkers.node': ['Dale', 'Esgaroth', 'Esgaroth', 'Bree']}).simulate(horizon=1)
     assert trajectory.get_agents('walkers', 0).locations.tolist() == ['Dale', 'Esgaroth', 'Esgaroth', 'Bree']
     assert trajectory.get_agents('walkers', 1).locations.tolist() == ['Esgaroth', 'Bree', 'Bree', 'Dale']
 
@@ -938,14 +938,14 @@ def test_initial_state_places_agents_on_the_cells_it_names():
     """Test that the initial states of the coordinates place the walkers of a lattice on the cells they name."""
     walkers, wander = _walkers(3, LatticeSpace((5, 5), boundary='fixed'), x=0, y=0)
     system = System(elements=[walkers], interactions=[wander]).prepare()
-    first = system.simulate(until=0, initial_state={'walkers.x': [1, 2, 3], 'walkers.y': 4}).get_agents('walkers', 0)
+    first = system.prepare({'walkers.x': [1, 2, 3], 'walkers.y': 4}).simulate(horizon=0).get_agents('walkers', 0)
     assert first.locations.tolist() == [[1, 4], [2, 4], [3, 4]]
 
 
 def test_reference_beyond_the_referenced_group_raises():
     """Test that an initial position beyond the members of the referenced group raises an error."""
     with pytest.raises(SimulationError, match='position 3'):
-        _accounts([3], [3.0]).set_params(random_state=0).prepare().simulate(until=1)
+        _accounts([3], [3.0]).set_params(random_state=0).prepare().simulate(horizon=1)
 
 
 def test_memory_of_unremembered_state_raises():
@@ -956,7 +956,7 @@ def test_memory_of_unremembered_state_raises():
         interactions=[_rule('read', 'agents', lambda agent, system: agent.get_lags('money'))],
     )
     with pytest.raises(KeyError, match='remember'):
-        system.prepare().simulate(until=1)
+        system.prepare().simulate(horizon=1)
 
 
 def _tick(agent, system):
@@ -991,7 +991,7 @@ def test_member_rules_run_in_the_activation_of_every_member_after_its_first_rule
         interactions=[_rule('tick', 'tickers', _tick), Echo('echo', target='tickers')],
         random_state=0,
     )
-    system.prepare().simulate(until=2)
+    system.prepare().simulate(horizon=2)
     assert len(LOG) == 20
     for first, second in zip(LOG[::2], LOG[1::2], strict=True):
         assert (first[0], second) == ('element', ('member 2.0', first[1]))
@@ -1023,7 +1023,9 @@ def _stepped(
     observables: tuple[Observable, ...] = (),
 ) -> MesaSolver:
     """Return the agent-based solver of a system after it stepped one unit of time at a time until a time."""
-    problem = system.set_params(random_state=random_state, observables=observables).prepare().simulate(until=0).problem
+    problem = (
+        system.set_params(random_state=random_state, observables=observables).prepare().simulate(horizon=0).problem
+    )
     solver = system.solver if isinstance(system.solver, MesaSolver) else MesaSolver()
     solver = solver.prepare(dataclasses.replace(problem, random_state=random_state, until=until))
     state, parameters = solver.initial_state_, problem.initial_parameters
@@ -1049,7 +1051,7 @@ def _visits(visits: float) -> dict:
 
 def test_visits_draw_agents_with_replacement():
     """Test that a phase of visits activates agents drawn with replacement, visits times the size of the group."""
-    trajectory = _visited_system(_visits(2.5)).set_params(random_state=0).prepare().simulate(until=4)
+    trajectory = _visited_system(_visits(2.5)).set_params(random_state=0).prepare().simulate(horizon=4)
     visits = trajectory.get_agents('visited', 4).values['visits']
     assert visits.sum() == 40
     assert len(set(visits.tolist())) > 1
@@ -1130,7 +1132,7 @@ def _weight_of(agent: VisitedView) -> float:
 def test_observables_read_agent_views():
     """Test that an observable of an agent group reads the views of its agents, with the parameters of the group."""
     observables = [Observable('weights', group='visited', expression=_weight_of, kind='sum')]
-    trajectory = _visited_system(_visits(1.0)).set_params(observables=observables).prepare().simulate(until=1)
+    trajectory = _visited_system(_visits(1.0)).set_params(observables=observables).prepare().simulate(horizon=1)
     assert trajectory.get_values('weights').tolist() == [8.0, 8.0]
 
 
@@ -1150,7 +1152,7 @@ def test_network_neighbours_of_one_group_read_the_member_sets_of_the_nodes_aroun
         interactions=[_rule('hold', 'holders', _hold, tokens='tokens')],
         random_state=0,
     )
-    snapshot = system.prepare().simulate(until=1).get_agents('holders', 1)
+    snapshot = system.prepare().simulate(horizon=1).get_agents('holders', 1)
     places = snapshot.locations.tolist()
     assert dict(zip(places, snapshot.values['around'].tolist(), strict=True)) == {0: 1.0, 1: 3.0, 2: 3.0, 3: 1.0}
     assert dict(zip(places, snapshot.values['every'].tolist(), strict=True)) == {0: 2.0, 1: 5.0, 2: 5.0, 3: 2.0}
@@ -1172,7 +1174,7 @@ def _coins(rule):
 
 def test_rule_draw_samples_from_the_generator_of_the_system():
     """Test that the named draw of a rule samples from the generator of the system and is recorded."""
-    trajectory = _coins(_toss).set_params(random_state=0).prepare().simulate(until=3, record_draws=True)
+    trajectory = _coins(_toss).set_params(random_state=0).prepare().simulate(record_draws=True, horizon=3)
     agents = trajectory.get_agents('coins', 3).values
     np.testing.assert_allclose(agents['drawn'], agents['expected'])
     record = trajectory.draws.draws['toss.toss']
@@ -1184,7 +1186,7 @@ def test_rule_draw_rejects_an_unknown_distribution():
     """Test that a named draw of an unknown distribution raises a named error."""
     system = _coins(lambda agent, system: system.draw('toss', 'wobbly', a=1))
     with pytest.raises(ValidationError, match="distribution 'wobbly'"):
-        system.set_params(random_state=0).prepare().simulate(until=1)
+        system.set_params(random_state=0).prepare().simulate(horizon=1)
 
 
 def test_recorded_two_dimensional_trajectories_load():
@@ -1198,7 +1200,7 @@ def test_two_dimensional_space_keeps_recorded_trajectories():
     """Test that a system on a two-dimensional continuous space repeats the trajectories recorded before the change."""
     recorded = json.loads((files(__package__) / RECORDED_BOIDS).read_text())
     for _ in range(2):
-        trajectory = BoidsSystem(n_boids=10, random_state=0).prepare().simulate(until=20, dt=1)
+        trajectory = BoidsSystem(n_boids=10, random_state=0).prepare().simulate(horizon=np.arange(21.0))
         for frame, values in recorded.items():
             snapshot = trajectory.get_agents('flock', int(frame))
             assert snapshot.ids.tolist() == values['ids']
@@ -1217,7 +1219,7 @@ def test_three_dimensional_box_places_agents_inside():
     """Test that the system view reports three dimensions, and agents without a position start inside the box."""
     PROBED.clear()
     system = _depth_probes(200, _read_neighbours, ContinuousSpace(extent=(10.0, 5.0, 2.0)))
-    locations = _simulate(system, until=1).get_agents('probes', 0).locations
+    locations = _simulate(system, horizon=1).get_agents('probes', 0).locations
     assert PROBED[0][1] == (10.0, 5.0, 2.0)
     assert locations.shape == (200, 3)
     assert locations.min() >= 0.0
@@ -1240,14 +1242,14 @@ def test_neighbours_across_the_depth_boundary():
     """Test that two agents across the periodic third side find each other within a radius of 0.5."""
     space = ContinuousSpace(extent=(10.0, 10.0, 10.0), boundary='periodic')
     system = _depth_probes(2, _count_close, space, x=5.0, y=5.0, z=[0.2, 9.9])
-    assert _simulate(system, until=1).get_agents('probes', 1).values['near'].tolist() == [1.0, 1.0]
+    assert _simulate(system, horizon=1).get_agents('probes', 1).values['near'].tolist() == [1.0, 1.0]
 
 
 def test_displacement_takes_the_minimum_image_in_depth():
     """Test that the displacement between agents across the third side wraps every coordinate."""
     space = ContinuousSpace(extent=(10.0, 10.0, 10.0), boundary='periodic')
     system = _depth_probes(2, _depth_shift, space, x=5.0, y=5.0, z=[0.2, 9.9])
-    near = _simulate(system, until=1).get_agents('probes', 1).values['near']
+    near = _simulate(system, horizon=1).get_agents('probes', 1).values['near']
     np.testing.assert_allclose(near, [-0.3, 0.3])
 
 
@@ -1255,7 +1257,7 @@ def test_depth_counts_in_the_distance():
     """Test that agents that differ by 3 in the third coordinate are neighbours within 4 and not within 2."""
     PROBED.clear()
     system = _depth_probes(2, _read_neighbours, ContinuousSpace(extent=(10.0, 10.0, 10.0)), x=5.0, y=5.0, z=[1.0, 4.0])
-    _simulate(system, until=1)
+    _simulate(system, horizon=1)
     assert [item[2:] for item in PROBED] == [(0, 1), (0, 1)]
 
 
@@ -1269,7 +1271,7 @@ def _walk_in_box(size, step, **values):
 
 def test_gaussian_steps_spread_in_depth():
     """Test that the variance of the third coordinate grows under Gaussian steps and positions stay in the box."""
-    trajectory = _simulate(_walk_in_box(100, 'gaussian', x=5.0, y=5.0, z=5.0), until=100)
+    trajectory = _simulate(_walk_in_box(100, 'gaussian', x=5.0, y=5.0, z=5.0), horizon=100)
     variances = [trajectory.get_agents('walkers', frame).locations[:, 2].var() for frame in (0, 10, 100)]
     assert variances[0] < variances[1] < variances[2]
     for frame in (1, 50, 100):
@@ -1280,7 +1282,7 @@ def test_gaussian_steps_spread_in_depth():
 
 def test_trajectory_reports_three_coordinates_per_agent():
     """Test that a trajectory holds one row of 3 coordinates per agent alive at frame 5, with the agent ids."""
-    snapshot = _simulate(_walk_in_box(7, 'gaussian'), until=5).get_agents('walkers', 5)
+    snapshot = _simulate(_walk_in_box(7, 'gaussian'), horizon=5).get_agents('walkers', 5)
     assert snapshot.locations.shape == (7, 3)
     assert len(snapshot.ids) == 7
 
@@ -1300,7 +1302,7 @@ def test_unsupported_continuous_space_is_rejected_before_the_first_frame(space, 
     with pytest.raises(BackendError, match=f"continuous space 'space'.*{dimension}.*two or three dimensions"):
         MesaSolver().prepare(problem)
     with pytest.raises(BackendError, match='two or three dimensions'):
-        _simulate(system, until=1)
+        _simulate(system, horizon=1)
 
 
 def test_move_to_of_the_wrong_length_raises_space_error():
@@ -1309,7 +1311,7 @@ def test_move_to_of_the_wrong_length_raises_space_error():
     walkers = Element('walkers', values={'x': 1.0, 'y': 1.0, 'z': 1.0}, n_members=1, space=space)
     walk = MovementInteraction('walk', target='walkers', step=lambda agent, system: (2.0, 2.0))
     with pytest.raises(SpaceError, match='has 2 coordinates, and the space has 3 dimensions'):
-        _simulate(System(elements=[walkers], interactions=[walk]), until=1)
+        _simulate(System(elements=[walkers], interactions=[walk]), horizon=1)
 
 
 def _people(size, space, rule=_idle, **values):
@@ -1380,7 +1382,7 @@ def test_move_to_a_favourite_place():
     people = Element('people', values={'region': 'home'}, n_members=30, space=space)
     move = MovementInteraction('move', target='people', step=to_favourite, schedule='member')
     system = System(elements=[people], interactions=[_rule('read', 'people', read), move])
-    locations = _simulate(system, until=2).get_agents('people', 2).locations
+    locations = _simulate(system, horizon=2).get_agents('people', 2).locations
     assert all(places[1].contains(Point(point)) for point in locations)
     assert 3 in found
     assert [0] in found
@@ -1396,7 +1398,7 @@ def test_created_agent_is_placed_in_a_polygon():
             system.create('people', location=region)
 
     system = _people(1, ContinuousSpace(extent=(5.0, 5.0)), spawn, x=4.0, y=4.0)
-    locations = _simulate(system, until=1).get_agents('people', 1).locations
+    locations = _simulate(system, horizon=1).get_agents('people', 1).locations
     assert locations.shape == (2, 2)
     assert region.contains(Point(locations[1]))
 
@@ -1415,7 +1417,7 @@ def test_region_queries_and_invalid_polygons_raise_named_errors(step, error, mes
     people = Element('people', values={'x': 1.0, 'y': 1.0}, n_members=1, space=space)
     move = MovementInteraction('move', target='people', step=step)
     with pytest.raises(error, match=message):
-        _simulate(System(elements=[people], interactions=[_rule('live', 'people', _idle), move]), until=1)
+        _simulate(System(elements=[people], interactions=[_rule('live', 'people', _idle), move]), horizon=1)
 
 
 def test_polygon_is_no_location_of_a_lattice():
@@ -1425,7 +1427,7 @@ def test_polygon_is_no_location_of_a_lattice():
         system.create('people', location=box(0.0, 0.0, 1.0, 1.0))
 
     with pytest.raises(SpaceError, match='location of a continuous space'):
-        _simulate(_people(1, LatticeSpace((5, 5)), spawn, x=0, y=0), until=1)
+        _simulate(_people(1, LatticeSpace((5, 5)), spawn, x=0, y=0), horizon=1)
 
 
 def test_snapshots_keep_tuples_as_they_were():
@@ -1458,7 +1460,7 @@ def test_composition_counts_agents_by_tuple():
             super()._step(agent, system)
 
     system = System(elements=[_queues()], interactions=[CountingQueue('queue', target='queues')], random_state=0)
-    system.prepare().simulate(until=1)
+    system.prepare().simulate(horizon=1)
     assert seen[0] == {(): 1, (7,): 1}
     assert sum(seen[1].values()) == 2
 
@@ -1474,7 +1476,7 @@ def test_observable_keeps_a_hashable_value():
     """Test that an observable of a group by a function of its values may give an object."""
     observables = [Observable('lengths', group='queues', variable='orders', kind=_lengths)]
     system = System(elements=[_queues()], interactions=[QueueInteraction('queue', target='queues')])
-    trajectory = system.set_params(observables=observables, random_state=0).prepare().simulate(until=2)
+    trajectory = system.set_params(observables=observables, random_state=0).prepare().simulate(horizon=2)
     assert trajectory.get_values('lengths')[0] == pytest.approx([0, 1])
 
 
@@ -1491,7 +1493,7 @@ def _market(label='system', solver=None, workers=0):
 def test_offer_before_acceptance():
     """Every acceptance refers to an offer made earlier in the same step."""
     solver = MesaSolver(phases={'offers': {}, 'acceptance': {}})
-    trajectory = _market(solver=solver, workers=5).set_params(random_state=0).prepare().simulate(until=10)
+    trajectory = _market(solver=solver, workers=5).set_params(random_state=0).prepare().simulate(horizon=10)
     workers = trajectory.get_agents('workers', 10)
     assert np.all(workers.values['stale'] == 0)
     assert np.all(workers.values['accepted'] == trajectory.get_agents('employers', 10).values['offer'].max())
@@ -1500,13 +1502,13 @@ def test_offer_before_acceptance():
 def test_undeclared_phase_raises():
     """A rule in a phase that the system does not declare raises an error."""
     with pytest.raises(SimulationError, match='offers'):
-        _market().prepare().simulate(until=1)
+        _market().prepare().simulate(horizon=1)
 
 
 def test_run_reads_the_phases_of_a_nested_system():
     """Test that rules run in a phase that the solver of a nested system declares."""
     nested = _market('market', solver=MesaSolver(phases={'offers': {}}))
-    trajectory = System(systems=[nested], random_state=0).prepare().simulate(until=3)
+    trajectory = System(systems=[nested], random_state=0).prepare().simulate(horizon=3)
     assert np.all(trajectory.get_agents('market/employers', 3).values['offer'] == 4.0)
 
 
@@ -1523,7 +1525,7 @@ def test_phases_keep_unphased_systems():
         solver=MesaSolver(phases={'extra': {'repeat': 2}}),
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=4)
+    trajectory = system.prepare().simulate(horizon=4)
     assert trajectory.get_agents('counters', 4).values['count'].tolist() == [4.0, 4.0, 4.0]
 
 
@@ -1542,10 +1544,10 @@ def test_sequential_and_by_type_order():
         )
 
     by_type = {'go': {'activation': 'by-type', 'groups': ['second', 'first']}}
-    system(by_type).set_params(random_state=0).prepare().simulate(until=1)
+    system(by_type).set_params(random_state=0).prepare().simulate(horizon=1)
     assert [group for group, _ in seen] == ['second'] * 3 + ['first'] * 3
     seen.clear()
-    system({'go': {'activation': 'sequential'}}).set_params(random_state=0).prepare().simulate(until=1)
+    system({'go': {'activation': 'sequential'}}).set_params(random_state=0).prepare().simulate(horizon=1)
     assert [identity for _, identity in seen] == sorted(identity for _, identity in seen)
 
 
@@ -1600,7 +1602,7 @@ def test_random_walk_of_agents_spreads_with_the_number_of_steps():
     assert system.states_ == ('walkers.x',)
     assert system.form_ == FormKind.AGENT
     assert isinstance(system.solver_, MesaSolver)
-    x = system.simulate(until=25).get_agents('walkers', 25).values['x']
+    x = system.simulate(horizon=25).get_agents('walkers', 25).values['x']
     assert abs(x.mean()) < 0.5
     assert x.var() == pytest.approx(25.0, rel=0.15)
 
@@ -1612,7 +1614,7 @@ def test_galton_watson_process_grows_by_the_mean_number_of_offspring():
     system.prepare()
     sizes = []
     for seed in range(40):
-        trajectory = system.set_params(random_state=seed).prepare().simulate(until=3)
+        trajectory = system.set_params(random_state=seed).prepare().simulate(horizon=3)
         sizes.append(trajectory.get_values('population.count')[-1])
         assert set(trajectory.get_agents('population', 3).values['generation'].tolist()) <= {3}
     assert np.mean(sizes) == pytest.approx(20 * 1.5**3, rel=0.1)
@@ -1626,7 +1628,7 @@ def test_galton_watson_process_without_offspring_dies_out():
         interactions=[Branching('branching', target='population', mean=0.0)],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=2)
+    trajectory = system.prepare().simulate(horizon=2)
     assert trajectory.get_values('population.count').tolist() == [10.0, 0.0, 0.0]
 
 
@@ -1643,10 +1645,10 @@ def test_birth_and_death_are_rules_that_add_and_remove_members():
         interactions=[AgentRule('division', target='cells', rule=divide)],
         random_state=0,
     )
-    trajectory = division.prepare().simulate(until=2)
+    trajectory = division.prepare().simulate(horizon=2)
     assert trajectory.get_agents('cells', 2).values['mass'].tolist() == [2.0, 2.0, 2.0, 2.0]
     death = System(elements=[cells], interactions=[AgentRule('death', target='cells', rule=lambda a, s: a.remove())])
-    assert death.prepare().simulate(until=1).get_values('cells.count').tolist() == [1.0, 0.0]
+    assert death.prepare().simulate(horizon=1).get_values('cells.count').tolist() == [1.0, 0.0]
 
 
 def test_single_element_with_a_rule_is_one_agent():
@@ -1657,7 +1659,7 @@ def test_single_element_with_a_rule_is_one_agent():
 
     coin = Element('coin', values={'heads': 0})
     system = System(elements=[coin], interactions=[AgentRule('flip', target='coin', rule=flip)]).prepare()
-    assert system.simulate(until=3).get_agents('coin', 3).values['heads'].tolist() == [3]
+    assert system.simulate(horizon=3).get_agents('coin', 3).values['heads'].tolist() == [3]
 
 
 def test_activation_of_the_solver_orders_the_agents():
@@ -1666,7 +1668,7 @@ def test_activation_of_the_solver_orders_the_agents():
     walkers = Element('walkers', values={'x': 0.0}, n_members=5)
     rule = AgentRule('log', target='walkers', rule=lambda agent, system: seen.append(agent.id))
     solver = MesaSolver(activation='sequential')
-    System(elements=[walkers], interactions=[rule], solver=solver, random_state=0).prepare().simulate(until=2)
+    System(elements=[walkers], interactions=[rule], solver=solver, random_state=0).prepare().simulate(horizon=2)
     assert seen == sorted(seen[:5]) * 2
 
 
@@ -1695,7 +1697,7 @@ def test_phases_of_the_solver_run_in_order():
         solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=3)
+    trajectory = system.prepare().simulate(horizon=3)
     for frame in (1, 2, 3):
         best = trajectory.get_agents('clerk', frame).values['best'][0]
         assert best == trajectory.get_agents('traders', frame).values['bid'].max()
@@ -1710,7 +1712,7 @@ def test_unknown_activation_raises():
         solver=MesaSolver(activation='chaotic'),
     )
     with pytest.raises(ValidationError, match="activation of MesaSolver is 'chaotic'"):
-        system.prepare().simulate(until=1)
+        system.prepare().simulate(horizon=1)
 
 
 def test_rule_writing_a_value_the_agent_lacks_raises():
@@ -1722,7 +1724,7 @@ def test_rule_writing_a_value_the_agent_lacks_raises():
     coins = Element('coins', values={'heads': 0}, n_members=2)
     system = System(elements=[coins], interactions=[AgentRule('tail', target='coins', rule=tail)]).prepare()
     with pytest.raises(AttributeError, match='tails'):
-        system.simulate(until=1)
+        system.simulate(horizon=1)
 
 
 def _step_right(agent, system):
@@ -1735,7 +1737,7 @@ def test_agents_start_at_the_points_of_their_values_and_move_with_them():
     plane = ContinuousSpace(extent=[50.0, 50.0])
     walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
     walk = AgentRule('walk', target='walkers', rule=_step_right)
-    trajectory = System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(until=2)
+    trajectory = System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(horizon=2)
     for frame, shift in enumerate([0.0, 1.0, 2.0]):
         snapshot = trajectory.get_agents('walkers', frame)
         expected = [[22.7 + shift, 1.5], [5.0 + shift, 30.0]]
@@ -1747,7 +1749,7 @@ def test_agents_start_at_the_cells_of_their_values_and_wrap_around_a_ring():
     """Test that agents on a periodic lattice start at the cells their values name and wrap from the last cell."""
     walkers = Element('walkers', values={'x': [0, 3], 'y': [4, 2]}, n_members=2, space=LatticeSpace((5, 5)))
     walk = AgentRule('walk', target='walkers', rule=_step_right)
-    trajectory = System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(until=2)
+    trajectory = System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(horizon=2)
     assert trajectory.get_agents('walkers', 0).locations.tolist() == [[0, 4], [3, 2]]
     assert trajectory.get_agents('walkers', 2).locations.tolist() == [[2, 4], [0, 2]]
     assert trajectory.get_agents('walkers', 2).values['x'].tolist() == [2, 0]
@@ -1786,7 +1788,7 @@ def test_a_rule_of_the_whole_road_runs_once_per_step_after_the_cars(p, moved):
         interactions=[AgentRule('drive', target='cars', rule=_drive), Braking('road', p=p)],
         random_state=0,
     )
-    trajectory = road.prepare().simulate(until=3)
+    trajectory = road.prepare().simulate(horizon=3)
     for frame, distance in enumerate(moved, start=1):
         assert trajectory.get_agents('cars', frame).values['x'].tolist() == [(x + distance) % 10 for x in (0, 3, 8)]
 
@@ -1810,7 +1812,7 @@ class Arrive(Interaction):
 def test_created_agents_take_the_values_their_group_shares():
     """Test that a new agent of a plain element takes the shared values its creation leaves out."""
     people = Element('people', values={'age': 5.0, 'kind': 2.0}, n_members=1)
-    trajectory = System(elements=[people], interactions=[Arrive('arrive')]).prepare().simulate(until=2)
+    trajectory = System(elements=[people], interactions=[Arrive('arrive')]).prepare().simulate(horizon=2)
     agents = trajectory.get_agents('people', 2)
     assert agents.values['age'].tolist() == [5.0, 0.0, 0.0]
     assert agents.values['kind'].tolist() == [2.0, 2.0, 2.0]
@@ -1821,7 +1823,7 @@ def test_created_agents_need_the_values_their_group_gives_per_member():
     people = Element('people', values={'age': 5.0, 'kind': np.array([1.0, 2.0])}, n_members=2)
     system = System(elements=[people], interactions=[Arrive('arrive')]).prepare()
     with pytest.raises(SimulationError, match="needs a value of 'kind'"):
-        system.simulate(until=1)
+        system.simulate(horizon=1)
 
 
 class PersonElement(Element):
@@ -1843,7 +1845,7 @@ class PersonElement(Element):
 def test_created_agents_take_the_defaults_of_their_element_class():
     """Test that a new agent takes the class default of a value given per member that its creation leaves out."""
     people = PersonElement('people', age=np.array([5.0, 6.0]), kind=np.array([1.0, 2.0]), n_members=2)
-    trajectory = System(elements=[people], interactions=[Arrive('arrive')]).prepare().simulate(until=1)
+    trajectory = System(elements=[people], interactions=[Arrive('arrive')]).prepare().simulate(horizon=1)
     agents = trajectory.get_agents('people', 1)
     assert agents.values['age'].tolist() == [5.0, 6.0, 0.0]
     assert agents.values['kind'].tolist() == [1.0, 2.0, 7.0]
@@ -1852,7 +1854,7 @@ def test_created_agents_take_the_defaults_of_their_element_class():
 def test_created_agents_take_the_value_their_group_shares_over_the_class_default():
     """Test that a new agent takes a value its group shares rather than the default of its element class."""
     people = PersonElement('people', age=np.array([5.0, 6.0]), kind=3.0, n_members=2)
-    trajectory = System(elements=[people], interactions=[Arrive('arrive')]).prepare().simulate(until=1)
+    trajectory = System(elements=[people], interactions=[Arrive('arrive')]).prepare().simulate(horizon=1)
     assert trajectory.get_agents('people', 1).values['kind'].tolist() == [3.0, 3.0, 3.0]
 
 
@@ -1861,4 +1863,4 @@ def test_created_agents_of_a_plain_element_name_every_value_they_lack():
     people = Element('people', values={'kind': np.array([1.0, 2.0]), 'age': 5.0, 'height': np.ones(2)}, n_members=2)
     system = System(elements=[people], interactions=[Arrive('arrive')]).prepare()
     with pytest.raises(SimulationError, match="needs a value of 'kind', 'height', which its group gives per member"):
-        system.simulate(until=1)
+        system.simulate(horizon=1)

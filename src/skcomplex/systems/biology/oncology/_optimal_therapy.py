@@ -163,6 +163,8 @@ class OptimalChemotherapySystem(BaseSystem):
     `patient.A`, and `patient.N`, the drug `patient.U`, the infusion rate `patient.u`, and the observable
     `tumour_share`.
 
+    `simulate()` runs to time 30 in frames 0.25 apart by default.
+
     Args:
         E:
             The initial immune cells.
@@ -182,17 +184,21 @@ class OptimalChemotherapySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -218,6 +224,8 @@ class OptimalChemotherapySystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(121) * 0.25
+
     _topics = ('optimal control', 'chemotherapy', 'pontryagin', 'ode')
 
     def __init__(
@@ -229,10 +237,11 @@ class OptimalChemotherapySystem(BaseSystem):
         w: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (Observable('tumour_share', _get_tumour_share),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = OPTIMAL_CHEMOTHERAPY_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -241,10 +250,11 @@ class OptimalChemotherapySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -304,6 +314,8 @@ class OptimalImmunotherapySystem(BaseSystem):
     expand, and the tumour shrinks. The system has the effector cells `site.x`, the tumour `site.y`, IL-2 `site.z`, the
     therapies `site.u1` and `site.u2`, and the observable `immune_ratio`.
 
+    `simulate()` runs to time 50 in frames 0.5 apart by default.
+
     Args:
         x:
             The initial effector cells, in units of `10^5`.
@@ -356,17 +368,21 @@ class OptimalImmunotherapySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -392,6 +408,8 @@ class OptimalImmunotherapySystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(101) * 0.5
+
     _topics = ('optimal control', 'immunotherapy', 'adoptive therapy', 'IL-2', 'pontryagin', 'ode')
 
     def __init__(
@@ -414,10 +432,11 @@ class OptimalImmunotherapySystem(BaseSystem):
         a2: Annotated[float, RealSet.closed_open(0, oo)] = 3.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (Observable('immune_ratio', _get_immune_ratio),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = OPTIMAL_IMMUNOTHERAPY_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -426,10 +445,11 @@ class OptimalImmunotherapySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

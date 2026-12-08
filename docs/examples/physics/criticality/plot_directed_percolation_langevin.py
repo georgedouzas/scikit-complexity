@@ -24,7 +24,7 @@ SYSTEM = 'directed_percolation_langevin'
 
 system = DirectedPercolationLangevinSystem(energy=1.05, e=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='neurons/rho', interval=1)
-trajectory = system.prepare().simulate(until=100, dt=1.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(101.0))
 
 # %%
 # The absorbing transition
@@ -36,7 +36,7 @@ trajectory = system.prepare().simulate(until=100, dt=1.0, observers=[observer])
 energies = np.linspace(0.6, 1.8, 13)
 densities = []
 for energy in energies:
-    run = DirectedPercolationLangevinSystem(shape=(16, 16), energy=energy).prepare().simulate(until=40, dt=1.0)
+    run = DirectedPercolationLangevinSystem(shape=(16, 16), energy=energy).prepare().simulate(horizon=np.arange(41.0))
     densities.append(np.asarray(run.get_values('neurons.rho'))[-10:].mean())
 
 fig, ax = plt.subplots(figsize=(6, 4))

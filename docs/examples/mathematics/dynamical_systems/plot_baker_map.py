@@ -43,7 +43,7 @@ blueprint = rrb.Blueprint(
 )
 system = BakerMapSystem(alpha=ALPHA, lambda_a=LAMBDA_A, lambda_b=LAMBDA_B)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=80)
-trajectory = system.prepare().simulate(until=20000, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=20000)
 x, y = trajectory.get_values('map.x')[20:], trajectory.get_values('map.y')[20:]
 observer.recording_.log(
     'attractor',

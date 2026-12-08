@@ -111,15 +111,15 @@ def test_simulation_runs_stiff_system_with_default_solver():
     """Test that a stiff system built directly runs fast with the default solver and matches its registered solver."""
     start = time.perf_counter()
     built = clone(NanoparticleCoronaSystem().prepare().system_).set_params(solver='auto')
-    default = built.prepare().simulate(until=10800)
+    default = built.prepare().simulate(horizon=10800)
     assert time.perf_counter() - start < 5
-    registered = NanoparticleCoronaSystem().prepare().simulate(until=10800)
+    registered = NanoparticleCoronaSystem().prepare().simulate(horizon=10800)
     np.testing.assert_allclose(default.states[-1], registered.states[-1], rtol=1e-4, atol=1e-12)
 
 
 def test_simulation_default_solver_keeps_accuracy_of_non_stiff_system():
     """Test that a harmonic oscillator run with the default solver matches the analytic solution within 1e-5."""
-    trajectory = HarmonicOscillatorSystem().prepare().simulate(until=10)
+    trajectory = HarmonicOscillatorSystem().prepare().simulate(horizon=10)
     np.testing.assert_allclose(trajectory.states[-1], [np.cos(10), -np.sin(10)], rtol=1e-5)
 
 
@@ -146,7 +146,7 @@ def _stepped_solver(problem, until, dt):
 
 def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
     """Test that 10^4 coupled states leave LSODA, a banded field of 6400 states keeps it, and LSODA names the limit."""
-    trajectory = _relaxing_group(10_000).prepare().simulate(until=1, dt=0.5)
+    trajectory = _relaxing_group(10_000).prepare().simulate(horizon=np.arange(3) * 0.5)
     assert _stepped_solver(trajectory.problem, 1, 0.5).method_ != 'LSODA'
     start = np.linspace(0.0, 1.0, 10_000)
     np.testing.assert_allclose(trajectory.states[-1], 0.5 + (start - 0.5) * np.exp(-1), atol=1e-5)
@@ -156,7 +156,9 @@ def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
     assert banded.method_ == 'LSODA'
     assert 'lband' in banded.jacobian_options_
     with pytest.raises(SolverError, match='dense 10000 x 10000 matrix'):
-        _relaxing_group(10_000).set_params(solver=ScipyODESolver(method='LSODA')).prepare().simulate(until=1, dt=0.5)
+        _relaxing_group(10_000).set_params(solver=ScipyODESolver(method='LSODA')).prepare().simulate(
+            horizon=np.arange(3) * 0.5,
+        )
 
 
 def _tub(s):
@@ -174,7 +176,7 @@ def test_default_solver_finishes_a_state_resting_on_a_discontinuity():
     """Test that a tub resting empty on its drain switch keeps the right values, whichever method carries the run."""
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', UserWarning)
-        trajectory = _tubs().prepare().simulate(until=6, dt=1)
+        trajectory = _tubs().prepare().simulate(horizon=np.arange(7.0))
     np.testing.assert_allclose(np.ravel(trajectory.get_values('tubs.water'))[:5], [20, 15, 10, 5, 0], atol=1e-3)
 
 
@@ -186,7 +188,7 @@ def test_default_solver_leaves_lsoda_when_it_stalls(monkeypatch):
         solver = _stepped_solver(_tubs().prepare()._problem, 6, 1)
     assert solver.method_ == 'RK45'
     with pytest.raises(SolverError, match='stalled'):
-        _tubs(ScipyODESolver(method='LSODA')).prepare().simulate(until=6, dt=1)
+        _tubs(ScipyODESolver(method='LSODA')).prepare().simulate(horizon=np.arange(7.0))
 
 
 def test_default_solver_starts_from_rest_with_a_vanishing_drift():
@@ -199,7 +201,7 @@ def test_default_solver_starts_from_rest_with_a_vanishing_drift():
         x, v = s.target.x, s.target.v
         return [RateLaw(x.diff(s.t), v), RateLaw(v.diff(s.t), -4 * x + sin(s.t))]
 
-    trajectory = _system('oscillator', forced, x=0.0, v=0.0).prepare().simulate(until=5, dt=0.01)
+    trajectory = _system('oscillator', forced, x=0.0, v=0.0).prepare().simulate(horizon=np.arange(501) * 0.01)
     times = trajectory.times
     expected = (np.sin(times) - np.sin(2 * times) / 2) / 3
     np.testing.assert_allclose(trajectory.get_values('oscillator.x'), expected, atol=1e-6)
@@ -236,8 +238,9 @@ def test_scipy_ode_keeps_integrator_across_frames():
 
 def test_scipy_ode_restarts_on_parameter_change():
     """Test that a decay rate set to zero at time 5 keeps the state constant from then on."""
-    schedule = {'g.r': lambda t: -1.0 if t < 5 - 1e-9 else 0.0}
-    values = _decay().prepare().simulate(until=10, dt=0.01, schedule=schedule).get_values('a.x')
+    times = np.arange(1001) * 0.01
+    data = {'g.r': (times, np.where(times < 5 - 1e-9, -1.0, 0.0))}
+    values = _decay().prepare().simulate(times, data=data).get_values('a.x')
     assert values[500] == pytest.approx(np.exp(-5.0), rel=1e-5)
     assert np.all(values[500:] == values[500])
 
@@ -251,13 +254,13 @@ def _chatter(s):
 def test_default_solver_names_a_state_sliding_along_a_discontinuity():
     """Test that a state sliding along a switch no event sees ends in a named error instead of a run without end."""
     with pytest.warns(UserWarning, match='LSODA stalled'), pytest.raises(SolverError, match='slides along'):
-        _system('tub', _chatter, w=20.0).prepare().simulate(until=6, dt=1)
+        _system('tub', _chatter, w=20.0).prepare().simulate(horizon=np.arange(7.0))
 
 
 def test_default_solver_names_a_blow_up():
     """Test that a solution that diverges in finite time ends in an error that names the blow-up."""
     with pytest.raises(SolverError, match='blows up'):
-        FiniteTimeBlowUpSystem().prepare().simulate(2, dt=0.01)
+        FiniteTimeBlowUpSystem().prepare().simulate(horizon=np.arange(201) * 0.01)
 
 
 def test_default_solver_follows_fast_exponential_growth():
@@ -265,7 +268,7 @@ def test_default_solver_follows_fast_exponential_growth():
     rate.
     """
     system = TakensBogdanovFormSystem(x=5.0, y=5.0, beta1=0.1, beta2=-1.0).prepare()
-    values = system.simulate(20, dt=0.1).get_values('form.x')
+    values = system.simulate(horizon=np.arange(201) * 0.1).get_values('form.x')
     assert np.log(values[-1] / values[-11]) == pytest.approx(1.0, rel=0.01)
 
 
@@ -314,7 +317,7 @@ def _event_run(jacobian):
         backend=NumpyBackend(),
     )
     start = time.perf_counter()
-    trajectory = system.prepare().simulate(until=10.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(11.0))
     times = trajectory.times
     return time.perf_counter() - start, times[-1]
 
@@ -334,7 +337,7 @@ def _hutchinson_run(jacobian):
         backend=NumpyBackend(),
     )
     start = time.perf_counter()
-    trajectory = system.prepare().simulate(until=5.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(6.0))
     state = trajectory.states[-1]
     return time.perf_counter() - start, state
 
@@ -395,7 +398,7 @@ def _event_time(size, jacobian):
         r=1.0,
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
     )
-    trajectory = system.prepare().simulate(until=10, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(11.0))
     return trajectory.times[-1], ScipyODESolver(method='BDF', jacobian=jacobian).prepare(
         dataclasses.replace(trajectory.problem, until=10),
     )
@@ -413,7 +416,7 @@ def _hutchinson(size, jacobian):
         r=1.2,
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
     )
-    trajectory = system.prepare().simulate(until=4, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(5.0))
     return trajectory.states[-1]
 
 

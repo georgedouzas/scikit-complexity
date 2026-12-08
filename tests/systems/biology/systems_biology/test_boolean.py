@@ -81,7 +81,7 @@ def _damage_share(factory, connectivity, seed):
 
 def test_random_boolean_network_reaches_a_cycle():
     """Test that a random Boolean network returns to a state it visited, so it settles on an attractor."""
-    states = RandomBooleanNetworkSystem(random_state=0).prepare().simulate(dt=1, until=60).states
+    states = RandomBooleanNetworkSystem(random_state=0).prepare().simulate(horizon=np.arange(61.0)).states
     seen = {tuple(row) for row in states[:30]}
     assert tuple(states[-1]) in seen or len({tuple(row) for row in states}) < len(states)
 
@@ -92,14 +92,14 @@ def test_random_boolean_network_takes_eight_inputs():
     params = system.get_params()
     assert all(len(set(row)) == 8 for row in params['functions__inputs'])
     assert np.shape(params['functions__table']) == (12, 256)
-    assert len(system.prepare().simulate(dt=1, until=50).times) == 51
+    assert len(system.prepare().simulate(horizon=np.arange(51.0)).times) == 51
 
 
 def test_random_boolean_network_follows_a_table_set_after_the_build():
     """Test that a quenched network whose tables are set to all ones turns every node on in one step."""
     system = RandomBooleanNetworkSystem(n_nodes=6, k=2, random_state=0).prepare().system_
     system.set_params(functions__table=((1, 1, 1, 1),) * 6)
-    states = system.prepare().simulate(dt=1, until=1).states
+    states = system.prepare().simulate(horizon=np.arange(2.0)).states
     assert states[-1].tolist() == [1.0] * 6
 
 
@@ -117,7 +117,7 @@ def test_random_boolean_network_follows_its_tables():
     inputs, table = np.asarray(system.get_params()['functions__inputs']), np.asarray(
         system.get_params()['functions__table'],
     )
-    values = system.prepare().simulate(until=5, dt=1).get_values('nodes.x').astype(int)
+    values = system.prepare().simulate(horizon=np.arange(6.0)).get_values('nodes.x').astype(int)
     codes = values[:-1][:, inputs] @ np.array([4, 2, 1])
     np.testing.assert_array_equal(values[1:], table[np.arange(50), codes])
 
@@ -135,7 +135,7 @@ def test_asynchronous_update_sets_one_random_node_at_a_time():
         table=((1, 0),) * size,
     )
     system = System('negations', elements=[nodes], interactions=[interaction], backend=NumpyBackend(), random_state=0)
-    values = system.prepare().simulate(until=1, dt=1).get_values('nodes.x')
+    values = system.prepare().simulate(horizon=np.arange(2.0)).get_values('nodes.x')
     assert np.mean(values[-1]) == pytest.approx((1 - np.exp(-2)) / 2, abs=0.01)
 
 
@@ -147,7 +147,10 @@ def test_annealed_network_follows_the_annealed_approximation():
     flipped = start.copy()
     flipped[: size // 5] = 1 - flipped[: size // 5]
     runs = [
-        system.set_params(nodes__x=initial, random_state=4).prepare().simulate(until=steps, dt=1).get_values('nodes.x')
+        system.set_params(nodes__x=initial, random_state=4)
+        .prepare()
+        .simulate(horizon=np.arange(0.0, steps + 1 / 2, 1))
+        .get_values('nodes.x')
         for initial in (start, flipped)
     ]
     distances = np.mean(runs[0] != runs[1], axis=1)
@@ -171,13 +174,13 @@ def test_random_boolean_network_rejects_more_inputs_than_nodes():
 
 def test_yeast_cell_cycle_matches_recorded_trajectory():
     """Test that the yeast network on one variadic role per node runs as the five-role version recorded before."""
-    states = YeastCellCycleSystem().prepare().simulate(dt=1, until=15).states
+    states = YeastCellCycleSystem().prepare().simulate(horizon=np.arange(16.0)).states
     assert [''.join(str(int(value)) for value in row) for row in states] == list(YEAST_RECORDED)
 
 
 def test_yeast_cell_cycle_returns_to_g1():
     """Test that the yeast network passes through the M phase and ends in the stationary G1 state."""
-    trajectory = YeastCellCycleSystem().prepare().system_.simulate(until=15, dt=1)
+    trajectory = YeastCellCycleSystem().prepare().system_.simulate(horizon=np.arange(16.0))
     names = trajectory.problem.states.names
     active = [[name for name, value in zip(names, row, strict=True) if value] for row in trajectory.states]
     assert any('Clb1_2.x' in names for names in active)

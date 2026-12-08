@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 import numpy.typing as npt
@@ -21,6 +21,7 @@ from ..solvers import BaseSolver, MetropolisSolver
 from ._base import BaseClock, BaseObserver
 from ._simulations import Simulation
 from ._trajectories import TrajectoryResult
+from .types import Horizon
 
 
 def _clone_setting[ConfigT: BaseConfig](setting: ConfigT | None) -> ConfigT | None:
@@ -93,7 +94,7 @@ def compile_problem(
     """Return the problem compiled from a system, its solver, and its learned tags.
 
     It turns the laws of a system into a problem once, such as the problem of the state `'population.x'` of a logistic
-    growth, so the runs of `run_problem` that change only starting values, schedules, or seeds skip compiling. The
+    growth, so the runs of `run_problem` that change only starting values, drive data, or seeds skip compiling. The
     systems and the analyses of the library compile through it, for an epidemic, a reaction, or a market alike.
 
     Read more in the user guide, under Run experiments.
@@ -139,15 +140,15 @@ def run_problem(
     system: CompositeSystem,
     compiled: tuple[BaseProblem, BaseSolver] | None,
     *,
-    until: float | None,
-    dt: float | None = None,
+    horizon: Horizon | None,
+    start_time: float = 0.0,
     initial_state: Mapping[str, object] | None = None,
     solver: BaseSolver | None = None,
     backend: BaseBackend | None = None,
     observables: Sequence[Observable] = (),
     observers: Sequence[BaseObserver] = (),
     invariants: Mapping[str, float] | None = None,
-    schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,
+    drive: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | None = None,
     random_state: int | np.random.Generator | None = None,
     checked: bool = False,
     clock: BaseClock | None = None,
@@ -156,9 +157,9 @@ def run_problem(
 ) -> TrajectoryResult:
     """Return the trajectory of a run of a system, from its compiled problem if given.
 
-    It runs a system from time 0 until `until`, from the problem that `compile_problem` built when one is given, so runs
-    that change only starting values, such as `{'population.x': 2.0}`, skip compiling. `BaseSystem.simulate` and the
-    experiments run through it, for an epidemic, a reaction, or a market alike.
+    It runs a system from its start time through the frame times of `horizon`, from the problem that `compile_problem`
+    built when one is given, so runs that change only starting values, such as `{'population.x': 2.0}`, skip compiling.
+    `BaseSystem.simulate` and the experiments run through it, for an epidemic, a reaction, or a market alike.
 
     Read more in the user guide, under Run experiments.
 
@@ -169,11 +170,11 @@ def run_problem(
         compiled:
             The problem compiled from the system with the solver of its runs, or `None` to compile the system.
 
-        until:
-            The end time of the run.
+        horizon:
+            The end time of the run, with frames at the default spacing of the form, or the array of frame times.
 
-        dt:
-            The time between frames, or `None` for the default of the form.
+        start_time:
+            The time of the first frame.
 
         initial_state:
             Initial values by dotted state name, or `None` for those of the problem.
@@ -193,8 +194,8 @@ def run_problem(
         invariants:
             The tolerance of every observable that must stay constant, or `None` for none.
 
-        schedule:
-            A function of time per dotted parameter name, or `None` for none.
+        drive:
+            The data times and values per dotted parameter name, or `None` for none.
 
         random_state:
             The seed or the generator of the random numbers of the run.
@@ -213,26 +214,26 @@ def run_problem(
 
     Returns:
         trajectory:
-            The trajectory of the system from time 0 until the end time.
+            The trajectory of the system from the start time through the horizon.
 
     Raises:
         ValidationError:
-            The system is not a system, or no end time is given.
+            The system is not a system, or no horizon is given.
 
     See Also:
         compile_problem: Compiles the problem it starts from.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system = LogisticGrowthSystem(until=2, dt=1).prepare()
-        >>> system.simulate(initial_state={'population.x': 2.0}).times.tolist()
+        >>> system = LogisticGrowthSystem().prepare({'population.x': 2.0})
+        >>> system.simulate(horizon=[1.0, 2.0]).times.tolist()
         [0.0, 1.0, 2.0]
     """
     if not isinstance(system, CompositeSystem):
         error_msg = f'simulate takes a system, not {system!r}.'
         raise ValidationError(error_msg)
-    if until is None:
-        error_msg = f'The system {system.label!r} has no end time. Pass `until` to the system or to `simulate`.'
+    if horizon is None:
+        error_msg = f'The system {system.label!r} has no horizon. Pass one, such as `simulate(horizon=10)`.'
         raise ValidationError(error_msg)
     if (record_draws or replay is not None) and backend is None:
         backend = NumpyBackend()
@@ -247,16 +248,16 @@ def run_problem(
         compiler=form,
         solver=stepper,
         backend=runner,
-        dt=dt,
         observers=observers,
-        schedule=schedule,
+        drive=drive,
         observables=observables,
         invariants=invariants,
         initial_state=initial_state,
         random_state=random_state,
         checked=checked,
         clock=clock,
-        until=until,
+        times=horizon,
+        start_time=start_time,
         record_draws=record_draws,
         replay=replay,
     )

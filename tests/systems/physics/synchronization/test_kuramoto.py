@@ -27,7 +27,7 @@ THETA = np.array([0.1, 1.3, 2.9, -2.1, -0.8])
 def test_delayed_kuramoto_synchronizes():
     """Test that strongly coupled delayed oscillators lock their phases, all to all and along a ring."""
     system = KuramotoSystem(n_oscillators=5, K=2.0, omega=1.0, sigma=0.06, tau=1.0, random_state=0)
-    order = system.prepare().simulate(dt=0.1).get_values('order')
+    order = system.prepare().simulate(np.arange(501) * 0.1).get_values('order')
     assert order[-1] > 0.99
     ring = KuramotoSystem(n_oscillators=6, K=2.0, sigma=0.0, tau=0.5, graph='watts_strogatz', degree=2, rewiring=0.0)
     assert len(ring.prepare().system_.interactions) == 6 + 12
@@ -47,7 +47,7 @@ def test_kuramoto_on_networks_builds_its_network(graph):
     """Test that every generator gives a valid system of oscillators on the nodes of its network."""
     system = KuramotoSystem(n_oscillators=40, graph=graph, degree=4).prepare().system_
     space = system.elements[0].space
-    phases = system.simulate(until=0).get_values('oscillators.theta')[0]
+    phases = system.simulate(horizon=0).get_values('oscillators.theta')[0]
     assert np.size(phases) == space.graph.number_of_nodes() == 40
 
 
@@ -92,7 +92,7 @@ def test_kuramoto_transition(factor, synchronized):
     """Test that 2000 oscillators stay incoherent at half the critical coupling and synchronize at twice it."""
     critical = 2 * math.sqrt(2 / math.pi)
     system = KuramotoSystem(n_oscillators=2000, K=factor * critical, solver=ScipyODESolver(method='RK45'))
-    trajectory = system.prepare().simulate(until=100)
+    trajectory = system.prepare().simulate(horizon=100)
     order = _series(trajectory, 'order')[0][trajectory.times >= 50].mean()
     assert (order > 0.6) == synchronized
     assert (order < 0.1) == (not synchronized)
@@ -115,7 +115,7 @@ def test_nonlocal_ring_rotates_rigidly_when_synchronized():
     """Test that a synchronized ring turns at `omega - (2R + 1) sin(alpha) / (2R)`, counting every neighbour once."""
     system = NonlocalRingChimeraSystem(n_oscillators=30, R=4, omega=1.0).prepare().system_
     system.elements[0].theta = np.zeros(30)
-    trajectory = system.set_params(solver=ACCURATE).prepare().simulate(until=2.0, dt=0.5)
+    trajectory = system.set_params(solver=ACCURATE).prepare().simulate(horizon=np.arange(5) * 0.5)
     theta = _series(trajectory, 'ring.theta')[0]
     assert np.allclose(theta[-1], theta[-1][0])
     assert theta[-1][0] == pytest.approx(2.0 * (1.0 - 9 * math.sin(1.46) / 8), rel=1e-6)
@@ -255,7 +255,7 @@ def test_kuramoto_lorentzian_transition(factor, synchronized):
         solver=ScipyODESolver(method='RK45'),
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=100)
+    trajectory = system.prepare().simulate(horizon=100)
     order = _series(trajectory, 'order')[0][trajectory.times >= 50].mean()
     assert (order > 0.6) == synchronized
     assert (order < 0.1) == (not synchronized)

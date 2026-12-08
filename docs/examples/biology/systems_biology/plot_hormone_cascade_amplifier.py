@@ -51,7 +51,10 @@ trajectory = HormoneCascadeAmplifierSystem().set_params(random_state=0).prepare(
 
 precise = ScipyODESolver(rtol=1e-9, atol=1e-12)
 runs = {
-    k_gtp: HormoneCascadeAmplifierSystem(k_gtp=k_gtp, dt=0.05, until=60).set_params(solver=precise).prepare().simulate()
+    k_gtp: HormoneCascadeAmplifierSystem(k_gtp=k_gtp)
+    .set_params(solver=precise)
+    .prepare()
+    .simulate(horizon=np.arange(1201) * 0.05)
     for k_gtp in (0.5, 0.05)
 }
 trajectory = runs[0.5]

@@ -21,7 +21,7 @@ from skcomplex.systems.biology.neuroscience import NextGenerationNeuralMassSyste
 SYSTEM = 'next_generation_neural_mass'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = NextGenerationNeuralMassSystem(dt=1.0, until=600).prepare().simulate(observers=[observer])
+trajectory = NextGenerationNeuralMassSystem().prepare().simulate(observers=[observer], horizon=600)
 
 # %%
 # Theta-nested gamma
@@ -29,7 +29,7 @@ trajectory = NextGenerationNeuralMassSystem(dt=1.0, until=600).prepare().simulat
 # The spectrum of the mean potential should peak at the theta frequency and again in the gamma band near 40 Hz, while
 # the rate shows gamma bursts in every theta cycle.
 
-fine = NextGenerationNeuralMassSystem(until=2000).prepare().simulate()
+fine = NextGenerationNeuralMassSystem().prepare().simulate(horizon=2000)
 potential = fine.get_values('excitatory.v')[400:]
 frequencies, power = welch(potential - potential.mean(), fs=2000.0, nperseg=2048)
 fig, (series, spectrum) = plt.subplots(1, 2, figsize=(11, 4.5))

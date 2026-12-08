@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import copy
 import logging
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor
@@ -11,16 +12,17 @@ from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
-import numpy.typing as npt
+import xarray as xr
 from sklearn.base import clone
 
 from .._tags import ExperimentTags, SystemTags, Tags, check_compatible, get_tags
 from ..engine.problems import BaseProblem
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime.types import Data, Horizon
 from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
-from ..types import check_random_state
+from ..types import Array, check_random_state
 from .types import Metric, SystemSource
 
 LOGGER = logging.getLogger('skcomplex')
@@ -444,22 +446,12 @@ def get_problem(system: BaseSystem) -> BaseProblem:
     return prepared.system_._problem
 
 
-def simulate_system(
-    system: BaseSystem,
-    until: float | None,
-    *,
-    dt: float | None = None,
-    random_state: int | np.random.Generator | None = None,
-    initial_state: Mapping[str, object] | None = None,
-    schedule: Mapping[str, Callable[[float], npt.ArrayLike]] | None = None,
-    replay: TrajectoryResult | None = None,
-) -> TrajectoryResult:
-    """Return one run of a system.
+def prepare_system(system: BaseSystem, data: Data | None) -> BaseSystem:
+    """Return a prepared copy of a system with the history of a run.
 
-    It prepares the system the first time it runs and reuses it later, then simulates it to `until`, such as five units
-    of time of a growing population. The seed of the run is the seed `build_system` gave the system, which a system
-    that does not take `random_state` yet receives here. Every experiment runs its systems through it, for an epidemic,
-    a market, or a magnet alike.
+    The first call prepares the system and compiles it, and every call returns a shallow copy that takes the data
+    without compiling again, so the runs of an experiment that vary only start values or drivers share one problem, for
+    an epidemic, a market, or a magnet alike.
 
     Read more in the user guide, under Run experiments.
 
@@ -467,20 +459,98 @@ def simulate_system(
         system:
             The system.
 
-        until:
-            The end time, or `None` for the tuned one.
+        data:
+            The history of the run, start values, drivers, and observations, or `None` for none.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+    Returns:
+        prepared:
+            The prepared copy of the system with the data.
+
+    See Also:
+        simulate_system: Runs the prepared system.
+
+    Examples:
+        >>> from skcomplex.core.experiments._utils import prepare_system
+        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> prepare_system(LogisticGrowthSystem(), {'population.x': 5.0}).initial_state_
+        {'population.x': 5.0}
+    """
+    prepared = system if hasattr(system, 'system_') else system.prepare()
+    copied = copy.copy(prepared)
+    copied._set_history(data)
+    return copied
+
+
+def get_compared(system: BaseSystem, dataset: xr.Dataset) -> dict[str, tuple[Array, Array]]:
+    """Return the series the data compare with a prepared system, by path.
+
+    The bindings the system resolved when it was prepared with the data name the variables with the role compare, such
+    as the observed sizes of a population or the counts of an epidemic, and the series keep the times at which they hold
+    values.
+
+    Read more in the user guide, under Calibrate.
+
+    Args:
+        system:
+            The system prepared with the data.
+
+        dataset:
+            The data, as `as_dataset` returns them.
+
+    Returns:
+        series:
+            The observed `(times, values)` by path.
+
+    See Also:
+        prepare_system: Returns the prepared copy of a system with data.
+
+    Examples:
+        >>> from skcomplex.core.experiments._utils import get_compared, prepare_system
+        >>> from skcomplex.core.systems import as_dataset
+        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> dataset = as_dataset({'population.x': ([0.0, 1.0], [2.0, 3.0])})
+        >>> list(get_compared(prepare_system(LogisticGrowthSystem(), dataset), dataset))
+        ['population.x']
+    """
+    series = {}
+    for name, (target, role) in system.bindings_.items():
+        if role != 'compare' or target.startswith('solver/'):
+            continue
+        times, values = system._get_series(dataset[name])
+        kept = np.isfinite(times)
+        series[target] = (times[kept], np.asarray(values[kept], dtype=float))
+    return series
+
+
+def simulate_system(
+    system: BaseSystem,
+    horizon: Horizon | None = None,
+    *,
+    data: Data | None = None,
+    random_state: int | np.random.Generator | None = None,
+    replay: TrajectoryResult | None = None,
+) -> TrajectoryResult:
+    """Return one run of a system.
+
+    It prepares the system the first time it runs and reuses it later, then simulates it through the horizon, such as
+    five units of time of a growing population. The seed of the run is the seed `build_system` gave the system, which a
+    system that does not take `random_state` yet receives here. Every experiment runs its systems through it, for an
+    epidemic, a market, or a magnet alike.
+
+    Read more in the user guide, under Run experiments.
+
+    Args:
+        system:
+            The system.
+
+        horizon:
+            The end time or the frame times, or `None` for the tuned horizon of the system.
+
+        data:
+            The drivers of the run over the horizon, or `None` for none.
 
         random_state:
             The seed or the generator of the run, or `None` for the seed of the system.
-
-        initial_state:
-            The initial values by dotted state path, or `None` for those of the system.
-
-        schedule:
-            The functions of time of parameters by dotted path, or `None` for those of the system.
 
         replay:
             A trajectory whose recorded draws the run replays, or `None`.
@@ -495,15 +565,13 @@ def simulate_system(
     Examples:
         >>> from skcomplex.core.experiments._utils import simulate_system
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> float(simulate_system(LogisticGrowthSystem(), until=5.0).times[-1])
+        >>> float(simulate_system(LogisticGrowthSystem(), 5.0).times[-1])
         5.0
     """
     prepared = system if hasattr(system, 'system_') else system.prepare()
     return prepared._simulate(
-        until,
-        dt=dt,
-        initial_state=initial_state,
-        schedule=schedule,
+        horizon,
+        data=data,
         random_state=prepared.random_state if random_state is None else random_state,
         replay=replay,
     )

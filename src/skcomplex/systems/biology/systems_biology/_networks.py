@@ -427,6 +427,8 @@ class PhosphorylationOscillatorSystem(BaseSystem):
     on a fixed point. The amounts are fractions of the totals. The system has the amounts `loop.A`, `loop.B`, and
     `loop.C`.
 
+    `simulate()` runs to time 40 in frames 0.05 apart by default.
+
     Args:
         A:
             The initial amount of unphosphorylated A.
@@ -473,17 +475,21 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -509,6 +515,8 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         0.1
     """
 
+    _horizon = np.arange(801) * 0.05
+
     _topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
 
     def __init__(
@@ -529,10 +537,11 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         C_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -541,10 +550,11 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -644,6 +654,8 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
     linear system `(g - h) log x = log(beta / alpha)`, here `x = (2, 2, 2)`. The system has the concentrations `X1.x`,
     `X2.x`, and so on.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial concentrations of the species.
@@ -678,17 +690,21 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -719,6 +735,8 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         (2.0, 1.0, 1.0, 1.0)
     """
 
+    _horizon = np.arange(401) * 0.05
+
     _topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
 
     def __init__(
@@ -735,10 +753,11 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         orders: Sequence[Sequence[float]] = PATHWAY_ORDERS,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -747,10 +766,11 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -818,6 +838,8 @@ class GoodwinOscillatorSystem(BaseSystem):
     three stages oscillate for Hill coefficients above about 8 and settle for lower ones. The concentrations and the
     time are dimensionless. The system has the concentrations `x1.x` to `x<n_stages>.x`.
 
+    `simulate()` runs to time 60 in frames 0.1 apart by default.
+
     Args:
         n_stages:
             The number of stages, at least 2.
@@ -846,17 +868,21 @@ class GoodwinOscillatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -887,6 +913,8 @@ class GoodwinOscillatorSystem(BaseSystem):
         ['x1', 'x2', 'x3', 'x4']
     """
 
+    _horizon = np.arange(601) * 0.1
+
     _topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
 
     def __init__(
@@ -901,10 +929,11 @@ class GoodwinOscillatorSystem(BaseSystem):
         k: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -913,10 +942,11 @@ class GoodwinOscillatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -991,6 +1021,8 @@ class GlycolysisOscillationsSystem(BaseSystem):
     metabolites. Raman (2021, exercise 5.7) varies `V4`, `K4GAP`, `K4NAD`, `k8f`, and `k8b` by half to study their
     effect on `NAD` and `NADH`. The system has the concentrations `extract.<metabolite>`, such as `extract.NADH`, in mM.
 
+    `simulate()` runs to time 300 in frames 0.5 apart by default.
+
     Args:
         flow:
             The flow rate of the reactor, per minute.
@@ -1004,17 +1036,21 @@ class GlycolysisOscillationsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1040,6 +1076,8 @@ class GlycolysisOscillationsSystem(BaseSystem):
         0.02
     """
 
+    _horizon = np.arange(601) * 0.5
+
     _topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
 
     def __init__(
@@ -1049,10 +1087,11 @@ class GlycolysisOscillationsSystem(BaseSystem):
         V4: float = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1061,10 +1100,11 @@ class GlycolysisOscillationsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

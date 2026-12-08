@@ -19,7 +19,7 @@ SYSTEM = 'hypergraph_random_walk'
 
 system = HypergraphRandomWalkSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=40, dt=0.5, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(81) * 0.5)
 
 # %%
 # Stationary distribution

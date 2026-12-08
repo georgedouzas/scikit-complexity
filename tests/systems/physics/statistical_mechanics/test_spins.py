@@ -76,10 +76,9 @@ def test_ising_transition():
         lambda temperature: IsingSystem(shape=64, temperature=temperature, initial='up'),
         {'temperature': temperatures},
         replicates=4,
-        until=1000,
-        dt=50,
         scoring={'magnetization': magnetization},
         random_state=0,
+        horizon=np.arange(21) * 50.0,
     )
     frame = pd.DataFrame({'temperature': result['param_temperature'], 'magnetization': result['score_magnetization']})
     means = frame.groupby('temperature')['magnetization'].mean().to_dict()
@@ -104,7 +103,7 @@ def test_cold_spin_systems_order(factory):
 def test_lattices_log_images():
     """Test that a lattice state is logged as an image of the lattice shape."""
     recording = Images()
-    trajectory = IsingSystem(shape=8, initial='up').prepare().simulate(until=1, dt=1)
+    trajectory = IsingSystem(shape=8, initial='up').prepare().simulate(horizon=np.arange(2.0))
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     (
         ImageVisual(low=-1, high=1, path=trajectory.problem.elements[0].path, recording=recording)
@@ -119,14 +118,14 @@ def test_lattices_log_images():
 def test_lattice_recording_is_saved(tmp_path):
     """Test that a lattice system streams to a recording with one image per frame."""
     observer = RerunObserver('ising', save_path=tmp_path / 'ising.rrd')
-    IsingSystem(shape=16).prepare().simulate(until=5, observers=[observer])
+    IsingSystem(shape=16).prepare().simulate(observers=[observer], horizon=5)
     assert observer.logged_frames_ == 6
     assert (tmp_path / 'ising.rrd').stat().st_size > 0
 
 
 def test_ising_runs_on_an_odd_periodic_lattice():
     """Test that an Ising system of odd side samples its spins in a random order instead of a checkerboard."""
-    trajectory = IsingSystem(shape=9, temperature=2.0, random_state=0).prepare().simulate(until=2)
+    trajectory = IsingSystem(shape=9, temperature=2.0, random_state=0).prepare().simulate(horizon=2)
     assert trajectory.get_values('spins.spin').shape == (3, 81)
 
 
@@ -140,22 +139,22 @@ def test_ising_names_the_solver_setting_when_its_checkerboard_cannot_run():
 def test_ising_records_the_energy_of_all_up_spins():
     """Test that the energy of all up Ising spins is `-2 J` per site minus the field term."""
     system = IsingSystem(shape=8, J=1.0, h=0.3, initial='up', temperature=0.1, random_state=0)
-    energy = system.prepare().simulate(until=2).get_values('energy')
+    energy = system.prepare().simulate(horizon=2).get_values('energy')
     assert energy.shape == (3,)
     assert energy[0] == pytest.approx(-2 * 64 - 0.3 * 64)
 
 
 def test_ising_energy_is_symmetric_under_a_global_flip():
     """Test that an Ising configuration and its global flip have the same energy without a field."""
-    trajectory = IsingSystem(shape=8, h=0.0).prepare().simulate(until=0)
+    trajectory = IsingSystem(shape=8, h=0.0).prepare().simulate(horizon=0)
     spins = trajectory.get_values('spins.spin')[0]
-    flipped = IsingSystem(shape=8, h=0.0).prepare().simulate(until=0, initial_state={'spins.spin': -spins})
+    flipped = IsingSystem(shape=8, h=0.0).prepare({'spins.spin': -spins}).simulate(horizon=0)
     assert flipped.get_values('energy')[0] == pytest.approx(trajectory.get_values('energy')[0])
 
 
 def test_ising_energy_matches_the_rolled_lattice():
     """Test that the Ising energy is the sum over the right and lower neighbours of every site."""
-    trajectory = IsingSystem(shape=6, J=0.5, h=0.2).prepare().simulate(until=0)
+    trajectory = IsingSystem(shape=6, J=0.5, h=0.2).prepare().simulate(horizon=0)
     spins = trajectory.get_values('spins.spin')[0].reshape(6, 6)
     bonds = (spins * np.roll(spins, 1, axis=0)).sum() + (spins * np.roll(spins, 1, axis=1)).sum()
     assert trajectory.get_values('energy')[0] == pytest.approx(-0.5 * bonds - 0.2 * spins.sum())
@@ -163,11 +162,11 @@ def test_ising_energy_matches_the_rolled_lattice():
 
 def test_potts_and_xy_record_their_energy():
     """Test that the Potts energy counts like neighbours and the XY energy sums the cosines of neighbours."""
-    potts = PottsSystem(shape=6, q=3, J=2.0).prepare().simulate(until=0)
+    potts = PottsSystem(shape=6, q=3, J=2.0).prepare().simulate(horizon=0)
     colors = potts.get_values('spins.color')[0].reshape(6, 6)
     like = sum((colors == np.roll(colors, 1, axis=axis)).sum() for axis in (0, 1))
     assert potts.get_values('energy')[0] == pytest.approx(-2.0 * like)
-    xy = XYSystem(shape=6).prepare().simulate(until=0)
+    xy = XYSystem(shape=6).prepare().simulate(horizon=0)
     angles = xy.get_values('spins.theta')[0].reshape(6, 6)
     cosines = sum(np.cos(angles - np.roll(angles, 1, axis=axis)).sum() for axis in (0, 1))
     assert xy.get_values('energy')[0] == pytest.approx(-cosines)
@@ -180,10 +179,9 @@ def test_ising_on_a_graph_orders_at_low_temperature():
         lambda temperature: IsingSystem(graph=graph, temperature=temperature, initial='up'),
         {'temperature': [1.0, 6.0]},
         replicates=4,
-        until=400,
-        dt=20,
         scoring={'magnetization': magnetization},
         random_state=0,
+        horizon=np.arange(21) * 20.0,
     )
     frame = pd.DataFrame({'temperature': result['param_temperature'], 'magnetization': result['score_magnetization']})
     means = frame.groupby('temperature')['magnetization'].mean().to_dict()
@@ -194,7 +192,7 @@ def test_ising_on_a_graph_orders_at_low_temperature():
 def test_ising_energy_on_a_graph_sums_its_edges():
     """Test that the energy of Ising spins on a graph sums the products of the spins at the ends of every edge."""
     graph = nx.petersen_graph()
-    trajectory = IsingSystem(graph=graph, J=0.5, h=0.2).prepare().simulate(until=0)
+    trajectory = IsingSystem(graph=graph, J=0.5, h=0.2).prepare().simulate(horizon=0)
     spins = trajectory.get_values('spins.spin')[0]
     bonds = sum(spins[first] * spins[second] for first, second in graph.edges)
     assert trajectory.get_values('energy')[0] == pytest.approx(-0.5 * bonds - 0.2 * spins.sum())

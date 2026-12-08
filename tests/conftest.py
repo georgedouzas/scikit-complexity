@@ -296,4 +296,4 @@ def _queue_run(until: int = 3) -> TrajectoryResult:
     orders[:] = [(), (7,)]
     queues = Element('queues', values={'orders': orders}, n_members=2)
     system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')], random_state=0)
-    return system.prepare().simulate(until=until)
+    return system.prepare().simulate(horizon=until)

@@ -40,7 +40,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.25, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(241) * 0.25, observers=[observer])
 
 # %%
 # Trapping slows diffusion
@@ -53,7 +53,7 @@ trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.25, observ
 fig, ax = plt.subplots(figsize=(7, 4))
 for strength in (0.0, 30.0, 100.0):
     field = DiffusionInASpeckleFieldSystem(n_particles=300, strength=strength, solver=solver, random_state=1).prepare()
-    run = field.simulate(until=70, dt=0.25)
+    run = field.simulate(horizon=np.arange(281) * 0.25)
     positions = run.get_values('beads.x')[40:]
     times = run.times[41:] - 10
     squared = np.mean(np.sum((positions[1:] - positions[0]) ** 2, axis=-1), axis=1)

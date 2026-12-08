@@ -120,6 +120,8 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
     theta)>|` is near 0 in the disordered state and near 1 in the ordered one. The system has the positions
     `swimmers.x`, the headings `swimmers.theta`, and the observables `mean_heading` and `polarization`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -148,17 +150,21 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         random_state:
             The seed or generator of the uniform initial positions and headings.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -185,6 +191,8 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('active matter', 'sde', 'flocking', 'alignment', 'pair interaction')
 
     def __init__(
@@ -199,13 +207,14 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         D_t: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (
             Observable('mean_heading', _get_heading, group='swimmers'),
             Observable('polarization', _get_polarization),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = ALIGNING_ACTIVE_BROWNIAN_PARTICLES_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -214,10 +223,11 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

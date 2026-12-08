@@ -16,7 +16,7 @@ TRAITS = {'vision': (1, 6), 'metabolism': (1, 4), 'lifespan': (5, 10)}
 def test_sugarscape_defaults_keep_the_recorded_run():
     """Test that immortal foragers without replacement repeat the run recorded before lifespans were added."""
     recorded = json.loads((files(__package__) / RECORDED_DEFAULTS).read_text())
-    trajectory = SugarscapeSystem(shape=(20, 20), n_foragers=50, random_state=0).prepare().simulate(until=50)
+    trajectory = SugarscapeSystem(shape=(20, 20), n_foragers=50, random_state=0).prepare().simulate(horizon=50)
     for frame, values in recorded.items():
         snapshot = trajectory.get_agents('foragers', int(frame))
         assert snapshot.ids.tolist() == values['ids']
@@ -27,7 +27,7 @@ def test_sugarscape_defaults_keep_the_recorded_run():
 def test_sugarscape_foragers_die_out_without_replacement():
     """Test that foragers that live at most 100 steps are all dead after 101 steps without replacement."""
     system = SugarscapeSystem(shape=(20, 20), n_foragers=50, lifespan=(60, 100), random_state=0)
-    trajectory = system.prepare().simulate(until=102)
+    trajectory = system.prepare().simulate(horizon=102)
     assert trajectory.get_agents('foragers', 102).ids.size == 0
     assert trajectory.get_values('population')[-1] == 0
 
@@ -36,7 +36,7 @@ def test_sugarscape_foragers_die_out_without_replacement():
 def replaced():
     """Return the run of 250 foragers of lifespans from 60 to 100 that are replaced when they die."""
     system = SugarscapeSystem(n_foragers=250, lifespan=(60, 100), replace=True, random_state=0).prepare()
-    return system, system.simulate(until=500)
+    return system, system.simulate(horizon=500)
 
 
 @pytest.mark.slow
@@ -58,7 +58,7 @@ def test_sugarscape_replaced_foragers_draw_new_traits():
         replace=True,
         random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=30)
+    trajectory = system.simulate(horizon=30)
     assert set(np.asarray(trajectory.get_values('population')).astype(int).tolist()) == {50}
     traits = {name: np.asarray(trajectory.get_values(f'foraging.{name}'), dtype=float) for name in TRAITS}
     for name, (low, high) in TRAITS.items():
@@ -77,13 +77,7 @@ def test_sugarscape_replaced_foragers_draw_new_traits():
 def test_sugarscape_carrying_capacity_and_inequality():
     """The population falls to a stable carrying capacity and the wealth becomes unequal."""
     system = SugarscapeSystem(shape=(30, 30), n_foragers=200, random_state=0).prepare().system_
-    trajectory = (
-        system.set_params(random_state=0)
-        .prepare()
-        .simulate(
-            until=80,
-        )
-    )
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=80)
     population, inequality = trajectory.get_values('population'), trajectory.get_values('gini')
     initial = distribution(trajectory.get_agents('foragers', 0).values['sugar'], kind='gini')
     assert population[-1] < 200
@@ -103,4 +97,4 @@ def test_sugarscape_foraging_holds_the_metabolism_and_vision_of_every_forager():
     system = SugarscapeSystem(shape=(20, 20), n_foragers=50, random_state=0).prepare().system_
     assert system.get_params()['foraging__metabolism'].shape == (50,)
     system.set_params(foraging__metabolism=0.0, foraging__vision=1.0)
-    assert system.prepare().simulate(until=10).get_values('population')[-1] == 50
+    assert system.prepare().simulate(horizon=10).get_values('population')[-1] == 50

@@ -132,7 +132,7 @@ def test_initial_angular_velocity():
         elements=[PendulumElement('bob', theta=0.1, values={"theta'": 0.5})],
         interactions=[SwingInteraction('swing', target='bob')],
     )
-    trajectory = system.prepare().simulate(until=1, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(11) * 0.1)
     assert trajectory.get_values('bob.theta')[0] == pytest.approx(0.1)
     assert trajectory.get_values("bob.theta'")[0] == pytest.approx(0.5)
     assert trajectory.get_values('bob.theta')[1] > 0.1
@@ -141,7 +141,7 @@ def test_initial_angular_velocity():
 def test_first_order_unchanged():
     """Test that a state without a higher derivative compiles without companion states."""
     system = System(elements=[Element('a', values={'n': 1.0})], interactions=[_decay('a', 'n', -1.0)])
-    trajectory = system.prepare().simulate(until=1, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(3) * 0.5)
     assert trajectory.problem.states.names == ['a.n']
 
 
@@ -152,7 +152,7 @@ def test_newton_superposition_of_separate_laws():
         interactions=[SpringInteraction('spring', target='mass'), DamperInteraction('damper', target='mass')],
         solver=PRECISE,
     )
-    trajectory = system.prepare().simulate(until=10, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.1)
     gamma = 0.4 / (2 * 2.0)
     omega = np.sqrt(8.0 / 2.0 - gamma**2)
     t = trajectory.times
@@ -177,7 +177,7 @@ def test_velocity_verlet_runs_order_two_position():
         interactions=[SpringInteraction('spring', target='mass')],
         solver=SymplecticSolver(dt=0.001),
     )
-    trajectory = system.prepare().simulate(until=10, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.1)
     energy = 0.5 * 2.0 * trajectory.get_values("mass.x'") ** 2 + 0.5 * 8.0 * trajectory.get_values('mass.x') ** 2
     assert np.allclose(energy, energy[0], rtol=1e-4)
 

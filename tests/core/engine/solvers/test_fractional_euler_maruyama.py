@@ -56,7 +56,7 @@ def test_fractional_gaussian_noise_has_the_covariance_of_fractional_noise(hurst)
 def test_fractional_euler_maruyama_correlates_consecutive_increments():
     """Test that consecutive increments of 1000 members over 1000 steps correlate as 2^(2H - 1) - 1."""
     system = _walkers(0.75, solver=FractionalEulerMaruyamaSolver(dt=1.0)).prepare()
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=1000, dt=1.0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(1001.0))
     increments = np.diff(trajectory.get_values('w.x'), axis=0)
     correlation = np.mean(increments[1:] * increments[:-1]) / np.mean(increments**2)
     assert correlation == pytest.approx(2 ** (2 * 0.75 - 1) - 1, abs=0.02)
@@ -65,7 +65,7 @@ def test_fractional_euler_maruyama_correlates_consecutive_increments():
 def test_fractional_euler_maruyama_gives_superdiffusion():
     """Test that the ensemble mean squared displacement of 1000 members with H = 0.75 scales with exponent 1.5."""
     system = _walkers(0.75, solver=FractionalEulerMaruyamaSolver(dt=0.01)).prepare()
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=10, dt=0.1)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(101) * 0.1)
     squared = np.mean(trajectory.get_values('w.x')[1:] ** 2, axis=1)
     assert np.polyfit(np.log(trajectory.times[1:]), np.log(squared), 1)[0] == pytest.approx(1.5, abs=0.05)
 
@@ -76,7 +76,7 @@ def test_fractional_euler_maruyama_matches_noise_at_one_half():
     for fractional in (True, False):
         solver = FractionalEulerMaruyamaSolver(dt=0.01) if fractional else SDESolver(dt=0.01)
         system = _walkers(0.5, members=4000, fractional=fractional, solver=solver).prepare()
-        final = system.set_params(random_state=1).prepare().simulate(until=1, dt=0.5).get_values('w.x')[-1]
+        final = system.set_params(random_state=1).prepare().simulate(horizon=np.arange(3) * 0.5).get_values('w.x')[-1]
         variances.append((final.var(), final.var() * np.sqrt(2 / final.size)))
     (first, first_error), (second, second_error) = variances
     assert abs(first - second) < 2 * np.hypot(first_error, second_error)
@@ -85,7 +85,10 @@ def test_fractional_euler_maruyama_matches_noise_at_one_half():
 def test_fractional_euler_maruyama_takes_the_horizon_from_the_run():
     """Test that a run without an explicit horizon completes, and two runs with random state 0 are equal."""
     system = _walkers(0.3, members=20, solver=FractionalEulerMaruyamaSolver(dt=0.01)).prepare()
-    runs = [system.set_params(random_state=0).prepare().simulate(until=2, dt=0.1).get_values('w.x') for _ in range(2)]
+    runs = [
+        system.set_params(random_state=0).prepare().simulate(horizon=np.arange(21) * 0.1).get_values('w.x')
+        for _ in range(2)
+    ]
     assert runs[0].shape == (21, 20)
     assert np.array_equal(*runs)
 
@@ -96,7 +99,7 @@ def test_fractional_euler_maruyama_takes_the_horizon_from_the_run():
 )
 def test_fractional_noise_runs_with_the_fractional_euler_maruyama_by_default(system):
     """Test that a system of fractional noise runs without a solver, whether or not its tags name its laws."""
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=1, dt=0.5)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(3) * 0.5)
     assert trajectory.get_values('w.x').shape == (3, 2)
     assert np.all(trajectory.get_values('w.x')[-1] != 0.0)
 
@@ -111,15 +114,13 @@ def test_euler_maruyama_rejects_fractional_noise():
 def test_a_simulation_with_the_euler_maruyama_stepper_rejects_fractional_noise():
     """Test that a run with the Euler-Maruyama stepper names the fractional stepper for a Hurst index of 0.7."""
     with pytest.raises(TagError, match=r'FractionalEulerMaruyamaSolver'):
-        _walkers(0.7, members=2, solver=SDESolver(dt=0.1)).set_params(random_state=0).prepare().simulate(
-            until=1,
-        )
+        _walkers(0.7, members=2, solver=SDESolver(dt=0.1)).set_params(random_state=0).prepare().simulate(horizon=1)
 
 
 def test_a_hurst_index_of_one_half_runs_with_the_euler_maruyama_stepper():
     """Test that a noise law with a Hurst index of 1/2 runs with the Euler-Maruyama stepper."""
     system = _walkers(0.5, members=2, solver=SDESolver(dt=0.1)).prepare()
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=1)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_values('w.x').shape[1] == 2
 
 
@@ -138,11 +139,7 @@ def test_fractional_euler_maruyama_rejects_a_changed_hurst_index():
         random_state=0,
     )
     with pytest.raises(SolverError, match=r'Hurst index changed'):
-        system.prepare().simulate(
-            until=6,
-            dt=1,
-            schedule={'w.H': lambda t: 0.6 if t >= 5 else 0.3},
-        )
+        system.prepare().simulate(np.arange(7.0), data={'w.H': (np.array([0.0, 5.0]), np.array([0.3, 0.6]))})
 
 
 def test_fractional_euler_maruyama_solver_get_fractional_gaussian_noise():

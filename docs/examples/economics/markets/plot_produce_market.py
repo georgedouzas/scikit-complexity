@@ -22,9 +22,9 @@ from skcomplex.systems.economics.markets import ProduceMarketSystem
 SYSTEM = 'produce_market'
 N_SHOPPERS, N_STALLS, N_KINDS, MEAN_LIST = 1000, 9, 12, 4.5
 
-system = ProduceMarketSystem(n_shoppers=N_SHOPPERS, n_stalls=N_STALLS, random_state=0, until=N_STALLS)
+system = ProduceMarketSystem(n_shoppers=N_SHOPPERS, n_stalls=N_STALLS, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=N_STALLS)
 
 # %%
 # Items left on the lists
@@ -55,9 +55,8 @@ for index, stocked in enumerate((3, 6, 9)):
         n_stalls=N_STALLS,
         n_items_stocked=stocked,
         random_state=0,
-        until=N_STALLS,
     )
-    trajectory = system.prepare().simulate()
+    trajectory = system.prepare().simulate(horizon=N_STALLS)
     color = f'C{index}'
     left.semilogy(steps, trajectory.get_values('items_left'), 'o', color=color, label=f'{stocked} kinds per stall')
     left.semilogy(steps, MEAN_LIST * (1 - stocked / N_KINDS) ** steps, '--', color=color, lw=0.8)

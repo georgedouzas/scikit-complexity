@@ -13,12 +13,12 @@ from skcomplex.systems.physics.synchronization import KuramotoSystem
 
 def _circle_map(Omega: float, K: float, until: int = 1000) -> object:
     """Return a run of the sine circle map."""
-    return CircleMapSystem(theta=0.1, Omega=Omega, K=K, until=until).prepare().simulate()
+    return CircleMapSystem(theta=0.1, Omega=Omega, K=K).prepare().simulate(horizon=until)
 
 
 def test_rotation_number_adler_phase_slips():
     """Test that the phase difference of the Adler equation outside the tongue slips at `sqrt(3)`."""
-    trajectory = AdlerEquationSystem(detuning=2.0, epsilon=1.0, until=200.0).prepare().simulate()
+    trajectory = AdlerEquationSystem(detuning=2.0, epsilon=1.0).prepare().simulate(horizon=200.0)
     result = rotation_number(trajectory, variables=['difference.phi'])
     assert isinstance(result, RotationNumberResult)
     assert result.labels == ['difference.phi']
@@ -27,7 +27,7 @@ def test_rotation_number_adler_phase_slips():
 
 def test_rotation_number_adler_locked_phase():
     """Test that the phase difference of the Adler equation inside the tongue does not turn once it has locked."""
-    trajectory = AdlerEquationSystem(detuning=0.5, epsilon=1.0, until=200.0).prepare().simulate()
+    trajectory = AdlerEquationSystem(detuning=0.5, epsilon=1.0).prepare().simulate(horizon=200.0)
     result = rotation_number(trajectory, variables=['difference.phi'], kind_params={'transient': 20.0})
     assert result.frequencies[0] == pytest.approx(0.0, abs=1e-3)
 
@@ -36,7 +36,7 @@ def test_rotation_number_adler_locked_phase():
 def test_rotation_number_kuramoto_group():
     """Test that a Kuramoto group far above the critical coupling gives one frequency per oscillator, most locked."""
     critical = 2 * np.sqrt(2 / np.pi)
-    trajectory = KuramotoSystem(n_oscillators=50, K=4 * critical, until=150.0, random_state=0).prepare().simulate()
+    trajectory = KuramotoSystem(n_oscillators=50, K=4 * critical, random_state=0).prepare().simulate(horizon=150.0)
     result = rotation_number(trajectory, kind_params={'transient': 50.0})
     assert result.labels == [f'oscillators.theta[{index}]' for index in range(50)]
     median = np.median(result.frequencies)
@@ -102,7 +102,7 @@ def test_rotation_number_harmonic_motion():
 @pytest.mark.slow
 def test_rotation_number_van_der_pol():
     """Test that the plane of the Van der Pol oscillator reads its velocity and turns near frequency 1."""
-    trajectory = VanDerPolSystem(mu=0.1, until=300.0).prepare().simulate()
+    trajectory = VanDerPolSystem(mu=0.1).prepare().simulate(horizon=300.0)
     result = rotation_number(trajectory, kind='plane', variables=['oscillator.x'], kind_params={'transient': 100.0})
     assert result.labels == ["oscillator.x, oscillator.x'"]
     assert result.frequencies[0] == pytest.approx(1.0, abs=1e-2)

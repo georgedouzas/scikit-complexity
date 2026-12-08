@@ -116,6 +116,8 @@ class OregonatorSystem(BaseSystem):
     it stiff. The concentrations are `reactor.x`, `reactor.y`, and `reactor.z`. The interaction `scales` holds
     `epsilon` and `delta`, which every reaction reads, bromate with bromide holds `q`, and the reduction holds `f`.
 
+    `simulate()` runs to time 30 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial scaled concentration of bromous acid.
@@ -144,17 +146,21 @@ class OregonatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -182,6 +188,8 @@ class OregonatorSystem(BaseSystem):
         0.8
     """
 
+    _horizon = np.arange(601) * 0.05
+
     _topics = ('ode', 'oscillation', 'relaxation oscillation', 'stiff', 'Belousov-Zhabotinsky')
 
     def __init__(
@@ -196,10 +204,11 @@ class OregonatorSystem(BaseSystem):
         f: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = OREGONATOR_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -208,10 +217,11 @@ class OregonatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -317,6 +327,8 @@ class CubicAutocatalysisSystem(BaseSystem):
     `db/dt = a b^2 - (F + k) b`. The washout state `(1, 0)` is always stable, and a reacting state coexists with it
     when `F + k < sqrt(F) / 2`. The concentrations are `reactor.a` and `reactor.b`.
 
+    `simulate()` runs to time 500 in frames 1 apart by default.
+
     Args:
         a:
             The initial concentration of the reactant.
@@ -336,17 +348,21 @@ class CubicAutocatalysisSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -372,6 +388,8 @@ class CubicAutocatalysisSystem(BaseSystem):
         0.06
     """
 
+    _horizon = np.arange(501.0)
+
     _topics = ('ode', 'autocatalysis', 'bistability', 'reactor')
 
     def __init__(
@@ -383,10 +401,11 @@ class CubicAutocatalysisSystem(BaseSystem):
         k: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -395,10 +414,11 @@ class CubicAutocatalysisSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

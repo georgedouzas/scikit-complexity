@@ -2,15 +2,17 @@
 
 import time
 
+import numpy as np
+
 from skcomplex.systems.computer_science.automata import GameOfLifeSystem, LifeRuleInteraction
 
 
 def test_life_rule_runs_a_large_board_in_real_time():
     """Test that a 1000 x 1000 Game of Life runs as one fused lookup at more than 30 steps per second."""
     system = GameOfLifeSystem(shape=(1000, 1000), random_state=0).prepare()
-    system.simulate(until=2, dt=1)
+    system.simulate(horizon=np.arange(3.0))
     start = time.perf_counter()
-    system.simulate(until=90, dt=1)
+    system.simulate(horizon=np.arange(91.0))
     assert 90 / (time.perf_counter() - start) >= 30.0
     (rule,) = system.system_._problem.lattice
     assert (rule.lookup.kind, rule.fused) == ('outer', True)

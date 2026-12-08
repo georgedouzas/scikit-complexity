@@ -19,7 +19,7 @@ SYSTEM = 'mandelbrot_least_effort'
 
 system = MandelbrotLeastEffortSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=1.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=1.0)
 probabilities = trajectory.get_values('words.probability')[0]
 
 # %%
@@ -30,7 +30,7 @@ probabilities = trajectory.get_values('words.probability')[0]
 
 sizes = [5, 10, 20, 50, 100, 200, 400]
 scoring = {'exponent': lambda trajectory: trajectory.get_values('language.exponent')[0]}
-result = sweep(MandelbrotLeastEffortSystem(), {'n_words': sizes}, until=1.0, scoring=scoring)
+result = sweep(MandelbrotLeastEffortSystem(), {'n_words': sizes}, scoring=scoring, horizon=1.0)
 exponents = result['score_exponent']
 ranks = np.arange(1, probabilities.size + 1)
 fig, (law, trend) = plt.subplots(1, 2, figsize=(10, 4))

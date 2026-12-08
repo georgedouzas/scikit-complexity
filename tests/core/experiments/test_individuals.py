@@ -64,7 +64,7 @@ def test_digital_twins_of_virtual_patients_recover_their_rates():
     for index, dose in enumerate((80.0, 160.0, 240.0, 320.0, 480.0)):
         truth = {'growth': float(rng.uniform(0.01, 0.05)), 'kill': float(rng.uniform(5e-11, 2e-10))}
         patient = ImmunoOncologyQspSystem(dose=dose, start=START, **truth)
-        diameters = patient.prepare().simulate(until=180.0, dt=1.0).get_values('diameter')
+        diameters = patient.prepare().simulate(horizon=np.arange(181.0)).get_values('diameter')
         noisy = diameters[DAYS.astype(int)] * (1 + 0.02 * rng.standard_normal(DAYS.size))
         name = f'patient-{index}'
         truths[name], data[name], known[name] = truth, {'diameter': (DAYS, noisy)}, {'dose': dose}

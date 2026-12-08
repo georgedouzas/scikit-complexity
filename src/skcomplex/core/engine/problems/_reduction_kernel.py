@@ -125,7 +125,7 @@ class ReductionKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> kernel = KuramotoSystem(until=0).prepare().simulate().problem.reductions[0]
+        >>> kernel = KuramotoSystem().prepare().simulate(horizon=0).problem.reductions[0]
         >>> kernel.kind, kernel.group
         ('count', 'oscillators')
     """

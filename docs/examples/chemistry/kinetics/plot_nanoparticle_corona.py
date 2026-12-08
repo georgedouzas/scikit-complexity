@@ -12,6 +12,7 @@ tightly, displaces it over the next hours: the Vroman effect.
 # nanoparticles bound to each protein, in one time series view over the whole run.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
@@ -45,7 +46,7 @@ trajectory = NanoparticleCoronaSystem().prepare().simulate(observers=[observer])
 # affinity `n_i alpha_i P_i / delta_i`, so it should end up holding nearly all the nanoparticles, after albumin held
 # most of them first. A run of ten hours with a logarithmic time axis shows both phases.
 
-long_run = NanoparticleCoronaSystem(until=36000, dt=10.0).prepare().simulate()
+long_run = NanoparticleCoronaSystem().prepare().simulate(horizon=np.arange(3601) * 10.0)
 fig, (shares, balance) = plt.subplots(1, 2, figsize=(10, 4))
 total = 36.0
 hours = long_run.times[1:] / 3600

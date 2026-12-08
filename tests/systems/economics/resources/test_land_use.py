@@ -12,7 +12,7 @@ RATES = (0.2, 0.2, 0.2)
 
 def _land_use(rates: tuple[float, ...] = RATES) -> tuple[np.ndarray, np.ndarray]:
     """Return the crop and the distance of every cell of the default plain at given transport rates."""
-    trajectory = VonThunenSystem(rates=rates).prepare().simulate(until=1.0)
+    trajectory = VonThunenSystem(rates=rates).prepare().simulate(horizon=1.0)
     return trajectory.get_values('plain.crop')[0].ravel(), trajectory.get_values('plain.distance')[0].ravel()
 
 

@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 4))
 for seed in range(3):
-    run = MirolloStrogatzSystem(n_oscillators=30, epsilon=0.1, random_state=seed).prepare().simulate(until=60)
+    run = MirolloStrogatzSystem(n_oscillators=30, epsilon=0.1, random_state=seed).prepare().simulate(horizon=60)
     charges = np.asarray(run.get_values('oscillators.x'))
     groups = [len(np.unique(np.round(frame, 6))) for frame in charges]
     ax.step(run.times, groups, where='post', label=f'seed {seed}')

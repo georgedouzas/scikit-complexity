@@ -295,6 +295,8 @@ class ThermostatSystem(DynamicalSystem):
     outside temperature swings by `swing` around `outside` over a day, warmest at noon. The system has the room
     temperature `room.T` in hours.
 
+    `simulate()` runs to time 24 in frames 0.25 apart by default.
+
     Args:
         T:
             The initial room temperature.
@@ -320,17 +322,21 @@ class ThermostatSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -355,6 +361,8 @@ class ThermostatSystem(DynamicalSystem):
         0.3
     """
 
+    _horizon = np.arange(97) * 0.25
+
     _topics = ('control', 'feedback', 'stocks and flows', 'ode')
 
     def __init__(
@@ -368,10 +376,11 @@ class ThermostatSystem(DynamicalSystem):
         swing: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 24.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -381,10 +390,11 @@ class ThermostatSystem(DynamicalSystem):
             element='room',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -446,6 +456,8 @@ class PidLoopSystem(DynamicalSystem):
     disturbance leaves under proportional control alone. The system has the output `process.y` and the integral of the
     error `process.integral`.
 
+    `simulate()` runs to time 40 in frames 0.1 apart by default.
+
     Args:
         y:
             The initial output.
@@ -480,17 +492,21 @@ class PidLoopSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -516,6 +532,8 @@ class PidLoopSystem(DynamicalSystem):
         0.0
     """
 
+    _horizon = np.arange(401) * 0.1
+
     _topics = ('control', 'feedback', 'pid', 'governance', 'ode')
 
     def __init__(
@@ -532,10 +550,11 @@ class PidLoopSystem(DynamicalSystem):
         disturbance: float = -0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -545,10 +564,11 @@ class PidLoopSystem(DynamicalSystem):
             element='process',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -633,6 +653,8 @@ class PendulumSwingUpSystem(DynamicalSystem):
     the inverted position, from below or from above. The system has the angle `pendulum.theta`, the position of the
     pivot `pendulum.f`, and their velocities.
 
+    `simulate()` runs to time 100 in frames 0.1 apart by default.
+
     Args:
         theta:
             The initial angle from the hanging position.
@@ -652,17 +674,21 @@ class PendulumSwingUpSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -688,6 +714,8 @@ class PendulumSwingUpSystem(DynamicalSystem):
         0.2
     """
 
+    _horizon = np.arange(1001) * 0.1
+
     _topics = ('control', 'bang-bang', 'pendulum', 'energy', 'ode')
 
     def __init__(
@@ -699,10 +727,11 @@ class PendulumSwingUpSystem(DynamicalSystem):
         mu: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = PENDULUM_SWING_UP_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -712,10 +741,11 @@ class PendulumSwingUpSystem(DynamicalSystem):
             element='pendulum',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -799,6 +829,8 @@ class SatelliteTransferSystem(DynamicalSystem):
     The system has the distance `satellite.s`, the radial velocity `satellite.s'`, the angle `satellite.theta`, and
     the observable `energy`.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         s:
             The initial distance to the planet.
@@ -824,17 +856,21 @@ class SatelliteTransferSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -860,6 +896,8 @@ class SatelliteTransferSystem(DynamicalSystem):
         0.7
     """
 
+    _horizon = np.arange(401) * 0.05
+
     _topics = ('control', 'orbits', 'celestial mechanics', 'ode')
     _observables = (Observable('energy', _get_energy_of_satellite),)
 
@@ -874,10 +912,11 @@ class SatelliteTransferSystem(DynamicalSystem):
         H_final: float = -0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SATELLITE_TRANSFER_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -887,10 +926,11 @@ class SatelliteTransferSystem(DynamicalSystem):
             element='satellite',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -986,6 +1026,8 @@ class HeatedRoomSystem(BaseSystem):
     switch of the resistor when the room rises through `setting + band / 2` and closes it when the room falls through
     `setting - band / 2`. The system has the room temperature `room.T` and the switch `heater.closed`, in seconds.
 
+    `simulate()` runs to time 14400 in frames 10 apart by default.
+
     Args:
         T:
             The initial temperature of the room.
@@ -1023,17 +1065,21 @@ class HeatedRoomSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1058,6 +1104,8 @@ class HeatedRoomSystem(BaseSystem):
         21.5
     """
 
+    _horizon = np.arange(1441) * 10.0
+
     _topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
     _observables = (Observable('power', _get_heating_power),)
 
@@ -1076,10 +1124,11 @@ class HeatedRoomSystem(BaseSystem):
         surface_conductance: float = 50.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 14400.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1088,10 +1137,11 @@ class HeatedRoomSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

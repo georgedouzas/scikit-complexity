@@ -183,6 +183,8 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
     exp((V(x) - V(x - y)) / kT) kT / gamma`, which is `f / gamma` without the potential and exponentially small in the
     barrier for a weak force. The particles start at the origin. The system has the positions `particles.x`.
 
+    `simulate()` runs to time 50 in frames 0.25 apart by default.
+
     Args:
         n_particles:
             The number of independent particles.
@@ -208,17 +210,21 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -245,6 +251,8 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(201) * 0.25
+
     _topics = ('brownian motion', 'sde', 'nonequilibrium steady state', 'current')
 
     def __init__(
@@ -258,10 +266,11 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         kT: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = TILTED_PERIODIC_POTENTIAL_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -270,10 +279,11 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -315,6 +325,8 @@ class FlashingRatchetSystem(BaseSystem):
     The switching times are drawn once, as a Poisson process over `duration` shared by every particle. The particles
     start at the minimum at the origin. The system has the positions `particles.x`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         n_particles:
             The number of independent particles.
@@ -346,17 +358,21 @@ class FlashingRatchetSystem(BaseSystem):
         random_state:
             The seed or generator of the switching times.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -384,6 +400,8 @@ class FlashingRatchetSystem(BaseSystem):
         True
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('brownian motion', 'sde', 'ratchet', 'nonequilibrium steady state', 'current')
 
     def __init__(
@@ -399,10 +417,11 @@ class FlashingRatchetSystem(BaseSystem):
         kT: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = FLASHING_RATCHET_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -411,10 +430,11 @@ class FlashingRatchetSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -47,6 +47,8 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     The system has the deviation `market.x` and the number of fundamentalists `market.k`. The observable of the system
     is the share of fundamentalists `fundamentalists`.
 
+    `simulate()` runs to time 20000 by default, in frames at the default spacing of its form.
+
     Args:
         x:
             The initial deviation of the exchange rate from its fundamental value, also its value one step earlier.
@@ -81,17 +83,21 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -117,6 +123,8 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         1.2
     """
 
+    _horizon = 20000.0
+
     _topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
     _draws = True
 
@@ -134,10 +142,11 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         delta: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20000.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -148,10 +157,11 @@ class KirmanExchangeRateSystem(DynamicalSystem):
             time='discrete',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -67,6 +67,8 @@ class EarthquakesSystem(BaseSystem):
     law. Its earthquakes are recorded as `earthquake` events with their sizes, the number of slips, their durations, and
     their areas. The system has the forces `fault.force`.
 
+    `simulate()` runs to time 5000 in frames 100 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -80,17 +82,21 @@ class EarthquakesSystem(BaseSystem):
         random_state:
             The seed or generator of the initial forces.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -116,6 +122,8 @@ class EarthquakesSystem(BaseSystem):
         0.15
     """
 
+    _horizon = np.arange(51) * 100.0
+
     _topics = ('lattice', 'earthquakes', 'power law')
 
     def __init__(
@@ -125,10 +133,11 @@ class EarthquakesSystem(BaseSystem):
         alpha: float = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 5000,
-        dt: float | None = 100,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -137,10 +146,11 @@ class EarthquakesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

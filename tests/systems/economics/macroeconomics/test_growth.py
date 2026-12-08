@@ -14,7 +14,7 @@ from skcomplex.systems.economics.macroeconomics import (
 @pytest.mark.parametrize('cv', [0.6, 1.2])
 def test_multiplier_accelerator_stability(cv):
     """Test that the cycle damps when `c v < 1` and grows when `c v > 1`."""
-    income = MultiplierAcceleratorSystem(v=cv / 0.8).prepare().simulate(until=60).get_values('economy.Y')
+    income = MultiplierAcceleratorSystem(v=cv / 0.8).prepare().simulate(horizon=60).get_values('economy.Y')
     deviation = np.abs(income - 100.0)
     assert (deviation[-10:].max() > deviation[:10].max()) == (cv > 1)
 
@@ -26,12 +26,12 @@ def test_solow_reaches_steady_state():
         elements=[EconomyElement('country', k=1.0)],
         interactions=[SolowGrowthInteraction('solow', target='country', s=s, alpha=alpha, delta=delta)],
     )
-    capital = system.prepare().simulate(until=300, dt=10.0).get_values('country.k')[-1]
+    capital = system.prepare().simulate(horizon=np.arange(31) * 10.0).get_values('country.k')[-1]
     assert capital == pytest.approx((s / delta) ** (1 / (1 - alpha)), rel=1e-3)
 
 
 def test_multiplier_accelerator_starts_from_the_previous_income():
     """Test that the first step reads the income of the previous period, `c (1 + v) Y_0 - c v Y_{-1} + G`."""
     system = MultiplierAcceleratorSystem(income=110.0, previous=90.0, c=0.8, v=1.5, G=20.0)
-    income = system.prepare().simulate(until=1).get_values('economy.Y')
+    income = system.prepare().simulate(horizon=1).get_values('economy.Y')
     assert income[1] == pytest.approx(0.8 * 2.5 * 110.0 - 0.8 * 1.5 * 90.0 + 20.0)

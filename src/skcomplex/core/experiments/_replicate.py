@@ -14,6 +14,7 @@ from ..components.interactions import BaseInteraction
 from ..engine._utils import declared_variables
 from ..engine.problems import BaseProblem, DeclaredElement, GroupElement
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime.types import Horizon
 from ..enums import VariableKind
 from ..errors import ValidationError
 from ..systems import System
@@ -213,8 +214,7 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
 def _run_replicated(
     source: SystemSource,
     values: Mapping[str, npt.ArrayLike],
-    until: float | None,
-    dt: float | None,
+    horizon: Horizon | None,
     random_state: int | np.random.Generator | None,
 ) -> tuple[TrajectoryResult, System]:
     """Return one run of a replicated system, and the prepared original.
@@ -229,11 +229,8 @@ def _run_replicated(
             The per-member values by dotted path, where an indexed path such as `bob.x[1]` gives one component of the
             values of its base path.
 
-        until:
-            The end time of the run, or `None` for the tuned end time of the system.
-
-        dt:
-            The time between frames, or `None` for the tuned one.
+        horizon:
+            The end time or the frame times of the run, or `None` for the tuned horizon of the system.
 
         random_state:
             The seed or the generator of the run.
@@ -247,14 +244,14 @@ def _run_replicated(
 
     Raises:
         ValidationError:
-            The system has no tuned end time and none is given, an indexed path names no component, or the values of a
+            The system has no tuned horizon and none is given, an indexed path names no component, or the values of a
             path do not have one row per member of its shape.
     """
     system = build_system(_check_source(source), {})
     size = len(np.asarray(next(iter(values.values()))))
-    end, step = (system.until if until is None else until), (system.dt if dt is None else dt)
+    end = type(system)._horizon if horizon is None else horizon
     if end is None:
-        error_msg = f'{type(system).__name__} has no tuned end time. Pass `until`.'
+        error_msg = f'{type(system).__name__} has no tuned horizon. Pass `horizon`, such as `horizon=10`.'
         raise ValidationError(error_msg)
     original = system.prepare().system_
     if not isinstance(original, System):
@@ -264,5 +261,5 @@ def _run_replicated(
     columns = _gather_indexed(problem, values, size=size)
     _check_member_shapes(problem, columns, size)
     replicated = _replicate_prepared(original, size, columns)
-    trajectory = replicated.set_params(random_state=random_state).prepare().simulate(end, dt=step)
+    trajectory = replicated.set_params(random_state=random_state).prepare().simulate(end)
     return trajectory, original

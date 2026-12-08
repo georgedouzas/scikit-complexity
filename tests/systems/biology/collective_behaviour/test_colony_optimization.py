@@ -116,7 +116,7 @@ def test_colony_finds_a_short_path_and_heals_a_disruption():
     for seed in (0, 2):
         system = AntColonyOptimizationSystem(cut=50, random_state=seed).prepare().system_
         search = system.interactions[0]
-        trajectory = system.set_params(random_state=seed).prepare().simulate(until=100)
+        trajectory = system.set_params(random_state=seed).prepare().simulate(horizon=100)
         lengths = trajectory.get_values('search.shortest')
         assert lengths[49] < 1.1 * _shortest(search)
         is_open = trajectory.get_agents('roads', 100).values['passable']
@@ -151,7 +151,7 @@ def test_search_on_parallel_segments_marks_the_shorter_one(lengths):
         ants=200,
     )
     system = System(elements=[TrailSegmentElement('roads', n_members=2)], interactions=[search])
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=20)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=20)
     tau = _tau(trajectory)[-1]
     short = int(np.argmin(lengths))
     assert tau[short] > 2 * tau[1 - short]
@@ -166,7 +166,7 @@ def test_disrupt_keeps_a_parallel_segment_open():
 
 def test_built_in_network_keeps_its_trajectory():
     """Test that the Delaunay network keeps the trajectory recorded before the given graph with the same seed."""
-    trajectory = AntColonyOptimizationSystem(n_points=20, random_state=0, until=30).prepare().simulate()
+    trajectory = AntColonyOptimizationSystem(n_points=20, random_state=0).prepare().simulate(horizon=30)
     np.testing.assert_allclose(_tau(trajectory)[-1], BUILT_IN_TAU, atol=1e-9)
     np.testing.assert_allclose(trajectory.get_values('search.shortest'), BUILT_IN_SHORTEST, atol=1e-9)
 
@@ -175,8 +175,8 @@ def test_given_graph_finds_its_shortest_path():
     """Test that the edges of the shortest path of a small graph hold the most pheromone, of the known length."""
     graph = nx.Graph()
     graph.add_weighted_edges_from(DIAMOND)
-    system = AntColonyOptimizationSystem(graph=graph, source=0, target=4, ants=50, random_state=0, until=30)
-    trajectory = system.prepare().simulate()
+    system = AntColonyOptimizationSystem(graph=graph, source=0, target=4, ants=50, random_state=0)
+    trajectory = system.prepare().simulate(horizon=30)
     tau = _tau(trajectory)
     assert tau.shape == (31, 6)
     path = [list(graph.edges()).index(edge) for edge in ((0, 1), (1, 4))]
@@ -193,9 +193,9 @@ def test_given_graph_takes_labels_of_any_type():
     graph.add_weighted_edges_from(DIAMOND)
     named = nx.relabel_nodes(graph, dict(enumerate('ABCDE')))
     runs = [
-        AntColonyOptimizationSystem(graph=given, source=source, target=target, random_state=3, until=10)
+        AntColonyOptimizationSystem(graph=given, source=source, target=target, random_state=3)
         .prepare()
-        .simulate()
+        .simulate(horizon=10)
         for given, source, target in ((graph, 0, 4), (named, 'A', 'E'))
     ]
     np.testing.assert_array_equal(_tau(runs[0]), _tau(runs[1]))
@@ -235,7 +235,7 @@ def test_invalid_given_graph_raises(params, name):
 def test_two_bridges_send_the_pheromone_to_the_short_bridge(weights):
     """Test the two-bridge experiment of 200 ants: the pheromone moves to the bridge of length 10.91."""
     system = AntColonyOptimizationSystem(graph=_bridges(weights), source='A', target='B', ants=200, random_state=0)
-    trajectory = system.set_params(until=20).prepare().simulate()
+    trajectory = system.prepare().simulate(horizon=20)
     tau = _tau(trajectory)[-1]
     short = weights.index(10.91)
     assert tau[short] > 2 * tau[1 - short]
@@ -256,9 +256,8 @@ def test_small_colonies_lock_in_on_the_long_bridge_more_often():
                 ants=ants,
                 rho=LOCK_IN_RHO,
                 random_state=seed,
-                until=LOCK_IN_ROUNDS,
             )
-            tau = _tau(system.prepare().simulate())[-1]
+            tau = _tau(system.prepare().simulate(horizon=LOCK_IN_ROUNDS))[-1]
             shares.append(tau[0] > tau[1])
         return float(np.mean(shares))
 

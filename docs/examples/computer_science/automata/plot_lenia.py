@@ -53,7 +53,7 @@ kernels = [
     (0, 1, 1.0, 1.0, (0.5, 1.0), 0.15, 0.03),
 ]
 expanded = (
-    LeniaSystem(initial=initial, channels=2, kernels=kernels).set_params(random_state=0).prepare().simulate(until=50)
+    LeniaSystem(initial=initial, channels=2, kernels=kernels).set_params(random_state=0).prepare().simulate(horizon=50)
 )
 fig, axes = plt.subplots(1, 2, figsize=(7, 3.5))
 for ax, channel in zip(axes, 'AB', strict=True):

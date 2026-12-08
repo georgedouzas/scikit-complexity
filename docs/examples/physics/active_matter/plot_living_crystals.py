@@ -27,7 +27,7 @@ SYSTEM = 'living_crystals'
 system = LivingCrystalsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.002)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=40, dt=0.2, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.2)
 
 # %%
 # Clustering by phoretic attraction
@@ -53,7 +53,7 @@ fig, ax = plt.subplots(figsize=(7, 4))
 times = trajectory.times
 ax.plot(times, clustered_share(trajectory.get_values('swimmers.x')), label='with attraction, v0 = 20')
 passive_system = LivingCrystalsSystem(v0=0.0, random_state=0, solver=solver)
-passive = passive_system.prepare().simulate(until=40, dt=0.2)
+passive = passive_system.prepare().simulate(horizon=np.arange(201) * 0.2)
 ax.plot(times, clustered_share(passive.get_values('swimmers.x')), label='without attraction, v0 = 0')
 ax.set_xlabel('time t')
 ax.set_ylabel('share of colloids in clusters of 3 or more')

@@ -65,29 +65,29 @@ def _fibonacci():
     return _algae('word')
 
 
-def _simulate(system, until, random_state=None, **settings):
+def _simulate(system, horizon, random_state=None, **settings):
     """Return the trajectory of a system seeded, prepared and simulated."""
-    return system.set_params(random_state=random_state).prepare().simulate(until, **settings)
+    return system.set_params(random_state=random_state).prepare().simulate(horizon, **settings)
 
 
 def test_generations_as_steps():
     """Test that an L-system compiles to the rewriting form and rewrites once per frame."""
     system = _fibonacci()
     assert RewritingCompiler().prepare(system).apply().problem_.form == FormKind.REWRITING
-    trajectory = _simulate(system, until=5)
+    trajectory = _simulate(system, horizon=5)
     assert trajectory.times.tolist() == [0, 1, 2, 3, 4, 5]
     assert trajectory.get_values('word.size').tolist() == [1, 2, 3, 5, 8, 13]
 
 
 def test_fractional_generation():
     """Test that a fractional step is refused."""
-    with pytest.raises(ValidationError, match=r'dt = 0\.5 must be a positive integer'):
-        _simulate(_fibonacci(), until=2, dt=0.5)
+    with pytest.raises(ValidationError, match=r'0\.5, which is not a whole step'):
+        _simulate(_fibonacci(), horizon=np.arange(5) * 0.5)
 
 
 def test_parikh_vector():
     """Test that the symbol counts are consecutive Fibonacci numbers whose sum is the size."""
-    trajectory = _simulate(_fibonacci(), until=10)
+    trajectory = _simulate(_fibonacci(), horizon=10)
     a, b = trajectory.get_values('word.A'), trajectory.get_values('word.B')
     assert np.array_equal(a[:-1], b[1:])
     assert np.array_equal(a[2:], a[1:-1] + a[:-2])
@@ -100,8 +100,8 @@ def test_stochastic_choice():
         WordElement('word', axiom='F' * 10000, alphabet='F+'),
         [ProductionLaw('F', 'F+F', probability=0.3), ProductionLaw('F', 'F', probability=0.7)],
     )
-    first = _simulate(system, until=1, random_state=3)
-    second = _simulate(system, until=1, random_state=3)
+    first = _simulate(system, random_state=3, horizon=1)
+    second = _simulate(system, random_state=3, horizon=1)
     share = first.get_structure('word', 1).count('+') / 10000
     assert share == pytest.approx(0.3, abs=0.015)
     assert np.array_equal(first.get_structure('word', 1).codes, second.get_structure('word', 1).codes)
@@ -120,7 +120,7 @@ def test_probabilities_that_do_not_sum_to_one():
 def test_context_with_ignored_symbols():
     """Test a left context that skips an ignored symbol."""
     system = _rewritten(WordElement('word', axiom='BAA+A', ignore='+'), [ProductionLaw('A', 'B', left='B')])
-    trajectory = _simulate(system, until=3)
+    trajectory = _simulate(system, horizon=3)
     assert [trajectory.get_structure('word', frame).text for frame in range(1, 4)] == ['BBA+A', 'BBB+A', 'BBB+B']
 
 
@@ -135,21 +135,21 @@ def test_bracketed_contexts():
             ProductionLaw('E', 'W', right='F'),
         ],
     )
-    trajectory = _simulate(system, until=1)
+    trajectory = _simulate(system, horizon=1)
     assert trajectory.get_structure('word', 1).text == 'AY[X]Z[E]'
 
 
 def test_context_takes_precedence():
     """Test that a context-sensitive production wins over a context-free one of the same symbol."""
     system = _rewritten(WordElement('word', axiom='BAA'), [ProductionLaw('A', 'C'), ProductionLaw('A', 'B', left='B')])
-    assert _simulate(system, until=1).get_structure('word', 1).text == 'BBC'
+    assert _simulate(system, horizon=1).get_structure('word', 1).text == 'BBC'
 
 
 def test_parametric_growth():
     """Test parametric productions with a condition and successor parameters of a system parameter."""
     word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
     system = System(elements=[word], interactions=[GrowthInteraction('growth', target='plant')])
-    trajectory = _simulate(system, until=6)
+    trajectory = _simulate(system, horizon=6)
     assert trajectory.get_structure('plant', 5).text == 'F(1) F(0.5) F(0.25) F(0.125) A(0.0625)'
     assert trajectory.get_structure('plant', 6).text == trajectory.get_structure('plant', 5).text
     assert trajectory.get_values('growth.R')[0] == 0.5
@@ -160,7 +160,7 @@ def test_parameter_change_between_generations():
     """Test that a production parameter changed by a schedule applies from the next generation."""
     word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
     system = System(elements=[word], interactions=[GrowthInteraction('growth', target='plant')])
-    trajectory = _simulate(system, until=1, schedule={'growth.R': lambda t: 0.25})
+    trajectory = _simulate(system, 1, data={'growth.R': 0.25})
     assert trajectory.get_structure('plant', 1).text == 'F(1) A(0.25)'
 
 
@@ -169,7 +169,7 @@ def test_exponential_growth_stopped():
     system = _rewritten(WordElement('koch', axiom='F', max_size=10**5), [ProductionLaw('F', 'F+F--F+F')])
     recorder = RecorderObserver()
     with pytest.raises(RewritingError, match="Word 'koch' would reach 152916 symbols at generation 8"):
-        _simulate(system, until=10, observers=[recorder])
+        _simulate(system, observers=[recorder], horizon=10)
     assert len(recorder.trajectory_.times) == 8
 
 
@@ -223,7 +223,7 @@ def test_koch_curve_length():
         WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3),
         [ProductionLaw('F', 'F+F--F+F')],
     )
-    trajectory = _simulate(system, until=4)
+    trajectory = _simulate(system, horizon=4)
     curve = trajectory.get_structure('koch', 4)
     segments = curve.get_segments()
     assert segments.shape == (256, 2, 2)
@@ -235,7 +235,7 @@ def test_koch_curve_length():
 
 def test_branches_return():
     """Test that a popped branch returns the cursor to where the branch began."""
-    curve = _simulate(System(elements=[WordElement('plant', axiom='F[+F]F', angle=90.0)]), until=0)
+    curve = _simulate(System(elements=[WordElement('plant', axiom='F[+F]F', angle=90.0)]), horizon=0)
     segments = curve.get_structure('plant', 0).get_segments()
     assert len(segments) == 3
     assert np.allclose(segments[2, 0], segments[1, 0])
@@ -246,7 +246,7 @@ def test_branches_return():
 def test_three_dimensional_word_geometry():
     """Test that pitching up and rolling move the cursor out of the plane."""
     word = WordElement('plant', axiom='F&F/+F', angle=90.0, dimension=3)
-    curve = _simulate(System(elements=[word]), until=0)
+    curve = _simulate(System(elements=[word]), horizon=0)
     segments = curve.get_structure('plant', 0).get_segments()
     assert segments.shape == (3, 2, 3)
     assert np.allclose(segments[1, 1], [1, 0, -1])
@@ -260,7 +260,7 @@ def test_module_parameters_override_the_word_geometry():
         axiom=[('F', (2.0,)), ('+', (90.0,)), ('F', (1.0,))],
         angle=10.0,
     )
-    segments = _simulate(System(elements=[word]), until=0).get_structure('plant', 0).get_segments()
+    segments = _simulate(System(elements=[word]), horizon=0).get_structure('plant', 0).get_segments()
     assert np.allclose(segments[1], [[2, 0], [2, 1]])
 
 
@@ -285,10 +285,7 @@ def _cantor(generations):
         'interval',
         [('interval', {'scale': 1 / 3}), ('interval', {'scale': 1 / 3, 'translation': (2 / 3, 0)})],
     )
-    return _simulate(
-        _rewritten(PatchElement('cantor', prototiles=interval), [rule]),
-        until=generations,
-    )
+    return _simulate(_rewritten(PatchElement('cantor', prototiles=interval), [rule]), horizon=generations)
 
 
 def test_cantor_intervals():
@@ -325,10 +322,7 @@ def _sierpinski(generations):
     triangle = {'triangle': [(0, 0), (1, 0), (0.5, height)]}
     corners = [(0, 0), (0.5, 0), (0.25, height / 2)]
     rule = SubstitutionLaw('triangle', [('triangle', {'scale': 0.5, 'translation': corner}) for corner in corners])
-    return _simulate(
-        _rewritten(PatchElement('gasket', prototiles=triangle), [rule]),
-        until=generations,
-    )
+    return _simulate(_rewritten(PatchElement('gasket', prototiles=triangle), [rule]), horizon=generations)
 
 
 def test_sierpinski_triangle_area():
@@ -366,8 +360,7 @@ def test_chair_tiling_covers_its_chair():
         ('chair', {'scale': 0.5, 'rotation': -90, 'translation': (0, 2)}),
     ]
     trajectory = _simulate(
-        _rewritten(PatchElement('chairs', prototiles=chair), [SubstitutionLaw('chair', pieces)]),
-        until=3,
+        _rewritten(PatchElement('chairs', prototiles=chair), [SubstitutionLaw('chair', pieces)]), horizon=3,
     )
     patch = trajectory.get_structure('chairs', 3)
     assert patch.parts == 64
@@ -381,7 +374,7 @@ def test_unsubstituted_tiles_are_kept_and_named_errors():
     square = {'square': [(0, 0), (1, 0), (1, 1), (0, 1)]}
     dot = {'dot': [(0, 0), (0.1, 0)]}
     rule = SubstitutionLaw('square', [('square', {'scale': 0.5}), ('dot', {})])
-    trajectory = _simulate(_rewritten(PatchElement('patch', prototiles={**square, **dot}), [rule]), until=2)
+    trajectory = _simulate(_rewritten(PatchElement('patch', prototiles={**square, **dot}), [rule]), horizon=2)
     assert trajectory.get_values('patch.dot').tolist() == [0, 1, 2]
     system = _rewritten(PatchElement('patch', prototiles={**square, **dot}), [SubstitutionLaw('circle', [])])
     with pytest.raises(RewritingError, match='not one of'):
@@ -409,13 +402,13 @@ def test_rewriting_compiler_runs_the_problem():
 
 def test_snapshot_reaches_the_trajectory_as_structures():
     """Test that the rewriter hands its structures to the run, which records them in the trajectory."""
-    trajectory = _simulate(_algae(), until=2)
+    trajectory = _simulate(_algae(), horizon=2)
     assert trajectory.get_structure('algae', 2).parts == 3
 
 
 def test_rule_of_a_word():
     """Test that a word rewrites itself by the productions it returns."""
-    trajectory = _simulate(_algae(), until=5)
+    trajectory = _simulate(_algae(), horizon=5)
     assert trajectory.get_structure('algae', 5).text == 'ABAABABAABAAB'
 
 

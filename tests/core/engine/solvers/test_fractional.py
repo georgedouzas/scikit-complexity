@@ -164,7 +164,7 @@ def test_ordinary_stepper_rejects_fractional_form():
 
 def test_simulation_runs_fractional_system_with_default_solver():
     """Test that a simulation runs a fractional system with the fractional predictor-corrector by default."""
-    trajectory = _relaxing().prepare().simulate(until=5.0, dt=0.5)
+    trajectory = _relaxing().prepare().simulate(horizon=np.arange(11) * 0.5)
     assert DEFAULT_SOLVERS[trajectory.problem.form] is FractionalSolver
     exact = float(_MittagLefflerFunction._get_mittag_leffler(0.6, 1.0, -(5.0**0.6)))
     assert trajectory.get_values('a.x')[-1] == pytest.approx(exact, abs=1e-4)
@@ -173,7 +173,7 @@ def test_simulation_runs_fractional_system_with_default_solver():
 def test_cosimulation_runs_fractional_partition():
     """Test that a fractional subsystem runs as a partition of the fractional form next to a discrete map."""
     system = System(systems=[_relaxing('memory'), _counter('steps')], solver=CoSimulationSolver())
-    trajectory = system.prepare().simulate(until=5.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(6.0))
     forms = {partition.name: partition.problem.form for partition in trajectory.problem.partitions}
     assert forms == {'memory': FormKind.FRACTIONAL, 'steps': FormKind.DISCRETE}
     exact = float(_MittagLefflerFunction._get_mittag_leffler(0.6, 1.0, -(5.0**0.6)))

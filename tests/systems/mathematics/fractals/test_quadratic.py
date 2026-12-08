@@ -25,12 +25,12 @@ def test_julia_set_of_squaring_map_is_unit_disk():
 def test_quadratic_map_reads_the_constants_of_its_interaction():
     """Test that the escape reads its constant per point, and one constant for every point, after `set_params`."""
     system = MandelbrotSystem(shape=(5, 5), window=(-2, 2, -2, 2)).prepare().system_
-    assert system.prepare().simulate(until=10).get_lattice('plane.n')[-1][2, 3] == 3
-    escapes = system.set_params(escape__c=np.zeros(25, dtype=complex)).prepare().simulate(until=10)
+    assert system.prepare().simulate(horizon=10).get_lattice('plane.n')[-1][2, 3] == 3
+    escapes = system.set_params(escape__c=np.zeros(25, dtype=complex)).prepare().simulate(horizon=10)
     assert np.all(escapes.get_lattice('plane.n')[-1] == 10)
     julia = JuliaSystem(c=0.0, shape=(3, 3), window=(-0.5, 0.5, -0.5, 0.5)).prepare().system_
-    assert np.all(julia.prepare().simulate(until=10).get_lattice('plane.n')[-1] == 10)
-    assert np.all(julia.set_params(escape__c=1.0j * 3).prepare().simulate(until=10).get_lattice('plane.n')[-1] < 10)
+    assert np.all(julia.prepare().simulate(horizon=10).get_lattice('plane.n')[-1] == 10)
+    assert np.all(julia.set_params(escape__c=1.0j * 3).prepare().simulate(horizon=10).get_lattice('plane.n')[-1] < 10)
 
 
 def test_mandelbrot_is_symmetric_about_real_axis():

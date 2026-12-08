@@ -54,6 +54,6 @@ def test_three_state_opinion_holds_the_sensitivity_on_the_redraw():
     """Test that the sensitivity is a parameter of the redraw, which the voters read during the run."""
     built = ThreeStateOpinionSystem(n_agents=20, sensitivity=3.0, random_state=0).prepare().system_
     assert built.get_params()['redraw__sensitivity'] == 3.0
-    calm = built.set_params(redraw__sensitivity=0.0).prepare().simulate(until=20)
+    calm = built.set_params(redraw__sensitivity=0.0).prepare().simulate(horizon=20)
     opinions = calm.get_values('voters.opinion')[1:]
     assert abs(float(np.mean(opinions))) < 0.2

@@ -32,5 +32,5 @@ def test_ajanis_choice_day_holds_the_workforce_of_every_employer():
     """Test that the working day holds the workforce of every employer, and employers who need nobody hire nobody."""
     system = AjanisChoiceSystem(random_state=0).prepare().system_
     size = len(system.get_params()['day__workforce'])
-    trajectory = system.set_params(day__workforce=np.zeros(size), random_state=0).prepare().simulate(until=3)
+    trajectory = system.set_params(day__workforce=np.zeros(size), random_state=0).prepare().simulate(horizon=3)
     assert _values(trajectory, 'employers', 'employed').sum() == 0

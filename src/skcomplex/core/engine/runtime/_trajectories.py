@@ -9,6 +9,7 @@ from dataclasses import KW_ONLY, dataclass
 
 import numpy as np
 import numpy.typing as npt
+import xarray as xr
 from scipy.spatial import cKDTree
 
 from ...components.spaces import LatticeSpace
@@ -25,6 +26,9 @@ from ..problems._draw_recorder import _DrawLog
 from ..problems._monte_carlo_kernel import MonteCarloKernel
 from ..problems._rule_kernel import RuleKernel
 from .types import SimulatorProtocol
+
+FRAME_ROWS = 2
+SPACE_AXES = ('x', 'y', 'z')
 
 
 @dataclass(frozen=True)
@@ -80,7 +84,7 @@ class TrajectoryResult:
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(until=2, dt=1).prepare().simulate()
+        >>> trajectory = LogisticGrowthSystem().prepare().simulate([1.0, 2.0])
         >>> trajectory.times.tolist(), trajectory.get_values('population.x').round(2).tolist()
         ([0.0, 1.0, 2.0], [10.0, 23.2, 45.09])
     """
@@ -149,7 +153,7 @@ class TrajectoryResult:
             A text of words grows its vocabulary, so the counts of the words are one array per frame.
 
             >>> from skcomplex.systems.social.spreading import SimonYuleSystem
-            >>> trajectory = SimonYuleSystem(words_per_step=10, random_state=0, until=2).prepare().simulate()
+            >>> trajectory = SimonYuleSystem(words_per_step=10, random_state=0).prepare().simulate(2)
             >>> [counts.tolist() for counts in trajectory.get_values('words.count')]
             [[1.0], [10.0, 1.0], [18.0, 2.0, 1.0]]
         """
@@ -205,11 +209,11 @@ class TrajectoryResult:
             >>> logistic = LogisticMapInteraction('logistic', target='map')
             >>> single = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
             >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3]}, n_members=3)
-            >>> trajectory = System(elements=[maps], interactions=[logistic], until=2, dt=1).prepare().simulate()
+            >>> trajectory = System(elements=[maps], interactions=[logistic]).prepare().simulate(2)
             >>> trajectory.get_member(1, single.prepare()).get_values('map.x').round(3).tolist()
             [0.2, 0.592, 0.894]
         """
-        problem = system.simulate(until=0.0).problem
+        problem = system.simulate(horizon=0.0).problem
         frames = len(self.times)
         states = np.zeros((frames, problem.states.size))
         parameters = np.zeros((frames, problem.parameters.size))
@@ -244,6 +248,49 @@ class TrajectoryResult:
         names = [*self.problem.states.names, *self.problem.parameters.names, *reporters, *observables]
         return list(dict.fromkeys([*(Layout.get_display_name(name) for name in names), *self._get_agent_names()]))
 
+    def _get_dataset_dimensions(self, name: str, values: AnyArray) -> tuple[tuple[str, ...], AnyArray]:
+        """Return the dimensions and the values of a variable over time.
+
+        A state of a lattice takes the space axes `x`, `y`, and `z`, the second axis of any other value is `member`,
+        and further axes are numbered after the name.
+        """
+        frames = len(self.times)
+        shape = self.problem.get_lattice_shape(Layout.get_internal_name(name))
+        if shape is not None and values.ndim == FRAME_ROWS and int(np.prod(shape)) == values.shape[1]:
+            return ('time', *SPACE_AXES[: len(shape)]), values.reshape(frames, *shape)
+        extra = values.ndim - 1
+        dimensions = ('time', *('member',)[:extra], *(f'{name}_dim_{index}' for index in range(1, extra)))
+        return dimensions, values
+
+    def to_dataset(self) -> xr.Dataset:
+        """Return the recorded values as named variables over `time`.
+
+        Every state, parameter, observable, and reporter is a variable by its dotted name, with the dimension `member`
+        for the values of a group and the space axes for a lattice. A state of agents whose members change over the
+        run, and a value that is no number, are left out.
+
+        Returns:
+            dataset:
+                The values of the run as an `xarray.Dataset` with the coordinate `time`.
+
+        Examples:
+            >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+            >>> dataset = LogisticGrowthSystem().prepare().simulate(horizon=[1.0, 2.0]).to_dataset()
+            >>> dataset['population.x'].dims, dataset['time'].values.tolist()
+            (('time',), [0.0, 1.0, 2.0])
+        """
+        times = np.asarray(self.times, dtype=float)
+        variables: dict[str, tuple[tuple[str, ...], AnyArray]] = {}
+        for name in self.names:
+            found = self.get_values(name)
+            if isinstance(found, list):
+                continue
+            values = np.asarray(found)
+            if values.dtype == object or values.ndim == 0 or values.shape[0] != len(times):
+                continue
+            variables[name] = self._get_dataset_dimensions(name, values)
+        return xr.Dataset(variables, coords={'time': times})
+
     def get_agent_locations(self, group: str) -> list[AnyArray]:
         """Return the locations of the agents of a group.
 
@@ -259,7 +306,7 @@ class TrajectoryResult:
 
         Examples:
             >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-            >>> trajectory = (BoidsSystem().prepare().system_.set_params(random_state=0, until=2)).prepare().simulate()
+            >>> trajectory = BoidsSystem().prepare().system_.set_params(random_state=0).prepare().simulate(2)
             >>> [locations.shape[1] for locations in trajectory.get_agent_locations('flock')]
             [2, 2, 2]
         """
@@ -402,7 +449,7 @@ class TrajectoryResult:
 
         Examples:
             >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-            >>> trajectory = IsingSystem(shape=5, random_state=0, until=1).prepare().simulate()
+            >>> trajectory = IsingSystem(shape=5, random_state=0).prepare().simulate(1)
             >>> network = trajectory.get_network(0)
             >>> network.nodes.size, network.sources.size
             (25, 50)
@@ -448,7 +495,7 @@ class TrajectoryResult:
 
         Examples:
             >>> from skcomplex.systems.mathematics.fractals import CantorSetSystem
-            >>> trajectory = CantorSetSystem().set_params(random_state=0, until=4).prepare().simulate()
+            >>> trajectory = CantorSetSystem().set_params(random_state=0).prepare().simulate(4)
             >>> trajectory.get_structure('cantor', 2).parts
             4
         """

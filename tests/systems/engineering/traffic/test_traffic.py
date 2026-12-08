@@ -14,10 +14,7 @@ def test_traffic_jams_lower_flow_and_move_backward():
             .prepare()
             .system_.set_params(random_state=0)
             .prepare()
-            .simulate(
-                until=600,
-                dt=1,
-            )
+            .simulate(horizon=np.arange(601.0))
         )
         velocities[density] = trajectory.get_values('road.velocity')[100:]
         flows[density] = np.where(velocities[density] >= 0, velocities[density], 0).sum(axis=1).mean() / 1000
@@ -30,7 +27,9 @@ def test_traffic_jams_lower_flow_and_move_backward():
 
 def test_traffic_conserves_cars():
     """Test that the number of cars on the ring never changes."""
-    trajectory = NagelSchreckenbergSystem(length=200, density=0.3, random_state=1).prepare().simulate(until=100, dt=1)
+    trajectory = (
+        NagelSchreckenbergSystem(length=200, density=0.3, random_state=1).prepare().simulate(horizon=np.arange(101.0))
+    )
     assert np.all((trajectory.get_values('road.velocity') >= 0).sum(axis=1) == 60)
 
 
@@ -46,7 +45,7 @@ def _road(velocities: dict[int, float]):
     velocity = np.full(100, -1.0)
     velocity[list(velocities)] = list(velocities.values())
     system = NagelSchreckenbergSystem(length=100, slowdown=0.0, random_state=0).prepare()
-    return system.simulate(until=30, dt=1, initial_state={'road.velocity': velocity})
+    return system.prepare({'road.velocity': velocity}).simulate(horizon=np.arange(31.0))
 
 
 def test_traffic_queue_dissolves_as_one_jam():

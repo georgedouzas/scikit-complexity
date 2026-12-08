@@ -337,6 +337,8 @@ class NetworkAttackSystem(BaseSystem):
     nodes of the largest degree in the first step. The network of every later frame is the kept subgraph. The system has
     the groups `nodes` and `links`.
 
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
+
     Args:
         graph:
             The undirected NetworkX graph or the symmetric adjacency matrix, or `None` for the Barabási-Albert graph of
@@ -369,17 +371,21 @@ class NetworkAttackSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -411,17 +417,18 @@ class NetworkAttackSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
-        >>> trajectory = NetworkAttackSystem(n_nodes=50, random_state=0, until=3).prepare().simulate()
+        >>> trajectory = NetworkAttackSystem(n_nodes=50, random_state=0).prepare().simulate(horizon=3)
         >>> int(trajectory.get_network(-1).nodes.size) < 50
         True
         >>> graph = nx.gnp_random_graph(200, 0.02, seed=1)
         >>> system = NetworkAttackSystem(
-        ...     graph=graph, strategy='random', removal='once', removal_params={'keep': 0.4}, random_state=0, until=2
-        ... )
-        >>> trajectory = system.prepare().simulate()
+        ...     graph=graph, strategy='random', removal='once', removal_params={'keep': 0.4}, random_state=0)
+        >>> trajectory = system.prepare().simulate(horizon=2)
         >>> 50 < int(trajectory.get_network(1).nodes.size) < 110
         True
     """
+
+    _horizon = 100
 
     _topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
 
@@ -436,10 +443,11 @@ class NetworkAttackSystem(BaseSystem):
         removal_params: Mapping[str, object] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -448,10 +456,11 @@ class NetworkAttackSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -622,6 +631,8 @@ class RandomGraphEnsemblesSystem(BaseSystem):
     connected. The system has the groups `nodes` and `links`, the map `degree`, and the interaction `linking`,
     `rewiring`, or `shortcuts`.
 
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
+
     Args:
         n_nodes:
             The number of nodes.
@@ -650,17 +661,21 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -690,18 +705,18 @@ class RandomGraphEnsemblesSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
         >>> system = RandomGraphEnsemblesSystem(
-        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0, until=5
-        ... ).prepare()
-        >>> trajectory = system.simulate()
+        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0).prepare()
+        >>> trajectory = system.simulate(horizon=5)
         >>> int(trajectory.get_network(-1).sources.size)
         80
         >>> system = RandomGraphEnsemblesSystem(
-        ...     n_nodes=40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0, until=1
-        ... )
+        ...     n_nodes=40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0)
         >>> system = system.prepare()
-        >>> int(system.simulate().get_network(-1).sources.size)
+        >>> int(system.simulate(horizon=1).get_network(-1).sources.size)
         160
     """
+
+    _horizon = 100
 
     _topics = ('network', 'random graph', 'small world', 'giant component')
 
@@ -716,10 +731,11 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         directed: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -728,10 +744,11 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -876,6 +893,8 @@ class KroneckerGraphSystem(BaseSystem):
     the product of the mean degrees, and the degree distribution is the distribution of the products. The system has the
     group `nodes` and their states `degree` and `clustering`.
 
+    `simulate()` runs to time 1 in frames 1 apart by default.
+
     Args:
         first:
             The first graph, or `None` for a Barabási-Albert graph of 30 nodes with two edges per new node.
@@ -889,17 +908,21 @@ class KroneckerGraphSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -928,6 +951,8 @@ class KroneckerGraphSystem(BaseSystem):
         6
     """
 
+    _horizon = np.arange(2.0)
+
     _topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
 
     @staticmethod
@@ -949,10 +974,11 @@ class KroneckerGraphSystem(BaseSystem):
         second: nx.Graph | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -961,10 +987,11 @@ class KroneckerGraphSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -998,6 +1025,8 @@ class ConfigurationModelSystem(BaseSystem):
     until the sums agree. The system has the group `nodes` and their states `degree`, the total degree, and
     `clustering`.
 
+    `simulate()` runs to time 1 in frames 1 apart by default.
+
     Args:
         degrees:
             The degree of every node, the pair of the in-degree and the out-degree sequences when `directed`, or `None`
@@ -1024,17 +1053,21 @@ class ConfigurationModelSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1072,6 +1105,8 @@ class ConfigurationModelSystem(BaseSystem):
         [1, 2, 1, 0]
     """
 
+    _horizon = np.arange(2.0)
+
     _topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
 
     def __init__(
@@ -1085,10 +1120,11 @@ class ConfigurationModelSystem(BaseSystem):
         directed: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1097,10 +1133,11 @@ class ConfigurationModelSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1272,6 +1309,8 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
     once in a discontinuous transition. The system has the functional nodes `nodes.active` over the graph of the first
     network and the layer `dependent` of the second.
 
+    `simulate()` runs to time 40 by default, in frames at the default spacing of its form.
+
     Args:
         n_nodes:
             The number of nodes of every network.
@@ -1288,17 +1327,21 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1320,10 +1363,12 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import InterdependentNetworkCascadeSystem
-        >>> system = InterdependentNetworkCascadeSystem(n_nodes=200, p=0.3, random_state=0, until=20).prepare()
-        >>> int(system.simulate().get_values('nodes.active')[-1].sum())
+        >>> system = InterdependentNetworkCascadeSystem(n_nodes=200, p=0.3, random_state=0).prepare()
+        >>> int(system.simulate(horizon=20).get_values('nodes.active')[-1].sum())
         0
     """
+
+    _horizon = 40
 
     _topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
 
@@ -1335,10 +1380,11 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         p: float = 0.8,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1347,10 +1393,11 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -64,7 +64,7 @@ class AdvectionInteraction(Interaction):
         >>> values = {'u': np.exp(-((np.arange(50) - 25) / 5.0) ** 2)}
         >>> tracer = Element('tracer', values=values, space=space)
         >>> drift = AdvectionInteraction('drift', target='tracer', state='u', drift=lambda s: 1.0)
-        >>> trajectory = System(elements=[tracer], interactions=[drift], until=1.0, dt=0.01).prepare().simulate()
+        >>> trajectory = System(elements=[tracer], interactions=[drift]).prepare().simulate(horizon=1.0)
         >>> total = trajectory.get_values('tracer.u')[-1].sum()
         >>> round(float(total), 6) == round(float(values['u'].sum()), 6)
         True

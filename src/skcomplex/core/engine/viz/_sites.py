@@ -208,8 +208,8 @@ class SiteVisual(BaseVisual):
             >>> def fade(s):
             ...     return [RateLaw(s.target.value, -s.target.value)]
             >>> decay = Interaction('decay', roles={'target': 'nodes'}, laws=fade)
-            >>> system = System(elements=[nodes], interactions=[decay], until=0)
-            >>> problem = system.prepare().simulate().problem
+            >>> system = System(elements=[nodes], interactions=[decay])
+            >>> problem = system.prepare().simulate(horizon=0).problem
             >>> views = SiteVisual(path=problem.elements[0].path).prepare(problem).views_
             >>> [type(view).__name__ for view in views]
             ['GraphView']

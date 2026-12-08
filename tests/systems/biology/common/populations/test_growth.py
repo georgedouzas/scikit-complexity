@@ -36,7 +36,7 @@ def _run(until=10.0, dt=0.05, **arguments):
         elements=[CompartmentElement('population', x=N0)],
         interactions=[GrowthInteraction('growth', target='population', **arguments)],
     )
-    trajectory = system.prepare().simulate(dt=dt, until=until)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('population.x'))
 
 
@@ -73,7 +73,7 @@ def test_growth_logistic_inflects_at_half_the_capacity():
         elements=[CompartmentElement('population', x=1.0)],
         interactions=[GrowthInteraction('growth', target='population', r=1.0, K=100.0, form='logistic')],
     )
-    trajectory = system.prepare().simulate(dt=0.01, until=20)
+    trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.01)
     population = np.asarray(trajectory.get_values('population.x'))
     assert population[-1] == pytest.approx(100.0, rel=1e-6)
     inflection = population[np.argmax(np.diff(population))]
@@ -105,7 +105,7 @@ def test_growth_reads_the_named_state():
         elements=[BiomassElement('cells', x=1.0)],
         interactions=[GrowthInteraction('growth', target='cells', r=0.5, state='x')],
     )
-    trajectory = system.prepare().simulate(dt=1.0, until=2)
+    trajectory = system.prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('cells.x')[-1] == pytest.approx(np.exp(1.0), rel=1e-4)
 
 

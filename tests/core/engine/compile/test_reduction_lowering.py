@@ -38,7 +38,7 @@ def _step(x, gain, function, reduce):
 
     members = Element('members', values={'x': x, 'gain': gain}, n_members=len(x))
     coupling = Interaction('coupling', roles={'target': 'members'}, laws=laws)
-    return System(elements=[members], interactions=[coupling]).prepare().simulate(until=1).get_values('members.x')[-1]
+    return System(elements=[members], interactions=[coupling]).prepare().simulate(horizon=1).get_values('members.x')[-1]
 
 
 def _separable(s):
@@ -121,7 +121,9 @@ def test_reduction_reads_a_parameter_per_member_of_the_group_it_reduces():
     consumers = Element('consumers', values={'N': np.ones(3)}, n_members=3)
     resources = Element('resources', values={'R': [0.5, 0.5]}, n_members=2)
     intake = IntakeInteraction('intake', consumers='consumers', resources='resources', w=[1.0, 3.0])
-    system = System(elements=[consumers, resources], interactions=[intake], until=1.0, dt=1.0)
-    np.testing.assert_allclose(system.prepare().simulate().get_values('consumers.N')[-1], np.exp(2.0), rtol=1e-4)
-    trajectory = system.set_params(intake__w=[1.0, 1.0]).prepare().simulate()
+    system = System(elements=[consumers, resources], interactions=[intake])
+    np.testing.assert_allclose(
+        system.prepare().simulate(horizon=np.arange(2.0)).get_values('consumers.N')[-1], np.exp(2.0), rtol=1e-4,
+    )
+    trajectory = system.set_params(intake__w=[1.0, 1.0]).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('consumers.N')[-1], np.exp(1.0), rtol=1e-4)

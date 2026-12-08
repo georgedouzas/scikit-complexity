@@ -57,9 +57,8 @@ for topology in ('isolated', 'linked', 'small_world', 'complete'):
         n_groups=10,
         shortcuts=5,
         random_state=0,
-        until=40,
     )
-    run = network.prepare().simulate()
+    run = network.prepare().simulate(horizon=40)
     trajectory = run
     searches = np.concatenate([[0.0], np.cumsum(trajectory.get_values('barter.searches')[1:])])
     ax.loglog(searches[1:], trajectory.get_values('dispersion')[1:], label=topology)

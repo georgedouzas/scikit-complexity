@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 
 from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime.types import Data, Horizon
 from ..errors import ValidationError
 from ._runs import SCENARIO_SETTINGS, _check_source, _run_experiment, _Scenario
 from ._utils import _check_experiment, set_verbosity
@@ -23,8 +24,8 @@ def compare_scenarios(
     *,
     replicates: int = 1,
     scoring: Scoring | None = None,
-    until: float | None = None,
-    dt: float | None = None,
+    horizon: Horizon | None = None,
+    data: Data | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
@@ -47,9 +48,10 @@ def compare_scenarios(
             The scenarios to compare, a dict of the settings of every scenario by name, such as
             `{'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}`. A scenario takes `overrides`, a mapping
             from a name `set_params` takes, such as `beta` or `growth__r`, or a dotted path, to the value it takes
-            before the run, `schedule`, the changes during the run as `(time, dotted parameter path, value)`, applied
-            from the first frame at or after their time, and `system`, a system that replaces the one the factory
-            builds, for structural changes.
+            before the run, with dotted paths of states as start data, `data`, the drivers of the run routed to
+            `simulate`, such as `{'harvest.effort': ([0.0, 50.0], [1.0, 0.5])}`, which take their value from the first
+            frame at or after their time, and `system`, a system that replaces the one the factory builds, for
+            structural changes.
 
         replicates:
             The number of runs per scenario.
@@ -60,11 +62,12 @@ def compare_scenarios(
             such as `{'peak': lambda trajectory: trajectory.get_values('I.x').max()}`. `None` scores the last value of
             every observable, or of every state when the system declares none, by its path.
 
-        until:
-            The end time of every run, or `None` for the tuned end time of the system.
+        horizon:
+            The end time or the frame times of every run, routed to `simulate`, or `None` for the tuned horizon of the
+            system.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+        data:
+            The history routed to `prepare` of every run, such as start values or drivers, or `None` for none.
 
         random_state:
             The seed or the generator of the seeds of the replicates. Every scenario of a replicate runs with its seed,
@@ -98,7 +101,7 @@ def compare_scenarios(
         >>> from skcomplex.core.experiments import compare_scenarios
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
         >>> scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
-        >>> result = compare_scenarios(SIRSystem(), scenarios, until=50, scoring={'infected': 'I.x'})
+        >>> result = compare_scenarios(SIRSystem(), scenarios, horizon=50, scoring={'infected': 'I.x'})
         >>> result['scenario'].tolist()
         ['baseline', 'distancing']
     """
@@ -110,8 +113,8 @@ def compare_scenarios(
             _get_scenarios(scenarios),
             replicates,
             scoring=scoring,
-            until=until,
-            dt=dt,
+            horizon=horizon,
+            data=data,
             random_state=random_state,
             executor=executor,
         )

@@ -346,6 +346,8 @@ class NkTechnologySystem(BaseSystem):
     the total cost, which falls like Wright's law, more slowly for designs whose components depend on more others. The
     system has the group `components` and the total cost `total_cost`.
 
+    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
+
     Args:
         n_components:
             The number of components.
@@ -359,17 +361,21 @@ class NkTechnologySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -395,6 +401,8 @@ class NkTechnologySystem(BaseSystem):
         (1.0, 0.0, 0.0, 0.0, 0.0)
     """
 
+    _horizon = 200.0
+
     _topics = ('innovation', 'technology', 'learning curve', 'agents')
 
     def __init__(
@@ -404,10 +412,11 @@ class NkTechnologySystem(BaseSystem):
         d: int = 2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -416,10 +425,11 @@ class NkTechnologySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -467,6 +477,8 @@ class ArthurPolakSystem(BaseSystem):
     become the building blocks of complex ones. The system has the pool `technologies`, whose size is the reporter
     `technologies.count`.
 
+    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
+
     Args:
         max_components:
             The largest number of technologies in a circuit.
@@ -480,17 +492,21 @@ class ArthurPolakSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -516,6 +532,8 @@ class ArthurPolakSystem(BaseSystem):
         3
     """
 
+    _horizon = 200.0
+
     _topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
 
     def __init__(
@@ -525,10 +543,11 @@ class ArthurPolakSystem(BaseSystem):
         max_inputs: int = 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -537,10 +556,11 @@ class ArthurPolakSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

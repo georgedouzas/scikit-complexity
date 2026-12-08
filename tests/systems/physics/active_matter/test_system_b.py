@@ -17,7 +17,7 @@ def _bubble_areas(zeta):
     bubbles = (np.hypot(rows - 12, columns - 12) < 4) | (np.hypot(rows - 12, columns - 36) < 7)
     fluid = ActiveScalarElement('fluid', phi=np.where(bubbles, -1.0, 1.0).ravel(), space=LatticeSpace((24, 48)))
     currents = ActiveCahnHilliardInteraction('currents', target='fluid', zeta=zeta, D=0.0)
-    trajectory = System(elements=[fluid], interactions=[currents]).prepare().simulate(until=300, dt=50.0)
+    trajectory = System(elements=[fluid], interactions=[currents]).prepare().simulate(horizon=np.arange(7) * 50.0)
     phi = trajectory.get_lattice('fluid.phi')[[1, -1]] < 0
     return phi[:, :, :24].sum(axis=(1, 2)), phi[:, :, 24:].sum(axis=(1, 2))
 
@@ -25,7 +25,7 @@ def _bubble_areas(zeta):
 def test_active_system_b_keeps_the_mean_and_phase_separates():
     """Test that Active System B+ keeps the mean of phi under its conserved noise and separates into two phases."""
     system = ActiveSystemBSystem(shape=(32, 32), random_state=0)
-    trajectory = system.prepare().simulate(until=300, dt=50.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(7) * 50.0)
     phi = trajectory.get_lattice('fluid.phi')
     np.testing.assert_allclose(phi.mean(axis=(1, 2)), phi[0].mean(), rtol=1e-9)
     assert phi[-1].max() > 0.9

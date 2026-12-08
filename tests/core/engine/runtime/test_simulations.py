@@ -16,7 +16,7 @@ from skcomplex.core.analysis import loops
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
+from skcomplex.core.components.laws.utils import draw, neighbors, where
 from skcomplex.core.components.spaces import ContinuousSpace, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, RealTimeClock
@@ -156,24 +156,40 @@ def _heating(s):
     return [RateLaw(s.target.T, s.target.power - s.target.T)]
 
 
+class ChainInteraction(Interaction):
+    """Markov chain of two symbols whose first symbol stays with the chance `stay`."""
+
+    def __init__(self, label: str, *, target: Role = 'c', stay: float = 0.9) -> None:
+        super().__init__(label)
+        self.target = target
+        self.stay = stay
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the draw of the next symbol from the row of the transition matrix of the current one."""
+        super()._prepare(context)
+        x = context.target.x
+        matrix = [[context.stay, 1 - context.stay], [0.4, 0.6]]
+        weights = [sum(where(x == row, matrix[row][column], 0) for row in range(2)) for column in range(2)]
+        self.laws_ = [UpdateLaw(x, draw('next', 'categorical', weights=weights))]
+
+
+def _chain():
+    """Return a Markov chain of two symbols."""
+    return System(elements=[Element('c', values={'x': 0})], interactions=[ChainInteraction('chain')])
+
+
 def test_simulation_updates_one_per_entry_weight_live():
     """Test that a live update of one component of a per-entry parameter changes that entry only."""
-    schedule = {'sum.weights[1]': lambda t: 1.0 if t < 1 else 10.0}
+    data = {'sum.weights[1]': ([0.0, 1.0], [1.0, 10.0])}
     system = _summed(['a', 'b', 'c'], weights=[1.0, 1.0, 1.0])
-    trajectory = system.prepare().simulate(until=2, dt=1, schedule=schedule)
+    trajectory = system.prepare().simulate(np.arange(3.0), data)
     assert trajectory.get_values('target.x').tolist() == [0.0, 7.0, 25.0]
 
 
 def test_closed_economy_changes_money_only_by_lending_and_repayment():
     """Test that total money changes by lending minus repayment, and every transaction-flow row sums to zero."""
     trajectory = (
-        StockFlowConsistentEconomySystem()
-        .prepare()
-        .simulate(
-            until=100,
-            dt=1,
-            observers=[ConservationObserver()],
-        )
+        StockFlowConsistentEconomySystem().prepare().simulate(np.arange(101.0), observers=[ConservationObserver()])
     )
     money = (
         trajectory.get_values('households.deposits')
@@ -189,15 +205,15 @@ def test_closed_economy_changes_money_only_by_lending_and_repayment():
 
 def test_trajectory_returns_group_arrays():
     """Test that a group state over 100 frames has the shape `(100, 500, 2)`."""
-    trajectory = _pushed_gas().prepare().simulate(until=0.99, dt=0.01)
+    trajectory = _pushed_gas().prepare().simulate(np.arange(100) * 0.01)
     assert trajectory.get_values('gas.x').shape == (100, 500, 2)
     assert trajectory.get_values('inertia.mass').shape == (100, 500)
 
 
-def test_group_parameter_changes_by_schedule():
-    """Test that a scheduled mass of every member applies to the frames after the change."""
-    schedule = {'inertia.mass': lambda t: 1.0 if t < 0.2 - 1e-9 else 2.0}
-    trajectory = _pushed_gas().prepare().simulate(until=0.4, dt=0.01, schedule=schedule)
+def test_group_parameter_changes_by_drive_data():
+    """Test that a driven mass of every member applies to the frames after the change."""
+    data = {'inertia.mass': ([0.0, 0.2], [1.0, 2.0])}
+    trajectory = _pushed_gas().prepare().simulate(np.arange(41) * 0.01, data)
     changed = int(np.argmax(np.all(trajectory.get_values('inertia.mass') == 2.0, axis=1)))
     assert changed > 0
     accelerations = np.diff(trajectory.get_values("gas.x'")[:, :, 0], axis=0) / 0.01
@@ -206,22 +222,21 @@ def test_group_parameter_changes_by_schedule():
 
 
 def test_group_parameter_takes_per_member_values():
-    """Test that a scheduled group parameter accepts one value per member."""
-    trajectory = (
-        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'inertia.mass': lambda t: [1.0, 2.0, 4.0]})
-    )
+    """Test that a driven group parameter accepts one value per member."""
+    data = {'inertia.mass': ([0.0], [[1.0, 2.0, 4.0]])}
+    trajectory = _pushed_gas(3).prepare().simulate(np.arange(2) * 0.1, data)
     assert trajectory.get_values('inertia.mass')[-1].tolist() == [1.0, 2.0, 4.0]
 
 
 def test_group_parameter_with_wrong_shape_raises_error():
-    """Test that a scheduled group parameter rejects values that do not broadcast to the group."""
-    with pytest.raises(ValidationError, match=r'At t = 0\.0, the schedule sets inertia\.mass .* broadcasts'):
-        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'inertia.mass': lambda t: [1.0, 2.0]})
+    """Test that a driven group parameter rejects values that do not broadcast to the group."""
+    with pytest.raises(ValidationError, match=r'At t = 0\.0, the data drives inertia\.mass .* broadcasts'):
+        _pushed_gas(3).prepare().simulate(np.arange(2) * 0.1, {'inertia.mass': ([0.0], [[1.0, 2.0]])})
 
 
 def test_reflecting_box_keeps_members_inside_ode_run():
     """Test that no member crosses a wall of a reflecting box in an ODE system."""
-    trajectory = IdealGasSystem(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(until=2, dt=0.01)
+    trajectory = IdealGasSystem(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(np.arange(201) * 0.01)
     positions = trajectory.get_values('gas.x')
     assert np.all((positions >= 0) & (positions <= 1))
 
@@ -231,18 +246,17 @@ def test_ideal_gas_runs_in_real_time():
     """Test that an ideal gas of 10000 molecules keeps a real-time clock within 0.1 seconds."""
     simulation = Simulation(
         IdealGasSystem(n_molecules=10_000, random_state=0).prepare().system_._problem,
-        dt=0.01,
         clock=RealTimeClock(speed=1.0),
         record=False,
     ).prepare()
-    simulation.apply(until=5)
+    simulation.apply(np.arange(501) * 0.01)
     assert simulation.clock_.max_lag_ <= 0.1
 
 
 def test_simulation_hands_frames_to_observers():
-    """Test that observers receive one frame per dt and the end of the run."""
+    """Test that observers receive one frame per frame time and the end of the run."""
     counter = FrameCounterObserver()
-    Simulation(_compiled(_growth()), dt=0.1, observers=[counter]).prepare().apply(until=1)
+    Simulation(_compiled(_growth()), observers=[counter]).prepare().apply(np.arange(11) * 0.1)
     assert np.allclose(counter.times_, np.linspace(0, 1, 11))
     assert counter.stopped_
 
@@ -250,51 +264,72 @@ def test_simulation_hands_frames_to_observers():
 def test_simulation_discrete_frames_are_integer_times():
     """Test that discrete maps produce frames at integer times."""
     system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
-    trajectory = system.prepare().simulate(until=10)
+    trajectory = system.prepare().simulate(horizon=10)
     assert trajectory.times.tolist() == list(map(float, range(11)))
 
 
-def test_simulation_discrete_noninteger_dt_raises_error():
-    """Test that a discrete map needs an integer dt."""
+def test_simulation_discrete_fractional_times_raise_error():
+    """Test that a discrete map takes frame times only at whole steps, naming the time and the form."""
     system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
-    with pytest.raises(ValidationError, match='positive integer'):
-        Simulation(_compiled(system), dt=0.5).prepare().apply(until=1)
+    with pytest.raises(ValidationError, match=r'time 0\.5, which is not a whole step of the discrete map form'):
+        Simulation(_compiled(system)).prepare().apply([0.5, 1.0])
+
+
+def test_simulate_discrete_fractional_times_raise_error():
+    """Test that simulating a discrete map at the times 1.5 and 3 names the time 1.5 and the form."""
+    system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
+    with pytest.raises(ValidationError, match=r'time 1\.5, which is not a whole step of the discrete map form'):
+        system.prepare().simulate(horizon=[1.5, 3.0])
+
+
+def test_simulate_irregular_frame_times():
+    """Test that an ODE system simulated at irregular times holds the start frame and a frame at every time."""
+    trajectory = _growth().prepare().simulate(horizon=[0.5, 2.0, 7.25])
+    assert trajectory.times.tolist() == [0.0, 0.5, 2.0, 7.25]
+    np.testing.assert_allclose(trajectory.get_values('a.x'), np.exp([0.0, 0.5, 2.0, 7.25]), rtol=1e-4)
 
 
 def test_simulation_wrong_solver_raises_error():
     """Test that a solver of another form is rejected."""
     with pytest.raises(TagError, match='GillespieSolver'):
-        Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().apply(until=1)
+        Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().apply(1)
 
 
 def test_simulation_real_time_paces_frames():
     """Test that a real-time run takes at least its simulated duration."""
     clock = RealTimeClock(speed=1.0)
     start = time.perf_counter()
-    _growth().prepare().simulate(until=0.5, dt=0.1, clock=clock)
+    _growth().prepare().simulate(np.arange(6) * 0.1, clock=clock)
     assert time.perf_counter() - start >= 0.5
     assert clock.max_lag_ >= 0.0
 
 
-def test_simulation_schedule_unknown_parameter_raises_error():
-    """Test that only parameters of the problem can be scheduled."""
+def test_simulation_drive_unknown_parameter_raises_error():
+    """Test that only parameters of the problem can be driven."""
     with pytest.raises(ParameterError, match=r"'g\.k'"):
-        _growth().prepare().simulate(until=0.1, schedule={'g.k': lambda t: 1.0})
+        Simulation(_compiled(_growth()), drive={'g.k': ([0.0], [1.0])}).prepare().apply(0.1)
 
 
-def test_simulation_schedule_invalid_value_raises_error():
-    """Test that scheduled values are checked against their domain, with the parameter and the time named."""
+def test_simulate_drive_value_outside_domain_raises_error():
+    """Test that driven values are checked against their domain, with the parameter and the time named."""
     system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
-    schedule = {'c.b': lambda t: 1.0 if t < 3 else -1.0}
-    message = r'At t = 3\.0, the schedule sets c\.b = -1\.0, which is not a value .* in the domain \(0, \+oo\)'
+    data = {'c.b': ([0.0, 3.0], [1.0, -1.0])}
+    message = r'At t = 3\.0, the data drives c\.b = -1\.0, which is not a value .* in the domain \(0, \+oo\)'
     with pytest.raises(ValidationError, match=message):
-        system.prepare().simulate(until=5, schedule=schedule)
+        system.prepare().simulate(5, data)
+
+
+def test_simulate_drive_holds_the_last_data_value():
+    """Test that a driven value holds from its data time to the next, and the system keeps its own value before."""
+    data = {'g.r': ([1.5, 4.0], [0.5, 3.0])}
+    trajectory = _growth().prepare().simulate(np.arange(7.0), data)
+    assert trajectory.get_values('g.r').tolist() == [1.0, 1.0, 0.5, 0.5, 3.0, 3.0, 3.0]
 
 
 def test_parameter_error_is_a_validation_error():
-    """Test that one except clause of `ValidationError` catches an unknown scheduled parameter too."""
+    """Test that one except clause of `ValidationError` catches an unknown driven parameter too."""
     with pytest.raises(ValidationError):
-        _growth().prepare().simulate(until=0.1, schedule={'g.k': lambda t: 1.0})
+        Simulation(_compiled(_growth()), drive={'g.k': ([0.0], [1.0])}).prepare().apply(0.1)
 
 
 def test_simulation_trajectory_before_run_raises_error():
@@ -305,42 +340,42 @@ def test_simulation_trajectory_before_run_raises_error():
 
 def test_simulation_without_recording_has_no_trajectory():
     """Test that disabling recording removes the trajectory."""
-    simulation = Simulation(_compiled(_growth()), record=False).prepare().apply(until=0.1)
+    simulation = Simulation(_compiled(_growth()), record=False).prepare().apply(0.1)
     with pytest.raises(SimulationError, match='record=True'):
         _ = simulation.trajectory_
 
 
 def test_trajectory_unknown_name_raises_error():
     """Test that a trajectory names the available variables."""
-    trajectory = _growth().prepare().simulate(until=0.1)
+    trajectory = _growth().prepare().simulate(horizon=0.1)
     with pytest.raises(KeyError, match=r'a\.x, g\.r'):
         trajectory.get_values('b.x')
 
 
 def test_simulation_same_random_state_is_reproducible():
     """Test that a fixed random state reproduces a stochastic run."""
-    first = _epidemic().set_params(random_state=0).prepare().simulate(until=20, dt=0.5)
-    second = _epidemic().set_params(random_state=0).prepare().simulate(until=20, dt=0.5)
+    first = _epidemic().set_params(random_state=0).prepare().simulate(np.arange(41) * 0.5)
+    second = _epidemic().set_params(random_state=0).prepare().simulate(np.arange(41) * 0.5)
     assert np.array_equal(first.states, second.states)
 
 
-def test_simulation_agent_parameters_follow_the_schedule():
-    """Test that a scheduled agent group parameter is read by the rules of the run."""
+def test_simulation_agent_parameters_follow_drive_data():
+    """Test that a driven agent group parameter is read by the rules of the run."""
     saving = Interaction('saving', roles={'target': 'savers'}, laws=lambda s: [UpdateLaw(s.target, _save)])
     system = System(
         elements=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3)],
         interactions=[saving],
     )
-    trajectory = system.prepare().simulate(until=2, schedule={'savers.rate': lambda t: 5.0})
+    trajectory = system.prepare().simulate(2, {'savers.rate': ([0.0], [5.0])})
     assert trajectory.get_agents('savers', 2).values['savings'].tolist() == [10.0, 10.0, 10.0]
 
 
 def test_simulation_extend_runs_in_two_parts():
-    """Test that an extended run appends frames that follow a scheduled parameter change."""
-    schedule = {'growth.r': lambda t: 1.0 if t < 5 else 0.0}
-    simulation = Simulation(_compiled(_logistic()), dt=1.0, schedule=schedule).prepare().apply(until=5)
-    trajectory = simulation.extend(until=10).trajectory_
-    reference = _logistic().prepare().simulate(until=5, dt=1.0).get_values('rabbits.x')
+    """Test that an extended run appends frames that follow a driven parameter change."""
+    drive = {'growth.r': ([0.0, 5.0], [1.0, 0.0])}
+    simulation = Simulation(_compiled(_logistic()), drive=drive).prepare().apply(np.arange(6.0))
+    trajectory = simulation.extend(np.arange(6.0, 11.0)).trajectory_
+    reference = _logistic().prepare().simulate(np.arange(6.0)).get_values('rabbits.x')
     assert trajectory.times.tolist() == [float(time) for time in range(11)]
     assert trajectory.get_values('rabbits.x')[:6] == pytest.approx(reference)
     assert np.all(trajectory.get_values('rabbits.x')[5:] == trajectory.get_values('rabbits.x')[5])
@@ -348,29 +383,30 @@ def test_simulation_extend_runs_in_two_parts():
 
 def test_simulation_extend_backwards_raises_error():
     """Test that extending to an earlier time raises a named error that names the current time."""
-    simulation = Simulation(_compiled(_logistic()), dt=1.0).prepare().apply(until=5)
+    simulation = Simulation(_compiled(_logistic())).prepare().apply(np.arange(6.0))
     with pytest.raises(SimulationError, match=r'current time 5\.0'):
-        simulation.extend(until=3)
+        simulation.extend(3)
 
 
 def test_simulation_extend_before_run_raises_error():
     """Test that extending a simulation that has not run raises a named error."""
     with pytest.raises(SimulationError, match='has not been run'):
-        Simulation(_compiled(_logistic())).extend(until=3)
+        Simulation(_compiled(_logistic())).extend(3)
 
 
-@pytest.mark.parametrize(('until', 'frames', 'dt'), [(1, 101, 0.01), (1000, 1001, 1.0), (15, 751, 0.02)])
-def test_simulation_default_frames(until, frames, dt):
+@pytest.mark.parametrize(('horizon', 'frames', 'spacing'), [(1, 101, 0.01), (1000, 1001, 1.0), (15, 751, 0.02)])
+def test_simulation_horizon_number_takes_default_frames(horizon, frames, spacing):
     """Test that default frames are 0.01 apart for short runs and grow in 1, 2, 5 steps to at most 1000 frames."""
     counter = FrameCounterObserver()
-    simulation = Simulation(_compiled(_growth(r=0.0)), observers=[counter]).prepare().apply(until=until)
+    Simulation(_compiled(_growth(r=0.0)), observers=[counter]).prepare().apply(horizon)
     assert len(counter.times_) == frames
-    assert simulation.dt_ == dt
+    np.testing.assert_allclose(np.diff(counter.times_), spacing)
+    assert counter.times_[-1] == horizon
 
 
 def test_trajectory_lists_its_names():
     """Test that a trajectory lists the names of its states, parameters, reporters, and observables."""
-    trajectory = HilsaFisherySystem().prepare().simulate(until=2, dt=1)
+    trajectory = HilsaFisherySystem().prepare().simulate(np.arange(3.0))
     names = trajectory.names
     assert 'hilsa.adult_weight' in names
     assert all(name in names for name in trajectory.problem.states.names)
@@ -378,30 +414,30 @@ def test_trajectory_lists_its_names():
 
 def test_trajectory_gives_agent_locations_over_frames():
     """Test that the locations of a group of agents come as one array per frame."""
-    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=3)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(horizon=3)
     locations = trajectory.get_agent_locations('flock')
     assert len(locations) == len(trajectory.times)
     np.testing.assert_allclose(locations[-1], trajectory.get_agents('flock', len(trajectory.times) - 1).locations)
 
 
-def test_initial_state_replaces_the_values_of_components():
-    """Test that a simulation starts from given initial values by state name and rejects unknown names."""
+def test_start_data_replace_the_values_of_components():
+    """Test that a run starts from start data by state name, and a simulation rejects unknown initial names."""
     system = System(
         elements=[PopulationElement('rabbits', x=10)],
         interactions=[ExponentialGrowthInteraction('growth', target='rabbits', r=0.0)],
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0, initial_state={'rabbits.x': 20.0})
+    trajectory = system.prepare({'rabbits.x': 20.0}).simulate(np.arange(2.0))
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)
     with pytest.raises(ValidationError, match=r'foxes\.x'):
-        Simulation(_compiled(system), dt=1.0, initial_state={'foxes.x': 1.0}).prepare().apply(until=1.0)
+        Simulation(_compiled(system), initial_state={'foxes.x': 1.0}).prepare().apply(1.0)
 
 
-def test_simulation_schedules_a_bounded_control():
-    """Test that a scheduled control takes its value at every frame, which laws read and trajectories record."""
-    schedule = {'heater.power': lambda t: 1.0 if t >= 1.0 else 0.0}
+def test_simulate_drives_a_bounded_control():
+    """Test that a driven control takes its value at every frame, which laws read and trajectories record."""
+    data = {'heater.power': ([0.0, 1.0], [0.0, 1.0])}
     heater = HeaterElement('heater')
     system = System(elements=[heater], interactions=[Interaction('heating', roles={'target': 'heater'}, laws=_heating)])
-    trajectory = system.prepare().simulate(until=3.0, dt=0.5, schedule=schedule)
+    trajectory = system.prepare().simulate(np.arange(7) * 0.5, data)
     np.testing.assert_array_equal(trajectory.get_values('heater.power'), [0, 0, 1, 1, 1, 1, 1])
     assert trajectory.get_values('heater.T')[2] == pytest.approx(0.0)
     assert trajectory.get_values('heater.T')[-1] == pytest.approx(1 - np.exp(-2.0), rel=1e-3)
@@ -411,7 +447,11 @@ def test_correlated_noise_repeats_with_same_seed():
     """Test that two runs of a correlated Wiener processes with random state 0 on the Numba backend are equal."""
     system = _correlated([[1.0, 0.5], [0.5, 1.0]])
     runs = [
-        system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate(until=2, dt=0.1).states
+        system.set_params(backend=NumbaBackend())
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(np.arange(21) * 0.1)
+        .states
         for _ in range(2)
     ]
     np.testing.assert_array_equal(*runs)
@@ -419,7 +459,8 @@ def test_correlated_noise_repeats_with_same_seed():
 
 def test_perfect_correlation_keeps_states_equal():
     """Test that processes of correlation 1 keep two states with unit noise equal at every frame."""
-    trajectory = _correlated([[1.0, 1.0], [1.0, 1.0]]).set_params(random_state=0).prepare().simulate(until=2, dt=0.1)
+    system = _correlated([[1.0, 1.0], [1.0, 1.0]]).set_params(random_state=0)
+    trajectory = system.prepare().simulate(np.arange(21) * 0.1)
     np.testing.assert_allclose(trajectory.get_values('a.n'), trajectory.get_values('b.n'), atol=1e-12)
 
 
@@ -427,7 +468,7 @@ def test_perfect_correlation_keeps_states_equal():
 def test_unnamed_noise_reproduces_stored_trajectory(backend):
     """Test that geometric Brownian motion with random state 0 repeats the stored trajectory on both backends."""
     system = GeometricBrownianMotionSystem(backend=backend(), random_state=0).prepare()
-    trajectory = system.simulate(until=0.5, dt=0.05)
+    trajectory = system.simulate(np.arange(11) * 0.05)
     np.testing.assert_array_equal(trajectory.get_values('asset.price'), STORED_GEOMETRIC_BROWNIAN_MOTION)
 
 
@@ -446,7 +487,7 @@ class _ReleaseCountingSolver(RungeKuttaSolver):
 
 def test_simulation_releases_the_solver_at_the_last_frame():
     """Test that a run fits the solver once and releases it with the run of its last frame."""
-    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver(), dt=0.1).prepare().apply(until=1)
+    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver()).prepare().apply(np.arange(11) * 0.1)
     assert simulation.stepper_.releases_ == 1
     assert simulation.trajectory_.times.size == 11
 
@@ -458,34 +499,32 @@ def test_simulation_prepare_compiles_and_chooses_the_solver_without_running():
     assert simulation.stepper_ is not None
     assert not hasattr(simulation, 'time_')
     with pytest.raises(SimulationError, match='not run'):
-        simulation.extend(until=1)
+        simulation.extend(1)
 
 
-def test_simulation_run_takes_the_end_time():
-    """Test that running a simulation takes one input, the time to stop at, and returns the simulation."""
+def test_simulation_run_takes_the_horizon():
+    """Test that running a simulation takes one input, the horizon, and returns the simulation."""
     assert list(inspect.signature(Simulation.prepare).parameters) == ['self', 'context']
-    assert list(inspect.signature(Simulation.apply).parameters) == ['self', 'until', 'final']
-    simulation = Simulation(_compiled(_growth()), dt=1.0).prepare()
-    with pytest.raises(ValidationError, match='until'):
+    assert list(inspect.signature(Simulation.apply).parameters) == ['self', 'horizon', 'final']
+    simulation = Simulation(_compiled(_growth())).prepare()
+    with pytest.raises(ValidationError, match='horizon'):
         simulation.apply()
-    assert simulation.apply(2) is simulation
+    assert simulation.apply([1.0, 2.0]) is simulation
     assert simulation.time_ == 2.0
 
 
-def test_schedule_shaped_parameter_of_wrong_shape_raises_error():
-    """Test that a matrix parameter scheduled with the transposed shape names the parameter and both shapes."""
-    schedule = {'input.W': lambda t: np.ones((2, 4))}
+def test_drive_shaped_parameter_of_wrong_shape_raises_error():
+    """Test that a matrix parameter driven with the transposed shape names the parameter and both shapes."""
+    data = {'input.W': ([0.0], [np.ones((2, 4))])}
     with pytest.raises(ValidationError, match=r'(?s)input\.W = .* of shape \(4, 2\).* has shape \(2, 4\)'):
-        _weighted(np.ones((4, 2)), [1.0, 2.0]).prepare().simulate(until=0.1, dt=0.1, schedule=schedule)
+        _weighted(np.ones((4, 2)), [1.0, 2.0]).prepare().simulate(np.arange(2) * 0.1, data)
 
 
 def test_trajectory_values_shaped_parameter_has_its_shape():
     """Test that a matrix parameter is read from a trajectory with its shape after a change as a whole."""
     weights = np.arange(8.0).reshape(4, 2)
-    schedule = {'input.W': lambda t: weights if t < 0.2 else 2 * weights}
-    values = (
-        _weighted(weights, [1.0, 2.0]).prepare().simulate(until=0.3, dt=0.1, schedule=schedule).get_values('input.W')
-    )
+    data = {'input.W': ([0.0, 0.2], [weights, 2 * weights])}
+    values = _weighted(weights, [1.0, 2.0]).prepare().simulate(np.arange(4) * 0.1, data).get_values('input.W')
     assert values.shape[1:] == (4, 2)
     np.testing.assert_array_equal(values[-1], 2 * weights)
 
@@ -495,7 +534,7 @@ def test_trajectory_values_adaptive_shaped_parameter_of_an_interaction(backend):
     """Test that an adaptive matrix parameter of an interaction is recorded with its shape at every frame."""
     weights = np.arange(8.0).reshape(4, 2)
     system = _weighted(weights, [1.0, 2.0]).set_params(backend=backend())
-    trajectory = system.prepare().simulate(until=1.0, dt=0.1)
+    trajectory = system.prepare().simulate(np.arange(11) * 0.1)
     assert trajectory.get_values('input.W').shape == (11, 4, 2)
     np.testing.assert_allclose(trajectory.get_values('hidden.x')[-1], weights @ [1.0, 2.0], atol=1e-12)
 
@@ -541,8 +580,8 @@ def test_checked_mode_catches_values_outside_alphabet():
         interactions=[ProgressionInteraction('p', target='ann')],
     )
     with pytest.raises(ValidationError, match=r'ann\.health took the values 3\.0 at t = 1\.0, outside its domain'):
-        system.prepare().simulate(until=1, checked=True)
-    assert system.prepare().simulate(until=1).get_values('ann.health').shape == (2,)
+        system.prepare().simulate(1, checked=True)
+    assert system.prepare().simulate(horizon=1).get_values('ann.health').shape == (2,)
 
 
 def test_categorical_values_round_trip_as_labels():
@@ -551,7 +590,7 @@ def test_categorical_values_round_trip_as_labels():
         elements=[PersonElement('ann', health='infected')],
         interactions=[ProgressionInteraction('p', target='ann')],
     )
-    assert system.prepare().simulate(until=1).get_values('ann.health').tolist() == ['infected', 'recovered']
+    assert system.prepare().simulate(horizon=1).get_values('ann.health').tolist() == ['infected', 'recovered']
 
 
 def test_categorical_rejects_an_unknown_label():
@@ -570,15 +609,14 @@ def test_large_game_of_life_runs_in_real_time(tmp_path):
     observer = RerunObserver('life', save_path=tmp_path / 'life.rrd')
     simulation = Simulation(
         GameOfLifeSystem(shape=(1000, 1000), backend=NumbaBackend(), random_state=0).prepare().system_._problem,
-        dt=1,
         record=False,
         observers=[observer],
     ).prepare()
-    simulation.apply(until=2)
+    simulation.apply(2)
     simulation.observers = [RerunObserver('life', save_path=tmp_path / 'paced.rrd')]
     simulation.clock = RealTimeClock(30.0)
     start = time.perf_counter()
-    simulation.apply(until=90)
+    simulation.apply(90)
     assert 90 / (time.perf_counter() - start) >= 29.0
     assert simulation.problem_.lattice[0].fused
     assert simulation.observers[0].logged_frames_ == 91
@@ -593,7 +631,7 @@ def test_simulation_without_a_solver_runs_the_default_solver():
         elements=[PopulationElement('a', x=1)],
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
-    simulation = Simulation(_compiled(system)).prepare().apply(until=0.1)
+    simulation = Simulation(_compiled(system)).prepare().apply(0.1)
     assert type(simulation.stepper_) is DEFAULT_SOLVERS[simulation.problem_.form] is ScipyODESolver
 
 
@@ -604,7 +642,7 @@ def test_simulation_runs_a_copy_of_the_solver_passed():
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
     solver = ScipyODESolver(method='RK45')
-    stepper = Simulation(_compiled(system), solver=solver).prepare().apply(until=0.1).stepper_
+    stepper = Simulation(_compiled(system), solver=solver).prepare().apply(0.1).stepper_
     assert stepper is not solver
     assert stepper.method == 'RK45'
     assert not hasattr(solver, 'problem_')
@@ -633,7 +671,7 @@ def test_run_grows_a_network_from_one_node_in_one_continuous_run():
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')], random_state=0).prepare()
     observer = FrameCounterObserver()
-    trajectory = system.simulate(until=499, observers=[observer])
+    trajectory = system.simulate(499, observers=[observer])
     sizes = [trajectory.get_network(frame).nodes.size for frame in range(len(trajectory.times))]
     grown = trajectory.get_network(-1).get_graph()
     assert observer.times_ == list(map(float, range(500)))
@@ -647,7 +685,7 @@ def test_run_grows_a_network_and_keeps_recording_its_observables():
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
     largest = Observable('largest', group='nodes', variable='k', kind='max')
-    trajectory = system.set_params(random_state=0, observables=[largest]).prepare().simulate(until=20)
+    trajectory = system.set_params(random_state=0, observables=[largest]).prepare().simulate(horizon=20)
     assert trajectory.get_values('largest').tolist() == [0.0] * 21
 
 
@@ -662,8 +700,8 @@ def _get_growing():
 
 def test_run_grows_a_group_without_a_capacity_and_the_same_seed_repeats_the_run():
     """Test that groups grow with the network without a capacity, and the same seed repeats the run."""
-    grown = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(until=100)
-    again = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(until=100)
+    grown = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(horizon=100)
+    again = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(horizon=100)
     for other in (again,):
         for frame in (10, 50, 100):
             network, expected = grown.get_network(frame), other.get_network(frame)

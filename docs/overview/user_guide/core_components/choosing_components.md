@@ -184,8 +184,8 @@ class AveragingInteraction(Interaction):
 
 friends = NetworkSpace(nx.path_graph(3))
 people = Element('people', values={'x': [0.0, 3.0, 9.0]}, space=friends)
-society = System(elements=[people], interactions=[AveragingInteraction('averaging')], until=20).prepare()
-trajectory = society.simulate()
+society = System(elements=[people], interactions=[AveragingInteraction('averaging')]).prepare()
+trajectory = society.simulate(horizon=20)
 trajectory.get_values('people.x')[[0, 1, 20]].round(3).tolist()
 ```
 

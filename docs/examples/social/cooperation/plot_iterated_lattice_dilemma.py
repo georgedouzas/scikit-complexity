@@ -20,7 +20,7 @@ from skcomplex.systems.social.cooperation import IteratedLatticeDilemmaSystem
 SYSTEM = 'iterated_lattice_dilemma'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = IteratedLatticeDilemmaSystem(random_state=0).prepare().simulate(until=200, observers=[observer])
+trajectory = IteratedLatticeDilemmaSystem(random_state=0).prepare().simulate(observers=[observer], horizon=200)
 
 # %%
 # Cycles of strategies and the regimes of two strategies

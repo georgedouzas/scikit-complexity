@@ -22,7 +22,9 @@ from skcomplex.systems.mathematics.stochastic_processes import RandomWalkSystem
 SYSTEM = 'random_walk'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = RandomWalkSystem(n_walkers=6, random_state=0).prepare().simulate(dt=0.5, observers=[observer])
+trajectory = (
+    RandomWalkSystem(n_walkers=6, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
+)
 
 # %%
 # Diffusive spreading
@@ -63,7 +65,9 @@ plt.show()
 # walkers start at random nodes of Zachary's karate club and take 200 steps.
 
 graph = nx.karate_club_graph()
-trajectory = RandomWalkSystem(walk='network', graph=graph, n_walkers=200, random_state=0).prepare().simulate(until=200)
+trajectory = (
+    RandomWalkSystem(walk='network', graph=graph, n_walkers=200, random_state=0).prepare().simulate(horizon=200)
+)
 
 # %%
 # Occupation proportional to degree
@@ -98,12 +102,14 @@ plt.show()
 # the walkers sampled above. The mean time between two visits of a node is then `2m / k_i`, which `passage` gives
 # exactly from the graph, and walkers started together at node 0 should come back to it after that time on average.
 
-master = RandomWalkSystem(walk='master', graph=graph, start=0, random_state=0).prepare().simulate(until=60)
+master = RandomWalkSystem(walk='master', graph=graph, start=0, random_state=0).prepare().simulate(horizon=60)
 ranks = master.get_values('nodes.rank')
 stationary = degree / (2 * graph.number_of_edges())
 returns = passage(graph, kind='mean-return-times').mean_return_times
 walk = (
-    RandomWalkSystem(walk='network', graph=graph, n_walkers=500, start=0, random_state=1).prepare().simulate(until=400)
+    RandomWalkSystem(walk='network', graph=graph, n_walkers=500, start=0, random_state=1)
+    .prepare()
+    .simulate(horizon=400)
 )
 visits = np.asarray(walk.get_values('walkers.node'))[1:] == 0
 first = np.where(visits.any(axis=0), visits.argmax(axis=0) + 1, np.nan)

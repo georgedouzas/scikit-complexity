@@ -13,10 +13,14 @@ def test_absorbing_birth_death_metastable_and_absorbed():
     active = (
         AbsorbingBirthDeathSystem(kappa=2.0, backend=NumbaBackend(), random_state=0)
         .prepare()
-        .simulate(until=1000, dt=0.5)
+        .simulate(horizon=np.arange(2001) * 0.5)
     )
     density = active.get_values('particles.n')[100:] / 100
     assert abs(density.mean() - 1.0) < 0.05
     assert abs(density.std() / density.mean() - np.sqrt(2.0 / 100)) < 0.02
-    absorbed = AbsorbingBirthDeathSystem(kappa=0.5, backend=NumbaBackend(), random_state=0).prepare().simulate(dt=0.5)
+    absorbed = (
+        AbsorbingBirthDeathSystem(kappa=0.5, backend=NumbaBackend(), random_state=0)
+        .prepare()
+        .simulate(np.arange(201) * 0.5)
+    )
     assert absorbed.get_values('particles.n')[-1] == 0

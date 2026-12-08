@@ -21,7 +21,7 @@ ROUNDS = 100
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = SimplicialSocialDilemmasSystem(random_state=0)
-trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=ROUNDS)
 
 # %%
 # Cooperation against the share of 2-simplices
@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
 
 def cooperators(simplices):
     """Return the share of cooperators at the end of a run."""
-    run = SimplicialSocialDilemmasSystem(simplices=simplices, random_state=0).prepare().simulate(until=ROUNDS)
+    run = SimplicialSocialDilemmasSystem(simplices=simplices, random_state=0).prepare().simulate(horizon=ROUNDS)
     return np.asarray(run.get_values('players.strategy'))[-1].mean()
 
 

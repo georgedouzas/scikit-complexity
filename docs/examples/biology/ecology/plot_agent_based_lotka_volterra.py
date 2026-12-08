@@ -20,7 +20,7 @@ SYSTEM = 'agent_based_lotka_volterra'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    AgentBasedLotkaVolterraSystem(prey=300, predators=60, random_state=0).prepare().simulate(dt=1, observers=[observer])
+    AgentBasedLotkaVolterraSystem(prey=300, predators=60, random_state=0).prepare().simulate(observers=[observer])
 )
 
 # %%

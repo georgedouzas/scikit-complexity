@@ -56,7 +56,7 @@ class LoggedPaths:
 
 def _run(system, observer, until=1.0, dt=0.1):
     """Return the trajectory of a system run with a Rerun observer."""
-    return system.prepare().simulate(until=until, dt=dt, observers=[observer])
+    return system.prepare().simulate(observers=[observer], horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _still(label):
@@ -117,7 +117,7 @@ def test_scalars_visual_logs_nested_paths():
     recording = LoggedPaths()
     meadow = System('meadow', elements=[PopulationElement('rabbits')], interactions=[_still('rabbits')])
     system = System(systems=[meadow])
-    trajectory = system.prepare().simulate(until=0.0)
+    trajectory = system.prepare().simulate(horizon=0.0)
     element = trajectory.problem.elements[0]
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     ScalarsVisual(path=element.path, recording=recording).prepare(frame.problem).apply(frame)
@@ -135,7 +135,7 @@ def test_points_visual_logs_positions(n_dim, archetype):
         ],
         space=ContinuousSpace(n_dim=n_dim),
     )
-    trajectory = system.prepare().simulate(until=0.0)
+    trajectory = system.prepare().simulate(horizon=0.0)
     recording = LoggedPaths()
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     (
@@ -262,7 +262,7 @@ def test_rerun_observer_waits_for_a_file_without_limit(monkeypatch, tmp_path):
 def _gas():
     """Return a compiled gas of two particles."""
     gas = BodyElement('gas', x=np.zeros((2, 2)), n_members=2)
-    return System(elements=[gas], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
+    return System(elements=[gas], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
 
 
 def test_rerun_observer_builds_the_visuals_the_elements_name():
@@ -294,7 +294,7 @@ def test_rerun_observer_rejects_visuals_of_an_unknown_path():
 
 def test_visual_base_log_is_abstract():
     """Test that the base visual must be subclassed."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(until=0.0)
+    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=0.0)
     problem = trajectory.problem
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     recording = rr.RecordingStream('test_visual_base_log_is_abstract')
@@ -313,7 +313,9 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('test', save_path=tmp_path / 'gas.rrd')
-    IdealGasSystem(n_molecules=10_000, random_state=0).prepare().simulate(until=0.02, dt=0.01, observers=[observer])
+    IdealGasSystem(n_molecules=10_000, random_state=0).prepare().simulate(
+        observers=[observer], horizon=np.arange(3) * 0.01,
+    )
     batches = [entry for entry in logged if entry[0] == 'gas']
     assert len(batches) == 3
     assert all(name == 'Points2D' and len(positions) == 10_000 for _, name, positions in batches)
@@ -325,7 +327,7 @@ def test_points_colored_by_speed_follow_the_color_scale():
     gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, n_members=3)
     inertia = Interaction('inertia', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
     system = System(elements=[gas], interactions=[inertia], space=ContinuousSpace(n_dim=2))
-    trajectory = system.prepare().simulate(until=0.0)
+    trajectory = system.prepare().simulate(horizon=0.0)
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = LoggedPaths()
     visual = PointsVisual(
@@ -357,7 +359,7 @@ def _agent_logs(monkeypatch, tmp_path, system, until=2):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('agents', save_path=tmp_path / 'agents.rrd')
-    system.set_params(random_state=0).prepare().simulate(until=until, observers=[observer])
+    system.set_params(random_state=0).prepare().simulate(observers=[observer], horizon=until)
     return logged
 
 
@@ -421,7 +423,7 @@ def _logged(monkeypatch, tmp_path, system):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
-    system.prepare().simulate(until=1.0, dt=0.5, observers=[observer])
+    system.prepare().simulate(observers=[observer], horizon=np.arange(3) * 0.5)
     return logged
 
 
@@ -448,7 +450,7 @@ def test_complex_field_has_modulus_and_phase_views():
     assert [str(view.origin) for view in views] == ['medium/z/modulus', 'medium/z/phase']
 
 
-def _logged_paths(monkeypatch, tmp_path, system, until, **settings):
+def _logged_paths(monkeypatch, tmp_path, system, horizon):
     """Return the entity paths logged while a system runs with a Rerun observer, leaving out static styles."""
     logged = []
     original = rr.RecordingStream.log
@@ -460,21 +462,21 @@ def _logged_paths(monkeypatch, tmp_path, system, until, **settings):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('paths', save_path=tmp_path / 'paths.rrd')
-    system.prepare().simulate(until=until, observers=[observer], **settings)
+    system.prepare().simulate(horizon, observers=[observer])
     return logged, observer
 
 
 def test_rerun_observer_logs_observables_of_elements_under_their_element(monkeypatch, tmp_path):
     """Test that an observable of an element of a stock and flow system is logged under its element, not blank."""
     system = HilsaFisherySystem().prepare().system_
-    logged, _ = _logged_paths(monkeypatch, tmp_path, system, until=10, dt=1)
+    logged, _ = _logged_paths(monkeypatch, tmp_path, system, np.arange(11.0))
     assert 'hilsa/adult_weight' in logged
     assert 'hilsa.adult_weight' not in logged
 
 
 def test_rerun_observer_logs_extra_entities_in_their_own_sanitised_namespace(monkeypatch, tmp_path):
     """Test that entities a user logs go under `extra/`, with spaces replaced so Rerun needs no escapes."""
-    logged, observer = _logged_paths(monkeypatch, tmp_path, LotkaVolterraSystem().prepare().system_, until=1, dt=0.5)
+    logged, observer = _logged_paths(monkeypatch, tmp_path, LotkaVolterraSystem().prepare().system_, np.arange(3) * 0.5)
     observer._log_extra('chain angle/left side', rr.Scalars(1.0))
     assert logged[-1] == 'extra/chain_angle/left_side'
 
@@ -510,7 +512,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         space=space if on_system else None,
         random_state=0,
     )
-    simulation = system.prepare().simulate(until=3, dt=1.0)
+    simulation = system.prepare().simulate(horizon=np.arange(4.0))
     trajectory, problem = simulation, simulation.problem
     element = next(item for item in problem.elements if item.path == 'nodes')
     recording = _AllLogs()
@@ -641,7 +643,7 @@ def test_rerun_observer_check_rejects_settings_without_the_default_blueprint(set
 def test_rerun_observer_saves_blueprint_next_to_recording(tmp_path):
     """Test that a saved recording gets its blueprint with the same stem."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint='default')
-    LotkaVolterraSystem().prepare().simulate(until=1, dt=0.1, observers=[observer])
+    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
     assert (tmp_path / 'run.rrd').exists()
     assert (tmp_path / 'run.rbl').exists()
     assert isinstance(observer.blueprint_, rrb.Blueprint)
@@ -650,7 +652,7 @@ def test_rerun_observer_saves_blueprint_next_to_recording(tmp_path):
 def test_rerun_observer_without_blueprint_writes_recording_only(tmp_path):
     """Test that no blueprint is sent or saved when none is given."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
-    LotkaVolterraSystem().prepare().simulate(until=1, dt=0.1, observers=[observer])
+    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
     assert observer.blueprint_ is None
     assert not (tmp_path / 'run.rbl').exists()
 
@@ -659,7 +661,7 @@ def test_rerun_observer_accepts_given_blueprint(tmp_path):
     """Test that a given blueprint is sent unchanged."""
     blueprint = rrb.Blueprint(rrb.TimeSeriesView(origin='/prey'))
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint=blueprint)
-    LotkaVolterraSystem().prepare().simulate(until=1, dt=0.1, observers=[observer])
+    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
     assert observer.blueprint_ is blueprint
 
 
@@ -667,7 +669,7 @@ def test_rerun_observer_rejects_unknown_blueprint(tmp_path):
     """Test that an unknown blueprint name is rejected."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint='grid')
     with pytest.raises(ValidationError, match='default'):
-        LotkaVolterraSystem().prepare().simulate(until=1, dt=0.1, observers=[observer])
+        LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
 
 
 def test_default_blueprint_puts_named_primary_view_first():
@@ -713,7 +715,7 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
             self.R_0 = R_0
 
     cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
-    problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
+    problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert visual.radius == pytest.approx(1.5)
 
@@ -734,7 +736,7 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_interaction():
     cells = CellElement('cells', x=np.zeros((2, 2)), n_members=2)
     system = System(elements=[cells], interactions=[growth], space=ContinuousSpace(n_dim=2))
     for diameter in (3.0, 5.0):
-        problem = system.set_params(growth__R_0=diameter).prepare().simulate(until=0).problem
+        problem = system.set_params(growth__R_0=diameter).prepare().simulate(horizon=0).problem
         assert RerunObserver().prepare(problem).visuals_[0].radius == pytest.approx(diameter / 2)
 
 
@@ -759,6 +761,6 @@ def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
             self.R_0 = R_0
 
     cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
-    problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
+    problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert (visual.radius, visual.title) == (pytest.approx(1.5), 'R_0 / 2')

@@ -22,7 +22,11 @@ from skcomplex.systems.biology.collective_behaviour import (
 def test_boids_align():
     """Test that boids starting with random headings become a polarized flock."""
     trajectory = (
-        BoidsSystem(random_state=0).prepare().system_.set_params(random_state=0).prepare().simulate(until=100, dt=1)
+        BoidsSystem(random_state=0)
+        .prepare()
+        .system_.set_params(random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(101.0))
     )
 
     def polarization(frame):
@@ -50,7 +54,7 @@ def test_boids_3d_align_in_three_dimensions():
         .prepare()
         .system_
     )
-    trajectory = system.set_params(random_state=0).prepare().simulate(dt=1, until=200)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(201.0))
 
     def polarization(frame):
         velocity = _get_velocity(trajectory.get_agents('flock', frame).values)
@@ -65,7 +69,7 @@ def test_boids_3d_align_in_three_dimensions():
 
 def test_bird_swarm_flies_together():
     """Test that the swarm reaches the speed `sqrt(alpha / beta)` and stays together."""
-    trajectory = BirdSwarmSystem(random_state=0).prepare().simulate(dt=0.5, until=50)
+    trajectory = BirdSwarmSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 0.5)
     positions, velocities = trajectory.get_values('birds.x')[-1], trajectory.get_values("birds.x'")[-1]
     speeds = np.hypot(velocities[:, 0], velocities[:, 1])
     assert np.median(speeds) == pytest.approx(math.sqrt(2.0), rel=0.1)
@@ -92,7 +96,9 @@ def _velocities(values, locations, interactions, until=1):
         space=space,
     )
     trajectory = (
-        System(elements=[flock], interactions=interactions, space=space, random_state=0).prepare().simulate(until=until)
+        System(elements=[flock], interactions=interactions, space=space, random_state=0)
+        .prepare()
+        .simulate(horizon=until)
     )
     return trajectory.get_agents('flock', until)
 
@@ -158,7 +164,7 @@ def test_flocking_interaction_steers_by_cohesion_and_separation_with_bounded_spe
         space=space,
         random_state=0,
     )
-    snapshot = system.prepare().simulate(until=1).get_agents('flock', 1)
+    snapshot = system.prepare().simulate(horizon=1).get_agents('flock', 1)
     found = np.stack([snapshot.values["x'"], snapshot.values["y'"]], axis=1)
     pull = (0.1 - 0.5) * np.array([0.8, 0.0])
     steered = [np.array([0.5, 0.0]) + pull, np.array([0.0, 0.5]) - pull]
@@ -177,5 +183,5 @@ def test_flight_interaction_moves_boids_by_velocity_on_torus():
         space=space,
         random_state=0,
     )
-    snapshot = system.prepare().simulate(until=1).get_agents('flock', 1)
+    snapshot = system.prepare().simulate(horizon=1).get_agents('flock', 1)
     np.testing.assert_allclose(snapshot.locations, [[0.5, 1.5], [29.0, 2.0]])

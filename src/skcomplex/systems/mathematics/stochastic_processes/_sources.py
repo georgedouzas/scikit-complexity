@@ -156,6 +156,8 @@ class MarkovSourceSystem(BaseSystem):
     P_ij` bits per symbol, where `π` is the stationary distribution of the chain, and the block entropies of the
     sequence approach it from above. The system has the symbols `source.symbol`.
 
+    `simulate()` runs to time 300 in frames 1 apart by default.
+
     Args:
         transition:
             The transition matrix `P`, one row and one column per symbol, with rows that sum to 1.
@@ -169,17 +171,21 @@ class MarkovSourceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -200,9 +206,11 @@ class MarkovSourceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import MarkovSourceSystem
-        >>> MarkovSourceSystem(random_state=0, until=5).prepare().simulate().get_values('source.symbol').tolist()
+        >>> MarkovSourceSystem(random_state=0).prepare().simulate(horizon=5).get_values('source.symbol').tolist()
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
+
+    _horizon = np.arange(301.0)
 
     _topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
 
@@ -213,10 +221,11 @@ class MarkovSourceSystem(BaseSystem):
         symbol: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -225,10 +234,11 @@ class MarkovSourceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -256,6 +266,8 @@ class HiddenMarkovSourceSystem(BaseSystem):
     chain, and the symbols alone are not a Markov chain of any finite order in general. The system has the hidden states
     `source.hidden` and the symbols `source.symbol`.
 
+    `simulate()` runs to time 300 in frames 1 apart by default.
+
     Args:
         transition:
             The transition matrix `P` of the hidden chain.
@@ -269,17 +281,21 @@ class HiddenMarkovSourceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -304,6 +320,8 @@ class HiddenMarkovSourceSystem(BaseSystem):
         ('source.hidden', 'source.symbol')
     """
 
+    _horizon = np.arange(301.0)
+
     _topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
 
     def __init__(
@@ -313,10 +331,11 @@ class HiddenMarkovSourceSystem(BaseSystem):
         emission: Matrix = EMISSION,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -325,10 +344,11 @@ class HiddenMarkovSourceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

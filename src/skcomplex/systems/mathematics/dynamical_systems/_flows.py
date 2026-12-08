@@ -244,12 +244,13 @@ class LorenzInteraction(Interaction):
             The geometric factor.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzElement, LorenzInteraction
         >>> lorenz = LorenzElement('lorenz', x=0.0, y=0.0, z=2.0)
         >>> flow = LorenzInteraction('flow', target='lorenz', beta=0.5)
-        >>> system = System(elements=[lorenz], interactions=[flow], until=1.0, dt=0.5).prepare()
-        >>> [round(float(value), 4) for value in system.simulate().get_values('lorenz.z')]
+        >>> system = System(elements=[lorenz], interactions=[flow]).prepare()
+        >>> [round(float(value), 4) for value in system.simulate(horizon=np.arange(3) * 0.5).get_values('lorenz.z')]
         [2.0, 1.5576, 1.2131]
     """
 
@@ -293,6 +294,8 @@ class LorenzSystem(BaseSystem):
 
     The system has the states `lorenz.x`, `lorenz.y`, and `lorenz.z`.
 
+    `simulate()` runs to time 50 in frames 0.01 apart by default.
+
     Args:
         x:
             The initial convection intensity.
@@ -318,17 +321,21 @@ class LorenzSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -354,6 +361,8 @@ class LorenzSystem(BaseSystem):
         20.0
     """
 
+    _horizon = np.arange(5001) * 0.01
+
     _topics = ('chaos', 'ode', 'strange attractor')
 
     def __init__(
@@ -367,10 +376,11 @@ class LorenzSystem(BaseSystem):
         beta: float = 8 / 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -379,10 +389,11 @@ class LorenzSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -472,6 +483,8 @@ class RosslerSystem(BaseSystem):
     is negative. The copies have the states `rossler_<i>.x`, `rossler_<i>.y`, and `rossler_<i>.z`, start at `x` and `y`
     drawn uniformly in `[-1, 1]` from `random_state` and at `z`, and run well to 100 at a step of 0.1.
 
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial first coordinate of one flow.
@@ -506,17 +519,21 @@ class RosslerSystem(BaseSystem):
         random_state:
             The seed or the generator of the initial states of the copies.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -542,12 +559,14 @@ class RosslerSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
         >>> RosslerSystem(c=4.0).prepare().system_.interactions[0].c
         4.0
-        >>> pair = RosslerSystem(n_oscillators=2, k=0.5, mismatch=0.0, random_state=0, until=80.0, dt=0.1).prepare()
-        >>> trajectory = pair.simulate()
+        >>> pair = RosslerSystem(n_oscillators=2, k=0.5, mismatch=0.0, random_state=0).prepare()
+        >>> trajectory = pair.simulate(horizon=80.0)
         >>> first, second = trajectory.get_values('rossler_0.x'), trajectory.get_values('rossler_1.x')
         >>> bool(abs(first[-1] - second[-1]) < 1e-4)
         True
     """
+
+    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'strange attractor', 'synchronization', 'master stability function', 'networks')
 
@@ -565,10 +584,11 @@ class RosslerSystem(BaseSystem):
         mismatch: float = 0.02,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -577,10 +597,11 @@ class RosslerSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -701,6 +722,8 @@ class SprottJerkSystem(BaseSystem):
 
     The system has the state `jerk.x` of order 3 and its derivatives `jerk.x'` and `jerk.x''`.
 
+    `simulate()` runs to time 200 in frames 0.1 apart by default.
+
     Args:
         x:
             The initial position.
@@ -720,17 +743,21 @@ class SprottJerkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -756,6 +783,8 @@ class SprottJerkSystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(2001) * 0.1
+
     _topics = ('chaos', 'ode', 'third order')
 
     def __init__(
@@ -767,10 +796,11 @@ class SprottJerkSystem(BaseSystem):
         A: float = 0.6,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -779,10 +809,11 @@ class SprottJerkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -861,6 +892,8 @@ class FiniteTimeBlowUpSystem(BaseSystem):
 
     The system has the state `growth.x`.
 
+    `simulate()` runs to time 0.9 in frames 0.01 apart by default.
+
     Args:
         x:
             The initial value, positive.
@@ -877,17 +910,21 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -912,6 +949,8 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         3.0
     """
 
+    _horizon = np.arange(91) * 0.01
+
     _topics = ('ode', 'singularity', 'hyperbolic growth')
 
     def __init__(
@@ -922,10 +961,11 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         p: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 0.9,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -934,10 +974,11 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1030,6 +1071,8 @@ class HyperchaoticRosslerSystem(BaseSystem):
     directions at once, with the exponents near 0.11 and 0.02 for the parameters of Dilão (2023, Exercise 4.18). The
     system has the states `rossler.x`, `rossler.y`, `rossler.z`, and `rossler.w`.
 
+    `simulate()` runs to time 300 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -1061,17 +1104,21 @@ class HyperchaoticRosslerSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1097,6 +1144,8 @@ class HyperchaoticRosslerSystem(BaseSystem):
         0.1
     """
 
+    _horizon = np.arange(6001) * 0.05
+
     _topics = ('chaos', 'ode', 'hyperchaos', 'strange attractor')
 
     def __init__(
@@ -1112,10 +1161,11 @@ class HyperchaoticRosslerSystem(BaseSystem):
         d: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1124,10 +1174,11 @@ class HyperchaoticRosslerSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1170,6 +1221,8 @@ class NoseHooverSystem(BaseSystem):
     (Datseris and Parlitz 2022, Exercise 2.11). Since `z' = 1 - y²`, every bounded orbit has `<y²> = 1`. The system has
     the states `oscillator.x`, `oscillator.y`, and `oscillator.z`.
 
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial position.
@@ -1186,17 +1239,21 @@ class NoseHooverSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1222,6 +1279,8 @@ class NoseHooverSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(4001) * 0.05
+
     _topics = ('chaos', 'ode', 'conservative', 'thermostat', 'kam')
 
     def __init__(
@@ -1232,10 +1291,11 @@ class NoseHooverSystem(BaseSystem):
         z: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1244,10 +1304,11 @@ class NoseHooverSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1278,6 +1339,8 @@ class SprottMixedFlowSystem(BaseSystem):
 
     The system has the states `flow.x`, `flow.y`, and `flow.z`.
 
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -1294,17 +1357,21 @@ class SprottMixedFlowSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1330,6 +1397,8 @@ class SprottMixedFlowSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(4001) * 0.05
+
     _topics = ('chaos', 'ode', 'conservative', 'strange attractor', 'torus')
 
     def __init__(
@@ -1340,10 +1409,11 @@ class SprottMixedFlowSystem(BaseSystem):
         z: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1352,10 +1422,11 @@ class SprottMixedFlowSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1384,6 +1455,8 @@ class LangfordSystem(BaseSystem):
     3.22). Without `f` the flow is symmetric under rotations about the `z` axis.
 
     The system has the states `langford.x`, `langford.y`, and `langford.z`.
+
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
 
     Args:
         x:
@@ -1419,17 +1492,21 @@ class LangfordSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1455,6 +1532,8 @@ class LangfordSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(4001) * 0.05
+
     _topics = ('chaos', 'ode', 'torus', 'strange attractor')
 
     def __init__(
@@ -1471,10 +1550,11 @@ class LangfordSystem(BaseSystem):
         f: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1483,10 +1563,11 @@ class LangfordSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1580,6 +1661,8 @@ class ThomasSystem(BaseSystem):
     give way to limit cycles and then to chaos, and at `a = 0` the orbits wander through a lattice of cells, Thomas's
     labyrinth chaos (Dilão 2023, Exercise 3.23). The system has the states `thomas.x`, `thomas.y`, and `thomas.z`.
 
+    `simulate()` runs to time 500 in frames 0.1 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -1599,17 +1682,21 @@ class ThomasSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1635,6 +1722,8 @@ class ThomasSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(5001) * 0.1
+
     _topics = ('chaos', 'ode', 'cyclic symmetry', 'strange attractor')
 
     def __init__(
@@ -1646,10 +1735,11 @@ class ThomasSystem(BaseSystem):
         a: float = 0.18,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1658,10 +1748,11 @@ class ThomasSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1739,6 +1830,8 @@ class IkedaSystem(BaseSystem):
     lose stability to an oscillation in a Hopf bifurcation at `a tau = π / 2`. The history before the start is the
     initial value. The system has the state `ikeda.x`.
 
+    `simulate()` runs to time 100 in frames 0.1 apart by default.
+
     Args:
         x:
             The initial value, also its history.
@@ -1755,17 +1848,21 @@ class IkedaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1791,6 +1888,8 @@ class IkedaSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(1001) * 0.1
+
     _topics = ('delay', 'dde', 'hopf bifurcation', 'oscillation')
 
     def __init__(
@@ -1801,10 +1900,11 @@ class IkedaSystem(BaseSystem):
         tau: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1813,10 +1913,11 @@ class IkedaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -40,7 +40,7 @@ class NotPreparedError(SkcomplexError, NotFittedError):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> LotkaVolterraSystem(until=1.0).simulate()
+        >>> LotkaVolterraSystem().simulate(horizon=1.0)
         Traceback (most recent call last):
             ...
         skcomplex.core.errors.NotPreparedError: The system 'system' must be prepared before it simulates...

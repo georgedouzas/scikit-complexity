@@ -36,9 +36,9 @@ def autocorrelation(series, lags):
     return np.array([np.dot(centred[: centred.size - lag], centred[lag:]) for lag in lags]) / np.dot(centred, centred)
 
 
-process = OrnsteinUhlenbeckSystem(n_particles=1, random_state=1, until=20000, dt=1)
-exact = process.prepare().simulate().get_values('particles.x')[:, 0]
-stepped = process.set_params(solver=SDESolver(dt=1.0)).prepare().simulate().get_values('particles.x')[:, 0]
+process, frames = OrnsteinUhlenbeckSystem(n_particles=1, random_state=1), np.arange(20001.0)
+exact = process.prepare().simulate(frames).get_values('particles.x')[:, 0]
+stepped = process.set_params(solver=SDESolver(dt=1.0)).prepare().simulate(frames).get_values('particles.x')[:, 0]
 lags = np.arange(7)
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 ax.plot(lags, np.exp(-lags), 'k', label=r'$e^{-k |t|}$')

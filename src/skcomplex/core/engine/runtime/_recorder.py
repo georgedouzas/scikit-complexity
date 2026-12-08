@@ -41,7 +41,7 @@ class RecorderObserver(BaseObserver):
         >>> from skcomplex.core.engine.runtime import RecorderObserver
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> recorder = RecorderObserver()
-        >>> _ = LogisticGrowthSystem(until=2, dt=1).prepare().simulate(observers=[recorder])
+        >>> _ = LogisticGrowthSystem().prepare().simulate([1.0, 2.0], observers=[recorder])
         >>> [frame.time for frame in recorder.frames_]
         [0.0, 1.0, 2.0]
     """

@@ -81,6 +81,8 @@ class LogisticMapSystem(BaseSystem):
     The system has the state `map.x` and the parameter `logistic.r`. An array of initial values gives an ensemble of
     maps iterated together, with one entry of `map.x` per map.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         x:
             The initial value, between 0 and 1, or a one-dimensional array of initial values, one per map.
@@ -94,17 +96,21 @@ class LogisticMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -126,12 +132,14 @@ class LogisticMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> LogisticMapSystem(r=3.2, until=2).prepare().simulate().get_values('map.x').round(3).tolist()
+        >>> LogisticMapSystem(r=3.2).prepare().simulate(horizon=2).get_values('map.x').round(3).tolist()
         [0.2, 0.512, 0.8]
-        >>> ensemble = LogisticMapSystem(x=[0.2, 0.5], r=3.2, until=1).prepare().simulate()
+        >>> ensemble = LogisticMapSystem(x=[0.2, 0.5], r=3.2).prepare().simulate(horizon=1)
         >>> ensemble.get_values('map.x').round(3).tolist()
         [[0.2, 0.5], [0.512, 0.8]]
     """
+
+    _horizon = np.arange(201.0)
 
     _topics = ('chaos', 'discrete map', 'period doubling')
 
@@ -142,10 +150,11 @@ class LogisticMapSystem(BaseSystem):
         r: float = 3.7,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -154,10 +163,11 @@ class LogisticMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -236,6 +246,8 @@ class HenonMapSystem(BaseSystem):
 
     The system has the states `map.x` and `map.y`.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -255,17 +267,21 @@ class HenonMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -291,6 +307,8 @@ class HenonMapSystem(BaseSystem):
         1.2
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('chaos', 'discrete map', 'strange attractor')
 
     def __init__(
@@ -302,10 +320,11 @@ class HenonMapSystem(BaseSystem):
         b: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -314,10 +333,11 @@ class HenonMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -387,6 +407,8 @@ class StandardMapSystem(BaseSystem):
     modulo 2π and the momentum is kept on the real line, so its spread measures diffusion. The system has the states
     `map.theta` and `map.p`, and the kick strength `kick.K`.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         theta:
             The initial angle.
@@ -403,17 +425,21 @@ class StandardMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -437,12 +463,14 @@ class StandardMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import StandardMapSystem
-        >>> system = StandardMapSystem(K=0.5, until=2).prepare()
+        >>> system = StandardMapSystem(K=0.5).prepare()
         >>> system.states_
         ('map.theta', 'map.p')
-        >>> system.simulate().get_values('map.p').round(3).tolist()
+        >>> system.simulate(horizon=2).get_values('map.p').round(3).tolist()
         [3.883, 3.883, 3.545]
     """
+
+    _horizon = np.arange(1001.0)
 
     _topics = ('chaos', 'discrete map', 'hamiltonian', 'kam')
 
@@ -454,10 +482,11 @@ class StandardMapSystem(BaseSystem):
         K: float = 1.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -466,10 +495,11 @@ class StandardMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -495,6 +525,8 @@ class CircleMapSystem(DynamicalSystem):
 
     The system has the state `map.theta`.
 
+    `simulate()` runs to time 500 in frames 1 apart by default.
+
     Args:
         theta:
             The initial angle, as a fraction of a turn.
@@ -511,17 +543,21 @@ class CircleMapSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -548,6 +584,8 @@ class CircleMapSystem(DynamicalSystem):
         1.0
     """
 
+    _horizon = np.arange(501.0)
+
     _topics = ('discrete map', 'mode locking', 'arnold tongues')
 
     def __init__(
@@ -558,10 +596,11 @@ class CircleMapSystem(DynamicalSystem):
         K: float = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -572,10 +611,11 @@ class CircleMapSystem(DynamicalSystem):
             time='discrete',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -615,6 +655,8 @@ class TentMapSystem(DynamicalSystem):
 
     The system has the state `map.x`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         x:
             The initial value, between 0 and 1.
@@ -628,17 +670,21 @@ class TentMapSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -664,6 +710,8 @@ class TentMapSystem(DynamicalSystem):
         1.5
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('chaos', 'discrete map', 'piecewise linear')
 
     def __init__(
@@ -673,10 +721,11 @@ class TentMapSystem(DynamicalSystem):
         mu: float = 1.99,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -687,10 +736,11 @@ class TentMapSystem(DynamicalSystem):
             time='discrete',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -800,6 +850,8 @@ class BakerMapSystem(BaseSystem):
     when `lambda_a = alpha` and `lambda_b = 1 - alpha`, and it has a fractal attractor when `lambda_a + lambda_b < 1`.
     The system has the states `map.x` and `map.y`.
 
+    `simulate()` runs to time 500 in frames 1 apart by default.
+
     Args:
         x:
             The initial stretched coordinate.
@@ -822,17 +874,21 @@ class BakerMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -859,6 +915,8 @@ class BakerMapSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(501.0)
+
     _topics = ('chaos', 'discrete map', 'mixing', 'fractal')
 
     def __init__(
@@ -871,10 +929,11 @@ class BakerMapSystem(BaseSystem):
         lambda_b: float = 2 / 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -883,10 +942,11 @@ class BakerMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -977,6 +1037,8 @@ class TowelMapSystem(BaseSystem):
     `x' = a x (1 - x) - 0.05 (y + 0.35)(1 - 2z)`, `y' = 0.1 ((y + 0.35)(1 - 2z) - 1)(1 - 1.9 x)`, and `z' = b z (1 - z)
     + 0.2 y`. The system has the states `map.x`, `map.y`, and `map.z`.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -999,17 +1061,21 @@ class TowelMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1035,6 +1101,8 @@ class TowelMapSystem(BaseSystem):
         3.7
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('chaos', 'discrete map', 'hyperchaos')
 
     def __init__(
@@ -1047,10 +1115,11 @@ class TowelMapSystem(BaseSystem):
         b: float = 3.78,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1059,10 +1128,11 @@ class TowelMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1137,6 +1207,8 @@ class IntermittencyMapSystem(BaseSystem):
 
     The system has the state `map.x`.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         x:
             The initial value, between 0 and 1.
@@ -1150,17 +1222,21 @@ class IntermittencyMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1187,6 +1263,8 @@ class IntermittencyMapSystem(BaseSystem):
         1.5
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('chaos', 'discrete map', 'intermittency')
 
     def __init__(
@@ -1196,10 +1274,11 @@ class IntermittencyMapSystem(BaseSystem):
         z: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1208,10 +1287,11 @@ class IntermittencyMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1279,6 +1359,8 @@ class NewtonRaphsonMapSystem(BaseSystem):
     Every start except a set of measure zero converges to one of the three cube roots of unity, and the boundaries of
     their basins are fractal. The system has the states `map.x` and `map.y`.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         x:
             The initial real part.
@@ -1292,17 +1374,21 @@ class NewtonRaphsonMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1327,6 +1413,8 @@ class NewtonRaphsonMapSystem(BaseSystem):
         1.5
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('discrete map', 'basins', 'fractal')
 
     def __init__(
@@ -1336,10 +1424,11 @@ class NewtonRaphsonMapSystem(BaseSystem):
         y: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1348,10 +1437,11 @@ class NewtonRaphsonMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1418,6 +1508,8 @@ class CatMapSystem(BaseSystem):
 
     The system has the states `map.x` and `map.y`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         x:
             The initial first coordinate, between 0 and 1.
@@ -1431,17 +1523,21 @@ class CatMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1467,6 +1563,8 @@ class CatMapSystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('chaos', 'discrete map', 'mixing', 'hamiltonian')
 
     def __init__(
@@ -1476,10 +1574,11 @@ class CatMapSystem(BaseSystem):
         y: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1488,10 +1587,11 @@ class CatMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1570,6 +1670,8 @@ class LoziMapSystem(BaseSystem):
     The fold of the Hénon map becomes a corner, so the attractor is made of straight segments, and for the defaults of
     Lozi (1978) the orbit is chaotic (Dilão 2023, Exercise 3.16). The system has the states `map.x` and `map.y`.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -1589,17 +1691,21 @@ class LoziMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1625,6 +1731,8 @@ class LoziMapSystem(BaseSystem):
         1.5
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
 
     def __init__(
@@ -1636,10 +1744,11 @@ class LoziMapSystem(BaseSystem):
         b: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1648,10 +1757,11 @@ class LoziMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1730,6 +1840,8 @@ class ConservativeHenonMapSystem(BaseSystem):
     of accelerator physics. The default `nu` gives `cos 2π nu = 0.24`, the case of Hénon (1969). The system has the
     states `map.x` and `map.y`.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -1746,17 +1858,21 @@ class ConservativeHenonMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1782,6 +1898,8 @@ class ConservativeHenonMapSystem(BaseSystem):
         0.25
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
 
     def __init__(
@@ -1792,10 +1910,11 @@ class ConservativeHenonMapSystem(BaseSystem):
         nu: float = 0.2114,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1804,10 +1923,11 @@ class ConservativeHenonMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1890,6 +2010,8 @@ class FermiUlamMapSystem(BaseSystem):
     points `θ = 0` and `θ = π` at the speeds `u = 1 / m` are its fixed points. The system has the states `map.u` and
     `map.theta`.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         u:
             The initial speed of the ball, positive.
@@ -1906,17 +2028,21 @@ class FermiUlamMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1943,6 +2069,8 @@ class FermiUlamMapSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('discrete map', 'area preserving', 'billiard', 'fermi acceleration')
 
     def __init__(
@@ -1953,10 +2081,11 @@ class FermiUlamMapSystem(BaseSystem):
         epsilon: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1965,10 +2094,11 @@ class FermiUlamMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1997,6 +2127,8 @@ class CDNMapSystem(DynamicalSystem):
     diagram and the topological entropy of Dilão (2023, Fig. 3.17). Dilão's Exercises 3.4 and 3.5 write the exponent as
     `-alpha² x² / 2π`, the same family with `alpha` scaled by `√(2π)`. The system has the state `map.x`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         x:
             The initial value.
@@ -2013,17 +2145,21 @@ class CDNMapSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -2049,6 +2185,8 @@ class CDNMapSystem(DynamicalSystem):
         -0.3
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
 
     def __init__(
@@ -2059,10 +2197,11 @@ class CDNMapSystem(DynamicalSystem):
         beta: float = -0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -2073,10 +2212,11 @@ class CDNMapSystem(DynamicalSystem):
             time='discrete',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

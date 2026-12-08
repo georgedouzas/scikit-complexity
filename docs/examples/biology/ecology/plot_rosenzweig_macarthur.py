@@ -20,7 +20,7 @@ from skcomplex.systems.biology.ecology import RosenzweigMacarthurSystem
 SYSTEM = 'rosenzweig_macarthur'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = RosenzweigMacarthurSystem(rate=0.002, until=149).prepare().simulate(observers=[observer])
+trajectory = RosenzweigMacarthurSystem(rate=0.002).prepare().simulate(observers=[observer], horizon=149)
 
 # %%
 # Slow and fast change
@@ -29,7 +29,7 @@ trajectory = RosenzweigMacarthurSystem(rate=0.002, until=149).prepare().simulate
 # fast rise should send them through a collapse of many orders of magnitude before they recover.
 
 fast = trajectory
-slow = RosenzweigMacarthurSystem(rate=0.0002, until=149).prepare().simulate()
+slow = RosenzweigMacarthurSystem(rate=0.0002).prepare().simulate(horizon=149)
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.semilogy(slow.times, slow.get_values('prey.x'), label='rate 0.0002: tracks the point')
 ax.semilogy(fast.times, fast.get_values('prey.x'), label='rate 0.002: tips')

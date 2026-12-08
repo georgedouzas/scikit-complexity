@@ -10,13 +10,7 @@ from skcomplex.systems.economics.econophysics import (
 
 def _final_wealth(until, **options):
     """Return the wealth of every trader at the end of a kinetic exchange run."""
-    trajectory = (
-        KineticWealthExchangeSystem(n_agents=500, **options, random_state=0)
-        .prepare()
-        .simulate(
-            until=until,
-        )
-    )
+    trajectory = KineticWealthExchangeSystem(n_agents=500, **options, random_state=0).prepare().simulate(horizon=until)
     return trajectory.get_agents('traders', until).values['wealth']
 
 

@@ -43,7 +43,7 @@ small = OriginFixationWalkSystem(loci=4, N=10.0, mu=1.0, field_scale=0.1, coupli
 alleles = (
     small.set_params(random_state=0)
     .prepare()
-    .simulate(until=5000, dt=1.0)
+    .simulate(horizon=np.arange(5001.0))
     .get_values(
         'genome.s',
     )[100:]

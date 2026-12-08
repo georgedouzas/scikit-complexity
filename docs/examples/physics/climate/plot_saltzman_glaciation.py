@@ -28,7 +28,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # On the limit cycle ice volume and carbon dioxide should trace one closed loop, and the power spectrum of a long run of
 # ice volume should peak at a period near 100 kyr.
 
-run = SaltzmanGlaciationSystem().prepare().simulate(until=400)
+run = SaltzmanGlaciationSystem().prepare().simulate(horizon=400)
 settled = run.times > 20
 ice, carbon = run.get_values('climate.x')[settled], run.get_values('climate.y')[settled]
 power = spectrum(ice, kind_params={'dt': 0.05})

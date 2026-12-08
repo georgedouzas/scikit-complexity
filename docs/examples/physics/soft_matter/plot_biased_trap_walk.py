@@ -21,7 +21,7 @@ SYSTEM = 'biased_trap_walk'
 
 system = BiasedTrapWalkSystem(n_walkers=56, n_sites=80, alpha=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = system.prepare().simulate(until=1495, dt=5, observers=[observer])
+simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(300) * 5.0)
 
 # %%
 # Subdiffusive displacement
@@ -34,7 +34,7 @@ simulation = system.prepare().simulate(until=1495, dt=5, observers=[observer])
 fig, (scaling, spread) = plt.subplots(1, 2, figsize=(10, 4))
 for alpha in (0.3, 0.5, 0.7):
     walkers = BiasedTrapWalkSystem(n_walkers=100, n_sites=400, alpha=alpha, random_state=1).prepare()
-    trajectory = walkers.set_params(random_state=0).prepare().simulate(until=3000, dt=10)
+    trajectory = walkers.set_params(random_state=0).prepare().simulate(horizon=np.arange(301) * 10.0)
     times, position = trajectory.times[1:], trajectory.get_values('position')[1:]
     (line,) = scaling.loglog(times, position, label=f'alpha = {alpha}')
     prediction = times**alpha * np.sin(np.pi * alpha) / (np.pi * alpha)

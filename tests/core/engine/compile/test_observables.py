@@ -220,7 +220,11 @@ def _decaying_group(*observables, until=0.0):
     """Return the trajectory of a decaying group of 4 members with observables until a time."""
     group = Element('u', values={'x': np.arange(1.0, 5.0)}, n_members=4)
     system = System(elements=[group], interactions=[_rule('u', lambda u: [RateLaw(u.x, -u.x)])])
-    return system.set_params(observables=list(observables)).prepare().simulate(until=until, dt=0.5)
+    return (
+        system.set_params(observables=list(observables))
+        .prepare()
+        .simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5))
+    )
 
 
 @pytest.mark.parametrize('system_class', [system for _, system in all_systems()], ids=lambda system: system.__name__)
@@ -398,7 +402,7 @@ def test_field_observable_with_an_operator_reads_the_parameters_of_an_interactio
     observable = Observable('psi', _scaled_streamfunction, group='field', kind=_field_values)
     system = System(elements=[field], interactions=[scale], observables=[observable])
     for k in (2.0, 3.0):
-        psi = system.set_params(scale__k=k).prepare().simulate(until=0).get_values('psi')[0]
+        psi = system.set_params(scale__k=k).prepare().simulate(horizon=0).get_values('psi')[0]
         stencil = np.diff(np.concatenate([[0.0], psi, [0.0]]), 2)
         np.testing.assert_allclose(stencil, k * values, atol=1e-12)
 
@@ -433,9 +437,9 @@ def test_group_observable_reads_a_parameter_per_member_of_an_interaction():
     observable = Observable('scaled', _member_scaled, group='field', kind=_field_values)
     system = System(elements=[group], interactions=[ScaleInteraction('scale', target='field', k=[1.0, 2.0, 3.0])])
     system.set_params(observables=[observable])
-    assert system.prepare().simulate(until=0).get_values('scaled')[0].tolist() == [1.0, 4.0, 9.0]
+    assert system.prepare().simulate(horizon=0).get_values('scaled')[0].tolist() == [1.0, 4.0, 9.0]
     system.set_params(scale__k=[3.0, 2.0, 1.0])
-    assert system.prepare().simulate(until=0).get_values('scaled')[0].tolist() == [3.0, 4.0, 3.0]
+    assert system.prepare().simulate(horizon=0).get_values('scaled')[0].tolist() == [3.0, 4.0, 3.0]
 
 
 def test_field_observable_with_an_operator_reads_a_parameter_per_member_of_an_interaction():
@@ -445,9 +449,9 @@ def test_field_observable_with_an_operator_reads_a_parameter_per_member_of_an_in
     observable = Observable('psi', _member_scaled_streamfunction, group='field', kind=_field_values)
     system = System(elements=[field], interactions=[ScaleInteraction('scale', target='field', k=np.ones(8))])
     system.set_params(observables=[observable])
-    unscaled = system.prepare().simulate(until=0).get_values('psi')[0]
+    unscaled = system.prepare().simulate(horizon=0).get_values('psi')[0]
     scales = np.arange(1.0, 9.0)
-    scaled = system.set_params(scale__k=scales).prepare().simulate(until=0).get_values('psi')[0]
+    scaled = system.set_params(scale__k=scales).prepare().simulate(horizon=0).get_values('psi')[0]
     np.testing.assert_allclose(scaled, scales * unscaled, atol=1e-12)
 
 
@@ -461,7 +465,10 @@ def test_complex_observable_is_complex():
     """Test that an observable of a complex state is complex, and the observable of its modulus is real."""
     observables = [Observable('double', _double), Observable('size', _size)]
     trajectory = (
-        phase_system(z=3 + 4j, omega=0.0).set_params(observables=observables).prepare().simulate(until=0.5, dt=0.5)
+        phase_system(z=3 + 4j, omega=0.0)
+        .set_params(observables=observables)
+        .prepare()
+        .simulate(horizon=np.arange(2) * 0.5)
     )
     assert trajectory.get_values('double')[0] == 6 + 8j
     assert trajectory.get_values('size')[0] == 5.0
@@ -469,7 +476,7 @@ def test_complex_observable_is_complex():
 
 def test_order_parameter_every_frame():
     """Test that the modulus of the mean of exp(i theta) is recorded at every frame between 0 and 1."""
-    trajectory = _oscillators().set_params(observables=ORDER).prepare().simulate(until=10, dt=0.5)
+    trajectory = _oscillators().set_params(observables=ORDER).prepare().simulate(horizon=np.arange(21) * 0.5)
     order = trajectory.get_values('order')
     assert order.shape == (21,)
     assert np.all((order >= 0) & (order <= 1))
@@ -480,7 +487,7 @@ def test_order_parameter_every_frame():
 def test_expression_observable_of_elements():
     """Test that a system observable combines symbols of single elements and earlier observables."""
     observables = [Observable('total', _total), Observable('share', _share)]
-    trajectory = _two_populations().set_params(observables=observables).prepare().simulate(until=1, dt=0.5)
+    trajectory = _two_populations().set_params(observables=observables).prepare().simulate(horizon=np.arange(3) * 0.5)
     assert np.allclose(trajectory.get_values('total'), trajectory.get_values('a.n') + trajectory.get_values('b.n'))
     assert np.allclose(trajectory.get_values('share'), trajectory.get_values('a.n') / trajectory.get_values('total'))
 
@@ -488,7 +495,9 @@ def test_expression_observable_of_elements():
 def test_observable_by_subsystem_path():
     """Test that an observable of a subsystem is recorded under the subsystem's path."""
     system = System(systems=[_growing(HoldingElement('a', n=3.0), label='market')]).prepare()
-    trajectory = system.set_params(observables=[Observable('market/volume', _volume)]).prepare().simulate(until=2, dt=1)
+    trajectory = (
+        system.set_params(observables=[Observable('market/volume', _volume)]).prepare().simulate(horizon=np.arange(3.0))
+    )
     assert trajectory.get_values('market/volume').tolist() == [6.0, 6.0, 6.0]
 
 
@@ -501,7 +510,7 @@ def test_agent_reduction_read_by_other_partition():
         interactions=[InflowInteraction('inflow', target='land/soil', source='village/mean_wealth')],
     )
     observables = [Observable('village/mean_wealth', group='savers', variable='wealth')]
-    trajectory = system.set_params(observables=observables).prepare().simulate(until=2, dt=1)
+    trajectory = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('village/mean_wealth').tolist() == [1.0, 2.0, 3.0]
     assert trajectory.get_values('land/soil.n')[-1] == pytest.approx(2.0 + 3.0)
 
@@ -514,7 +523,7 @@ def test_observable_read_in_one_form_is_lowered():
         interactions=[InflowInteraction('inflow', target='soil', source='mean_n')],
     )
     observables = [Observable('mean_n', group='herd', variable='n')]
-    trajectory = system.set_params(observables=observables).prepare().simulate(until=1, dt=1.0)
+    trajectory = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('soil.n')[-1] == pytest.approx(trajectory.get_values('soil.n')[0] + 3.0)
 
 
@@ -522,21 +531,21 @@ def test_observable_of_a_member_symbol_outside_a_reduction_is_rejected():
     """Test that an observable using a group member's symbol outside a reduction is rejected."""
     system = _growing(HoldingElement('herd', n=1.0, n_members=3)).prepare()
     with pytest.raises(AttributeError, match='herd'):
-        system.set_params(observables=[Observable('bad', _herd)]).prepare().simulate(until=1)
+        system.set_params(observables=[Observable('bad', _herd)]).prepare().simulate(horizon=1)
 
 
 def test_simulation_checks_its_observables():
     """Test that a run rejects an observable whose expression is a lambda before compiling."""
     system = _growing(HoldingElement('a', n=1.0)).prepare()
     with pytest.raises(ValidationError, match="'total'"):
-        system.set_params(observables=[Observable('total', lambda s: s.a.n)]).prepare().simulate(until=1)
+        system.set_params(observables=[Observable('total', lambda s: s.a.n)]).prepare().simulate(horizon=1)
 
 
 def test_observables_read_time():
     """Test that system observables and member expressions of reductions read the time as `s.t`."""
     system = _growing(HoldingElement('a', n=2.0), HoldingElement('herd', n=[1.0, 3.0], n_members=2))
     observables = [Observable('timed', _timed), Observable('member_timed', _member_timed, group='herd')]
-    trajectory = system.set_params(observables=observables).prepare().simulate(until=2, dt=1.0)
+    trajectory = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('timed').tolist() == [0.0, 2.0, 4.0]
     assert trajectory.get_values('member_timed').tolist() == [2.0, 3.0, 4.0]
 
@@ -573,7 +582,7 @@ def test_observable_of_an_element_records_its_expression_with_delays():
     observed = Observable('perceived', _perceived, element='tank')
     tank = Element('tank', values={'n': 1.0, 'perception_time': 2.0})
     system = System(elements=[tank], interactions=[_rule('tank', lambda n: [RateLaw(n.n, 2.0 - _perceived(n))])])
-    trajectory = system.set_params(observables=[observed]).prepare().simulate(until=4, dt=0.5)
+    trajectory = system.set_params(observables=[observed]).prepare().simulate(horizon=np.arange(9) * 0.5)
     perceived = trajectory.get_values('tank.perceived')
     np.testing.assert_allclose(perceived, trajectory.get_values('tank_rule.smoothing_delay1_0')[:, 0])
     assert perceived[0] == pytest.approx(1.0)
@@ -584,7 +593,7 @@ def test_observable_of_an_element_rejects_a_delay_no_law_uses():
     """Test that observing a delay that no law of the system reads raises an error that names the observable."""
     observed = Observable('smoothed', _smoothed_population, element='rabbits')
     with pytest.raises(ValidationError, match=r'rabbits\.smoothed'):
-        _growing(HoldingElement('rabbits', n=2.0)).set_params(observables=[observed]).prepare().simulate(until=1)
+        _growing(HoldingElement('rabbits', n=2.0)).set_params(observables=[observed]).prepare().simulate(horizon=1)
 
 
 class SpringInteraction(Interaction):
@@ -614,7 +623,9 @@ def test_observable_reads_the_derivative_of_a_plain_element():
     """Test that an observable reads `x'` of a plain element as `s.mass.x.diff(s.t)`, so the energy is conserved."""
     system = System(elements=[Element('mass', values={'x': 1.0})], interactions=[SpringInteraction('spring')])
     trajectory = (
-        system.set_params(observables=[Observable('energy', _spring_energy)]).prepare().simulate(until=3.0, dt=0.5)
+        system.set_params(observables=[Observable('energy', _spring_energy)])
+        .prepare()
+        .simulate(horizon=np.arange(7) * 0.5)
     )
     np.testing.assert_allclose(trajectory.get_values('energy'), 0.5, rtol=1e-3)
 
@@ -623,7 +634,7 @@ def test_observable_of_a_derivative_the_system_does_not_hold_raises():
     """Test that an observable of a derivative that no law reads raises an error that names it."""
     system = System(elements=[Element('mass', values={'x': 1.0})], interactions=[SpringInteraction('spring')])
     with pytest.raises(ValidationError, match=r"mass\.x'''"):
-        system.set_params(observables=[Observable('jerk', _spring_jerk)]).prepare().simulate(until=1.0)
+        system.set_params(observables=[Observable('jerk', _spring_jerk)]).prepare().simulate(horizon=1.0)
 
 
 def _member_energy(member):
@@ -645,7 +656,7 @@ def _springs():
 def test_reduction_over_members_reads_their_derivatives():
     """Test that the mean energy of masses on springs reads `x'` of every mass, so it is conserved."""
     observable = Observable('energy', _member_energy, group='masses', kind='mean')
-    trajectory = _springs().set_params(observables=[observable]).prepare().simulate(until=3.0, dt=0.5)
+    trajectory = _springs().set_params(observables=[observable]).prepare().simulate(horizon=np.arange(7) * 0.5)
     np.testing.assert_allclose(trajectory.get_values('energy'), 7 / 3, rtol=1e-3)
 
 
@@ -688,7 +699,7 @@ def test_reductions_over_a_grown_group_read_only_its_members():
     trajectory = (
         System(elements=[goods], interactions=[growth], random_state=0, observables=observables)
         .prepare()
-        .simulate(until=4)
+        .simulate(horizon=4)
     )
     for name in ('count', 'total', 'aged'):
         assert trajectory.get_values(name).tolist() == [3.0, 4.0, 5.0, 6.0, 7.0]
@@ -714,13 +725,15 @@ def _drag_system(*interactions):
 def test_group_observable_reads_the_parameters_of_an_interaction():
     """Test that an observable of the members of a group reads `s.drag.k` beside their values, and follows it."""
     system = _drag_system()
-    assert system.prepare().simulate(until=0).get_values('dragged').tolist() == [12.0]
-    assert system.set_params(drag__k=3.0).prepare().simulate(until=0).get_values('dragged').tolist() == [18.0]
+    assert system.prepare().simulate(horizon=0).get_values('dragged').tolist() == [12.0]
+    assert system.set_params(drag__k=3.0).prepare().simulate(horizon=0).get_values('dragged').tolist() == [18.0]
 
 
 def test_law_reads_a_group_observable_of_the_parameters_of_an_interaction():
     """Test that a law reads an observable of a group that reads a parameter of an interaction, as recorded."""
-    problem = _drag_system(ReadInteraction('read', probe='probe', source='dragged')).prepare().simulate(until=0).problem
+    problem = (
+        _drag_system(ReadInteraction('read', probe='probe', source='dragged')).prepare().simulate(horizon=0).problem
+    )
     x, p = problem.initial_state, problem.initial_parameters
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     assert reading.drift(0.0, x, p)[problem.states.get_entry('probe.y').start] == pytest.approx(12.0)
@@ -741,5 +754,5 @@ def test_agent_group_observable_reads_the_parameters_of_an_interaction():
         observables=[Observable('dragged', _dragged, group='u', kind='sum')],
         solver=MesaSolver(),
     )
-    assert system.prepare().simulate(until=0).get_values('dragged').tolist() == [12.0]
-    assert system.set_params(drag__k=3.0).prepare().simulate(until=0).get_values('dragged').tolist() == [18.0]
+    assert system.prepare().simulate(horizon=0).get_values('dragged').tolist() == [12.0]
+    assert system.set_params(drag__k=3.0).prepare().simulate(horizon=0).get_values('dragged').tolist() == [18.0]

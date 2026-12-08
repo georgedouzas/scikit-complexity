@@ -90,13 +90,13 @@ def _field(until, interaction):
     space = LatticeSpace((16, 16), spacing=1.0, boundary='periodic')
     field = Element('mixture', values={'phi': 0.1 * rng.uniform(-1.0, 1.0, (16, 16))}, space=space)
     system = System(elements=[field], interactions=[interaction]).prepare()
-    return system.simulate(until=until, dt=0.05).get_values('mixture.phi')
+    return system.simulate(horizon=np.arange(0.0, until + 0.05 / 2, 0.05)).get_values('mixture.phi')
 
 
 def _run(system, until, dt):
     """Return the trajectory of a system solved to a tight tolerance."""
     system.set_params(solver=ScipyODESolver(rtol=1e-10, atol=1e-12))
-    return system.prepare().simulate(until=until, dt=dt)
+    return system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def test_simulate_gives_the_gradient_flow_and_the_newtonian_motion():
@@ -187,7 +187,7 @@ def test_simulate_divides_every_member_by_its_own_mass():
         elements=[Element('a', values={'x': [-1.0], 'm': 1.0}), Element('b', values={'x': [1.0], 'm': 3.0})],
         interactions=[PairWellInteraction('well', first='a', second='b')],
     )
-    trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
     momentum = trajectory.get_values("a.x'")[:, 0] + 3.0 * trajectory.get_values("b.x'")[:, 0]
     np.testing.assert_allclose(momentum, 0.0, atol=1e-9)
 

@@ -134,7 +134,7 @@ def _system(*others, solver='auto'):
 
 def _ode_solution(system):
     """Return the densities of the gain and loss equations at the horizon."""
-    return system.prepare().simulate(until=HORIZON, dt=HORIZON).get_values('wealth.x')[-1]
+    return system.prepare().simulate(horizon=np.arange(0.0, HORIZON + HORIZON / 2, HORIZON)).get_values('wealth.x')[-1]
 
 
 def _mean_error(system, particles, solution, replicates):
@@ -147,10 +147,9 @@ def _mean_error(system, particles, solution, replicates):
     result = ensemble(
         clone(system).set_params(solver=KineticSolver(n=particles, dt=0.002)),
         replicates=replicates,
-        until=HORIZON,
-        dt=HORIZON,
         scoring={'error': error},
         random_state=0,
+        horizon=np.arange(0.0, HORIZON + HORIZON / 2, HORIZON),
     )
     return float(np.mean(result['score_error']))
 
@@ -167,7 +166,9 @@ def test_particles_converge_to_the_ode_solution():
 
 def test_particles_keep_the_density_of_conservative_encounters():
     """Test that conservative encounters keep the number of particles, so the total density stays exact."""
-    trajectory = _system(solver=KineticSolver(n=2000)).set_params(random_state=1).prepare().simulate(until=2, dt=0.5)
+    trajectory = (
+        _system(solver=KineticSolver(n=2000)).set_params(random_state=1).prepare().simulate(horizon=np.arange(5) * 0.5)
+    )
     totals = np.asarray(trajectory.get_values('wealth.x')).sum(axis=1)
     np.testing.assert_allclose(totals, totals[0], rtol=1e-12)
     assert np.all(np.asarray(trajectory.get_values('wealth.x')) >= 0)
@@ -186,7 +187,7 @@ def test_particles_sample_proliferation_and_destruction():
         solver=KineticSolver(n=50_000),
         random_state=2,
     )
-    trajectory = system.prepare().simulate(until=1, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     total = float(np.sum(trajectory.get_values('wealth.x')[-1]))
     assert total == pytest.approx(np.exp(0.4), rel=0.02)
 

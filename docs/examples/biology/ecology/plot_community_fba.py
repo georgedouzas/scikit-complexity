@@ -22,7 +22,7 @@ GROWTH = 'v_Biomass_Ecoli_core'
 
 system = CommunityFBASystem().prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer], until=0.0)
+trajectory = system.prepare().simulate(observers=[observer], horizon=0.0)
 
 # %%
 # Alone and together

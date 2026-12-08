@@ -82,7 +82,7 @@ def _get_payoff_fitness(traits, payoff, w):
 def _get_fixed_share(system, runs, until):
     """Return the share of seeded runs whose last frame holds only mutants."""
     ends = [
-        system.set_params(random_state=seed, until=until).prepare().simulate().get_values('mutants')[-1]
+        system.set_params(random_state=seed).prepare().simulate(horizon=until).get_values('mutants')[-1]
         for seed in range(runs)
     ]
     return np.mean(np.asarray(ends) == system.n_individuals)
@@ -146,8 +146,8 @@ def test_nk_climbers_never_lose_fitness_and_find_single_peak():
 
 def test_nk_climbing_keeps_its_trajectory():
     """Test that a seeded run of NK climbers ends on the genomes and fitnesses it reached before the landscape moved."""
-    system = NKLandscapeSystem(climbers=5, n_bits=10, k=2, landscape_seed=0, random_state=0, until=30)
-    trajectory = system.prepare().simulate()
+    system = NKLandscapeSystem(climbers=5, n_bits=10, k=2, landscape_seed=0, random_state=0)
+    trajectory = system.prepare().simulate(horizon=30)
     climbers = trajectory.get_agents('climbers', len(trajectory.times) - 1).values
     assert climbers['genome'].tolist() == [932.0, 924.0, 796.0, 796.0, 932.0]
     assert climbers['fitness'] == pytest.approx([0.70849087, 0.70972109, 0.73279096, 0.73279096, 0.70849087])
@@ -156,7 +156,7 @@ def test_nk_climbing_keeps_its_trajectory():
 def test_nk_fitness_is_the_fitness_of_the_climbers():
     """Test that `get_fitness` of the genome of every climber equals its fitness state."""
     system = NKLandscapeSystem(climbers=5, n_bits=10, k=2, landscape_seed=0, random_state=0).prepare()
-    climbers = system.simulate(until=1).get_agents('climbers', 0).values
+    climbers = system.simulate(horizon=1).get_agents('climbers', 0).values
     expected = [system.get_fitness(int(genome)) for genome in climbers['genome']]
     assert climbers['fitness'].tolist() == expected
 
@@ -202,8 +202,8 @@ def test_nk_local_maxima_count_the_peaks():
 
 def test_nk_climbers_end_on_local_maxima():
     """Test that climbers that can no longer climb sit on local maxima of the landscape."""
-    system = NKLandscapeSystem(climbers=20, n_bits=8, k=3, random_state=0, until=300)
-    trajectory = system.prepare().simulate()
+    system = NKLandscapeSystem(climbers=20, n_bits=8, k=3, random_state=0)
+    trajectory = system.prepare().simulate(horizon=300)
     genomes = trajectory.get_agents('climbers', len(trajectory.times) - 1).values['genome']
     assert set(genomes.astype(int).tolist()) <= set(system.get_local_maxima().tolist())
 
@@ -244,7 +244,7 @@ def test_moran_check_rejects_invalid_payoffs(arguments, message):
 
 def test_moran_records_the_mutant_count_at_every_frame():
     """Test that a Moran run records the number of mutants at every frame, starting from `mutants`."""
-    trajectory = MoranProcessSystem(n_individuals=10, mutants=3, random_state=0, until=5).prepare().simulate()
+    trajectory = MoranProcessSystem(n_individuals=10, mutants=3, random_state=0).prepare().simulate(horizon=5)
     counts = trajectory.get_values('mutants')
     assert len(counts) == len(trajectory.times)
     assert counts[0] == 3
@@ -255,8 +255,8 @@ def test_moran_records_the_mutant_count_at_every_frame():
 
 def test_moran_mutant_count_stays_at_absorption():
     """Test that once a run without mutation fixes a type, the count stays at 0 or `n_individuals`."""
-    system = MoranProcessSystem(n_individuals=10, mutants=3, selection=0.5, random_state=3, until=20)
-    counts = system.prepare().simulate().get_values('mutants')
+    system = MoranProcessSystem(n_individuals=10, mutants=3, selection=0.5, random_state=3)
+    counts = system.prepare().simulate(horizon=20).get_values('mutants')
     assert counts[-1] in {0.0, 10.0}
     absorbed = int(np.argmax(np.isin(counts, [0.0, 10.0])))
     assert np.all(counts[absorbed:] == counts[-1])
@@ -302,8 +302,8 @@ def test_moran_fixed_share_matches_the_fixation_probability(payoff, w):
 
 def test_moran_constant_selection_keeps_its_trajectory():
     """Test that a seeded constant fitness Moran run keeps the trajectory it had before the payoff matrix."""
-    trajectory = MoranProcessSystem(n_individuals=10, mutants=3, selection=0.5, random_state=1, until=5).prepare()
-    trajectory = trajectory.simulate()
+    trajectory = MoranProcessSystem(n_individuals=10, mutants=3, selection=0.5, random_state=1).prepare()
+    trajectory = trajectory.simulate(horizon=5)
     assert trajectory.get_values('mutants').tolist() == [3.0, 6.0, 6.0, 6.0, 5.0, 8.0]
     last = trajectory.get_agents('population', 5).values
     assert last['trait'].tolist() == [1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]

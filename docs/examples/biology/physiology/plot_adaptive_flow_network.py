@@ -21,7 +21,7 @@ SYSTEM = 'adaptive_flow_network'
 
 system = AdaptiveFlowNetworkSystem(random_state=0).prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(dt=0.1, observers=[observer], until=20)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.1)
 
 # %%
 # Balanced pressure drops

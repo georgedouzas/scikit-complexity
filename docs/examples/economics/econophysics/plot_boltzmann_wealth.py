@@ -40,7 +40,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    system.set_params(observables=observables, random_state=0, until=STEPS).prepare().simulate(observers=[observer])
+    system.set_params(observables=observables, random_state=0).prepare().simulate(horizon=STEPS, observers=[observer])
 )
 
 # %%
@@ -84,7 +84,7 @@ plt.show()
 
 laws = {}
 for update in ('random-sequential', 'random-site'):
-    run = BoltzmannWealthSystem(n_agents=300, update=update, random_state=0).prepare().simulate(until=STEPS)
+    run = BoltzmannWealthSystem(n_agents=300, update=update, random_state=0).prepare().simulate(horizon=STEPS)
     pooled = np.concatenate(
         [run.get_agents('traders', frame).values['wealth'] for frame in range(STEPS // 2, STEPS + 1)],
     ).astype(int)

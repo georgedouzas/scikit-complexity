@@ -374,6 +374,8 @@ class RlcCircuitSystem(BaseSystem):
     `circuit.q'`, and the voltage law `kvl` holds the inductance `kvl.L`, the resistance `kvl.R`, and the capacitance
     `kvl.C`.
 
+    `simulate()` runs to time 50 in frames 0.05 apart by default.
+
     Args:
         q:
             The initial charge of the capacitor.
@@ -402,17 +404,21 @@ class RlcCircuitSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -437,6 +443,8 @@ class RlcCircuitSystem(BaseSystem):
         ('circuit.q', "circuit.q'")
     """
 
+    _horizon = np.arange(1001) * 0.05
+
     _topics = ('electromagnetism', 'circuit', 'ode', 'second order')
 
     def __init__(
@@ -451,10 +459,11 @@ class RlcCircuitSystem(BaseSystem):
         omega: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -463,10 +472,11 @@ class RlcCircuitSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -504,6 +514,8 @@ class ChuaSystem(BaseSystem):
     beyond `|x| = 2 a c`, which gives several scrolls side by side. The system has the states `circuit.x`, `circuit.y`,
     and `circuit.z`.
 
+    `simulate()` runs to time 100 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial voltage of the first capacitor, or `None` for 0.1 with the piecewise-linear diode and 1 with
@@ -534,17 +546,21 @@ class ChuaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -575,6 +591,8 @@ class ChuaSystem(BaseSystem):
         10.82
     """
 
+    _horizon = np.arange(2001) * 0.05
+
     _topics = ('circuit', 'chaos', 'ode', 'attractor')
 
     def __init__(
@@ -588,10 +606,11 @@ class ChuaSystem(BaseSystem):
         beta: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -600,10 +619,11 @@ class ChuaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -642,6 +662,8 @@ class MixedModeChuaSystem(BaseSystem):
     has small oscillations only for `c = 0`, large ones only for `c = 0.00105`, and mixed-mode oscillations for
     `c = 0.00053`. The system has the states `circuit.x`, `circuit.y`, and `circuit.z`.
 
+    `simulate()` runs to time 200 in frames 0.5 apart by default.
+
     Args:
         x:
             The initial voltage of the first capacitor.
@@ -679,17 +701,21 @@ class MixedModeChuaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -715,6 +741,8 @@ class MixedModeChuaSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(401) * 0.5
+
     _topics = ('circuit', 'mixed-mode oscillations', 'canards', 'slow-fast', 'ode')
 
     def __init__(
@@ -732,10 +760,11 @@ class MixedModeChuaSystem(BaseSystem):
         c: float = 0.00053,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = MIXED_MODE_CHUA_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -744,10 +773,11 @@ class MixedModeChuaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -793,6 +823,8 @@ class MemristorOscillatorSystem(DynamicalSystem):
     memristor has the memristance `β (w^2 - 1)`, and the circuit oscillates chaotically for the default values. The
     system has the states `circuit.v`, `circuit.i`, and `circuit.w`.
 
+    `simulate()` runs to time 200 in frames 0.1 apart by default.
+
     Args:
         v:
             The initial voltage of the capacitor.
@@ -821,17 +853,21 @@ class MemristorOscillatorSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -857,6 +893,8 @@ class MemristorOscillatorSystem(DynamicalSystem):
         2.0
     """
 
+    _horizon = np.arange(2001) * 0.1
+
     _topics = ('circuit', 'memristor', 'chaos', 'ode')
 
     def __init__(
@@ -871,10 +909,11 @@ class MemristorOscillatorSystem(DynamicalSystem):
         beta: float = 1.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -884,10 +923,11 @@ class MemristorOscillatorSystem(DynamicalSystem):
             element='circuit',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -935,6 +975,8 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
     oscillator with `ε = alpha sqrt(L / C)`. The voltage settles on a limit cycle of amplitude near
     `2 sqrt(alpha / (3 gamma))`. The system has the voltage `circuit.V` and the inductor current `circuit.i`.
 
+    `simulate()` runs to time 50 in frames 0.05 apart by default.
+
     Args:
         V:
             The initial voltage.
@@ -960,17 +1002,21 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -996,6 +1042,8 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         2.0
     """
 
+    _horizon = np.arange(1001) * 0.05
+
     _topics = ('circuit', 'oscillation', 'limit cycle', 'ode')
 
     def __init__(
@@ -1009,10 +1057,11 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         gamma: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1022,10 +1071,11 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
             element='circuit',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1071,6 +1121,8 @@ class ImpulsiveCircuitsSystem(BaseSystem):
     the impulses `impulse`, and the voltage law `free` holds the inductance `free.L`, the resistance `free.R`, and the
     capacitance `free.C`.
 
+    `simulate()` runs to time 40 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial value of the response, the current of the coil.
@@ -1099,17 +1151,21 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1134,6 +1190,8 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         3.0
     """
 
+    _horizon = np.arange(801) * 0.05
+
     _topics = ('circuit', 'impulses', 'events', 'hybrid')
 
     def __init__(
@@ -1148,10 +1206,11 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         T: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1160,10 +1219,11 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

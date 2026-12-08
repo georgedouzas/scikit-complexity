@@ -40,6 +40,7 @@ class FrictionNoiseInteraction(Interaction):
             The friction of every particle, or one number for all.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.solvers import SDESolver
         >>> from skcomplex.core.systems import System
@@ -48,9 +49,8 @@ class FrictionNoiseInteraction(Interaction):
         >>> bath = FrictionNoiseInteraction('bath', target='beads', temperature=1.0, gamma=2.0)
         >>> solver = SDESolver(dt=0.1)
         >>> system = System(
-        ...     elements=[beads], interactions=[bath], solver=solver, random_state=0, until=4.0, dt=4.0
-        ... ).prepare()
-        >>> positions = system.simulate().get_values('beads.x')[-1]
+        ...     elements=[beads], interactions=[bath], solver=solver, random_state=0).prepare()
+        >>> positions = system.simulate(horizon=np.arange(2) * 4.0).get_values('beads.x')[-1]
         >>> round(float((positions**2).mean()), 1)
         4.0
     """

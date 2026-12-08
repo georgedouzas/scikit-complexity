@@ -61,13 +61,15 @@ class RepressionInteraction(ReactionInteraction):
             and a state name with a positive coefficient.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.kinetics import RepressionInteraction, SpeciesElement
         >>> repression = RepressionInteraction(
         ...     'repression', products={('mRNA', 'x'): 1}, modifiers={('repressor', 'x'): 1}, alpha=2.0, K=1.0
         ... )
         >>> species = [SpeciesElement('mRNA'), SpeciesElement('repressor', x=1.0)]
-        >>> trajectory = System(elements=species, interactions=[repression], until=1.0, dt=0.1).prepare().simulate()
+        >>> system = System(elements=species, interactions=[repression]).prepare()
+        >>> trajectory = system.simulate(horizon=np.arange(11) * 0.1)
         >>> round(float(trajectory.get_values('mRNA.x')[-1]), 3)
         1.0
     """

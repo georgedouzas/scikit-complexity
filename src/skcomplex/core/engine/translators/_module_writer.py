@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import math
 import re
 import textwrap
 from collections.abc import Mapping, Sequence
@@ -15,6 +16,7 @@ from ._system_variables import _SystemVariables
 
 LINE_LENGTH = 120
 INDENT = '    '
+TIME_TOLERANCE = 1e-9
 ELEMENTS_MODULE = 'skcomplex.core.components.elements'
 INTERACTIONS_MODULE = 'skcomplex.core.components.interactions'
 LAWS_MODULE = 'skcomplex.core.components.laws'
@@ -69,9 +71,13 @@ GROUP = """                {name}(
 SYSTEM_CLASS = '''class {name}(BaseSystem):
     """Run the stock-and-flow system translated from the file `{stem}`.
 
+    `simulate()` runs to the end time of the file in frames `SAVE_EVERY` apart by default.
+
     Args:
 {arguments}
     """
+
+    _horizon = {horizon}
 
     def __init__(
         self,
@@ -82,10 +88,11 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             backend=backend,
         )
@@ -105,9 +112,13 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
 STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
     """Run the stock-and-flow system translated from the file `{stem}`.
 
+    `simulate()` runs to the end time of the file in frames `SAVE_EVERY` apart by default.
+
     Args:
 {arguments}
     """
+
+    _horizon = {horizon}
 
     def __init__(
         self,
@@ -119,10 +130,11 @@ STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
             element={label!r},
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             backend=backend,
         )
@@ -487,6 +499,22 @@ class _ModuleWriter:
         arguments = '\n'.join(f'{INDENT * 5}{key}=self.{key},' for key in sorted(variables.constants))
         return f'{INDENT * 4}{name}(\n{INDENT * 5}{self.label!r},\n{arguments}\n{INDENT * 4}),'
 
+    def _write_horizon(self) -> str:
+        """Return the source of the tuned horizon, frames `SAVE_EVERY` apart.
+
+        A saving interval that is not positive gives the end time alone, since the translator rejects it afterwards.
+        """
+        settings = self.settings
+        if not settings.save_every > 0:
+            return 'UNTIL'
+        self.expressions.imports.add(('numpy', 'arange'))
+        steps = round(settings.until / settings.save_every)
+        if abs(steps * settings.save_every - settings.until) <= TIME_TOLERANCE * max(1.0, abs(settings.until)):
+            return f'arange({steps + 1}) * SAVE_EVERY'
+        self.expressions.imports.add(('numpy', 'append'))
+        count = math.ceil(settings.until / settings.save_every - TIME_TOLERANCE)
+        return f'append(arange({count}) * SAVE_EVERY, UNTIL)'
+
     def _write_settings_declarations(self) -> list[str]:
         """Return the declarations of the label and the settings of the system."""
         self.expressions.imports.update(
@@ -499,10 +527,11 @@ class _ModuleWriter:
         return [
             f"{INDENT * 2}label: str = 'system',",
             f'{INDENT * 2}random_state: int | Generator | None = None,',
-            f'{INDENT * 2}until: float | None = UNTIL,',
-            f'{INDENT * 2}dt: float | None = SAVE_EVERY,',
             f'{INDENT * 2}observables: Sequence[Observable] = OBSERVABLES,',
             f'{INDENT * 2}invariants: Mapping[str, float] | None = None,',
+            f'{INDENT * 2}bindings: Mapping[str, tuple[str, str]] | None = None,',
+            f'{INDENT * 2}learning: str | None = None,',
+            f'{INDENT * 2}learning_params: Mapping[str, object] | None = None,',
             f"{INDENT * 2}solver: BaseSolver | str = 'auto',",
             f"{INDENT * 2}backend: BaseBackend | str = 'auto',",
         ]
@@ -513,10 +542,11 @@ class _ModuleWriter:
         entries = {
             'label': 'The label of the system, which names it when it is nested in another one.',
             'random_state': 'The seed or the generator of the random numbers, or `None` for fresh entropy.',
-            'until': 'The end time of a run, `UNTIL` of the file.',
-            'dt': 'The time between frames, `SAVE_EVERY` of the file.',
             'observables': 'The observables recorded at every frame, the auxiliaries of the file.',
             'invariants': 'The tolerance of each observable that must stay constant, or `None` for none.',
+            'bindings': 'The system variable and the role of data variables, or `None` to bind them by name.',
+            'learning': "What `prepare` learns from the history of its data, `None`, `'run'`, or `'nudging'`.",
+            'learning_params': 'The settings of the learning option, or `None` for its defaults.',
             'solver': "The solver of the problem, or `'auto'` for the one the system chooses.",
             'backend': "The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.",
         }
@@ -538,6 +568,7 @@ class _ModuleWriter:
         declarations += self._write_settings_declarations()
         documented += self._write_settings_documentation()
         return SYSTEM_CLASS.format(
+            horizon=self._write_horizon(),
             name=self._get_system_name(),
             stem=self.stem,
             arguments='\n\n'.join(documented),
@@ -569,6 +600,7 @@ class _ModuleWriter:
             for name, (leaving, entering) in flows.items()
         ]
         return STOCK_FLOW_CLASS.format(
+            horizon=self._write_horizon(),
             name=self._get_system_name(),
             stem=self.stem,
             arguments='\n\n'.join(documented),

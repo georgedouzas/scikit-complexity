@@ -73,7 +73,7 @@ def test_set_params_reaches_a_value_of_an_element() -> None:
     assert system.get_params()['ball__x'] == 2.0
     assert system.elements[0].values == {'x': 2.0, "x'": 3.0, 'g': 9.8}
     assert given == {'x': 10.0, "x'": 3.0, 'g': 9.8}
-    assert system.prepare().simulate(until=0.0, dt=0.1).get_values('ball.x')[0] == pytest.approx(2.0)
+    assert system.prepare().simulate(horizon=0.0).get_values('ball.x')[0] == pytest.approx(2.0)
 
 
 def test_clone_and_deep_parameters_round_trip() -> None:
@@ -104,6 +104,22 @@ def test_set_params_unknown_own_parameter_raises() -> None:
         meadow_system().set_params(time=1.0)
 
 
+@pytest.mark.parametrize('setting', ['until', 'dt'])
+def test_init_rejects_a_run_setting(setting: str) -> None:
+    """An end time or a spacing given to the constructor raises a `TypeError`, since `simulate` takes the horizon."""
+    with pytest.raises(TypeError, match=setting):
+        System(**{setting: 5.0})
+
+
+def test_get_params_lists_the_data_settings() -> None:
+    """The parameters of a system hold the bindings and the learning option and no end time or spacing."""
+    params = System(bindings={'rain': ('pond.inflow', 'drive')}, learning='run').get_params(deep=False)
+    assert params['bindings'] == {'rain': ('pond.inflow', 'drive')}
+    assert (params['learning'], params['learning_params']) == ('run', None)
+    assert not {'until', 'dt', 'schedule'} & set(params)
+    assert not hasattr(System, 'schedule')
+
+
 def test_clone_keeps_components() -> None:
     """Cloning a system keeps its label, components, and settings."""
     copy = clone(meadow_system(solver=RungeKuttaSolver()))
@@ -116,8 +132,8 @@ def test_prepare_compiles_once_for_many_runs() -> None:
     """Two runs of one prepared system keep what prepare learned."""
     system = meadow_system().prepare()
     equations = system.equations_
-    system.simulate(until=1.0)
-    system.simulate(until=2.0)
+    system.simulate(horizon=1.0)
+    system.simulate(horizon=2.0)
     assert system.equations_ is equations
 
 
@@ -142,7 +158,7 @@ def test_prepare_uses_named_solver() -> None:
     """A solver given to the system runs the problem."""
     system = meadow_system(solver=RungeKuttaSolver()).prepare()
     assert isinstance(system.solver_, RungeKuttaSolver)
-    assert system.simulate(until=1.0, dt=0.01).times[-1] == pytest.approx(1.0)
+    assert system.simulate(horizon=np.arange(101) * 0.01).times[-1] == pytest.approx(1.0)
 
 
 def test_prepare_compiles_for_the_named_backend() -> None:
@@ -185,7 +201,7 @@ def test_prepare_compiles_for_a_backend_given_by_name() -> None:
 def test_nested_system_runs_in_parent() -> None:
     """A system nested in another one runs inside it."""
     parent = System('world', systems=[meadow_system()]).prepare()
-    assert 'ecology/meadow/prey.x' in parent.simulate(until=1.0).names
+    assert 'ecology/meadow/prey.x' in parent.simulate(horizon=1.0).names
 
 
 class _Consensus(Interaction):
@@ -301,7 +317,8 @@ def test_prepare_infers_the_problem_and_its_solver(kind, solver, form, default):
     assert system.form_ == form
     assert isinstance(system.solver_, default)
     step = 1.0 if kind == 'map' else 0.5
-    end = system.set_params(random_state=0).prepare().simulate(until=1.0, dt=step).times[-1]
+    frames = np.arange(round(1.0 / step) + 1) * step
+    end = system.set_params(random_state=0).prepare().simulate(horizon=frames).times[-1]
     assert end == pytest.approx(0.0 if default is MinimizeSolver else 1.0)
 
 
@@ -335,8 +352,8 @@ def test_one_reaction_runs_as_jumps_or_as_its_mean_with_two_solvers():
     jumps = System(elements=elements, interactions=[_Conversion('convert')], random_state=0).prepare()
     mean = clone(jumps).set_params(solver=ScipyODESolver()).prepare()
     assert (jumps.form_, mean.form_) == ('jump process', 'ordinary differential equations')
-    assert float(jumps.simulate(until=1.0).get_values('A.n')[-1]).is_integer()
-    assert mean.simulate(until=1.0).get_values('A.n')[-1] == pytest.approx(100 * np.exp(-1), rel=1e-4)
+    assert float(jumps.simulate(horizon=1.0).get_values('A.n')[-1]).is_integer()
+    assert mean.simulate(horizon=1.0).get_values('A.n')[-1] == pytest.approx(100 * np.exp(-1), rel=1e-4)
 
 
 class _Hold(Interaction):
@@ -380,7 +397,7 @@ def test_nested_systems_keep_the_time_their_laws_imply() -> None:
             _Plant('rate', plant='house/plant', control='control/input'),
         ],
     ).prepare()
-    trajectory = system.simulate(until=2.0, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(3.0))
     first = 1.5 * np.exp(-1) - 0.5
     assert system.form_ == 'co-simulation'
     assert trajectory.get_values('control/input.u') == pytest.approx([0.0, -0.5, -first / 2], rel=1e-4)
@@ -412,7 +429,7 @@ def test_system_of_constraints_alone_is_static() -> None:
     """A system whose laws are all constraints is solved once, as a static problem."""
     system = System(elements=[Element('market', values={'p': 0.0})], interactions=[_Balance('balance')]).prepare()
     assert system.form_ == 'static solution'
-    assert system.simulate(until=1.0).get_values('market.p')[-1] == pytest.approx(2.0)
+    assert system.simulate(horizon=1.0).get_values('market.p')[-1] == pytest.approx(2.0)
 
 
 class _Attraction(Interaction):
@@ -470,7 +487,7 @@ def test_prepare_reduces_over_the_members_of_a_hyperedge():
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(elements=[nodes], interactions=[_Majority('majority')]).prepare()
-    last = system.simulate(until=0.5, dt=0.01).get_values('nodes.x')[-1]
+    last = system.simulate(horizon=np.arange(51) * 0.01).get_values('nodes.x')[-1]
     assert last == pytest.approx([1.0 + 2.0 * np.exp(-1.0), 1.0 - np.exp(-1.0), 1.0 - np.exp(-1.0), 5.0], abs=1e-5)
 
 
@@ -494,7 +511,7 @@ def test_prepare_keeps_the_breakpoints_of_a_lookup_table():
     """
     system = System(elements=[Element('stock', values={'x': 2.0})], interactions=[_Lookup('lookup')]).prepare()
     assert '< 0.25' in system.equations_['stock.x']
-    assert system.simulate(until=0.5, dt=0.5).get_values('stock.x')[-1] == pytest.approx(1.0)
+    assert system.simulate(horizon=np.arange(2) * 0.5).get_values('stock.x')[-1] == pytest.approx(1.0)
 
 
 def _growth(label: str, target: str) -> Interaction:
@@ -523,24 +540,25 @@ def test_elements_on_edges_take_the_network_of_their_system():
         interactions=[_growth('growth', 'weights')],
         space=NetworkSpace(nx.cycle_graph(30)),
     )
-    assert system.prepare().simulate(until=0).get_values('weights.n').shape == (1, 30)
+    assert system.prepare().simulate(horizon=0).get_values('weights.n').shape == (1, 30)
 
 
 def test_interactions_couple_the_elements_of_nested_systems_by_path():
     """Test that an interaction couples the elements of a nested system by their path."""
     meadow = System('meadow', elements=[Element('rabbits', values={'n': 2.0})])
     system = System(systems=[meadow], interactions=[_growth('growth', 'meadow/rabbits')]).prepare()
-    assert system.simulate(until=1, dt=0.5).get_values('meadow/rabbits.n')[-1] == pytest.approx(2.0 * np.e, rel=1e-4)
+    trajectory = system.simulate(horizon=np.arange(3) * 0.5)
+    assert trajectory.get_values('meadow/rabbits.n')[-1] == pytest.approx(2.0 * np.e, rel=1e-4)
 
 
 def test_periodic_space_wraps_positions_and_keeps_velocities():
     """Test that a point crossing the side of a periodic space re-enters on the opposite side with its velocity."""
     space = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
     point = Element('p', values={'x': 0.9, 'y': 0.5, "x'": 1.0, "y'": 0.0})
-    trajectory = System(elements=[point], space=space).prepare().simulate(until=0.2, dt=0.2)
+    trajectory = System(elements=[point], space=space).prepare().simulate(horizon=np.arange(2) * 0.2)
     assert trajectory.get_values('p.x')[-1] == pytest.approx(0.1)
     gas = Element('gas', values={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, n_members=1)
-    trajectory = System(elements=[gas], space=space).prepare().simulate(until=0.2, dt=0.1)
+    trajectory = System(elements=[gas], space=space).prepare().simulate(horizon=np.arange(3) * 0.1)
     assert trajectory.get_values('gas.x')[-1] == pytest.approx([0.15])
     assert trajectory.get_values("gas.x'")[-1] == pytest.approx([1.0])
 
@@ -588,11 +606,9 @@ def test_observables_read_the_parameters_of_interactions():
         elements=[Element('fish', values={'n': 100.0})],
         interactions=[fishing],
         observables=[Observable('harvest', _harvest)],
-        until=1.0,
-        dt=1.0,
     )
-    trajectory = system.prepare().simulate()
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     harvest = trajectory.get_values('harvest')
     np.testing.assert_allclose(harvest, 0.2 * trajectory.get_values('fish.n'))
-    trajectory = system.set_params(fishing__q=0.5).prepare().simulate()
+    trajectory = system.set_params(fishing__q=0.5).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('harvest'), 0.5 * trajectory.get_values('fish.n'))

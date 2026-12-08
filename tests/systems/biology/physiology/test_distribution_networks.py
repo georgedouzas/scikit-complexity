@@ -11,7 +11,7 @@ from skcomplex.systems.biology.physiology import WestBrownEnquistSystem
 
 def _totals(depth: int) -> tuple[float, float]:
     """Return the blood volume and the number of capillaries of a tree of a depth."""
-    trajectory = WestBrownEnquistSystem(depth=depth).prepare().simulate(until=1.0)
+    trajectory = WestBrownEnquistSystem(depth=depth).prepare().simulate(horizon=1.0)
     return float(trajectory.get_values('blood_volume')[-1]), float(trajectory.get_values('capillaries')[-1])
 
 
@@ -39,7 +39,7 @@ def test_run_time_grows_with_the_vessels():
         runs = []
         for _ in range(2):
             start = time.perf_counter()
-            WestBrownEnquistSystem(depth=depth).prepare().simulate(until=1.0)
+            WestBrownEnquistSystem(depth=depth).prepare().simulate(horizon=1.0)
             runs.append(time.perf_counter() - start)
         durations[depth] = min(runs)
     assert durations[8] < 4 * durations[7]

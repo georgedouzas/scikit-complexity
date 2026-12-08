@@ -25,7 +25,7 @@ SYSTEM = 'standard_map'
 def orbits(K, starts, until):
     """Return the angle and the unwrapped momentum of the orbits from several starting points."""
     system = StandardMapSystem(K=K).prepare()
-    runs = [system.simulate(until=until, initial_state={'map.theta': theta, 'map.p': p}) for theta, p in starts]
+    runs = [system.prepare({'map.theta': theta, 'map.p': p}).simulate(horizon=until) for theta, p in starts]
     return np.array([run.get_values('map.theta') for run in runs]), np.array([run.get_values('map.p') for run in runs])
 
 

@@ -15,7 +15,7 @@ from skcomplex.systems.engineering.control import KoopmanModelPredictiveControlS
 
 def _simulate(system, until):
     """Return the trajectory of a prepared system until a time."""
-    return system.prepare().simulate(until=until)
+    return system.prepare().simulate(horizon=until)
 
 
 def _tracking_error(trajectory):
@@ -101,7 +101,7 @@ def test_koopman_model_predictive_control_rejects_unknown_plant():
 def test_koopman_model_predictive_control_default_solver_is_co_simulation():
     """Test that a default run schedules the plant and the controller with the co-simulation solver."""
     trajectory = (
-        KoopmanModelPredictiveControlSystem(controlled=False, random_state=0).prepare().simulate(until=2.0, dt=1.0)
+        KoopmanModelPredictiveControlSystem(controlled=False, random_state=0).prepare().simulate(horizon=np.arange(3.0))
     )
     assert trajectory.problem.form == FormKind.COUPLED
     assert KoopmanModelPredictiveControlSystem.get_field() == 'engineering/control'

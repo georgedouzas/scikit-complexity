@@ -13,7 +13,7 @@ def test_benard_marangoni_forms_hexagons_with_a_free_surface():
     patterns = {}
     for g in (1.0, 0.0):
         system = BenardMarangoniSystem(shape=(32, 32), length=8 * np.pi, g=g)
-        field = system.prepare().simulate(until=200, dt=10.0).get_lattice('layer.u')
+        field = system.prepare().simulate(horizon=np.arange(21) * 10.0).get_lattice('layer.u')
         pattern = domains(field[-1], kind='wavelength', kind_params={'spacing': np.pi / 4})
         patterns[g] = (pattern, skew(field[-1].ravel()))
     (hexagons, hexagons_skew), (rolls, rolls_skew) = patterns[1.0], patterns[0.0]

@@ -144,7 +144,7 @@ class RerunObserver(BaseObserver):
         >>> from skcomplex.core.engine.viz import RerunObserver
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> observer = RerunObserver(interval=10)
-        >>> _ = LotkaVolterraSystem(until=1.0, dt=0.1).prepare().simulate(observers=[observer])
+        >>> _ = LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=[0.1 * k for k in range(11)])
         >>> observer.logged_frames_
         2
     """

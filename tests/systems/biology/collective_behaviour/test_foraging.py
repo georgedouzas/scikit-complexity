@@ -8,7 +8,11 @@ from skcomplex.systems.biology.collective_behaviour import PheromoneForagingSyst
 def test_pheromone_trail_marks_shortest_path():
     """Test that the pheromone along the line between nest and food ends higher than elsewhere."""
     trajectory = (
-        PheromoneForagingSystem().prepare().system_.set_params(random_state=0).prepare().simulate(until=600, dt=100)
+        PheromoneForagingSystem()
+        .prepare()
+        .system_.set_params(random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(7) * 100)
     )
     pheromone = trajectory.get_lattice('ground/pheromone.level')[-1]
     elsewhere = np.ones(pheromone.shape, dtype=bool)

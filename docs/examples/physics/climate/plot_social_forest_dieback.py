@@ -34,7 +34,7 @@ fig, axes = plt.subplots(1, 2, figsize=(9, 4), sharey=True)
 for tc in (0.25, 1.0, 2.0):
     covers, shares = [], []
     for t in temperatures:
-        run = SocialForestDiebackSystem(Tv=t, Tc=tc).prepare().simulate(dt=1.0)
+        run = SocialForestDiebackSystem(Tv=t, Tc=tc).prepare().simulate(horizon=np.arange(201.0))
         covers.append(np.ravel(run.get_values('forest.v'))[-1])
         shares.append(np.ravel(run.get_values('people.x'))[-1])
     axes[0].plot(temperatures, covers, 'o-', label=f'Tc = {tc}')

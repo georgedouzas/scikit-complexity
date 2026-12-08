@@ -20,7 +20,7 @@ from skcomplex.systems.physics.criticality import SelfOrganizedBranchingSystem
 SYSTEM = 'self_organized_branching'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=50)
-trajectory = SelfOrganizedBranchingSystem(random_state=0).prepare().simulate(until=30000, observers=[observer])
+trajectory = SelfOrganizedBranchingSystem(random_state=0).prepare().simulate(observers=[observer], horizon=30000)
 
 # %%
 # Approach to the critical point
@@ -29,7 +29,7 @@ trajectory = SelfOrganizedBranchingSystem(random_state=0).prepare().simulate(unt
 
 fig, ax = plt.subplots(figsize=(6, 4))
 for start in (0.3, 0.7):
-    run = SelfOrganizedBranchingSystem(p=start, random_state=0).prepare().simulate(until=30000)
+    run = SelfOrganizedBranchingSystem(p=start, random_state=0).prepare().simulate(horizon=30000)
     ax.plot(np.asarray(run.times), np.ravel(run.get_values('tree.p')), label=f'p(0) = {start}')
 ax.axhline(0.5, linestyle='--', color='black')
 ax.set_xlabel('generations')

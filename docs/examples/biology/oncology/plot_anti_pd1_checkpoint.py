@@ -11,6 +11,7 @@ cells low, and the tumour falls at first and then grows back toward its capacity
 # T cells, the tumour, and the drug.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,12 @@ SYSTEM = 'anti_pd1_checkpoint'
 
 solver = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = AntiPD1CheckpointSystem().set_params(solver=solver).prepare().simulate(dt=1.0, observers=[observer])
+trajectory = (
+    AntiPD1CheckpointSystem()
+    .set_params(solver=solver)
+    .prepare()
+    .simulate(horizon=np.arange(151.0), observers=[observer])
+)
 
 # %%
 # Dose response
@@ -30,7 +36,7 @@ trajectory = AntiPD1CheckpointSystem().set_params(solver=solver).prepare().simul
 # T cells should grow without bound and clear the tumour.
 
 runs = {
-    dose: AntiPD1CheckpointSystem(u_ap=dose).set_params(solver=solver).prepare().simulate(dt=1.0)
+    dose: AntiPD1CheckpointSystem(u_ap=dose).set_params(solver=solver).prepare().simulate(horizon=np.arange(151.0))
     for dose in (0.0, 1e-9, 2e-9)
 }
 runs[1e-10] = trajectory

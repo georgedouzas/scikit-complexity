@@ -12,6 +12,7 @@ gone after the third, while the NK cells expand and the circulating lymphocytes 
 # the drugs.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -21,7 +22,12 @@ SYSTEM = 'chemoimmunotherapy'
 SOLVER = ScipyODESolver(method='LSODA', rtol=1e-6, atol=1e-6)
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ChemoimmunotherapySystem().set_params(solver=SOLVER).prepare().simulate(dt=0.25, observers=[observer])
+trajectory = (
+    ChemoimmunotherapySystem()
+    .set_params(solver=SOLVER)
+    .prepare()
+    .simulate(horizon=np.arange(241) * 0.25, observers=[observer])
+)
 
 # %%
 # Each therapy alone and both together
@@ -36,7 +42,7 @@ arms = {
 }
 fig, (tumour, tcells) = plt.subplots(1, 2, figsize=(10, 4))
 for name, arm in arms.items():
-    trajectory = arm.set_params(solver=SOLVER).prepare().simulate(dt=0.25, until=60)
+    trajectory = arm.set_params(solver=SOLVER).prepare().simulate(horizon=np.arange(241) * 0.25)
     tumour.semilogy(trajectory.times, trajectory.get_values('tumour.A').clip(1e-2), label=name)
     tcells.semilogy(trajectory.times, trajectory.get_values('tumour.E').clip(1e-2), label=name)
 combined = trajectory

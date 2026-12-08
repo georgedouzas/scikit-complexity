@@ -22,7 +22,7 @@ SYSTEM = 'flux_balance'
 
 system = FluxBalanceSystem().prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer], until=0.0)
+trajectory = system.prepare().simulate(observers=[observer], horizon=0.0)
 
 # %%
 # The ranges of the fluxes at the optimum
@@ -57,8 +57,8 @@ oxygen = np.linspace(0.0, 25.0, 11)
 result = sweep(
     FluxBalanceSystem,
     {'oxygen': oxygen.tolist(), 'network': ['ecoli']},
-    until=0.0,
     scoring={'objective': 'cell.objective_0'},
+    horizon=0.0,
 )
 growth_rates = [-float(np.ravel(value)[-1]) for value in result['score_objective']]
 fig, ax = plt.subplots(figsize=(9, 4))

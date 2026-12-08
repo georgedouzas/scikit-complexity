@@ -34,11 +34,12 @@ def test_hypercycle_keeps_all_and_network_selects():
 def test_hypercycle_of_five_oscillates_with_equal_rates_and_loses_members_with_unequal_rates():
     """Test that five molecules with equal rates oscillate without dying out, and with unequal rates lose a member."""
     start = {'soup.x': [0.22, 0.18, 0.2, 0.2, 0.2]}
-    equal = HypercyclesSystem(molecules=5, alpha=0.0, omega=1.0, until=3000).prepare().simulate(initial_state=start)
+    frames = np.arange(6001) * 0.5
+    equal = HypercyclesSystem(molecules=5, alpha=0.0, omega=1.0).prepare(start).simulate(horizon=frames)
     half = equal.get_values('soup.x')[len(equal.times) // 2 :]
     assert half.min(axis=0).min() > 1e-4
     assert (half.max(axis=0) - half.min(axis=0)).min() > 0.5
-    unequal = HypercyclesSystem(molecules=5, alpha=0.1, omega=1.0, until=3000).prepare().simulate(initial_state=start)
+    unequal = HypercyclesSystem(molecules=5, alpha=0.1, omega=1.0).prepare(start).simulate(horizon=frames)
     concentrations = unequal.get_values('soup.x')
     tenth = concentrations[-len(unequal.times) // 10 :]
     assert concentrations[-1].min() < 1e-3

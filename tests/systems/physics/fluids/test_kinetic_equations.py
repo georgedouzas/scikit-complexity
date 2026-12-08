@@ -68,7 +68,7 @@ def test_bgk_sod_shock_tube_near_the_fluid_limit() -> None:
     positions, velocities = 200, 48
     system = BGKEquationSystem(positions=positions, velocities=velocities, knudsen=1e-4)
     solver = StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.001), RungeKuttaSolver(dt=2e-4), dt=0.001)
-    trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.2)
+    trajectory = system.set_params(solver=solver).prepare().simulate(np.arange(2) * 0.2)
     values = trajectory.get_values('gas.x')[-1].reshape(positions, velocities)
     width = 12.0 / velocities
     density = values.sum(axis=1) * width
@@ -95,7 +95,7 @@ def test_vlasov_two_stream_grows_and_unknown_setup_raises() -> None:
     """Grow the density wave of two beams, and raise a named error for an unknown set-up."""
     positions, velocities = 32, 64
     system = VlasovEquationSystem(positions=positions, velocities=velocities, setup='two-stream', amplitude=0.001)
-    trajectory = system.prepare().simulate(until=40.0)
+    trajectory = system.prepare().simulate(horizon=40.0)
     amplitude = amplitude_of(np.asarray(trajectory.get_values('gas.x')), positions, velocities)
     assert amplitude.max() > 10 * amplitude[0]
     with pytest.raises(ValidationError, match='The setup of'):
@@ -112,8 +112,8 @@ def test_boltzmann_conserves_density() -> None:
 
 def test_enskog_contact_value_speeds_collisions_at_a_higher_density() -> None:
     """Relax faster than the Boltzmann equation at the same Knudsen number, by the contact value at the density."""
-    dilute = EnskogSystem(diameter=1e-6).prepare().simulate(until=0.2)
-    dense = EnskogSystem(diameter=0.5).prepare().simulate(until=0.2)
+    dilute = EnskogSystem(diameter=1e-6).prepare().simulate(horizon=0.2)
+    dense = EnskogSystem(diameter=0.5).prepare().simulate(horizon=0.2)
     start = np.asarray(dilute.get_values('gas.x'))[0]
     assert (
         np.abs(np.asarray(dense.get_values('gas.x'))[-1] - start).max()
@@ -133,7 +133,7 @@ def test_run_reaches_the_ornstein_uhlenbeck_variance():
         solver=SDESolver(dt=0.005),
         random_state=0,
     )
-    values = system.prepare().simulate(until=6, dt=0.5).get_values('walkers.n')[-4:]
+    values = system.prepare().simulate(horizon=np.arange(13) * 0.5).get_values('walkers.n')[-4:]
     assert values.var(axis=1).mean() == pytest.approx(sigma**2 / (2 * theta), rel=0.05)
     assert values.mean() == pytest.approx(0.0, abs=0.01)
 
@@ -145,7 +145,7 @@ def test_run_relaxes_towards_a_goal_of_the_namespace():
         interactions=[RelaxationTimeInteraction('adaptation', target='belief', goal=lambda s: s.t, time=2.0)],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(until=3.0, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
     expected = trajectory.times - 2.0 * (1 - np.exp(-trajectory.times / 2.0))
     np.testing.assert_allclose(trajectory.get_values('belief.x'), expected, rtol=1e-7, atol=1e-9)
 
@@ -156,7 +156,7 @@ def test_a_goal_of_a_number_pulls_every_component_of_a_vector():
         elements=[Element('point', values={'x': np.array([0.0, 2.0])})],
         interactions=[RelaxationTimeInteraction('relaxation', target='point', goal=1.0, time=0.1)],
     )
-    assert system.prepare().simulate(until=5.0, dt=5.0).get_values('point.x')[-1] == pytest.approx([1.0, 1.0])
+    assert system.prepare().simulate(horizon=np.arange(2) * 5.0).get_values('point.x')[-1] == pytest.approx([1.0, 1.0])
 
 
 def test_prepare_rejects_a_goal_that_is_not_a_function():

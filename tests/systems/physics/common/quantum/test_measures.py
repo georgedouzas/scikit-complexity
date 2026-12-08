@@ -91,7 +91,7 @@ def test_ground_state_is_stationary():
     energy, state = ground.energy, ground.state
     assert state.shape == (64,)
     assert system.initial_state_ == {'system.state': 'ground'}
-    trajectory = system.simulate(until=3.0, dt=0.5)
+    trajectory = system.simulate(horizon=np.arange(7) * 0.5)
     assert np.ptp(trajectory.get_values('energy')) < 1e-8
     assert np.ptp(trajectory.get_values('sz'), axis=0).max() < 1e-8
     assert trajectory.get_values('energy')[0] == pytest.approx(energy)
@@ -101,7 +101,7 @@ def test_entanglement_entropy_of_a_singlet_is_log_two():
     """Test that one spin of the singlet has the entropy ln 2, and the pair has none."""
     singlet = np.array([0, 1, -1, 0]) / np.sqrt(2)
     system = System(elements=[SpinsElement('pair', n_members=2)]).prepare()
-    trajectory = system.simulate(until=1.0, dt=1.0, initial_state={'system.state': singlet})
+    trajectory = system.prepare({'system.state': singlet}).simulate(horizon=np.arange(2.0))
     assert np.allclose(_operator('entanglement', trajectory, subsystems=['pair[0]']).entropy, np.log(2), atol=1e-12)
     assert np.allclose(_operator('entanglement', trajectory, subsystems=['pair']).entropy, 0, atol=1e-10)
     with pytest.raises(AnalysisError, match='not a subsystem'):
@@ -110,12 +110,12 @@ def test_entanglement_entropy_of_a_singlet_is_log_two():
 
 def test_purity_of_pure_and_dephased_runs():
     """Test that purity is 1 for closed runs and falls under dephasing."""
-    closed = QuantumHeisenbergSystem(n_sites=4).prepare().simulate(until=1.0, dt=0.5)
+    closed = QuantumHeisenbergSystem(n_sites=4).prepare().simulate(horizon=np.arange(3) * 0.5)
     assert np.allclose(_operator('purity', closed).purity, 1)
-    opened = QuantumHeisenbergSystem(n_sites=4, gamma=0.5).prepare().simulate(until=2.0, dt=0.5)
+    opened = QuantumHeisenbergSystem(n_sites=4, gamma=0.5).prepare().simulate(horizon=np.arange(5) * 0.5)
     assert np.all(np.diff(_operator('purity', opened).purity) <= 1e-10)
     assert _operator('purity', opened).purity[-1] < 1
-    rabbits = System(elements=[PopulationElement('rabbits')]).prepare().simulate(until=1.0, dt=1.0)
+    rabbits = System(elements=[PopulationElement('rabbits')]).prepare().simulate(horizon=np.arange(2.0))
     with pytest.raises(AnalysisError, match='not the trajectory'):
         _operator('purity', rabbits)
 

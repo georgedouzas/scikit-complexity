@@ -323,6 +323,8 @@ class TwoBodyOrbitSystem(BaseSystem):
     angular momentum `x py - y px` are conserved, and a bound orbit is an ellipse with the star at a focus. The system
     has the coordinates `planet.x` and `planet.y` and the momenta `planet.px` and `planet.py`.
 
+    `simulate()` runs to time 6 in frames 0.01 apart by default.
+
     Args:
         eccentricity:
             The eccentricity of the orbit, between 0 for a circle and 1 for an escape.
@@ -342,17 +344,21 @@ class TwoBodyOrbitSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -378,6 +384,8 @@ class TwoBodyOrbitSystem(BaseSystem):
         ['planet']
     """
 
+    _horizon = np.arange(601) * 0.01
+
     _topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
 
     def __init__(
@@ -389,10 +397,11 @@ class TwoBodyOrbitSystem(BaseSystem):
         radius: float = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 6.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (Observable('planet.energy', _get_planet_energy),),
         invariants: Mapping[str, float] | None = {'planet.energy': 1e-06},
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = TWO_BODY_ORBIT_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -401,10 +410,11 @@ class TwoBodyOrbitSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -448,6 +458,8 @@ class NBodySystem(BaseSystem):
     explicitly replace those of the preset. The system has the particles `body_<i>` in two dimensions, and the
     interaction `inertia_<i>` holds the mass of `body_<i>`.
 
+    `simulate()` runs to time 6.33 in frames 0.01 apart by default.
+
     Args:
         preset:
             `'figure_eight'` or `'inner_solar_system'`.
@@ -470,17 +482,21 @@ class NBodySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -511,6 +527,8 @@ class NBodySystem(BaseSystem):
         15
     """
 
+    _horizon = np.arange(634) * 0.01
+
     _topics = ('mechanics', 'ode', 'gravity', 'chaos')
 
     def __init__(
@@ -523,10 +541,11 @@ class NBodySystem(BaseSystem):
         G: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 6.33,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -535,10 +554,11 @@ class NBodySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -681,6 +701,8 @@ class RestrictedThreeBodySystem(BaseSystem):
     traces a regular precessing rosette. The system has the coordinates `body.x` and `body.y` and the momenta `body.px`
     and `body.py`.
 
+    `simulate()` runs to time 20 in frames 0.02 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -703,17 +725,21 @@ class RestrictedThreeBodySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -739,6 +765,8 @@ class RestrictedThreeBodySystem(BaseSystem):
         0.1
     """
 
+    _horizon = np.arange(1001) * 0.02
+
     _topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
 
     def __init__(
@@ -751,10 +779,11 @@ class RestrictedThreeBodySystem(BaseSystem):
         mu: float = 0.01215,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.02,
         observables: Sequence[Observable] = (Observable('body.energy', _get_body_energy),),
         invariants: Mapping[str, float] | None = {'body.energy': 1e-06},
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = RESTRICTED_THREE_BODY_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -763,10 +792,11 @@ class RestrictedThreeBodySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -802,6 +832,8 @@ class SitnikovSystem(BaseSystem):
     integrable, and eccentric primaries make bounded orbits chaotic. The system has the height `body.z` and the vertical
     velocity `body.z'`.
 
+    `simulate()` runs to time 50 in frames 0.05 apart by default.
+
     Args:
         z:
             The initial height above the plane of the primaries.
@@ -818,17 +850,21 @@ class SitnikovSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -854,6 +890,8 @@ class SitnikovSystem(BaseSystem):
         0.1
     """
 
+    _horizon = np.arange(1001) * 0.05
+
     _topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
 
     def __init__(
@@ -864,10 +902,11 @@ class SitnikovSystem(BaseSystem):
         e: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -876,10 +915,11 @@ class SitnikovSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

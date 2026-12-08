@@ -154,6 +154,8 @@ class KochCurveSystem(BaseSystem):
     `(4/3)^n` at generation `n`, and its similarity dimension is `log 4 / log 3`, about 1.262. The system has the word
     `koch`, its symbol counts `koch.F`, and its size `koch.size`.
 
+    `simulate()` runs to time 5 in frames 1 apart by default.
+
     Args:
         angle:
             The turning angle of the turtle in degrees.
@@ -164,17 +166,21 @@ class KochCurveSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -197,9 +203,11 @@ class KochCurveSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import KochCurveSystem
-        >>> KochCurveSystem(until=3).prepare().simulate().get_values('koch.F').tolist()
+        >>> KochCurveSystem().prepare().simulate(horizon=3).get_values('koch.F').tolist()
         [1.0, 4.0, 16.0, 64.0]
     """
+
+    _horizon = np.arange(6.0)
 
     _topics = ('fractal', 'L-system', 'rewriting system', 'turtle')
 
@@ -209,10 +217,11 @@ class KochCurveSystem(BaseSystem):
         angle: float = 60.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 5,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -221,10 +230,11 @@ class KochCurveSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -255,6 +265,8 @@ class CantorSetSystem(BaseSystem):
     has the similarity dimension `log 2 / log 3`, about 0.631. The system has the patch `cantor` and its number of
     intervals `cantor.size`.
 
+    `simulate()` runs to time 8 in frames 1 apart by default.
+
     Args:
         ratio:
             The length of each kept part relative to its interval, below one half.
@@ -265,17 +277,21 @@ class CantorSetSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -302,9 +318,11 @@ class CantorSetSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import CantorSetSystem
-        >>> CantorSetSystem(until=3).prepare().simulate().get_values('cantor.size').tolist()
+        >>> CantorSetSystem().prepare().simulate(horizon=3).get_values('cantor.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
+
+    _horizon = np.arange(9.0)
 
     _topics = ('fractal', 'substitution', 'rewriting system')
 
@@ -314,10 +332,11 @@ class CantorSetSystem(BaseSystem):
         ratio: float = 1 / 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 8,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -326,10 +345,11 @@ class CantorSetSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -364,6 +384,8 @@ class SierpinskiSubstitutionSystem(BaseSystem):
     squares of area `(8/9)^n`, and the carpet has the dimension `log 8 / log 3`, about 1.893. The system has the patch
     `sierpinski` and its number of polygons `sierpinski.size`.
 
+    `simulate()` runs to time 6 in frames 1 apart by default.
+
     Args:
         shape:
             `'triangle'` or `'carpet'`.
@@ -377,17 +399,21 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -415,9 +441,11 @@ class SierpinskiSubstitutionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import SierpinskiSubstitutionSystem
-        >>> SierpinskiSubstitutionSystem(until=2).prepare().simulate().get_values('sierpinski.size').tolist()
+        >>> SierpinskiSubstitutionSystem().prepare().simulate(horizon=2).get_values('sierpinski.size').tolist()
         [1.0, 3.0, 9.0]
     """
+
+    _horizon = np.arange(7.0)
 
     _topics = ('fractal', 'substitution', 'rewriting system')
 
@@ -428,10 +456,11 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         filled: bool = True,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 6,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -440,10 +469,11 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

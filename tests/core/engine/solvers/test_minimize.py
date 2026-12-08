@@ -90,7 +90,7 @@ def test_prepare_finds_an_unconstrained_minimum():
     """A quadratic cost is minimised at its goal, and the minimiser is the default solver."""
     system = System(elements=points(5.0), interactions=[PullInteraction('pull', goal=2.0)]).prepare()
     assert isinstance(system.solver_, MinimizeSolver)
-    assert system.simulate(until=1.0).get_values('a.x')[0] == pytest.approx(2.0, abs=1e-6)
+    assert system.simulate(horizon=1.0).get_values('a.x')[0] == pytest.approx(2.0, abs=1e-6)
 
 
 def test_prepare_adds_objectives_of_several_interactions():
@@ -100,7 +100,7 @@ def test_prepare_adds_objectives_of_several_interactions():
         PullInteraction('second', target='a', goal=3.0),
         PullInteraction('third', target='b', goal=-3.0),
     ]
-    trajectory = System(elements=points(0.0, 0.0), interactions=pulls).prepare().simulate(until=1.0)
+    trajectory = System(elements=points(0.0, 0.0), interactions=pulls).prepare().simulate(horizon=1.0)
     assert trajectory.get_values('a.x')[0] == pytest.approx(2.0, abs=1e-6)
     assert trajectory.get_values('b.x')[0] == pytest.approx(-3.0, abs=1e-6)
 
@@ -108,7 +108,7 @@ def test_prepare_adds_objectives_of_several_interactions():
 def test_prepare_holds_an_explicit_constraint_at_the_minimum():
     """A constraint solved explicitly holds at the minimum."""
     system = System(elements=points(3.0, -1.0), interactions=[BudgetInteraction('budget')]).prepare()
-    trajectory = system.simulate(until=1.0)
+    trajectory = system.simulate(horizon=1.0)
     assert trajectory.get_values('a.x')[0] == pytest.approx(0.5, abs=1e-6)
     assert trajectory.get_values('b.x')[0] == pytest.approx(0.5, abs=1e-6)
 
@@ -116,7 +116,7 @@ def test_prepare_holds_an_explicit_constraint_at_the_minimum():
 def test_prepare_holds_an_implicit_constraint_at_the_minimum():
     """A constraint without an explicit solution holds at the minimum as an equality constraint."""
     system = System(elements=points(0.0, 0.5), interactions=[ImplicitInteraction('implicit')]).prepare()
-    trajectory = system.simulate(until=1.0)
+    trajectory = system.simulate(horizon=1.0)
     a, b = trajectory.get_values('a.x')[0], trajectory.get_values('b.x')[0]
     assert a == pytest.approx(1.0, abs=1e-5)
     assert b == pytest.approx(float(cos(b)) + a, abs=1e-6)

@@ -11,6 +11,7 @@ between the two thresholds.
 # cells, the androgen, and the therapy.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import IdetaIntermittentAndrogenSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.oncology import IdetaIntermittentAndrogenSystem
 SYSTEM = 'ideta_intermittent_androgen'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = IdetaIntermittentAndrogenSystem().prepare().simulate(dt=1.0, observers=[observer])
+trajectory = IdetaIntermittentAndrogenSystem().prepare().simulate(horizon=np.arange(601.0), observers=[observer])
 
 # %%
 # Switching at the thresholds

@@ -24,7 +24,7 @@ STEPS = 20
 LEVELS = ('not at all', 'less', 'a bit', 'passionately')
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = InfluentialsSystem(influence=3.0, random_state=0).prepare().simulate(until=STEPS, observers=[observer])
+trajectory = InfluentialsSystem(influence=3.0, random_state=0).prepare().simulate(observers=[observer], horizon=STEPS)
 
 # %%
 # Locking in, influence, and news
@@ -46,7 +46,7 @@ def passionate(influence, news_report):
     finals = []
     for seed in range(3):
         system = InfluentialsSystem(influence=influence, news_report=news_report, random_state=seed)
-        run = system.prepare().simulate(until=STEPS)
+        run = system.prepare().simulate(horizon=STEPS)
         finals.append(shares(run, STEPS)[-1])
     return np.mean(finals)
 

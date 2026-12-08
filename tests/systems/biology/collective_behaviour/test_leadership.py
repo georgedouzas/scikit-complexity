@@ -20,7 +20,7 @@ def _accuracy(informed):
     cosines = []
     for seed in range(4):
         system = CouzinLeadershipSystem(n_fish=30, informed=informed, random_state=seed).prepare()
-        trajectory = system.simulate(until=150, dt=1)
+        trajectory = system.simulate(horizon=np.arange(151.0))
         for frame in range(100, 151):
             snapshot = trajectory.get_agents('shoal', frame)
             heading = np.arctan2(np.mean(snapshot.values['vy']), np.mean(snapshot.values['vx']))
@@ -50,7 +50,7 @@ def test_swimming_interaction_turns_by_deviation_and_swims():
         interactions=[SwimmingInteraction('swimming', target='shoal', speed=2.0)],
         random_state=0,
     ).prepare()
-    snapshot = system.simulate(until=1).get_agents('shoal', 1)
+    snapshot = system.simulate(horizon=1).get_agents('shoal', 1)
     heading = [math.cos(0.5), math.sin(0.5)]
     np.testing.assert_allclose([snapshot.values['vx'][0], snapshot.values['vy'][0]], heading)
     np.testing.assert_allclose(snapshot.locations[0], np.mod([99.0 + 2 * heading[0], 1.0 + 2 * heading[1]], 100.0))
@@ -71,7 +71,7 @@ def _headings(locations):
         solver=MesaSolver(phases={'turn': {'activation': 'synchronous'}}),
         random_state=0,
     ).prepare()
-    snapshot = system.simulate(until=1).get_agents('shoal', 1)
+    snapshot = system.simulate(horizon=1).get_agents('shoal', 1)
     return np.stack([snapshot.values['vx'], snapshot.values['vy']], axis=1)
 
 

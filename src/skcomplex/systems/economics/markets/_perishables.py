@@ -235,6 +235,8 @@ class PerishableGoodsDuopolySystem(BaseSystem):
     The system has the groups `customers` and `products`, and the asymmetry `m` of the probabilities of visiting the two
     shops.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         n_customers:
             The number of customers `N`.
@@ -257,17 +259,21 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -293,6 +299,8 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         20
     """
 
+    _horizon = 300.0
+
     _topics = ('agents', 'discrete choice', 'symmetry breaking', 'phase transition', 'retail')
 
     def __init__(
@@ -305,10 +313,11 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         tau_a: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -317,10 +326,11 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -83,6 +83,8 @@ class KinouchiCopelliSystem(BaseSystem):
     states `neurons.phase`, one value per node. Its standard observable `activity` is the fraction of excited elements,
     the firing rate per step.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         graph:
             The NetworkX graph, or `None` for an Erdős-Rényi graph of `n_nodes` nodes with mean degree 10.
@@ -110,17 +112,21 @@ class KinouchiCopelliSystem(BaseSystem):
         random_state:
             The seed or generator of the default graph and of the initial states.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -149,6 +155,8 @@ class KinouchiCopelliSystem(BaseSystem):
         0.25
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('excitable', 'network', 'criticality', 'dynamic range', 'stochastic')
 
     def __init__(
@@ -162,12 +170,13 @@ class KinouchiCopelliSystem(BaseSystem):
         excited: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (
             Observable('activity', group='neurons', variable='phase', kind=_get_excited_fraction),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -176,10 +185,11 @@ class KinouchiCopelliSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

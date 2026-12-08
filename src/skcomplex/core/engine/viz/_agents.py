@@ -310,7 +310,7 @@ class AgentsVisual(BaseVisual):
         Examples:
             >>> from skcomplex.core.engine.viz import AgentsVisual
             >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
-            >>> problem = VoterSystem(random_state=0, until=0).prepare().simulate().problem
+            >>> problem = VoterSystem(random_state=0).prepare().simulate(horizon=0).problem
             >>> type(AgentsVisual(path=problem.agents[0].path).prepare(problem).views_[0]).__name__
             'GraphView'
         """

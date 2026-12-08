@@ -21,7 +21,7 @@ SYSTEM = 'edwards_anderson'
 
 system = EdwardsAndersonSystem(shape=48, temperature=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-simulation = system.prepare().simulate(until=1000, observers=[observer])
+simulation = system.prepare().simulate(observers=[observer], horizon=1000)
 
 # %%
 # Energy, magnetization, and freezing against temperature
@@ -38,7 +38,7 @@ for temperature in temperatures:
     sample = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
     sampling = sample.system_.interactions[0]
     right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
-    trajectory = sample.simulate(until=2000, dt=10)
+    trajectory = sample.simulate(horizon=np.arange(201) * 10.0)
     spins = trajectory.get_lattice('spins.spin')[-50:]
     bonds = spins * right * np.roll(spins, -1, axis=-1) + spins * down * np.roll(spins, -1, axis=-2)
     energies.append(-bonds.sum(axis=(1, 2)).mean() / 32**2)

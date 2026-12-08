@@ -32,7 +32,7 @@ heights = [2, 5, 10, 20]
 fig, ax = plt.subplots(figsize=(7, 4))
 for offset, height in enumerate(heights):
     staircase = SubtractionAutomatonSystem(n_cells=41, height=height)
-    image = staircase.prepare().simulate(until=1).get_values('cells.value')[-1]
+    image = staircase.prepare().simulate(horizon=1).get_values('cells.value')[-1]
     ax.step(np.arange(41) - 10, image + 1.5 * offset, where='mid', label=f'image of $x_{{{height}}}$')
 ax.set_xlabel('cell n')
 ax.set_yticks([])

@@ -1,15 +1,16 @@
-"""Define the types of experiments: systems, rows, scorers, metrics, and runs."""
+"""Define the types of experiments: systems, rows, scorers, metrics, and data."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from typing import Protocol
 
 import numpy as np
 import numpy.typing as npt
 
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime import types as runtime_types
 from ..systems import BaseSystem
 from ..types import Array
 
@@ -19,8 +20,7 @@ type SystemSource = BaseSystem | Callable[..., BaseSystem]
 type Scorer = str | Callable[[TrajectoryResult], object]
 type Scoring = Mapping[str, Scorer]
 type Metric = Callable[[Array, Array], float]
-type Run = TrajectoryResult | npt.ArrayLike
-type Runs = Run | Sequence[Run]
+type Data = runtime_types.Data
 
 
 class ReservoirNodeProtocol(Protocol):
@@ -39,7 +39,8 @@ class ReservoirNodeProtocol(Protocol):
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.experiments import identify
-        >>> identify(np.sin(0.1 * np.arange(400.0)), method='reservoir', variables=['x'])['readout'].initialized
+        >>> times = np.arange(400.0)
+        >>> identify({'x': (times, np.sin(0.1 * times))}, method='reservoir')['readout'].initialized
         True
     """
 

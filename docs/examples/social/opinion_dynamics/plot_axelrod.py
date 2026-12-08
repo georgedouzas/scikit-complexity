@@ -21,7 +21,7 @@ SYSTEM = 'axelrod'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
 system = AxelrodSystem(shape=(20, 20), features=3, traits=5, random_state=0)
-trajectory = system.prepare().simulate(until=150, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=150)
 
 # %%
 # Order-disorder transition
@@ -34,7 +34,7 @@ trajectory = system.prepare().simulate(until=150, observers=[observer])
 traits = [2, 4, 8, 16, 32]
 shares = []
 for q in traits:
-    run = AxelrodSystem(shape=(8, 8), features=3, traits=q, random_state=0).prepare().simulate(until=300)
+    run = AxelrodSystem(shape=(8, 8), features=3, traits=q, random_state=0).prepare().simulate(horizon=300)
     shares.append(run.get_values('largest_region')[-1])
 fig, (series, transition) = plt.subplots(1, 2, figsize=(10, 4))
 series.plot(trajectory.times, trajectory.get_values('largest_region'))

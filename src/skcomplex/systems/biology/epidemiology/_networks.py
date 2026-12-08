@@ -75,6 +75,8 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
     system has the densities `network.rho` of the degree classes from `k_min` to `k_max`, members of the group
     `network`.
 
+    `simulate()` runs to time 50 in frames 0.5 apart by default.
+
     Args:
         exponent:
             The exponent of the degree distribution.
@@ -97,17 +99,21 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -133,6 +139,8 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         4
     """
 
+    _horizon = np.arange(101) * 0.5
+
     _topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
 
     def __init__(
@@ -145,10 +153,11 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         rho: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -157,10 +166,11 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -202,6 +212,8 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     individuals stays constant. The system has the compartments `cities.S`, `cities.I`, and `cities.R`, one value per
     node.
 
+    `simulate()` runs to time 150 in frames 1 apart by default.
+
     Args:
         graph:
             The NetworkX graph, or `None` for a Barabási-Albert graph of `n_nodes` nodes drawn from `random_state`.
@@ -230,17 +242,21 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -263,9 +279,11 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import MetapopulationSystem
-        >>> MetapopulationSystem(graph=nx.path_graph(4), until=0.0).prepare().simulate().get_values('cities.S').shape
+        >>> MetapopulationSystem(graph=nx.path_graph(4)).prepare().simulate(horizon=0.0).get_values('cities.S').shape
         (1, 4)
     """
+
+    _horizon = np.arange(151.0)
 
     _topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
 
@@ -281,10 +299,11 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         D: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -294,10 +313,11 @@ class MetapopulationSystem(NetworkDynamicalSystem):
             element='cities',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

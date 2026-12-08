@@ -90,7 +90,7 @@ def _final(space, values, rule, until, seed=0, **arguments):
         interactions=[ImitationInteraction('imitation', target='players', rule=rule, **arguments)],
         random_state=seed,
     )
-    trajectory = system.prepare().simulate(until, dt=1.0 if discrete else until)
+    trajectory = system.prepare().simulate(np.arange(until + 1.0) if discrete else np.array([0.0, until]))
     return trajectory.get_values('players.state')[-1]
 
 
@@ -185,7 +185,7 @@ def test_fermi_copies_a_random_neighbour_with_the_fermi_probability_from_either_
         interactions=[ImitationInteraction('imitation', target='players', rule='fermi', probability=1.0)],
         random_state=SEED,
     )
-    trajectory = system.prepare().simulate(1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     final = trajectory.get_values('players.state')[-1].reshape(strategies.shape)
     for switched, exact in _fermi_switching(strategies, final):
         assert switched == pytest.approx(exact, abs=0.01)
@@ -277,7 +277,7 @@ def test_get_laws_reads_a_renamed_target_and_probability(rule, probability):
             interactions=[imitation],
             random_state=SEED,
         )
-        trajectory = system.prepare().simulate(5, dt=1.0)
+        trajectory = system.prepare().simulate(horizon=np.arange(6.0))
         finals.append(trajectory.get_values('players.state'))
     np.testing.assert_array_equal(finals[1], finals[0])
 

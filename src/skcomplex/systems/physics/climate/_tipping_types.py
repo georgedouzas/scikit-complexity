@@ -457,6 +457,8 @@ class SuteraFraedrichTippingSystem(BaseSystem):
     unstable equilibria unchanged. The model holds for `mu > 0`. The system has the temperature `earth.T`, the control
     `earth.mu`, and the ramp progress `earth.lam`.
 
+    `simulate()` runs to time 300 in frames 0.5 apart by default.
+
     Args:
         tipping:
             The type of tipping, `'bifurcation'`, `'noise'`, or `'rate'`.
@@ -478,17 +480,21 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -520,6 +526,8 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         291.6
     """
 
+    _horizon = np.arange(601) * 0.5
+
     _topics = ('tipping points', 'energy balance', 'sde', 'B-tipping', 'N-tipping', 'R-tipping')
 
     def __init__(
@@ -531,10 +539,11 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         ice_coalbedo: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SUTERA_FRAEDRICH_TIPPING_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -543,10 +552,11 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -613,6 +623,8 @@ class RampedStochasticFoldSystem(BaseSystem):
     past `phi_c` before the state tips, by a lag that grows with the rate. The system has the state `system.x`, starting
     on the lower branch at `phi0`.
 
+    `simulate()` runs to time 500 in frames 0.5 apart by default.
+
     Args:
         rate:
             The rate at which the control rises.
@@ -638,17 +650,21 @@ class RampedStochasticFoldSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -674,6 +690,8 @@ class RampedStochasticFoldSystem(BaseSystem):
         0.01
     """
 
+    _horizon = np.arange(1001) * 0.5
+
     _topics = ('tipping points', 'fold', 'ramp', 'sde', 'early warning signals', 'critical slowing down')
 
     @staticmethod
@@ -696,10 +714,11 @@ class RampedStochasticFoldSystem(BaseSystem):
         phi1: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -708,10 +727,11 @@ class RampedStochasticFoldSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -755,6 +775,8 @@ class LeadingFollowingCascadeSystem(BaseSystem):
     far from its own tipping point. The system has the leader `leader.x` and the follower `follower.y`, and also
     `follower.z` for the Hopf follower.
 
+    `simulate()` runs to time 500 in frames 0.5 apart by default.
+
     Args:
         follower:
             The normal form of the following element, `'fold'` or `'hopf'`.
@@ -789,17 +811,21 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -829,6 +855,8 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(1001) * 0.5
+
     _topics = ('tipping points', 'cascades', 'fold', 'hopf bifurcation', 'ramp', 'sde')
 
     def __init__(
@@ -845,10 +873,11 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         omega: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -857,10 +886,11 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

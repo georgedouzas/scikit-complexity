@@ -22,7 +22,7 @@ SYSTEM = 'ant_colony_optimization'
 
 system = AntColonyOptimizationSystem(cut=50, random_state=0).prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.set_params(random_state=0).prepare().simulate(observers=[observer], until=100)
+trajectory = system.set_params(random_state=0).prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Convergence and healing
@@ -78,9 +78,8 @@ def run_bridges(ants: int, seed: int, until: int = 30):
         ants=ants,
         rho=0.1,
         random_state=seed,
-        until=until,
     )
-    return system.prepare().simulate()
+    return system.prepare().simulate(horizon=until)
 
 
 fig, (shares, locked) = plt.subplots(1, 2, figsize=(11, 4.5))

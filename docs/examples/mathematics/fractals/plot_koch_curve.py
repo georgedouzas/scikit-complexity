@@ -30,7 +30,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = KochCurveSystem().prepare().simulate(until=5, observers=[observer])
+trajectory = KochCurveSystem().prepare().simulate(observers=[observer], horizon=5)
 segments = trajectory.get_structure('koch', 5).get_segments()
 observer.recording_.log(
     'curve',

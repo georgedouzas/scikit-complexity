@@ -246,6 +246,8 @@ class OptimalVelocitySystem(BaseSystem):
     travel. The cars are one group, and the headway of car `i` is the distance along the ring to member `i + 1`. The
     system has the group `cars` of positions `cars.x` and speeds `cars.x'`, car `i + 1` ahead of car `i`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_cars:
             The number of cars.
@@ -271,17 +273,21 @@ class OptimalVelocitySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -308,6 +314,8 @@ class OptimalVelocitySystem(BaseSystem):
         (5, 1)
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('traffic', 'jams', 'ode', 'car following')
 
     @staticmethod
@@ -331,10 +339,11 @@ class OptimalVelocitySystem(BaseSystem):
         perturbation: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -343,10 +352,11 @@ class OptimalVelocitySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -389,6 +399,8 @@ class IntelligentDriverSystem(BaseSystem):
     Cars start at rest. The cars are one group, and the car ahead of car `i` is member `i + 1` along the ring. The
     system has the group `cars` of positions `cars.x` and speeds `cars.x'`, car `i + 1` ahead of car `i`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_cars:
             The number of cars.
@@ -426,17 +438,21 @@ class IntelligentDriverSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -462,6 +478,8 @@ class IntelligentDriverSystem(BaseSystem):
         500.0
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('traffic', 'jams', 'ode', 'car following')
 
     def __init__(
@@ -479,10 +497,11 @@ class IntelligentDriverSystem(BaseSystem):
         perturbation: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -491,10 +510,11 @@ class IntelligentDriverSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -544,6 +564,8 @@ class DelayedCarFollowingSystem(BaseSystem):
     system. The system has the lead car `car_0` and the cars `car_<j>` behind it, with positions `x` and speeds
     `x'`.
 
+    `simulate()` runs to time 60 in frames 0.5 apart by default.
+
     Args:
         n_cars:
             The number of cars, the lead car included.
@@ -575,17 +597,21 @@ class DelayedCarFollowingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -611,6 +637,8 @@ class DelayedCarFollowingSystem(BaseSystem):
         -20.0
     """
 
+    _horizon = np.arange(121) * 0.5
+
     _topics = ('traffic', 'delay', 'car following', 'instability')
 
     def __init__(
@@ -626,10 +654,11 @@ class DelayedCarFollowingSystem(BaseSystem):
         power: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -638,10 +667,11 @@ class DelayedCarFollowingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

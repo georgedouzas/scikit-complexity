@@ -26,7 +26,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CubicChaoticMapSystem(n_walkers=200, lam=15.0).prepare().simulate(until=250, observers=[observer])
+trajectory = CubicChaoticMapSystem(n_walkers=200, lam=15.0).prepare().simulate(observers=[observer], horizon=250)
 
 # %%
 # Diffusion of the chaotic walk and the density of the map

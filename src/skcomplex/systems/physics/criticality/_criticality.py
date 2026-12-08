@@ -240,6 +240,8 @@ class SandpileSystem(BaseSystem):
     loss a pile with random neighbours has no edge to lose grains through, so it never stabilises. The system has the
     heights `pile.height`.
 
+    `simulate()` runs to time 20000 in frames 100 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -257,17 +259,21 @@ class SandpileSystem(BaseSystem):
         random_state:
             The seed or generator of the initial heights.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -292,14 +298,17 @@ class SandpileSystem(BaseSystem):
         - Charbonneau 2017
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> trajectory = SandpileSystem(shape=(10, 10), random_state=0, until=2, dt=1).prepare().simulate()
+        >>> trajectory = SandpileSystem(shape=(10, 10), random_state=0).prepare().simulate(horizon=np.arange(3.0))
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
-        >>> mean_field = SandpileSystem(shape=(10, 10), neighbors='random', random_state=0, until=200, dt=200).prepare()
-        >>> bool((mean_field.simulate().get_lattice('pile.height') < 4).all())
+        >>> mean_field = SandpileSystem(shape=(10, 10), neighbors='random', random_state=0).prepare()
+        >>> bool((mean_field.simulate(horizon=np.arange(2) * 200.0).get_lattice('pile.height') < 4).all())
         True
     """
+
+    _horizon = np.arange(201) * 100.0
 
     _topics = ('lattice', 'avalanches', 'power law')
 
@@ -311,10 +320,11 @@ class SandpileSystem(BaseSystem):
         conservation: float = 0.99,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20000,
-        dt: float | None = 100,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -323,10 +333,11 @@ class SandpileSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -384,6 +395,8 @@ class MannaSandpileSystem(BaseSystem):
     The pile starts from random stable heights of 0 or 1 grain, and its avalanches are recorded as `avalanche` events
     with their sizes, durations, and areas. The system has the heights `pile.height`.
 
+    `simulate()` runs to time 10000 in frames 50 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -394,17 +407,21 @@ class MannaSandpileSystem(BaseSystem):
         random_state:
             The seed or generator of the initial heights.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -425,11 +442,14 @@ class MannaSandpileSystem(BaseSystem):
         - Jensen 2023
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.physics.criticality import MannaSandpileSystem
-        >>> trajectory = MannaSandpileSystem(shape=(10, 10), random_state=0, until=2, dt=1).prepare().simulate()
+        >>> trajectory = MannaSandpileSystem(shape=(10, 10), random_state=0).prepare().simulate(horizon=np.arange(3.0))
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
     """
+
+    _horizon = np.arange(201) * 50.0
 
     _topics = ('lattice', 'avalanches', 'power law', 'stochastic')
 
@@ -439,10 +459,11 @@ class MannaSandpileSystem(BaseSystem):
         shape: Sequence[int] = (32, 32),
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10000,
-        dt: float | None = 50,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -451,10 +472,11 @@ class MannaSandpileSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -487,6 +509,8 @@ class ForestFireSystem(BaseSystem):
     are one fire, the usual cluster of burning sites of a forest fire model, and a fire still burning when the run ends
     is left out. The system has the covers `forest.cover`.
 
+    `simulate()` runs to time 500 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -511,17 +535,21 @@ class ForestFireSystem(BaseSystem):
         random_state:
             The seed or generator of the initial forest.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -550,11 +578,13 @@ class ForestFireSystem(BaseSystem):
         >>> ForestFireSystem(shape=(10, 10)).prepare().system_.interactions[0].growth
         0.05
         >>> trajectory = (
-        ...     ForestFireSystem(shape=(32, 32), lightning=1e-3, random_state=0, until=100).prepare().simulate()
+        ...     ForestFireSystem(shape=(32, 32), lightning=1e-3, random_state=0).prepare().simulate(horizon=100)
         ... )
         >>> {event.label for event in trajectory.events}
         {'fire'}
     """
+
+    _horizon = np.arange(501.0)
 
     _topics = ('lattice', 'fire', 'stochastic', 'power law')
 
@@ -568,10 +598,11 @@ class ForestFireSystem(BaseSystem):
         density: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -580,10 +611,11 @@ class ForestFireSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -631,6 +663,8 @@ class HexagonalForestFireSystem(BaseSystem):
     burning sites connected in space and time along the neighbours of the cells or the edges of the graph, whose size
     is the number of trees that burn. The system has the covers `forest.cover`.
 
+    `simulate()` runs to time 400 in frames 2 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the triangular lattice, unused on a graph.
@@ -657,17 +691,21 @@ class HexagonalForestFireSystem(BaseSystem):
         random_state:
             The seed or generator of the initial forest.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -690,13 +728,15 @@ class HexagonalForestFireSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
-        >>> HexagonalForestFireSystem(shape=(10, 10), until=0).prepare().simulate().get_values('forest.cover').shape[1]
+        >>> HexagonalForestFireSystem(shape=(10, 10)).prepare().simulate(horizon=0).get_values('forest.cover').shape[1]
         100
-        >>> HexagonalForestFireSystem(graph=nx.cycle_graph(12), until=0).prepare().simulate().get_values(
+        >>> HexagonalForestFireSystem(graph=nx.cycle_graph(12)).prepare().simulate(horizon=0).get_values(
         ...     'forest.cover'
         ... ).shape[1]
         12
     """
+
+    _horizon = np.arange(201) * 2.0
 
     _topics = ('lattice', 'network', 'fire', 'stochastic', 'power law')
 
@@ -711,10 +751,11 @@ class HexagonalForestFireSystem(BaseSystem):
         cover: Sequence[float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 400,
-        dt: float | None = 2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -723,10 +764,11 @@ class HexagonalForestFireSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

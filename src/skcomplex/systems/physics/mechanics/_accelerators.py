@@ -177,6 +177,8 @@ class BeamBeamMapSystem(BaseSystem):
     lies in `(-2, 2)`, and the phase space mixes invariant curves, island chains, and chaotic layers. The system has the
     states `particle.x` and `particle.y`.
 
+    `simulate()` runs to time 2000 in frames 1 apart by default.
+
     Args:
         x:
             The initial transverse position.
@@ -196,17 +198,21 @@ class BeamBeamMapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -232,6 +238,8 @@ class BeamBeamMapSystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(2001.0)
+
     _topics = ('discrete map', 'hamiltonian', 'area preserving', 'accelerator', 'chaos')
 
     def __init__(
@@ -243,10 +251,11 @@ class BeamBeamMapSystem(BaseSystem):
         c: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -255,10 +264,11 @@ class BeamBeamMapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -289,6 +299,8 @@ class FrictionOscillatorSystem(BaseSystem):
     viscous friction, every half swing ends `2 mu_k m g / k` closer to the origin, and the mass sticks at the first
     turning point inside the segment, after finitely many swings. The friction is discontinuous, so the mass counts as
     at rest below the speed `v_stick`. The system has the position `mass.x` and the velocity `mass.v`.
+
+    `simulate()` runs to time 40 in frames 0.01 apart by default.
 
     Args:
         x:
@@ -327,17 +339,21 @@ class FrictionOscillatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -363,6 +379,8 @@ class FrictionOscillatorSystem(BaseSystem):
         0.1
     """
 
+    _horizon = np.arange(4001) * 0.01
+
     _topics = ('mechanics', 'ode', 'friction', 'stick-slip', 'piecewise linear')
 
     def __init__(
@@ -379,10 +397,11 @@ class FrictionOscillatorSystem(BaseSystem):
         v_stick: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = FRICTION_OSCILLATOR_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -391,10 +410,11 @@ class FrictionOscillatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -63,7 +63,7 @@ def test_large_transport_steps_stay_stable_and_conserve_total() -> None:
     gas = AmountElement('gas', x=start, space=space)
     stream = _transport('s', 'gas', lambda s: [coordinate('v') * s.target.x, 0])
     system = System(elements=[gas], interactions=[stream], solver=SemiLagrangianSolver(dt=5 * spacing))
-    trajectory = system.prepare().simulate(until=4.0, dt=5 * spacing)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, 4.0 + 5 * spacing / 2, 5 * spacing))
     final = trajectory.get_values('gas.x')[-1].reshape(size, 8)
     assert np.abs(final).max() < 1.01 * start.max()
     assert abs(final.sum() / start.sum() - 1.0) < 1e-12
@@ -81,7 +81,7 @@ def test_nonlinear_flux_raises_a_named_error() -> None:
     burgers = _transport('b', 'wave', lambda s: [s.target.x**2 / 2])
     system = System(elements=[wave], interactions=[burgers], solver=SemiLagrangianSolver(dt=0.1))
     with pytest.raises(SolverError, match='not a linear drift'):
-        system.prepare().simulate(until=0.1)
+        system.prepare().simulate(horizon=0.1)
 
 
 def test_partial_cells_raise_a_named_error() -> None:
@@ -92,7 +92,7 @@ def test_partial_cells_raise_a_named_error() -> None:
     flow = _transport('flow', 'groups', lambda s: [0, 1.0 * s.target.x, -1.0 * s.target.x])
     system = System(elements=[groups], interactions=[flow], solver=SemiLagrangianSolver(dt=0.1))
     with pytest.raises(SolverError, match='partial cells'):
-        system.prepare().simulate(until=0.1)
+        system.prepare().simulate(horizon=0.1)
 
 
 def test_landau_damping_with_large_steps() -> None:
@@ -107,7 +107,7 @@ def test_landau_damping_with_large_steps() -> None:
     gas = AmountElement('gas', x=start, space=space)
     drift = _transport('vlasov', 'gas', lambda s: [component * s.target.x for component in poisson_drift(s)])
     system = System(elements=[gas], interactions=[drift], solver=SemiLagrangianSolver(dt=0.25))
-    trajectory = system.prepare().simulate(until=30.0, dt=0.25)
+    trajectory = system.prepare().simulate(horizon=np.arange(121) * 0.25)
     values = np.asarray(trajectory.get_values('gas.x')).reshape(-1, positions, velocities)
     density = values.sum(axis=2) * space.spacings_[1]
     field = np.fft.ifft(np.fft.fft(density - density.mean(axis=1, keepdims=True), axis=1), axis=1).real

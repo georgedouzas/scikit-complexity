@@ -64,7 +64,7 @@ def side(trajectory):
 
 def test_double_well_basins_are_symmetric():
     """Test that the damped double-well oscillator's two basins hold about half of the initial states each."""
-    result = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, n=80, until=40, dt=0.5, random_state=0)
+    result = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, n=80, random_state=0, horizon=np.arange(81) * 0.5)
     assert set(result.fractions) == {'left', 'right'}
     assert result.fractions['left'] == pytest.approx(0.5, abs=3 * result.errors['left'] + 0.05)
     assert len(result.labels) == 80
@@ -74,7 +74,7 @@ def test_double_well_basins_are_symmetric():
 @pytest.mark.slow
 def test_vectorised_basins_match_the_serial_runs():
     """Test that basin stability over 200 initial states run as one ensemble equals the serial runs."""
-    settings = {'n': 200, 'until': 40, 'dt': 0.5, 'random_state': 0}
+    settings = {'n': 200, 'horizon': np.arange(81) * 0.5, 'random_state': 0}
     serial = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, **settings)
     vectorised = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, vectorized=True, **settings)
     assert vectorised.fractions == serial.fractions
@@ -97,9 +97,8 @@ def test_counting_states_start_from_integers():
         {'queue.count': (0, 5)},
         lambda trajectory: 'long' if trajectory.get_values('queue.count')[-1] > 5 else 'short',
         n=40,
-        until=2,
-        dt=1.0,
         random_state=0,
+        horizon=np.arange(3.0),
     )
     starts = [row['queue.count'] for row in result.rows]
     assert all(float(start).is_integer() and 0 <= start <= 5 for start in starts)
@@ -113,7 +112,7 @@ def test_vectorised_basins_of_a_system_match_separate_runs():
     def phase(trajectory):
         return 'high' if trajectory.get_values('map.x')[-1] > 0.6 else 'low'
 
-    settings = {'n': 20, 'until': 101, 'dt': 1, 'random_state': 0}
+    settings = {'n': 20, 'horizon': np.arange(102.0), 'random_state': 0}
     serial = basin_stability(LogisticMapSystem(r=3.2), {'map.x': (0.05, 0.95)}, phase, **settings)
     vectorised = basin_stability(LogisticMapSystem(r=3.2), {'map.x': (0.05, 0.95)}, phase, vectorized=True, **settings)
     assert serial.labels == vectorised.labels
@@ -122,7 +121,7 @@ def test_vectorised_basins_of_a_system_match_separate_runs():
 
 def test_two_components_lie_off_the_diagonal():
     """Test that a range on a vector state draws every component on its own, and the runs start from the rows."""
-    result = basin_stability(decaying_vector(), {'bob.x': (-2, 2)}, start, n=200, until=0.1, dt=0.1, random_state=0)
+    result = basin_stability(decaying_vector(), {'bob.x': (-2, 2)}, start, n=200, horizon=[0.0, 0.1], random_state=0)
     assert all(set(row) == {'bob.x[0]', 'bob.x[1]'} for row in result.rows)
     assert result.labels == [(row['bob.x[0]'], row['bob.x[1]']) for row in result.rows]
     diagonal = [row for row in result.rows if abs(row['bob.x[0]'] - row['bob.x[1]']) < 1e-9]
@@ -131,7 +130,7 @@ def test_two_components_lie_off_the_diagonal():
 
 def test_vectorised_runs_of_a_vector_state_match_the_serial_runs():
     """Test that the vectorised runs of a vector state hold the same rows and labels as the serial runs."""
-    settings = {'n': 20, 'until': 0.1, 'dt': 0.1, 'random_state': 0}
+    settings = {'n': 20, 'horizon': [0.0, 0.1], 'random_state': 0}
     serial = basin_stability(decaying_vector(), {'bob.x': (-2, 2)}, start, **settings)
     vectorised = basin_stability(decaying_vector(), {'bob.x': (-2, 2)}, start, vectorized=True, **settings)
     assert vectorised.rows == serial.rows
@@ -141,7 +140,7 @@ def test_vectorised_runs_of_a_vector_state_match_the_serial_runs():
 def test_nodes_of_a_network_element_start_from_their_own_values():
     """Test that the two nodes of a tipping network start from the two values of their row."""
     system = TippingCascadeNetworkSystem(graph=nx.path_graph(2))
-    result = basin_stability(system, {'elements.x': (-2, 2)}, start_of_nodes, n=5, until=0.1, random_state=0)
+    result = basin_stability(system, {'elements.x': (-2, 2)}, start_of_nodes, n=5, horizon=0.1, random_state=0)
     assert result.labels == [(row['elements.x[0]'], row['elements.x[1]']) for row in result.rows]
     assert all(first != second for first, second in result.labels)
 
@@ -149,13 +148,13 @@ def test_nodes_of_a_network_element_start_from_their_own_values():
 def test_per_component_ranges():
     """Test that every component of a vector state draws from the range of its indexed path."""
     bounds = {'bob.x[0]': (-2, 2), 'bob.x[1]': (5, 6)}
-    result = basin_stability(decaying_vector(), bounds, start, n=20, until=0.1, dt=0.1, random_state=0)
+    result = basin_stability(decaying_vector(), bounds, start, n=20, horizon=[0.0, 0.1], random_state=0)
     assert all(-2 <= first <= 2 and 5 <= second <= 6 for first, second in result.labels)
 
 
 def test_one_component_given():
     """Test that a component no path names keeps the initial value of the system."""
-    result = basin_stability(decaying_vector(), {'bob.x[1]': (5, 6)}, start, n=10, until=0.1, dt=0.1, random_state=0)
+    result = basin_stability(decaying_vector(), {'bob.x[1]': (5, 6)}, start, n=10, horizon=[0.0, 0.1], random_state=0)
     assert all(first == 1.0 and 5 <= second <= 6 for first, second in result.labels)
 
 
@@ -163,13 +162,13 @@ def test_one_component_given():
 def test_an_index_out_of_range_is_rejected(vectorized):
     """Test that an index out of range raises an error naming the path and the shape."""
     with pytest.raises(ValidationError, match=r'bob\.x\[2\].*\(2,\)'):
-        basin_stability(decaying_vector(), {'bob.x[2]': (-2, 2)}, start, n=3, until=0.1, vectorized=vectorized)
+        basin_stability(decaying_vector(), {'bob.x[2]': (-2, 2)}, start, n=3, horizon=0.1, vectorized=vectorized)
 
 
 def test_an_index_on_a_scalar_is_rejected():
     """Test that an index on a scalar state raises an error naming the path and the shape."""
     with pytest.raises(ValidationError, match=r'population\.x\[0\].*\(\)'):
-        basin_stability(LogisticGrowthSystem(), {'population.x[0]': (0.1, 1)}, lambda run: 0, n=3, until=1)
+        basin_stability(LogisticGrowthSystem(), {'population.x[0]': (0.1, 1)}, lambda run: 0, n=3, horizon=1)
 
 
 def test_a_lambda_classifier_on_processes_is_rejected_before_any_run():
@@ -182,13 +181,13 @@ def test_a_lambda_classifier_on_processes_is_rejected_before_any_run():
 def test_a_module_level_classifier_runs_on_processes():
     """Test that a classifier defined at module level runs on processes, the regression of issue #121."""
     bounds = {'x': (-2, 2), 'y': (-2, 2)}
-    result = basin_stability(MagneticPendulumSystem, bounds, quadrant, n=4, until=1, executor='process')
+    result = basin_stability(MagneticPendulumSystem, bounds, quadrant, n=4, horizon=1, executor='process')
     assert sum(result.fractions.values()) == pytest.approx(1.0)
 
 
 def test_labels_keep_their_type():
     """Test that a classifier that returns a tuple gives tuple labels and fractions keyed by them."""
-    result = basin_stability(LogisticGrowthSystem(), {'population.x': (0.1, 10)}, lambda run: ('a', 1), n=3, until=1)
+    result = basin_stability(LogisticGrowthSystem(), {'population.x': (0.1, 10)}, lambda run: ('a', 1), n=3, horizon=1)
     assert result.labels == [('a', 1)] * 3
     assert result.fractions == {('a', 1): 1.0}
 
@@ -196,4 +195,4 @@ def test_labels_keep_their_type():
 def test_an_unhashable_label_is_rejected():
     """Test that a label that is not hashable raises an error naming it."""
     with pytest.raises(ValidationError, match=r"\['a'\]"):
-        basin_stability(LogisticGrowthSystem(), {'population.x': (0.1, 10)}, lambda run: ['a'], n=3, until=1)
+        basin_stability(LogisticGrowthSystem(), {'population.x': (0.1, 10)}, lambda run: ['a'], n=3, horizon=1)

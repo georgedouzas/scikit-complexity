@@ -151,7 +151,7 @@ def test_laws_join_the_partition_of_their_target():
     land, village = system._problem.partitions
     assert (land.problem.form, village.problem.form) == (FormKind.ODE, FormKind.AGENT)
     assert [path for path, _ in village.problem.system_rules] == ['tend']
-    assert system.simulate(until=2, dt=1).get_values('land/soil.x')[-1] == pytest.approx(2 * 2)
+    assert system.simulate(horizon=np.arange(3.0)).get_values('land/soil.x')[-1] == pytest.approx(2 * 2)
 
 
 def test_mixed_leaf_subsystem_names_itself():
@@ -194,14 +194,14 @@ def test_mix_across_subsystems_gives_partitions():
 def test_held_input_keeps_start_of_interval_value():
     """Test that an ODE reading a count of agents uses its value from the start of the synchronisation interval."""
     system = _counting_system(3, solver=CoSimulationSolver(sync_dt=2)).prepare()
-    trajectory = system.simulate(until=2, dt=2)
+    trajectory = system.simulate(horizon=np.arange(2) * 2)
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(3 * 2)
     assert trajectory.get_values('village/farmers_count.value').tolist() == [3.0, 12.0]
 
 
 def test_held_reduction_counts_agents():
     """Test that an ODE law reading the count of 12 agents sees the value 12 until the next synchronisation point."""
-    trajectory = _counting_system(12, solver=CoSimulationSolver()).prepare().simulate(until=1, dt=1)
+    trajectory = _counting_system(12, solver=CoSimulationSolver()).prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('village/farmers_count.value')[0] == 12
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(12)
 
@@ -213,7 +213,7 @@ def test_held_reductions_of_agent_states(kind, expected):
         systems=[System('land', elements=[PopulationElement('soil')]), _farmers(3)],
         interactions=[_wealth('accumulate', 'land/soil', 'village/farmers', kind)],
     )
-    trajectory = system.prepare().simulate(until=1, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values(f'village/farmers_{kind}.value')[0] == expected
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(1.0 + expected)
 
@@ -242,7 +242,7 @@ def test_reduction_of_element_group_reads_other_partition():
         laws=lambda s: [UpdateLaw(s.target.k, reduction(s.source.x))],
     )
     system = _ledger(tally).prepare()
-    trajectory = system.simulate(until=1, dt=1)
+    trajectory = system.simulate(horizon=np.arange(2.0))
     assert ObservableEvaluator._get_held_reductions_of(system._problem) == []
     assert trajectory.get_values('ledger/tally.k')[-1] == pytest.approx(6.0)
 
@@ -255,7 +255,7 @@ def test_held_observable_reduces_element_group():
         laws=lambda s: [UpdateLaw(s.target.k, s.source.value)],
     )
     largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
-    trajectory = _ledger(copy).set_params(observables=[largest]).prepare().simulate(until=1, dt=1)
+    trajectory = _ledger(copy).set_params(observables=[largest]).prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('herds/largest.value')[0] == 3.0
     assert trajectory.get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
 
@@ -278,7 +278,7 @@ def test_agent_rules_read_other_partitions():
             _farmers(2),
         ],
     )
-    trajectory = system.prepare().simulate(until=1, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_agents('village/farmers', 1).values['seen'].tolist() == pytest.approx(
         [5.0 * np.e] * 2,
         rel=1e-5,
@@ -289,21 +289,23 @@ def test_sync_interval_must_divide_frame():
     """Test that a synchronisation interval that does not divide the frame names both values."""
     system = _lotka_volterra(CoSimulationSolver(split=True, sync_dt=0.03)).prepare()
     with pytest.raises(ValidationError, match=r'0\.03.*0\.1'):
-        system.simulate(until=0.1, dt=0.1)
+        system.simulate(horizon=np.arange(2) * 0.1)
 
 
 def test_sync_interval_must_be_whole_steps_for_agents():
     """Test that agent partitions need a whole number of steps between synchronisation points."""
     with pytest.raises(ValidationError, match='whole number of steps'):
-        HarvestingSystem(solver=CoSimulationSolver(sync_dt=0.5)).prepare().simulate(until=1, dt=1)
+        HarvestingSystem(solver=CoSimulationSolver(sync_dt=0.5)).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_gauss_seidel_reads_already_advanced_values():
     """Test that Gauss-Seidel reads the partitions advanced before and Jacobi reads the start of the interval."""
-    gauss_seidel = _counting_system(3, CoSimulationSolver(), village_first=True).prepare().simulate(until=1, dt=1)
+    gauss_seidel = (
+        _counting_system(3, CoSimulationSolver(), village_first=True).prepare().simulate(horizon=np.arange(2.0))
+    )
     jacobi = _counting_system(3, CoSimulationSolver(scheme='jacobi'), village_first=True)
     assert gauss_seidel.get_values('land/soil.x')[-1] == pytest.approx(6)
-    assert jacobi.prepare().simulate(until=1, dt=1).get_values('land/soil.x')[-1] == pytest.approx(3)
+    assert jacobi.prepare().simulate(horizon=np.arange(2.0)).get_values('land/soil.x')[-1] == pytest.approx(3)
 
 
 def test_unknown_scheme_raises_error():
@@ -315,17 +317,17 @@ def test_unknown_scheme_raises_error():
 def test_single_form_needs_split():
     """Test that a problem of one form needs `split=True` to run as a co-simulation."""
     with pytest.raises(SolverError, match='split=True'):
-        _lotka_volterra(CoSimulationSolver()).prepare().simulate(until=0.1)
+        _lotka_volterra(CoSimulationSolver()).prepare().simulate(horizon=0.1)
 
 
 def test_split_lotka_volterra_converges():
     """Test that the splitting error shrinks by a factor of at least 1.8 with each halving of `sync_dt`."""
     precise = ScipyODESolver(rtol=1e-10, atol=1e-12)
-    joint = _lotka_volterra(precise).prepare().simulate(until=10, dt=0.1).states[-1]
+    joint = _lotka_volterra(precise).prepare().simulate(horizon=np.arange(101) * 0.1).states[-1]
     errors = []
     for interval in (0.1, 0.05, 0.025):
         solver = CoSimulationSolver(split=True, sync_dt=interval, solvers={'prey': precise, 'predators': precise})
-        split = _lotka_volterra(solver).prepare().simulate(until=10, dt=0.1).states[-1]
+        split = _lotka_volterra(solver).prepare().simulate(horizon=np.arange(101) * 0.1).states[-1]
         errors.append(np.abs(split - joint).max())
     assert errors[0] >= 1.8 * errors[1]
     assert errors[1] >= 1.8 * errors[2]
@@ -333,7 +335,7 @@ def test_split_lotka_volterra_converges():
 
 def test_mixed_trajectory_holds_states_and_agents():
     """Test that a co-simulation trajectory returns ODE states per frame and agent states per agent."""
-    trajectory = HarvestingSystem(n_farmers=5).prepare().simulate(until=10)
+    trajectory = HarvestingSystem(n_farmers=5).prepare().simulate(horizon=10)
     assert trajectory.get_values('land/stock.n').shape == (11,)
     snapshot = trajectory.get_agents('village/farmers', 10)
     assert len(snapshot.values['wealth']) == 5
@@ -343,7 +345,7 @@ def test_mixed_trajectory_holds_states_and_agents():
 def test_cosimulation_is_reproducible():
     """Test that equal random states give equal co-simulations with agents."""
     system = _counting_system(3).prepare()
-    runs = [system.set_params(random_state=0).prepare().simulate(until=3, dt=1) for _ in range(2)]
+    runs = [system.set_params(random_state=0).prepare().simulate(horizon=np.arange(4.0)) for _ in range(2)]
     assert np.array_equal(runs[0].states, runs[1].states)
 
 
@@ -352,10 +354,7 @@ def test_live_parameter_reaches_partitions():
     trajectory = (
         HarvestingSystem(n_farmers=10, effort=0.05)
         .prepare()
-        .simulate(
-            until=30,
-            schedule={'harvest.effort': lambda t: 0.05 if t < 12 else 0.0},
-        )
+        .simulate(30, data={'harvest.effort': (np.array([0.0, 12.0]), np.array([0.05, 0.0]))})
     )
     stock = trajectory.get_values('land/stock.n')
     assert stock[-1] > stock[10]
@@ -385,7 +384,7 @@ def test_cosimulation_nested_system_keeps_its_metropolis_solver(temperature, ord
         ],
         random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=20)
+    trajectory = system.simulate(horizon=20)
     assert isinstance(system.solver_, CoSimulationSolver)
     assert trajectory.get_values('timer/clock.n')[-1] == pytest.approx(20.0)
     assert bool(trajectory.get_values('magnet/ring.s')[-1].mean() == 1.0) is ordered

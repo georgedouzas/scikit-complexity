@@ -19,7 +19,7 @@ def test_agent_snapshot_holds_its_agents_without_a_space():
 
 def test_trajectory_returns_an_agent_snapshot_result():
     """Test that the agents of a run of traders are a result with one id per trader."""
-    trajectory = BoltzmannWealthSystem(n_agents=5).prepare().simulate(until=1)
+    trajectory = BoltzmannWealthSystem(n_agents=5).prepare().simulate(horizon=1)
     snapshot = trajectory.get_agents('traders', 1)
     assert isinstance(snapshot, AgentSnapshotResult)
     assert snapshot.ids.tolist() == [1, 2, 3, 4, 5]

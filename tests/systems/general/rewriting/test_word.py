@@ -35,7 +35,7 @@ def test_word_is_rewritten_in_parallel():
     """Test that a word is rewritten by its productions at every step, its size growing as the Fibonacci numbers."""
     growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
     system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth])
-    trajectory = system.prepare().simulate(until=4)
+    trajectory = system.prepare().simulate(horizon=4)
     assert trajectory.get_values('algae.size').tolist() == [1.0, 2.0, 3.0, 5.0, 8.0]
 
 
@@ -43,5 +43,5 @@ def test_word_reads_modules_and_declared_names():
     """Test that a word mixes plain symbols and modules, keeping declared names of several characters whole."""
     alphabet = {'stem': 0, 'A': 1, '+': 0, '-': 0}
     word = WordElement('plant', axiom=['stem', ('A', (1.0,)), '+-'], alphabet=alphabet)
-    structure = System(elements=[word]).prepare().simulate(until=0).get_structure('plant', 0)
+    structure = System(elements=[word]).prepare().simulate(horizon=0).get_structure('plant', 0)
     assert structure.get_modules() == [('stem', ()), ('A', (1.0,)), ('+', ()), ('-', ())]

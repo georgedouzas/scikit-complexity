@@ -231,7 +231,7 @@ def test_get_declared_reads_the_order_from_the_laws():
     assert system.states_ == ('ball.x', "ball.x'")
     assert system.parameters_ == ('ball.m', 'gravity.g')
     assert system.equations_ == {'ball.x': "ball.x'", "ball.x'": '-gravity.g'}
-    trajectory = system.simulate(until=1.4, dt=0.01)
+    trajectory = system.simulate(horizon=np.arange(141) * 0.01)
     exact = 10.0 - 9.81 * trajectory.times**2 / 2
     assert trajectory.get_values('ball.x') == pytest.approx(exact, abs=1e-9)
 
@@ -239,7 +239,7 @@ def test_get_declared_reads_the_order_from_the_laws():
 def test_get_declared_starts_from_a_given_derivative():
     """The initial value of a derivative is given by its name with a prime."""
     system = System(elements=[Particle('ball')], interactions=[Gravity('gravity')]).prepare()
-    trajectory = system.simulate(until=1.0, dt=0.5, initial_state={"ball.x'": 1.5})
+    trajectory = system.prepare({"ball.x'": 1.5}).simulate(horizon=np.arange(3) * 0.5)
     assert trajectory.get_values("ball.x'")[0] == pytest.approx(1.5)
 
 
@@ -247,7 +247,7 @@ def test_get_declared_reads_a_third_order():
     """Sprott's jerk equation compiles to three first-order states, and its trajectory stays bounded."""
     system = System(elements=[Particle('ball', x=0.02)], interactions=[Jerk('jerk')]).prepare()
     assert system.states_ == ('ball.x', "ball.x'", "ball.x''")
-    assert np.abs(system.simulate(until=50.0, dt=1.0).get_values('ball.x')).max() < 10
+    assert np.abs(system.simulate(horizon=np.arange(51.0)).get_values('ball.x')).max() < 10
 
 
 def test_get_declared_reads_lags():
@@ -260,7 +260,9 @@ def test_get_declared_reads_lags():
 def test_get_declared_starts_a_derivative_from_a_value():
     """Test that a value named with a prime starts the derivative, as a ball thrown upwards at 3 m/s."""
     ball = Element('ball', values={'x': 10.0, "x'": 3.0})
-    trajectory = System(elements=[ball], interactions=[Gravity('gravity')]).prepare().simulate(until=1.0, dt=0.5)
+    trajectory = (
+        System(elements=[ball], interactions=[Gravity('gravity')]).prepare().simulate(horizon=np.arange(3) * 0.5)
+    )
     assert trajectory.get_values("ball.x'")[0] == pytest.approx(3.0)
     assert trajectory.get_values('ball.x')[-1] == pytest.approx(10.0 + 3.0 - 9.81 / 2)
 
@@ -271,7 +273,7 @@ def test_get_declared_moves_a_value_with_a_starting_velocity_and_no_law():
     system = System(elements=[ball]).prepare()
     assert system.states_ == ('ball.x', "ball.x'")
     assert system.equations_ == {'ball.x': "ball.x'", "ball.x'": '0'}
-    trajectory = system.simulate(until=2.0, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('ball.x').tolist() == pytest.approx([1.0, 4.0, 7.0])
     assert trajectory.get_values("ball.x'").tolist() == pytest.approx([3.0, 3.0, 3.0])
 
@@ -280,7 +282,7 @@ def test_get_declared_starts_past_values_from_values():
     """Test that values named with past indices start the lags, and a missing one is the value itself."""
     economy = Element('economy', values={'y': 1.0, 'y[-2]': 0.5})
     system = System(elements=[economy], interactions=[Accelerator('samuelson')]).prepare()
-    values = system.simulate(until=1, dt=1).get_values('economy.y')
+    values = system.simulate(horizon=np.arange(2.0)).get_values('economy.y')
     assert values.tolist() == pytest.approx([1.0, 1 + 1.2 * 1.0 - 0.5 * 0.5])
 
 
@@ -297,7 +299,9 @@ def test_get_declared_rejects_unread_starting_values(values, message):
 def test_get_declared_starts_the_derivative_of_every_member():
     """Test that a group of balls thrown at three speeds starts with one derivative per member."""
     balls = Element('ball', values={'x': np.zeros(3), "x'": np.array([1.0, 2.0, 3.0])}, n_members=3)
-    trajectory = System(elements=[balls], interactions=[Gravity('gravity')]).prepare().simulate(until=1.0, dt=0.5)
+    trajectory = (
+        System(elements=[balls], interactions=[Gravity('gravity')]).prepare().simulate(horizon=np.arange(3) * 0.5)
+    )
     assert trajectory.get_values("ball.x'")[0] == pytest.approx([1.0, 2.0, 3.0])
     assert trajectory.get_values('ball.x')[-1] == pytest.approx(np.array([1.0, 2.0, 3.0]) - 9.81 / 2)
 
@@ -306,7 +310,7 @@ def test_get_declared_starts_the_derivative_of_every_site():
     """Test that a string on a lattice starts with one velocity per site, and moves first by that velocity."""
     speeds = np.array([0.0, 1.0, 2.0, 1.0, 0.0])
     string = Element('string', values={'u': np.zeros(5), "u'": speeds}, space=LatticeSpace(5))
-    trajectory = System(elements=[string], interactions=[Wave('wave')]).prepare().simulate(until=0.01, dt=0.01)
+    trajectory = System(elements=[string], interactions=[Wave('wave')]).prepare().simulate(horizon=np.arange(2) * 0.01)
     assert trajectory.get_values("string.u'")[0] == pytest.approx(speeds)
     assert trajectory.get_values('string.u')[-1] == pytest.approx(0.01 * speeds, abs=1e-5)
 
@@ -328,7 +332,7 @@ def test_get_declared_reads_a_delay():
     """A state read a delay before the current time follows the delay equation."""
     system = System(elements=[Particle('ball', x=1.0)], interactions=[Feedback('feedback')]).prepare()
     assert system.equations_ == {'ball.x': '-ball.x(t - feedback.tau)'}
-    values = system.simulate(until=2.0, dt=1.0).get_values('ball.x')
+    values = system.simulate(horizon=np.arange(3.0)).get_values('ball.x')
     assert values == pytest.approx([1.0, 0.0, -0.5], abs=1e-6)
 
 
@@ -351,7 +355,7 @@ def test_get_declared_reads_a_delay_that_is_a_value_of_an_element():
     ball = Element('ball', values={'x': 1.0, 'tau': 1.0})
     system = System(elements=[ball], interactions=[ElementDelayFeedback('feedback')]).prepare()
     assert system.equations_ == {'ball.x': '-ball.x(t - ball.tau)'}
-    values = system.simulate(until=2.0, dt=1.0).get_values('ball.x')
+    values = system.simulate(horizon=np.arange(3.0)).get_values('ball.x')
     assert values == pytest.approx([1.0, 0.0, -0.5], abs=1e-6)
 
 
@@ -359,7 +363,7 @@ def test_get_declared_reads_a_delayed_derivative():
     """A derivative read a delay before the current time keeps its delay, as a driver reacts to a past speed."""
     system = System(elements=[Particle('ball')], interactions=[DelayedDamping('damping')]).prepare()
     assert system.equations_ == {'ball.x': "ball.x'", "ball.x'": "-ball.x'(t - damping.tau)"}
-    values = system.simulate(until=2.0, dt=1.0, initial_state={"ball.x'": 1.0}).get_values("ball.x'")
+    values = system.prepare({"ball.x'": 1.0}).simulate(horizon=np.arange(3.0)).get_values("ball.x'")
     assert values == pytest.approx([1.0, 0.0, -0.5], abs=1e-6)
 
 
@@ -369,7 +373,7 @@ def test_get_declared_moves_many_members():
     gas = Element('gas', values={'x': heights, 'm': 1.0}, n_members=1000)
     system = System(elements=[gas], interactions=[Gravity('gravity', target='gas')]).prepare()
     assert system.states_ == ('gas.x[i]', "gas.x'[i]")
-    last = system.simulate(until=1.0, dt=0.01).get_values('gas.x')[-1]
+    last = system.simulate(horizon=np.arange(101) * 0.01).get_values('gas.x')[-1]
     assert last == pytest.approx(heights - 9.81 / 2, rel=1e-6)
 
 
@@ -379,7 +383,7 @@ def test_get_declared_reads_values_of_an_element_without_a_subclass():
     system = System(elements=[ball], interactions=[Gravity('gravity')]).prepare()
     assert system.states_ == ('ball.x', "ball.x'")
     assert system.parameters_ == ('ball.m', 'gravity.g')
-    assert system.simulate(until=1.0, dt=0.01).get_values('ball.x')[-1] == pytest.approx(10.0 - 9.81 / 2)
+    assert system.simulate(horizon=np.arange(101) * 0.01).get_values('ball.x')[-1] == pytest.approx(10.0 - 9.81 / 2)
 
 
 def test_get_declared_rejects_a_wrong_number_of_values():
@@ -394,7 +398,7 @@ def test_get_declared_places_one_member_per_site():
     heights = np.array([1.0, 2.0, 3.0, 4.0])
     cells = Element('cells', values={'x': heights}, space=LatticeSpace((4,)))
     system = System(elements=[cells], interactions=[Gravity('gravity', target='cells')]).prepare()
-    last = system.simulate(until=1.0, dt=0.01).get_values('cells.x')[-1]
+    last = system.simulate(horizon=np.arange(101) * 0.01).get_values('cells.x')[-1]
     assert np.ravel(last) == pytest.approx(heights - 9.81 / 2, rel=1e-6)
 
 
@@ -445,7 +449,7 @@ def test_get_declared_spreads_heat_on_a_lattice():
     plate = Element('plate', values={'u': heat}, space=LatticeSpace((32,)))
     system = System(elements=[plate], interactions=[Diffusion('heat')]).prepare()
     assert system.equations_ == {'plate.u[i]': 'heat.D*laplacian(plate.u[i])'}
-    last = system.simulate(until=0.5, dt=0.01).get_values('plate.u')[-1]
+    last = system.simulate(horizon=np.arange(51) * 0.01).get_values('plate.u')[-1]
     exact = ive(np.abs(np.arange(32) - 16), 2 * 0.5)
     assert last == pytest.approx(exact, abs=1e-6)
 
@@ -458,7 +462,7 @@ def test_get_declared_spreads_heat_on_a_mesh():
         heat = np.cos(np.pi * grid.p[0]) * np.cos(np.pi * grid.p[1])
         plate = Element('plate', values={'u': heat}, space=CellComplexSpace(points=grid.p, cells=grid.t))
         system = System(elements=[plate], interactions=[Diffusion('heat', D=0.1)]).prepare()
-        last = system.simulate(until=0.5, dt=0.005).get_values('plate.u')[-1]
+        last = system.simulate(horizon=np.arange(101) * 0.005).get_values('plate.u')[-1]
         errors.append(np.abs(last - heat * np.exp(-2 * np.pi**2 * 0.1 * 0.5)).max())
     assert errors[1] < 0.01
     assert errors[0] / errors[1] > 3.0
@@ -470,7 +474,7 @@ def test_get_declared_sums_over_network_neighbours():
     start = np.array([1.0, 0.0, 0.0, 0.0])
     nodes = Element('nodes', values={'x': start}, space=NetworkSpace(graph))
     system = System(elements=[nodes], interactions=[Consensus('consensus')]).prepare()
-    last = system.simulate(until=0.5, dt=0.01).get_values('nodes.x')[-1]
+    last = system.simulate(horizon=np.arange(51) * 0.01).get_values('nodes.x')[-1]
     exact = expm(-nx.laplacian_matrix(graph).toarray() * 0.5) @ start
     assert last == pytest.approx(exact, abs=1e-6)
 
@@ -567,7 +571,7 @@ def test_get_declared_reads_the_order_of_a_state_from_the_derivatives_of_a_const
     loop = Element('loop', values={'q': 1.0, "q'": -0.25})
     system = System(elements=[loop], interactions=[Loop('kvl')]).prepare()
     assert system.states_ == ('loop.q', "loop.q'")
-    trajectory = system.simulate(until=5.0, dt=0.5)
+    trajectory = system.simulate(horizon=np.arange(11) * 0.5)
     frequency = np.sqrt(4 - 1 / 16)
     expected = np.exp(-trajectory.times / 4) * np.cos(frequency * trajectory.times)
     assert trajectory.get_values('loop.q') == pytest.approx(expected, abs=1e-3)
@@ -587,7 +591,7 @@ def test_get_declared_balances_the_currents_of_three_resistors():
     ]
     system = System(elements=nodes + branches, interactions=interactions).prepare()
     assert set(system.states_) == {'n.v', 'a1.v', 'a2.v', 'g.v', 's1.i', 's2.i', 'earth.i'}
-    trajectory = system.simulate(until=3.0, dt=0.5)
+    trajectory = system.simulate(horizon=np.arange(7) * 0.5)
     v = {name: trajectory.get_values(f'{name}.v') for name in ('n', 'a1', 'a2', 'g')}
     into_node = (v['a1'] - v['n']) / 1.0 + (v['a2'] - v['n']) / 2.0 + (v['g'] - v['n']) / 4.0
     assert np.abs(into_node).max() < 1e-9
@@ -613,7 +617,7 @@ def test_get_declared_reads_a_value_named_after_an_axis_as_a_position():
     """Test that walkers whose value `x` names the axis of a line diffuse with `msd = 2 D t`."""
     walkers = Element('walkers', values={'x': 0.0}, n_members=400, space=ContinuousSpace(n_dim=1))
     system = System(elements=[walkers], interactions=[Walk('walk', D=0.5)], random_state=0).prepare()
-    trajectory = system.simulate(until=20.0, dt=0.1)
+    trajectory = system.simulate(horizon=np.arange(201) * 0.1)
     assert displacement(trajectory, dt=0.1).diffusion == pytest.approx(0.5, rel=0.15)
 
 
@@ -633,7 +637,9 @@ def test_get_declared_keeps_one_walker_with_a_vector_position_of_one_component_i
     walker = Element('walker', values={'x': [0.25]}, space=space)
     system = System(elements=[walker], interactions=[drift], space=space).prepare()
     assert system.states_ == ('walker.x[i, 0]',)
-    assert system.simulate(until=1.0, dt=0.5).get_values('walker.x').ravel()[-1] == pytest.approx(end, abs=1e-3)
+    assert system.simulate(horizon=np.arange(3) * 0.5).get_values('walker.x').ravel()[-1] == pytest.approx(
+        end, abs=1e-3,
+    )
 
 
 class Growth(Interaction):
@@ -662,7 +668,7 @@ def test_get_declared_records_the_values_of_a_growing_network():
     nodes = Element('nodes', values={'k': degrees}, space=NetworkSpace(graph))
     system = System(elements=[nodes], interactions=[Growth('growth')], random_state=0).prepare()
     assert system.states_ == ('nodes.k[i]',)
-    recorded = system.simulate(until=4, dt=1).get_values('nodes.k')
+    recorded = system.simulate(horizon=np.arange(5.0)).get_values('nodes.k')
     assert [int(np.count_nonzero(~np.isnan(frame))) for frame in recorded] == [5, 6, 7, 8, 9]
     assert recorded[:, :5] == pytest.approx(np.tile(degrees, (5, 1)))
 
@@ -679,7 +685,7 @@ def test_get_declared_gives_new_members_the_default_of_their_class():
     """Test that a member added to a group takes the default of its class, not the value of the first member."""
     nodes = SpeciesElement('nodes', x=np.array([2.0, 3.0, 4.0]), space=NetworkSpace(nx.path_graph(3)))
     system = System(elements=[nodes], interactions=[Growth('growth')], random_state=0).prepare()
-    recorded = system.simulate(until=2, dt=1).get_values('nodes.x')
+    recorded = system.simulate(horizon=np.arange(3.0)).get_values('nodes.x')
     assert recorded[-1][:5] == pytest.approx([2.0, 3.0, 4.0, 0.5, 0.5])
 
 
@@ -723,7 +729,7 @@ def test_get_declared_reads_an_int_as_an_integer():
     counter = Element('counter', values={'n': 0})
     system = System(elements=[counter], interactions=[Count('count')])
     assert system.get_tags().system_tags.domains == {'integer'}
-    assert system.prepare().simulate(until=3, dt=1).get_values('counter.n') == pytest.approx([0, 1, 2, 3])
+    assert system.prepare().simulate(horizon=np.arange(4.0)).get_values('counter.n') == pytest.approx([0, 1, 2, 3])
 
 
 class Julia(Interaction):
@@ -749,7 +755,7 @@ def test_get_declared_maps_a_complex_value():
     expected = [0.1 + 0.1j]
     for _ in range(3):
         expected.append(expected[-1] ** 2 - 0.4 + 0.6j)
-    assert system.simulate(until=3, dt=1).get_values('point.z') == pytest.approx(expected)
+    assert system.simulate(horizon=np.arange(4.0)).get_values('point.z') == pytest.approx(expected)
 
 
 class WandererView(AgentViewProtocol, Protocol):
@@ -783,14 +789,14 @@ def test_get_declared_makes_every_value_of_an_agent_group_a_state():
     walkers = Element('walkers', values={'x': 0.0, 'speed': [2.0, 4.0, 6.0]}, n_members=3)
     system = System(elements=[walkers], interactions=[Wander('wander')]).prepare()
     assert system.states_ == ('walkers.x', 'walkers.speed')
-    trajectory = system.simulate(until=3)
+    trajectory = system.simulate(horizon=3)
     assert trajectory.get_values('walkers.count').tolist() == [3.0, 3.0, 2.0, 1.0]
 
 
 def test_get_declared_lets_agents_hold_a_value_named_kind():
     """Test that agents may hold a value named `kind`, such as the group of a resident of Schelling's city."""
     walkers = Element('walkers', values={'x': 0.0, 'speed': [2.0, 4.0, 6.0], 'kind': [1, 2, 3]}, n_members=3)
-    trajectory = System(elements=[walkers], interactions=[Wander('wander')]).prepare().simulate(until=3)
+    trajectory = System(elements=[walkers], interactions=[Wander('wander')]).prepare().simulate(horizon=3)
     assert trajectory.get_values('walkers.count').tolist() == [3.0, 3.0, 2.0, 1.0]
 
 
@@ -806,7 +812,7 @@ def test_get_declared_reads_the_kind_of_a_value_annotated_as_object_from_the_val
     """Test that complex points of an element class whose argument is annotated `object` are complex states."""
     points = Points('point', z=np.array([0.1 + 0.1j, 0.2 - 0.1j]), n_members=2)
     system = System(elements=[points], interactions=[Julia('julia', target='point', c=0.0)]).prepare()
-    assert system.simulate(until=1, dt=1).get_values('point.z')[-1] == pytest.approx([0.02j, 0.03 - 0.04j])
+    assert system.simulate(horizon=np.arange(2.0)).get_values('point.z')[-1] == pytest.approx([0.02j, 0.03 - 0.04j])
 
 
 class Drift(Interaction):
@@ -827,7 +833,7 @@ def test_get_declared_reads_the_step_of_a_position_as_its_velocity():
     """Test that the value `v` a map adds to a position `x` at every step is the velocity of the walkers."""
     walkers = Element('walkers', values={'x': 0.0, 'v': [1.0, -1.0, 2.0]}, n_members=3, space=ContinuousSpace(n_dim=1))
     system = System(elements=[walkers], interactions=[Drift('drift')]).prepare()
-    trajectory = system.simulate(until=2, dt=1)
+    trajectory = system.simulate(horizon=np.arange(3.0))
     assert alignment(trajectory, kind='mean-vector').order == pytest.approx([1 / 3] * 3)
 
 
@@ -850,7 +856,7 @@ def test_get_declared_holds_a_value_a_controller_sets_after_every_step():
     """Test that a value of a plain element that a controller sets after every step holds within the step."""
     cart = Element('cart', values={'x': 0.0, 'force': 0.0})
     system = System(elements=[cart], interactions=[Brake('brake')]).prepare()
-    trajectory = system.simulate(until=1.0, dt=0.5, initial_state={"cart.x'": 1.0})
+    trajectory = system.prepare({"cart.x'": 1.0}).simulate(horizon=np.arange(3) * 0.5)
     assert 'cart.force' in system.states_
     assert system.equations_['cart.force'] == '0'
     assert trajectory.get_values('cart.force')[1:] == pytest.approx(-2 * trajectory.get_values("cart.x'")[1:])
@@ -888,7 +894,7 @@ def test_get_declared_puts_one_member_on_every_edge():
     links = Element('links', values={'w': np.array([2.0, 0.5])}, space=space, on='edges')
     system = System(elements=[nodes, links], interactions=[WeightedExchange('exchange')]).prepare()
     assert 'links.w[i]' in system.parameters_
-    last = system.simulate(until=0.5, dt=0.01).get_values('nodes.x')[-1]
+    last = system.simulate(horizon=np.arange(51) * 0.01).get_values('nodes.x')[-1]
     nx.set_edge_attributes(graph, {(0, 1): 2.0, (1, 2): 0.5}, 'w')
     laplacian = nx.laplacian_matrix(graph, weight='w').toarray()
     assert last == pytest.approx(expm(-laplacian * 0.5) @ np.array([1.0, 0.0, 0.0]), abs=1e-6)
@@ -937,7 +943,7 @@ class Percolation(Interaction):
 def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     """Test that signed links on the edges, regulated along the hyperedges, run triadic percolation step for step."""
     ready = TriadicPercolationSystem(n_nodes=500, p=0.5, random_state=0).prepare().system_
-    expected = ready.set_params(random_state=0).prepare().simulate(until=10).get_values('nodes.active')
+    expected = ready.set_params(random_state=0).prepare().simulate(horizon=10).get_values('nodes.active')
     space, signs = ready.elements[0].space, ready.elements[1].sign
     nodes = Element('nodes', values={'active': 1}, space=space)
     links = Element('links', values={'active': 1, 'sign': signs}, space=space, on='edges')
@@ -946,7 +952,7 @@ def test_get_declared_gives_the_signed_links_of_triadic_percolation():
         interactions=[Regulation('regulation', p=0.5), Percolation('percolation')],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=10)
+    trajectory = system.prepare().simulate(horizon=10)
     np.testing.assert_array_equal(trajectory.get_values('nodes.active'), expected)
 
 
@@ -978,7 +984,7 @@ def test_get_declared_puts_one_member_on_every_hyperedge():
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     groups = Element('groups', values={'k': 2.0}, space=space, on='hyperedges')
     system = System(elements=[nodes, groups], interactions=[Majority('majority')]).prepare()
-    last = system.simulate(until=0.5, dt=0.01).get_values('nodes.x')[-1]
+    last = system.simulate(horizon=np.arange(51) * 0.01).get_values('nodes.x')[-1]
     assert last == pytest.approx([1.0 + 2.0 * np.exp(-1.0), 1.0 - np.exp(-1.0), 1.0 - np.exp(-1.0), 5.0], abs=1e-5)
 
 
@@ -1005,7 +1011,7 @@ def _run_field(name: str) -> np.ndarray:
     values = WAVE - WAVE[::-1] if 'symmetry' in settings else WAVE
     rod = Element('rod', values={'u': values}, space=LatticeSpace(SITES, spacing=0.5, **settings))
     system = System(elements=[rod], interactions=[Transport('transport', flux=flux)], solver=solver).prepare()
-    return system.simulate(until=0.5, dt=0.25).get_values('rod.u')
+    return system.simulate(horizon=np.arange(3) * 0.25).get_values('rod.u')
 
 
 @pytest.mark.parametrize('name', ['zero-flux', 'periodic', 'spectral', 'finite-volume', 'godunov'])
@@ -1048,7 +1054,7 @@ def test_field_on_a_mesh_holds_its_fixed_edges():
     edge = ('fixed', lambda x, y: x + y)
     rod = Element('rod', values={'u': 0.0}, space=CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': edge}))
     system = System(elements=[rod], interactions=[Transport('transport')], solver=SplitSolver(dt=0.05)).prepare()
-    values = system.simulate(until=0.5, dt=0.25).get_values('rod.u')
+    values = system.simulate(horizon=np.arange(3) * 0.25).get_values('rod.u')
     plane = grid.p[0] + grid.p[1]
     boundary = grid.boundary_nodes()
     inside = np.setdiff1d(np.arange(plane.size), boundary)
@@ -1090,7 +1096,7 @@ def test_get_declared_reads_the_quantity_of_a_value():
     """A value annotated with a quantity is checked by the conservation monitor, and only flows may change it."""
     monitor = ConservationObserver()
     system = System(elements=[Reserve('reserve')], interactions=[Extraction('extraction')]).prepare()
-    trajectory = system.simulate(until=2.0, dt=1.0, observers=[monitor])
+    trajectory = system.simulate(observers=[monitor], horizon=np.arange(3.0))
     assert monitor.totals_['energy'] == pytest.approx(10.0 * np.exp(-1.0), rel=1e-4)
     assert trajectory.get_values('reserve.extracted')[-1] == pytest.approx(5.0 * np.exp(-1.0), rel=1e-4)
     burning = System(elements=[Reserve('reserve')], interactions=[Extraction('extraction', flow=False)])
@@ -1135,7 +1141,7 @@ def test_get_declared_reads_a_member_of_another_group_and_clears_it_when_removed
     workers = Worker('workers', employer=np.array([0, 1, -1, 0]), n_members=4)
     firms = Element('firms', values={'wage': [1.0, 2.0]}, n_members=2)
     system = System(elements=[firms, workers], interactions=[Closing('closing')], random_state=0).prepare()
-    trajectory = system.simulate(until=1)
+    trajectory = system.simulate(horizon=1)
     first, second = trajectory.get_agents('firms', 0).ids.tolist()
     assert trajectory.get_agents('workers', 0).values['employer'].tolist() == [first, second, -1, first]
     assert trajectory.get_agents('workers', 1).values['employer'].tolist() == [-1, second, -1, -1]
@@ -1167,7 +1173,7 @@ def test_get_declared_keeps_a_value_a_local_rule_reads():
     cells = Element('cells', values=values, space=LatticeSpace(5))
     system = System(elements=[cells], interactions=[Spread('spread')]).prepare()
     assert system.states_ == ('cells.s[i]', 'cells.gate[i]')
-    signal = system.simulate(until=2).get_values('cells.s')
+    signal = system.simulate(horizon=2).get_values('cells.s')
     assert signal.tolist() == [[0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 1.0, 0.0, 1.0]]
 
 
@@ -1193,7 +1199,7 @@ def test_get_declared_reads_a_matrix_value_as_a_matrix_state(members):
     system = System(elements=[shape], interactions=[Relaxation('relaxation')]).prepare()
     suffix = '[i]' if members else ''
     assert system.states_ == tuple(f'shape.S_{name}{suffix}' for name in ('xx', 'xy', 'yx', 'yy'))
-    final = system.simulate(until=1.0, dt=0.5).get_values('shape.S')[-1]
+    final = system.simulate(horizon=np.arange(3) * 0.5).get_values('shape.S')[-1]
     assert np.reshape(final, (-1, 4)) == pytest.approx(
         np.tile(start.ravel() * np.exp(-1.0), (3 if members else 1, 1)),
         rel=1e-4,
@@ -1214,7 +1220,7 @@ class Body(Element):
 def test_get_declared_keeps_the_drawing_of_the_class(size):
     """Test that a plain element, alone or in a group, is drawn as the `_visual` of its class says."""
     system = System(elements=[Body('body', n_members=size)], interactions=[Gravity('gravity', target='body')]).prepare()
-    problem = system.simulate(until=0.1, dt=0.1).problem
+    problem = system.simulate(horizon=np.arange(2) * 0.1).problem
     assert problem.elements[0].visual == Body._visual
 
 
@@ -1254,7 +1260,7 @@ def test_get_declared_reads_the_second_derivative_of_a_vector(members, start, na
     ball = Element('ball', values={'x': np.array(start)}, **members)
     system = System(elements=[ball], interactions=[Spring('spring')]).prepare()
     assert system.states_ == names
-    final = system.simulate(until=np.pi, dt=np.pi / 2).get_values('ball.x')[-1]
+    final = system.simulate(horizon=np.arange(0.0, np.pi + np.pi / 2 / 2, np.pi / 2)).get_values('ball.x')[-1]
     assert np.ravel(final) == pytest.approx(-np.ravel(start), abs=1e-5)
 
 
@@ -1270,7 +1276,7 @@ def test_get_declared_accepts_an_array_for_a_hint_of_several_types():
     """Test that a value hinted as `float | Sequence[float]` takes an array of real values, one per member."""
     system = System(elements=[Charges('charges', q=np.array([1.0, -2.0, 0.5]), n_members=3)]).prepare()
     assert system.parameters_ == ('charges.q[i]',)
-    assert system.simulate(until=0).get_values('charges.q')[0] == pytest.approx([1.0, -2.0, 0.5])
+    assert system.simulate(horizon=0).get_values('charges.q')[0] == pytest.approx([1.0, -2.0, 0.5])
 
 
 class Rotor(Element):
@@ -1305,7 +1311,7 @@ class Spin(Interaction):
 def test_get_declared_wraps_a_periodic_value_and_reads_it_as_a_phase():
     """Test that an angle with a period comes back within one period and is the phase the alignment reads."""
     rotors = Rotor('rotors', theta=np.array([0.0, 0.0]), n_members=2)
-    trajectory = System(elements=[rotors], interactions=[Spin('spin')]).prepare().simulate(until=4.0, dt=1.0)
+    trajectory = System(elements=[rotors], interactions=[Spin('spin')]).prepare().simulate(horizon=np.arange(5.0))
     assert trajectory.get_values('rotors.theta')[-1] == pytest.approx([4.0 - 2 * np.pi] * 2)
     assert [element.roles for element in trajectory.problem.elements] == [{'theta': 'phase'}]
     assert alignment(trajectory).order == pytest.approx(np.ones(5))
@@ -1314,7 +1320,7 @@ def test_get_declared_wraps_a_periodic_value_and_reads_it_as_a_phase():
 def test_get_declared_reads_a_periodic_value_of_a_mover_as_a_heading():
     """Test that the angle of an element with a position in a space is its heading."""
     rotors = Rotor('rotors', n_members=2, space=ContinuousSpace(n_dim=1), values={'x': np.array([[0.0], [1.0]])})
-    trajectory = System(elements=[rotors], interactions=[Spin('spin')]).prepare().simulate(until=1.0)
+    trajectory = System(elements=[rotors], interactions=[Spin('spin')]).prepare().simulate(horizon=1.0)
     assert trajectory.problem.elements[0].roles == {'theta': 'direction', 'x': 'position'}
 
 
@@ -1338,7 +1344,7 @@ def test_get_declared_keeps_the_past_values_neighbours_read_from_each_member():
     """Test that past values read through neighbours are kept, and start at the value of each member."""
     line = {'space': ContinuousSpace(n_dim=1), 'values': {'x': np.array([[0.0], [1.0], [2.0]])}}
     rotors = Rotor('rotors', theta=np.array([0.1, 0.2, 0.3]), n_members=3, **line)
-    trajectory = System(elements=[rotors], interactions=[Echo('echo')]).prepare().simulate(until=1)
+    trajectory = System(elements=[rotors], interactions=[Echo('echo')]).prepare().simulate(horizon=1)
     assert trajectory.get_values('rotors.theta')[-1] == pytest.approx([0.02, 0.04, 0.02])
 
 
@@ -1383,7 +1389,7 @@ def test_a_rule_of_the_system_reads_the_typed_agents_of_a_group_it_binds():
     """Test that a group read only by a rule of the system is agents, seen through the view of its element class."""
     counters = CounterElement('counters', count=np.array([0.0, 5.0]), n_members=2)
     system = System(elements=[counters], interactions=[TallyInteraction('tally')], random_state=0).prepare()
-    trajectory = system.simulate(until=3)
+    trajectory = system.simulate(horizon=3)
     assert trajectory.get_agents('counters', 3).values['count'].tolist() == [3.0, 8.0]
 
 
@@ -1411,7 +1417,7 @@ def test_a_group_with_no_values_runs_its_agent_rules():
     workers = Element('workers', n_members=3)
     counters = CounterElement('counters', n_members=2)
     system = System(elements=[workers, counters], interactions=[WorkInteraction('work')], random_state=0).prepare()
-    trajectory = system.simulate(until=2)
+    trajectory = system.simulate(horizon=2)
     assert len(trajectory.get_agents('workers', 2).ids) == 3
     assert trajectory.get_agents('counters', 2).values['count'].tolist() == [6.0, 6.0]
 
@@ -1444,10 +1450,7 @@ def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
     trajectory = (
         System(elements=[goods, functions], interactions=[Combination('combination')], random_state=0)
         .prepare()
-        .simulate(
-            until=4,
-            dt=1,
-        )
+        .simulate(horizon=np.arange(5.0))
     )
     assert trajectory.get_values('goods._active').sum(axis=1).tolist() == [3, 4, 5, 6, 7]
     assert trajectory.get_values('functions._active').sum(axis=1).tolist() == [0, 1, 2, 3, 4]
@@ -1483,7 +1486,7 @@ def test_law_reading_an_observable_changes_a_plain_value():
         .prepare()
     )
     assert 'peak.high' in system.states_
-    trajectory = system.simulate(until=4)
+    trajectory = system.simulate(horizon=4)
     assert trajectory.get_values('peak.high').tolist() == [0.0, 0.0, 3.0, 3.0, 3.0]
 
 
@@ -1505,20 +1508,20 @@ def test_members_start_at_points_drawn_inside_the_regions_their_value_names():
     names = ['west'] * 10 + ['east'] * 20
     system = _residents(names).prepare()
     first, second = (
-        system.set_params(random_state=0).prepare().simulate(until=1).get_agents('residents', 0) for _ in range(2)
+        system.set_params(random_state=0).prepare().simulate(horizon=1).get_agents('residents', 0) for _ in range(2)
     )
     x = first.locations[:, 0]
     assert (x[:10] <= 2.0).all()
     assert (x[10:] >= 8.0).all()
     np.testing.assert_array_equal(first.locations, second.locations)
-    other = system.set_params(random_state=1).prepare().simulate(until=1).get_agents('residents', 0).locations
+    other = system.set_params(random_state=1).prepare().simulate(horizon=1).get_agents('residents', 0).locations
     assert not np.array_equal(first.locations, other)
 
 
 def test_members_share_one_region_their_value_names():
     """Test that one name of a region places every resident inside it."""
     locations = (
-        _residents('east').set_params(random_state=0).prepare().simulate(until=1).get_agents('residents', 0).locations
+        _residents('east').set_params(random_state=0).prepare().simulate(horizon=1).get_agents('residents', 0).locations
     )
     assert (locations[:, 0] >= 8.0).all()
 
@@ -1546,7 +1549,7 @@ def test_the_past_value_of_a_delayed_value_is_its_history_before_the_start(histo
         laws=lambda s: [RateLaw(s.target.I.diff(s.t), -s.target.I + s.target.I(t=s.t - 1.0))],
     )
     system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RungeKuttaSolver(dt=0.01))
-    assert system.prepare().simulate(until=1.0).get_values('flu.I')[-1] == pytest.approx(expected, rel=1e-6)
+    assert system.prepare().simulate(horizon=1.0).get_values('flu.I')[-1] == pytest.approx(expected, rel=1e-6)
 
 
 def test_the_history_of_a_delayed_value_may_be_a_function_of_time():
@@ -1558,7 +1561,7 @@ def test_the_history_of_a_delayed_value_may_be_a_function_of_time():
         laws=lambda s: [RateLaw(s.target.I.diff(s.t), s.target.I(t=s.t - 1.0))],
     )
     system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RungeKuttaSolver(dt=0.01))
-    assert system.prepare().simulate(until=1.0).get_values('flu.I')[-1] == pytest.approx(0.015, rel=1e-6)
+    assert system.prepare().simulate(horizon=1.0).get_values('flu.I')[-1] == pytest.approx(0.015, rel=1e-6)
 
 
 def test_a_past_value_of_a_value_read_without_delay_is_refused():
@@ -1587,7 +1590,7 @@ def test_agents_change_their_velocity_named_with_a_prime():
     flight = Interaction('flight', roles={'target': 'birds'}, laws=lambda s: [UpdateLaw(s.target, _fly)])
     system = System(elements=[birds], interactions=[flight]).prepare()
     assert system.states_ == ('birds.x', 'birds.y', "birds.x'", "birds.y'")
-    trajectory = system.simulate(until=3)
+    trajectory = system.simulate(horizon=3)
     np.testing.assert_allclose(trajectory.agents[-1]['birds'].locations[:, 0], [1.875, 2.875])
     np.testing.assert_allclose(alignment(trajectory).vectors[-1], [[0.125, 0.0], [0.125, 0.0]])
 
@@ -1608,7 +1611,7 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
     )
     system = System(elements=[cells, links], interactions=[flow], solver=RungeKuttaSolver(dt=0.001)).prepare()
     assert 'links.w[i]' in system.parameters_
-    last = system.simulate(until=0.1).get_values('cells.x')[-1]
+    last = system.simulate(horizon=0.1).get_values('cells.x')[-1]
     exact = expm(np.array([[0.0, 0.0, 3.0], [0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]) * 0.1) @ [1.0, 0.0, 0.0]
     np.testing.assert_allclose(last, exact, rtol=1e-6)
 
@@ -1629,7 +1632,7 @@ def test_a_single_element_keeps_its_vector_value_over_the_default_of_its_class()
         interactions=[drift],
         solver=RungeKuttaSolver(dt=0.5),
     )
-    assert system.prepare().simulate(until=1.0).get_values('probe.x')[0].tolist() == [3.0, 4.0]
+    assert system.prepare().simulate(horizon=1.0).get_values('probe.x')[0].tolist() == [3.0, 4.0]
 
 
 def _mark(agent, system):
@@ -1660,7 +1663,7 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
         interactions=[marking],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=2)
+    trajectory = system.prepare().simulate(horizon=2)
     assert [name for name in trajectory.problem.states.names if name.startswith('field/')] == ['field/ground.level']
     assert 'field/ground.rate' in trajectory.problem.parameters.names
     assert float(np.sum(trajectory.get_values('field/ground.level')[-1])) > 0
@@ -1703,7 +1706,7 @@ def test_rate_laws_of_one_order_on_one_state_add_up():
     gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
     lift = Interaction('lift', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 9.81)])
     system = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity, lift]).prepare()
-    assert system.simulate(until=1.0, dt=1.0).get_values('ball.x').tolist() == pytest.approx([10.0, 10.0])
+    assert system.simulate(horizon=np.arange(2.0)).get_values('ball.x').tolist() == pytest.approx([10.0, 10.0])
 
 
 def test_get_declared_reads_an_array_of_tuples_as_a_state_of_objects():
@@ -1774,5 +1777,5 @@ def test_get_declared_keeps_an_element_without_space_single_beside_a_fixed_netwo
 def test_a_region_on_a_lattice_is_an_ordinary_value():
     """Test that a value named `region` on the cells of a lattice is a value of every cell, not a start region."""
     cells = Element('cells', values={'region': np.arange(4.0)}, space=LatticeSpace((2, 2)))
-    trajectory = System(elements=[cells]).prepare().simulate(until=1)
+    trajectory = System(elements=[cells]).prepare().simulate(horizon=1)
     assert trajectory.get_values('cells.region')[0].tolist() == [0.0, 1.0, 2.0, 3.0]

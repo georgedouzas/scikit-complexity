@@ -716,6 +716,8 @@ class RiceMillingSystem(BaseSystem):
     tonnes per month, over months.
     The observables of the system are `mill.procurement`, `mill.indicated_milling`, and `mill.milling`.
 
+    `simulate()` runs to time 120 in frames 0.25 apart by default.
+
     Args:
         harvest:
             The mean paddy procurement in tonnes per month.
@@ -741,17 +743,21 @@ class RiceMillingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -776,6 +782,8 @@ class RiceMillingSystem(BaseSystem):
         1500.0
     """
 
+    _horizon = np.arange(481) * 0.25
+
     _topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
@@ -789,14 +797,15 @@ class RiceMillingSystem(BaseSystem):
         expansion_time: float = 12.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 120.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (
             Observable('mill.procurement', partial(_observe, RiceMillInteraction._get_procurement, 'mill')),
             Observable('mill.indicated_milling', partial(_observe, RiceMillInteraction._get_indicated_milling, 'mill')),
             Observable('mill.milling', partial(_observe, RiceMillInteraction._get_milling, 'mill')),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -805,10 +814,11 @@ class RiceMillingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -861,6 +871,8 @@ class SolidWasteSystem(BaseSystem):
     `city.landfilling`, `city.dumping`, `city.recycled_sales`, and `city.compost_sales` per year, over years. The
     observables of the system are `city.generation`, `city.collection`, and `city.acceptance`.
 
+    `simulate()` runs to time 40 in frames 0.1 apart by default.
+
     Args:
         population:
             The initial population.
@@ -886,17 +898,21 @@ class SolidWasteSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -921,6 +937,8 @@ class SolidWasteSystem(BaseSystem):
         1000000.0
     """
 
+    _horizon = np.arange(401) * 0.1
+
     _topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
@@ -934,14 +952,15 @@ class SolidWasteSystem(BaseSystem):
         landfill_capacity: float = 2e6,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (
             Observable('city.generation', partial(_observe, WasteSystemInteraction._get_generation, 'city')),
             Observable('city.collection', partial(_observe, WasteSystemInteraction._get_collection, 'city')),
             Observable('city.acceptance', partial(_observe, WasteSystemInteraction._get_acceptance, 'city')),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -950,10 +969,11 @@ class SolidWasteSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1000,6 +1020,8 @@ class FoodReliefSystem(BaseSystem):
     `relief.shipping`, `relief.arrivals`, and `relief.distribution` in tonnes per day, over days. The observables of the
     system are `relief.need` and `relief.shipments`.
 
+    `simulate()` runs to time 120 in frames 0.5 apart by default.
+
     Args:
         affected:
             The number of people in need after the disaster.
@@ -1025,17 +1047,21 @@ class FoodReliefSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1060,6 +1086,8 @@ class FoodReliefSystem(BaseSystem):
         7.0
     """
 
+    _horizon = np.arange(241) * 0.5
+
     _topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
@@ -1073,13 +1101,14 @@ class FoodReliefSystem(BaseSystem):
         stock_time: float = 7.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 120.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (
             Observable('relief.need', partial(_observe, ReliefPipelineInteraction._need, 'relief')),
             Observable('relief.shipments', partial(_observe, ReliefPipelineInteraction._get_shipments, 'relief')),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1088,10 +1117,11 @@ class FoodReliefSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1137,6 +1167,8 @@ class IrrigationSystem(BaseSystem):
     `scheme.groundwater_pumping`, `scheme.crop_water`, `scheme.deep_percolation`, and `scheme.baseflow` per day,
     over days. The observables of the system are `scheme.demand`, `scheme.release`, and `scheme.pumping`.
 
+    `simulate()` runs to time 730 in frames 1 apart by default.
+
     Args:
         river_inflow:
             The mean river inflow to the reservoir, per day.
@@ -1162,17 +1194,21 @@ class IrrigationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1197,6 +1233,8 @@ class IrrigationSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(731.0)
+
     _topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
 
     def __init__(
@@ -1210,8 +1248,6 @@ class IrrigationSystem(BaseSystem):
         pump_capacity: float = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 730.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (
             Observable('scheme.demand', partial(_observe, IrrigationSchemeInteraction._get_demand, 'scheme')),
             Observable(
@@ -1221,6 +1257,9 @@ class IrrigationSystem(BaseSystem):
             Observable('scheme.pumping', partial(_observe, IrrigationSchemeInteraction._get_pumping, 'scheme')),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1229,10 +1268,11 @@ class IrrigationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

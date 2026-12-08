@@ -103,7 +103,7 @@ def test_shared_process_keeps_difference(backend, method):
         backend=backend(),
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=5, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(51) * 0.1)
     np.testing.assert_array_equal(trajectory.get_values('pair.x'), trajectory.get_values('pair.y'))
     assert np.corrcoef(trajectory.get_values('pair.x'), trajectory.get_values('pair.y'))[0, 1] == pytest.approx(1.0)
 
@@ -112,7 +112,9 @@ def test_shared_process_keeps_difference(backend, method):
 def test_correlated_increments_reproduce_covariance(backend):
     """Test that the frame increments of two states driven by Wiener processes have its covariance within 0.1."""
     covariance = [[1.0, 0.6], [0.6, 2.0]]
-    trajectory = _correlated(covariance, backend()).set_params(random_state=0).prepare().simulate(until=10_000, dt=1.0)
+    trajectory = (
+        _correlated(covariance, backend()).set_params(random_state=0).prepare().simulate(horizon=np.arange(10001.0))
+    )
     increments = np.diff(np.stack([trajectory.get_values('a.n'), trajectory.get_values('b.n')]), axis=1)
     np.testing.assert_allclose(np.cov(increments), covariance, atol=0.1)
 
@@ -135,7 +137,7 @@ def test_shared_stratonovich_process_has_exact_mean():
         solver=SDESolver(dt=0.01),
         random_state=0,
     )
-    state = system.prepare().simulate(until=1, dt=1.0).states[-1]
+    state = system.prepare().simulate(horizon=np.arange(2.0)).states[-1]
     totals = state[:4000] + state[4000:]
     error = totals.std() / math.sqrt(totals.size)
     assert abs(totals.mean() - 1.5 * math.exp(sigma**2 / 2)) < 2 * error

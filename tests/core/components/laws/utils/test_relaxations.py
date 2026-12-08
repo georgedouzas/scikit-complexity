@@ -35,7 +35,7 @@ def _run(label, space, laws, until):
     """Return the run of one value at every site of a space under the laws of one interaction."""
     rule = Interaction('laws', roles={'target': label}, laws=laws)
     system = System(elements=[Element(label, values={VALUES[label]: 0.0}, space=space)], interactions=[rule])
-    return system.prepare().simulate(until=until, dt=1)
+    return system.prepare().simulate(horizon=np.arange(0.0, until + 1 / 2, 1))
 
 
 def test_relax_keeps_its_rules_drive_and_settings():
@@ -121,7 +121,7 @@ def test_relax_records_the_profile_of_a_single_toppling():
     rule = Interaction('laws', roles={'target': 'pile'}, laws=laws)
     space = LatticeSpace((3, 3), boundary='fixed')
     system = System(elements=[Element('pile', values={'height': heights}, space=space)], interactions=[rule])
-    (record,) = system.prepare().simulate(until=1, dt=1).events
+    (record,) = system.prepare().simulate(horizon=np.arange(2.0)).events
     assert (record.size, record.duration, record.profile) == (1, 1, (1,))
 
 

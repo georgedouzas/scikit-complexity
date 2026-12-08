@@ -52,7 +52,7 @@ def _densities(encounter, until, initial=(0.2, 0.3, 0.5)):
         interactions=[encounter],
         space=LatticeSpace(CLASSES, boundary='fixed'),
     )
-    trajectory = system.prepare().simulate(until=until, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5))
     return np.asarray(trajectory.times), trajectory.get_values('candidates.x')
 
 
@@ -140,7 +140,9 @@ def test_linear_encounter_erases_polarization_at_the_rate_of_the_noise() -> None
     gas = NonnegativeElement('gas', x=start, space=space)
     diffusion = EncounterInteraction('noise', candidate='gas', rate=lambda _: 2.0, kernel=lambda _: noise.T)
     trajectory = (
-        System(elements=[gas], interactions=[diffusion], solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(until=1.0)
+        System(elements=[gas], interactions=[diffusion], solver=RungeKuttaSolver(dt=0.01))
+        .prepare()
+        .simulate(horizon=np.arange(101) * 0.01)
     )
     values = np.asarray(trajectory.get_values('gas.x')).reshape(-1, 3, 32)
     assert np.abs(values[-1].sum(axis=1) / start.sum(axis=1) - 1.0).max() < 1e-12
@@ -158,7 +160,9 @@ def test_encounter_pairs_classes_at_the_same_position() -> None:
     kernel[:, :, 1] = 1.0
     move = EncounterInteraction('move', candidate='gas', field='gas', rate=lambda _: 1.0, kernel=lambda _: kernel)
     trajectory = (
-        System(elements=[gas], interactions=[move], solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(until=1.0)
+        System(elements=[gas], interactions=[move], solver=RungeKuttaSolver(dt=0.01))
+        .prepare()
+        .simulate(horizon=np.arange(101) * 0.01)
     )
     final = trajectory.get_values('gas.x')[-1].reshape(2, 2)
     assert final.sum(axis=1) == pytest.approx([1.0, 1.0])
@@ -179,7 +183,7 @@ def test_encounter_rate_reads_the_coordinate_of_the_candidate_class() -> None:
         outcome='destructive',
     )
     system = System(elements=[gas, level], interactions=[remove], solver=RungeKuttaSolver(dt=0.01))
-    final = system.prepare().simulate(until=0.1)
+    final = system.prepare().simulate(horizon=0.1)
     expected = np.exp(-0.1 * 2.0 * np.array([1.0, 3.0]))
     assert final.get_values('gas.x')[-1] == pytest.approx(expected, rel=1e-6)
 
@@ -244,7 +248,9 @@ def test_bkw_solution_within_1e_4_and_density_constant() -> None:
     gas = NonnegativeElement('gas', x=start[None], space=space)
     collide = EncounterInteraction('c', candidate='gas', cross_section=maxwell)
     trajectory = (
-        System(elements=[gas], interactions=[collide], solver=RungeKuttaSolver(dt=0.1)).prepare().simulate(until=5.0)
+        System(elements=[gas], interactions=[collide], solver=RungeKuttaSolver(dt=0.1))
+        .prepare()
+        .simulate(horizon=np.arange(51) * 0.1)
     )
     final = trajectory.get_values('gas.x')[-1].reshape(SIZE, SIZE)
     assert np.abs(final - bkw(5.0, vx, vy)).max() < 1e-4
@@ -258,9 +264,17 @@ def test_density_factor_speeds_relaxation_twice() -> None:
     gas = NonnegativeElement('gas', x=start[None], space=space)
     plain = EncounterInteraction('c', candidate='gas', cross_section=maxwell)
     faster = EncounterInteraction('c', candidate='gas', cross_section=maxwell, factor=lambda _: 2.0)
-    slow = System(elements=[gas], interactions=[plain], solver=RungeKuttaSolver(dt=0.1)).prepare().simulate(until=2.0)
+    slow = (
+        System(elements=[gas], interactions=[plain], solver=RungeKuttaSolver(dt=0.1))
+        .prepare()
+        .simulate(horizon=np.arange(21) * 0.1)
+    )
     first = slow.get_values('gas.x')[-1]
-    fast = System(elements=[gas], interactions=[faster], solver=RungeKuttaSolver(dt=0.05)).prepare().simulate(until=1.0)
+    fast = (
+        System(elements=[gas], interactions=[faster], solver=RungeKuttaSolver(dt=0.05))
+        .prepare()
+        .simulate(horizon=np.arange(21) * 0.05)
+    )
     second = fast.get_values('gas.x')[-1]
     assert np.abs(first - second).max() / np.abs(first - start.ravel()).max() < 0.01
 

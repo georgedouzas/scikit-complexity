@@ -29,7 +29,7 @@ def _run(label, values, laws, until, *, size=None):
     """Return the run of one element, or group, under the laws of one interaction, a function of the namespace."""
     rule = Interaction('laws', roles={'target': label}, laws=laws)
     system = System(elements=[Element(label, values=values, n_members=size)], interactions=[rule])
-    return system.prepare().simulate(until=until)
+    return system.prepare().simulate(horizon=until)
 
 
 def _policy(s):
@@ -179,7 +179,7 @@ def test_update_with_arrays_gives_a_function_of_two_arguments_the_whole_array():
     """Test that `arrays=True` hands the whole array of a row of cells to a function of two arguments."""
     rule = Interaction('shift', roles={'target': 'row'}, laws=lambda s: [UpdateLaw(s.target.x, _shift, arrays=True)])
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5))
-    trajectory = System(elements=[row], interactions=[rule]).prepare().simulate(until=1)
+    trajectory = System(elements=[row], interactions=[rule]).prepare().simulate(horizon=1)
     assert trajectory.get_values('row.x')[-1].tolist() == [4.0, 0.0, 1.0, 2.0, 3.0]
 
 
@@ -241,7 +241,7 @@ def _record(stochastic, settings):
     )
     system = System(elements=[row], interactions=[law], random_state=0)
     tags = system.get_tags().system_tags
-    system.prepare().simulate(until=1)
+    system.prepare().simulate(horizon=1)
     return received[0], tags
 
 
@@ -267,7 +267,7 @@ def test_update_rule_with_kwargs_ignores_the_keywords_it_does_not_name():
         laws=lambda s: [UpdateLaw(s.target.x, lambda x, left, right, **kwargs: left, neighborhood=AROUND)],
     )
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=ROW)
-    trajectory = System(elements=[row], interactions=[rule]).prepare().simulate(until=1)
+    trajectory = System(elements=[row], interactions=[rule]).prepare().simulate(horizon=1)
     assert trajectory.get_values('row.x')[-1].tolist() == [4.0, 0.0, 1.0, 2.0, 3.0]
 
 
@@ -297,7 +297,7 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
 
     row = Element('row', values={'x': np.zeros(5)}, space=ROW)
     law = Interaction('draw', roles={'target': 'row'}, laws=lambda s: [UpdateLaw(s.target.x, record, arrays=True)])
-    System(elements=[row], interactions=[law]).prepare().simulate(until=1)
+    System(elements=[row], interactions=[law]).prepare().simulate(horizon=1)
     assert received == [None]
 
 
@@ -354,7 +354,7 @@ def test_update_increments_move_units_once_per_step_with_one_draw_per_edge():
         interactions=[StepTransferInteraction('moves', target='cells')],
         random_state=0,
     ).prepare()
-    levels = np.asarray(system.simulate(until=50).get_values('cells.level'))
+    levels = np.asarray(system.simulate(horizon=50).get_values('cells.level'))
     assert system.form_ == 'discrete map'
     assert set(np.unique(levels)) == {0.0, 1.0}
     assert set(levels.sum(axis=1)) == {25.0}

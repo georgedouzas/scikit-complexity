@@ -54,7 +54,7 @@ plt.show()
 # simulation with those of one run at `Rr = 0.1`, with a uniform prior on `Rr` between 0.01 and 0.5 and a small budget
 # of simulations. The weighted posterior should concentrate around the true rate.
 
-truth = CellCycleInvasionSystem(shape=(6, 12), Rr=0.1, random_state=1, until=48).prepare().simulate()
+truth = CellCycleInvasionSystem(shape=(6, 12), Rr=0.1, random_state=1).prepare().simulate(horizon=48)
 times = np.arange(0.0, 49.0, 12.0)
 data = {
     f'{phase}_cells': (times, np.interp(times, truth.times, truth.get_values(f'{phase}_cells'))) for phase in PHASES

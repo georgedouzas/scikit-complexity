@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = SIRSystem(mode='jump', random_state=0, until=160, dt=1.0).prepare().simulate(observers=[observer])
+trajectory = SIRSystem(mode='jump', random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(161.0))
 
 # %%
 # Final size of the epidemic
@@ -69,7 +69,7 @@ plt.show()
 # the health states of the travellers, the infected should rise, peak, and decline while the recovered accumulate, as
 # in the well-mixed epidemic but slowed by the travel between cities.
 
-travellers = SIRSystem(mode='agents', mode_params={'residents': 20}, until=150, random_state=0).prepare().simulate()
+travellers = SIRSystem(mode='agents', mode_params={'residents': 20}, random_state=0).prepare().simulate(horizon=150)
 health = np.array(
     [travellers.get_agents('travellers', frame).values['health'] for frame in range(len(travellers.times))],
 )

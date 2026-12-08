@@ -25,7 +25,7 @@ SYSTEM = 'kramers_escape'
 system = KramersEscapeSystem(n_particles=6, D=0.07, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=300, dt=1.5, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=np.arange(201) * 1.5)
 
 # %%
 # Exponential survival at the Kramers rate
@@ -38,7 +38,7 @@ trajectory = system.set_params(solver=solver).prepare().simulate(until=300, dt=1
 fig, ax = plt.subplots(figsize=(7, 4))
 for intensity, color in ((0.08, 'tab:blue'), (0.1, 'tab:orange')):
     particles = KramersEscapeSystem(n_particles=2000, D=intensity, solver=solver, random_state=1).prepare()
-    run = particles.simulate(until=400)
+    run = particles.simulate(horizon=400)
     times = run.times
     escaped = np.maximum.accumulate(run.get_values('particles.x') >= 1.0, axis=0)
     rate = np.sqrt(2) / (2 * np.pi) * np.exp(-1 / (4 * intensity))

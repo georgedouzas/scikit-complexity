@@ -131,7 +131,7 @@ def test_unitary_evolution_follows_rabi_oscillations():
         _qubit(RabiInteraction, UnitarySolver())
         .set_params(observables=Z)
         .prepare()
-        .simulate(until=np.pi / OMEGA, dt=0.05)
+        .simulate(horizon=np.arange(0.0, np.pi / OMEGA + 0.05 / 2, 0.05))
     )
     assert np.allclose(trajectory.get_values('z'), np.cos(OMEGA * trajectory.times), atol=1e-6)
     assert np.allclose(np.linalg.norm(trajectory.get_values('system.state'), axis=1), 1, atol=1e-8)
@@ -140,7 +140,7 @@ def test_unitary_evolution_follows_rabi_oscillations():
 def test_unitary_evolution_conserves_magnetization_and_energy():
     """Test that an isotropic chain of 10 spins conserves its magnetisation and energy."""
     system = _chain(10).set_params(solver=UnitarySolver(atol=1e-14, rtol=1e-13)).prepare()
-    trajectory = system.set_params(observables=MAGNETIZATION).prepare().simulate(until=10.0, dt=1.0)
+    trajectory = system.set_params(observables=MAGNETIZATION).prepare().simulate(horizon=np.arange(11.0))
     assert np.ptp(trajectory.get_values('magnetization')) < 1e-8
     assert np.ptp(trajectory.get_values('energy')) < 1e-8
 
@@ -148,12 +148,12 @@ def test_unitary_evolution_conserves_magnetization_and_energy():
 def test_unitary_evolution_rejects_open_systems():
     """Test that unitary evolution refuses dissipators."""
     with pytest.raises(SolverError, match='dissipators'):
-        _qubit(DecayInteraction, UnitarySolver()).simulate(until=1.0)
+        _qubit(DecayInteraction, UnitarySolver()).simulate(horizon=1.0)
 
 
 def test_lindblad_evolution_follows_spontaneous_decay():
     """Test that the excited population decays as exp(-gamma t) with trace 1."""
-    trajectory = _qubit(DecayInteraction).set_params(observables=Z).prepare().simulate(until=4.0, dt=0.5)
+    trajectory = _qubit(DecayInteraction).set_params(observables=Z).prepare().simulate(horizon=np.arange(9) * 0.5)
     assert np.allclose((1 + trajectory.get_values('z')) / 2, np.exp(-GAMMA * trajectory.times), atol=1e-6)
     traces = np.trace(trajectory.get_values('system.state'), axis1=1, axis2=2)
     assert np.allclose(traces, 1, atol=1e-10)
@@ -161,7 +161,7 @@ def test_lindblad_evolution_follows_spontaneous_decay():
 
 def test_lindblad_evolution_lowers_purity():
     """Test that dephasing lowers the purity from 1 frame after frame."""
-    purity = _qubit(DephasingInteraction).simulate(until=4.0, dt=0.2).get_values('purity')
+    purity = _qubit(DephasingInteraction).simulate(horizon=np.arange(21) * 0.2).get_values('purity')
     assert purity[0] == pytest.approx(1)
     assert np.all(np.diff(purity) <= 1e-10)
 
@@ -170,7 +170,7 @@ def test_jump_trajectories_are_reproducible():
     """Test that two seeded trajectories of a decaying qubit are identical."""
     system = _qubit(DecayInteraction, JumpTrajectoriesSolver())
     system.set_params(random_state=3, observables=Z).prepare()
-    runs = [system.simulate(until=10.0, dt=0.5) for _ in range(2)]
+    runs = [system.simulate(horizon=np.arange(21) * 0.5) for _ in range(2)]
     assert np.array_equal(runs[0].get_values('z'), runs[1].get_values('z'))
     assert set(np.round(runs[0].get_values('z'), 8)) <= {-1.0, 1.0}
 
@@ -180,7 +180,7 @@ def test_jump_trajectories_average_to_the_master_equation():
     system = _qubit(DecayInteraction, JumpTrajectoriesSolver())
     system.set_params(random_state=np.random.default_rng(0), observables=Z).prepare()
     values = np.array(
-        [system.simulate(until=4.0, dt=0.5).get_values('z') for _ in range(500)],
+        [system.simulate(horizon=np.arange(9) * 0.5).get_values('z') for _ in range(500)],
     )
     excited = (1 + values) / 2
     times = np.arange(9) * 0.5
@@ -194,11 +194,7 @@ def test_operator_solvers_follow_parameter_updates():
         _chain(6)
         .set_params(observables=MAGNETIZATION)
         .prepare()
-        .simulate(
-            until=2.0,
-            dt=0.5,
-            schedule={'xxz.delta': lambda t: 1.0 if t < 1.0 else 0.0},
-        )
+        .simulate(np.arange(5) * 0.5, data={'xxz.delta': (np.array([0.0, 1.0]), np.array([1.0, 0.0]))})
     )
     energy = trajectory.get_values('energy')
     assert np.ptp(energy[:2]) < 1e-8

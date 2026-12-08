@@ -38,7 +38,7 @@ def _run(elements, interactions, until, dt=0.1):
     """Return the trajectory of a system solved to a tight tolerance."""
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
     system = System(elements=elements, interactions=interactions, solver=solver)
-    return system.prepare().simulate(until=until, dt=dt)
+    return system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def test_simulate_matches_the_equation_of_a_damped_driven_pendulum():

@@ -193,6 +193,8 @@ class RegenerativeBrakingSystem(DynamicalSystem):
     - alpha sign(v) - β v`, so the kinetic energy of the car ends up in the capacitor and in the losses. The system has
     the speed `car.v`, the current `car.I`, and the capacitor voltage `car.Vs`.
 
+    `simulate()` runs to time 60 in frames 0.5 apart by default.
+
     Args:
         v:
             The initial speed of the car.
@@ -224,17 +226,21 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -259,6 +265,8 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         100.0
     """
 
+    _horizon = np.arange(121) * 0.5
+
     _topics = ('energy', 'electromechanics', 'vehicles', 'ode')
 
     def __init__(
@@ -274,10 +282,11 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         beta: float = 5.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -287,10 +296,11 @@ class RegenerativeBrakingSystem(DynamicalSystem):
             element='car',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -355,6 +365,8 @@ class FaradayDiskSystem(DynamicalSystem):
 
     The system has the current `charger.I`, the polarization voltage `charger.U`, and the angular speed `charger.omega`.
 
+    `simulate()` runs to time 50 in frames 0.1 apart by default.
+
     Args:
         I:
             The initial charging current.
@@ -392,17 +404,21 @@ class FaradayDiskSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -427,6 +443,8 @@ class FaradayDiskSystem(DynamicalSystem):
         6.0
     """
 
+    _horizon = np.arange(501) * 0.1
+
     _topics = ('energy', 'electromechanics', 'batteries', 'ode')
 
     def __init__(
@@ -444,10 +462,11 @@ class FaradayDiskSystem(DynamicalSystem):
         C: float = 0.75,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -457,10 +476,11 @@ class FaradayDiskSystem(DynamicalSystem):
             element='charger',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -542,6 +562,8 @@ class WheelRailContactSystem(BaseSystem):
     system has the deflections `rail.z` of the rail and `rail.zs` of the sleeper, and their
     velocities `rail.z'` and `rail.zs'`.
 
+    `simulate()` runs to time 60 in frames 0.05 apart by default.
+
     Args:
         F:
             The force of a wheel.
@@ -570,17 +592,21 @@ class WheelRailContactSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -605,6 +631,8 @@ class WheelRailContactSystem(BaseSystem):
         500.0
     """
 
+    _horizon = np.arange(1201) * 0.05
+
     _topics = ('energy', 'vibration', 'railways', 'pulses', 'ode')
 
     def __init__(
@@ -619,10 +647,11 @@ class WheelRailContactSystem(BaseSystem):
         Ms: float = 156.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -631,10 +660,11 @@ class WheelRailContactSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

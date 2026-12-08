@@ -84,26 +84,26 @@ def test_validation_rejects_an_event_law():
 
 def test_a_nonlinear_drift_is_refused():
     """Test that the weakening restoring force is refused, naming the state and suggesting SDESolver."""
-    system = WeakeningOrnsteinUhlenbeckSystem(n_particles=5, solver=ExactLinearSDESolver(), until=1, dt=1)
+    system = WeakeningOrnsteinUhlenbeckSystem(n_particles=5, solver=ExactLinearSDESolver())
     with pytest.raises(SolverError, match=r'particles\.x.*SDESolver'):
-        system.set_params(random_state=0).prepare().simulate()
+        system.set_params(random_state=0).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_a_rate_that_depends_on_time_is_refused():
     """Test that the rate `-x + sin(t)` is refused, naming the state."""
     with pytest.raises(SolverError, match=r'o\.x.*SDESolver'):
-        _system(_forced, x=0.0).prepare().simulate(until=1, dt=1)
+        _system(_forced, x=0.0).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_a_noise_amplitude_that_depends_on_the_state_is_refused():
     """Test that the noise amplitude `0.3 x` is refused, naming the state."""
     with pytest.raises(SolverError, match=r'noise amplitude of o\.x'):
-        _system(_multiplicative, x=1.0).prepare().simulate(until=1, dt=1)
+        _system(_multiplicative, x=1.0).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_a_linear_flow_matches_its_matrix_exponential():
     """Test that every frame of the rotating flow equals the exponential of 0.7 A applied to the previous frame."""
-    trajectory = _system(_rotation, x=1.0, y=0.5).prepare().simulate(until=3.5, dt=0.7)
+    trajectory = _system(_rotation, x=1.0, y=0.5).prepare().simulate(horizon=np.arange(6) * 0.7)
     frames = np.column_stack([trajectory.get_values('o.x'), trajectory.get_values('o.y')])
     propagator = scipy.linalg.expm(0.7 * ROTATION)
     np.testing.assert_allclose(frames[1:], frames[:-1] @ propagator.T, rtol=0, atol=1e-12)
@@ -112,17 +112,17 @@ def test_a_linear_flow_matches_its_matrix_exponential():
 def test_the_variance_after_one_coarse_frame_is_exact():
     """Test that 20000 members started at 0 have the exact variance after one frame of length 1."""
     system = _system(_ornstein_uhlenbeck, n_members=20000, x=0.0).set_params(random_state=0)
-    values = system.prepare().simulate(until=1, dt=1).get_values('o.x')
+    values = system.prepare().simulate(horizon=np.arange(2.0)).get_values('o.x')
     assert float(np.var(values[-1])) == pytest.approx(0.25 * (1 - np.exp(-2)), rel=0.03)
 
 
 def test_a_stationary_series_has_the_exact_autocorrelation():
     """Test that the lag-1 autocorrelation of a coarse series is e^-1, while Euler-Maruyama at the same step gives 0."""
     exact = _system(_ornstein_uhlenbeck, x=0.0).set_params(random_state=0)
-    series = exact.prepare().simulate(until=20000, dt=1).get_values('o.x')[100:]
+    series = exact.prepare().simulate(horizon=np.arange(20001.0)).get_values('o.x')[100:]
     assert _lag_one(series) == pytest.approx(np.exp(-1), abs=0.02)
     numerical = _system(_ornstein_uhlenbeck, SDESolver(dt=1.0), x=0.0).set_params(random_state=0)
-    series = numerical.prepare().simulate(until=20000, dt=1).get_values('o.x')[100:]
+    series = numerical.prepare().simulate(horizon=np.arange(20001.0)).get_values('o.x')[100:]
     assert _lag_one(series) == pytest.approx(0.0, abs=0.02)
 
 
@@ -131,13 +131,14 @@ def test_runs_with_the_same_seed_are_equal():
     first = _system(_ornstein_uhlenbeck, n_members=5, x=0.0).set_params(random_state=0)
     second = _system(_ornstein_uhlenbeck, n_members=5, x=0.0).set_params(random_state=0)
     np.testing.assert_array_equal(
-        first.prepare().simulate(until=5, dt=1).get_values('o.x'),
-        second.prepare().simulate(until=5, dt=1).get_values('o.x'),
+        first.prepare().simulate(horizon=np.arange(6.0)).get_values('o.x'),
+        second.prepare().simulate(horizon=np.arange(6.0)).get_values('o.x'),
     )
 
 
 def test_shared_noise_enters_the_covariance():
     """Test that two states driven by one shared process keep their initial difference times e^-t."""
-    trajectory = _system(_shared, x=1.0, y=-1.0).set_params(random_state=0).prepare().simulate(until=4, dt=0.5)
+    system = _system(_shared, x=1.0, y=-1.0).set_params(random_state=0)
+    trajectory = system.prepare().simulate(horizon=np.arange(9) * 0.5)
     difference = trajectory.get_values('o.x') - trajectory.get_values('o.y')
     np.testing.assert_allclose(difference, 2.0 * np.exp(-trajectory.times), rtol=0, atol=1e-12)

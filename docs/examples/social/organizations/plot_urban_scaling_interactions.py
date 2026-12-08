@@ -43,9 +43,9 @@ for rate in rates:
     result = sweep(
         UrbanScalingInteractionsSystem(random_state=0),
         bounds,
-        until=float(max(sizes)),
         scoring={'meetings': 'total_meetings'},
         random_state=0,
+        horizon=float(max(sizes)),
     )
     meetings = result['score_meetings']
     samples = dict(zip(sizes, meetings.reshape(len(sizes), len(seeds)), strict=True))

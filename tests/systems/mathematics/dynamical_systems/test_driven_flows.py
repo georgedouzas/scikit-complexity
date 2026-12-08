@@ -12,6 +12,8 @@ def test_ou_driven_rossler_control_has_the_stationary_variance():
     """Test that the control is an Ornstein-Uhlenbeck process of variance rho^2 / (2 tau) and the flow stays
     bounded.
     """
-    trajectory = OUDrivenRosslerSystem(tau=1.0, rho=0.2, random_state=0).prepare().simulate(2000.0, dt=0.1)
+    trajectory = (
+        OUDrivenRosslerSystem(tau=1.0, rho=0.2, random_state=0).prepare().simulate(horizon=np.arange(20001) * 0.1)
+    )
     assert trajectory.get_values('rossler.eta').var() == pytest.approx(0.2**2 / 2, rel=0.1)
     assert np.abs(trajectory.get_values('rossler.x')).max() < 20

@@ -66,7 +66,7 @@ def test_coarse_grain_density():
 
 def test_coarse_grain_agents_of_a_trajectory():
     """Test that the walkers of a trajectory give one grid per frame in the box of their space."""
-    trajectory = RunAndTumbleSystem(n_agents=50, random_state=0).prepare().simulate(until=3)
+    trajectory = RunAndTumbleSystem(n_agents=50, random_state=0).prepare().simulate(horizon=3)
     field = _coarse_grain(trajectory, [5, 5])
     assert field.shape == (4, 5, 5)
     assert np.all(field.sum(axis=(1, 2)) == 50)
@@ -100,7 +100,7 @@ def test_density_over_a_state_starts_a_distribution():
         Observable('density', density, group='wealth'),
         Observable('mean', mean_class, group='wealth'),
     ]
-    trajectory = system.set_params(observables=observables).prepare().simulate(until=0, dt=1.0)
+    trajectory = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(1.0))
     assert trajectory.get_values('density')[0] == pytest.approx(1.0)
     assert trajectory.get_values('mean')[0] == pytest.approx(wealth.mean())
 
@@ -110,7 +110,7 @@ def test_density_over_a_state_of_a_trajectory():
     wealth = np.random.default_rng(1).integers(0, 9, size=50).astype(float)
     traders = Element('traders', values={'wealth': wealth}, n_members=50)
     hold = Interaction('hold', roles={'target': 'traders'}, laws=lambda s: [RateLaw(s.target.wealth.diff(s.t), 0)])
-    trajectory = System(elements=[traders], interactions=[hold]).prepare().simulate(until=2, dt=1.0)
+    trajectory = System(elements=[traders], interactions=[hold]).prepare().simulate(horizon=np.arange(3.0))
     analysis = coarse_grain(trajectory, over=CLASSES, state='traders.wealth')
     assert analysis.field.shape == (3, 9)
     np.testing.assert_allclose(analysis.field.sum(axis=1), 1.0)
@@ -161,7 +161,7 @@ def test_coarse_grain_needs_blocks_that_divide_the_lattice():
 
 def test_coarse_grain_gives_the_blocks_of_every_frame_of_a_trajectory():
     """Test that a trajectory of an Ising lattice gives one lattice of block spins per frame."""
-    trajectory = IsingSystem(shape=8, temperature=2.0, random_state=0).prepare().simulate(until=2)
+    trajectory = IsingSystem(shape=8, temperature=2.0, random_state=0).prepare().simulate(horizon=2)
     field = coarse_grain(trajectory, blocks=2).field
     assert field.shape == (3, 4, 4)
     assert set(np.unique(field)) <= {-1.0, 1.0}

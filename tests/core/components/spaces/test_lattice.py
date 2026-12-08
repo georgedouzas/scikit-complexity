@@ -185,7 +185,7 @@ def _heated(space):
 )
 def test_field_on_a_lattice_takes_the_edges_of_the_lattice(space, edge):
     """Test that a field without edges of its own takes those of its lattice, such as fixed edges of a fill value."""
-    final = _heated(space).simulate(until=50.0, dt=25.0).get_values('f.u')[-1]
+    final = _heated(space).simulate(horizon=np.arange(3) * 25.0).get_values('f.u')[-1]
     np.testing.assert_allclose(final, edge, atol=1e-5)
 
 

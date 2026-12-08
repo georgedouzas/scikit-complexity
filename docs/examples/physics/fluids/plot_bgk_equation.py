@@ -25,7 +25,7 @@ SYSTEM = 'bgk_equation'
 system = BGKEquationSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.01), RungeKuttaSolver(dt=0.005), 0.005)
-simulation = system.set_params(solver=solver).prepare().simulate(dt=0.005, observers=[observer])
+simulation = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(41) * 0.005, observers=[observer])
 
 # %%
 # The fluid limit
@@ -68,7 +68,7 @@ fig, axis = plt.subplots(figsize=(7, 4))
 for knudsen, step in ((1.0, 2e-3), (1e-2, 2e-3), (1e-4, 2e-4)):
     fine = BGKEquationSystem(positions=positions, velocities=velocities, knudsen=knudsen)
     stepper = StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.001), RungeKuttaSolver(dt=step), dt=0.001)
-    trajectory = fine.set_params(solver=stepper).prepare().simulate(dt=0.2)
+    trajectory = fine.set_params(solver=stepper).prepare().simulate(horizon=np.arange(2) * 0.2)
     density = trajectory.get_values('gas.x')[-1].reshape(positions, velocities).sum(axis=1) * 12.0 / velocities
     axis.plot(centres, density, label=f'Knudsen {knudsen:g}')
 axis.plot(centres, euler_density(centres - 0.5, 0.2, gamma=3.0), 'k--', label='exact Euler solution')

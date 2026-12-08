@@ -92,9 +92,9 @@ def test_fixed_and_reflecting_edges():
     ]
 
     fixed = _cells(LatticeSpace(3, boundary='fixed', fill=9), _copy, value=[1, 2, 3])
-    assert fixed.prepare().simulate(until=1, dt=1).states[-1].tolist() == [9, 1, 2]
+    assert fixed.prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [9, 1, 2]
     mirror = _cells(LatticeSpace(3, boundary='reflecting'), _copy, value=[1, 2, 3])
-    assert mirror.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 1, 2]
+    assert mirror.prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [1, 1, 2]
 
 
 def test_neighborhoods_are_ordered():
@@ -109,7 +109,7 @@ def test_neighborhoods_are_ordered():
 
 def test_rule_30_matches_published_pattern():
     """Test that rule 30 from a single live cell reproduces its space-time diagram for 15 steps."""
-    trajectory = ElementaryAutomatonSystem(rule=30, n_cells=41).prepare().simulate(until=15, dt=1)
+    trajectory = ElementaryAutomatonSystem(rule=30, n_cells=41).prepare().simulate(horizon=np.arange(16.0))
     assert np.array_equal(trajectory.get_lattice('cells.alive').astype(int), _rule_30(15, 41))
 
 
@@ -117,7 +117,9 @@ def test_glider_moves_diagonally():
     """Test that a glider on a periodic 20 x 20 lattice has the same shape one cell further after 4 steps."""
     glider = np.zeros((20, 20))
     glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
-    trajectory = GameOfLifeSystem(shape=(20, 20), initial=glider, random_state=0).prepare().simulate(until=4, dt=1)
+    trajectory = (
+        GameOfLifeSystem(shape=(20, 20), initial=glider, random_state=0).prepare().simulate(horizon=np.arange(5.0))
+    )
     cells = trajectory.get_lattice('cells.alive')
     assert np.array_equal(cells[-1], np.roll(glider, (1, 1), axis=(0, 1)))
     assert not np.array_equal(cells[2], cells[0])
@@ -126,9 +128,13 @@ def test_glider_moves_diagonally():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_lookup_rules_agree_across_backends(backend):
     """Test that the fused and the NumPy lookup rules give the same Game of Life."""
-    trajectory = GameOfLifeSystem(shape=(30, 30), backend=backend(), random_state=0).prepare().simulate(until=20, dt=1)
+    trajectory = (
+        GameOfLifeSystem(shape=(30, 30), backend=backend(), random_state=0).prepare().simulate(horizon=np.arange(21.0))
+    )
     reference = (
-        GameOfLifeSystem(shape=(30, 30), backend=NumpyBackend(), random_state=0).prepare().simulate(until=20, dt=1)
+        GameOfLifeSystem(shape=(30, 30), backend=NumpyBackend(), random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(21.0))
     )
     assert np.array_equal(trajectory.states, reference.states)
 
@@ -142,7 +148,7 @@ def test_table_and_totalistic_rules():
         label='ring',
         bit=[0, 1, 0, 0, 0],
     )
-    assert ring.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 1, 1, 0, 0]
+    assert ring.prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [1, 1, 1, 0, 0]
     swap = {(0,): 1, (1,): 0}
     flip = _cells(
         LatticeSpace(3),
@@ -152,7 +158,7 @@ def test_table_and_totalistic_rules():
         label='ring',
         bit=[0, 1, 0],
     )
-    assert flip.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 0, 1]
+    assert flip.prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [1, 0, 1]
 
     def odd(center, total):
         """Return the parity of a cell and the sum of its neighbours."""
@@ -171,19 +177,19 @@ def test_table_and_totalistic_rules():
         label='ring',
         bit=[1, 0, 0, 0],
     )
-    assert count.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 1, 0, 1]
+    assert count.prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [1, 1, 0, 1]
 
 
 def test_synchronous_rule_shifts_whole_configuration():
     """Test that one synchronous step of a rule that copies the left neighbour shifts every cell by one."""
-    assert _shift('synchronous').prepare().simulate(until=1, dt=1).states[-1].tolist() == [6, 1, 2, 3, 4, 5]
+    assert _shift('synchronous').prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [6, 1, 2, 3, 4, 5]
 
 
 @pytest.mark.parametrize('schedule', ['random-sequential', 'random-site'])
 def test_asynchronous_schedules_are_reproducible(schedule):
     """Test that asynchronous schedules copy values from neighbours and repeat with the same seed."""
-    first = _shift(schedule).set_params(random_state=3).prepare().simulate(until=2, dt=1).states[-1]
-    second = _shift(schedule).set_params(random_state=3).prepare().simulate(until=2, dt=1).states[-1]
+    first = _shift(schedule).set_params(random_state=3).prepare().simulate(horizon=np.arange(3.0)).states[-1]
+    second = _shift(schedule).set_params(random_state=3).prepare().simulate(horizon=np.arange(3.0)).states[-1]
     assert first.tolist() == second.tolist()
     assert set(first) <= {1, 2, 3, 4, 5, 6}
     assert first.tolist() != [5, 6, 1, 2, 3, 4]
@@ -191,7 +197,7 @@ def test_asynchronous_schedules_are_reproducible(schedule):
 
 def test_checkerboard_schedule_updates_sublattices_in_turn():
     """Test that a checkerboard update of the copy rule on a ring moves even sites first, then odd sites."""
-    assert _shift('checkerboard').prepare().simulate(until=1, dt=1).states[-1].tolist() == [6, 6, 2, 2, 4, 4]
+    assert _shift('checkerboard').prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [6, 6, 2, 2, 4, 4]
 
 
 def test_checkerboard_needs_bipartite_neighbourhood():
@@ -222,9 +228,9 @@ def test_unknown_schedule_is_rejected():
 
 def test_forest_fire_is_reproducible():
     """Test that two forest fires with the same seed give identical lattices at every step."""
-    first = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
-    second = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
-    third = ForestFireSystem(shape=(30, 30), random_state=8).prepare().simulate(until=30, dt=1).states
+    first = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(horizon=np.arange(31.0)).states
+    second = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(horizon=np.arange(31.0)).states
+    third = ForestFireSystem(shape=(30, 30), random_state=8).prepare().simulate(horizon=np.arange(31.0)).states
     assert np.array_equal(first, second)
     assert not np.array_equal(first, third)
 
@@ -245,7 +251,7 @@ def test_rule_reads_parameters_by_keyword():
     trajectory = (
         _cells(LatticeSpace(2), grow, value=[0.0, 0.0], rate=[1.0, 1.0])
         .prepare()
-        .simulate(until=3, dt=1, schedule={'cells.rate': lambda t: 1.0 if t < 2 else 5.0})
+        .simulate(np.arange(4.0), data={'cells.rate': (np.array([0.0, 2.0]), np.array([[1.0, 1.0], [5.0, 5.0]]))})
     )
     assert trajectory.states[2].tolist() == [2.0, 2.0]
     assert trajectory.parameters[-1].tolist() == [5.0, 5.0]
@@ -265,7 +271,7 @@ def test_rule_reads_the_start_time_of_its_step():
             ),
         ]
 
-    trajectory = _cells(LatticeSpace(2), laws, value=[-1.0, -1.0]).prepare().simulate(until=3, dt=1)
+    trajectory = _cells(LatticeSpace(2), laws, value=[-1.0, -1.0]).prepare().simulate(horizon=np.arange(4.0))
     assert [state.tolist() for state in trajectory.states] == [[-1.0, -1.0], [0.0, 0.0], [1.0, 1.0], [2.0, 2.0]]
 
 
@@ -292,7 +298,7 @@ def test_relaxation_records_avalanches():
         return [UpdateLaw(height, value)]
 
     pile = _cells(LatticeSpace(5, boundary='fixed'), laws, label='pile', height=[1, 1, 1, 1, 1])
-    trajectory = pile.prepare().simulate(until=1, dt=1)
+    trajectory = pile.prepare().simulate(horizon=np.arange(2.0))
     (record,) = trajectory.events
     assert (record.label, record.time) == ('rule', 0.0)
     assert (record.size, record.duration, record.area) == (9, 5, 5)
@@ -302,7 +308,7 @@ def test_relaxation_records_avalanches():
 
 def test_relaxation_profiles_of_a_sandpile():
     """Test that every avalanche of a sandpile has a profile of positive counts that sums to its size."""
-    trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(until=5000, dt=5000)
+    trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=np.arange(2) * 5000)
     assert trajectory.events
     for event in trajectory.events:
         assert len(event.profile) == event.duration
@@ -316,7 +322,7 @@ def test_activity_of_two_fires_that_never_touch_gives_two_events():
     cover[:, 4] = 0.0
     cover[2, 0] = cover[2, 8] = 2.0
     forest = ForestFireSystem(shape=(5, 9), boundary='fixed', growth=0.0, lightning=0.0).prepare()
-    trajectory = forest.simulate(until=20, dt=1, initial_state={'forest.cover': cover.ravel()})
+    trajectory = forest.prepare({'forest.cover': cover.ravel()}).simulate(horizon=np.arange(21.0))
     assert [event.label for event in trajectory.events] == ['fire', 'fire']
     assert sum(event.size for event in trajectory.events) == 40
     assert [event.area for event in trajectory.events] == [20, 20]
@@ -348,7 +354,7 @@ def test_activity_of_a_forest_costs_less_than_its_rule():
     for activity in (False, True):
         system = _forest(activity).prepare()
         start = time.perf_counter()
-        system.set_params(random_state=0).prepare().simulate(until=500, dt=500)
+        system.set_params(random_state=0).prepare().simulate(horizon=np.arange(2) * 500)
         timings[activity] = time.perf_counter() - start
     assert timings[True] < 2 * timings[False]
 
@@ -367,7 +373,7 @@ def test_relaxation_without_end_raises():
         return [UpdateLaw(value, relax(value, grow, lambda _: False, max_iter=10))]
 
     with pytest.raises(SolverError, match='not stable after 10 iterations'):
-        _cells(LatticeSpace(2), laws, value=0.0).prepare().simulate(until=1, dt=1)
+        _cells(LatticeSpace(2), laws, value=0.0).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_local_rule_needs_lattice_group():
@@ -409,18 +415,12 @@ def test_samplers_order_cold_ising(sampler):
     cold = (
         IsingSystem(shape=16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
         .prepare()
-        .simulate(
-            until=200,
-            dt=50,
-        )
+        .simulate(horizon=np.arange(5) * 50.0)
     )
     hot = (
         IsingSystem(shape=16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
         .prepare()
-        .simulate(
-            until=200,
-            dt=50,
-        )
+        .simulate(horizon=np.arange(5) * 50.0)
     )
     assert abs(cold.states[-1].mean()) > 0.95
     assert abs(hot.states[-1].mean()) < 0.3
@@ -432,9 +432,8 @@ def test_temperature_changes_live():
         IsingSystem(shape=16, temperature=0.5, initial='up', random_state=0)
         .prepare()
         .simulate(
-            until=200,
-            dt=50,
-            schedule={'sampling.temperature': lambda time: 0.5 if time < 100 else 20.0},
+            np.arange(5) * 50.0,
+            data={'sampling.temperature': (np.array([0.0, 100.0]), np.array([0.5, 20.0]))},
         )
     )
     magnetization = np.abs(trajectory.get_values('spins.spin').mean(axis=1))
@@ -444,7 +443,7 @@ def test_temperature_changes_live():
 
 def test_monte_carlo_wraps_angles_after_every_sweep():
     """Test that Monte Carlo rotations of the XY system keep every angle in (-π, π]."""
-    values = XYSystem(shape=16).prepare().simulate(until=50).get_values('spins.theta')
+    values = XYSystem(shape=16).prepare().simulate(horizon=50).get_values('spins.theta')
     assert np.all((values > -np.pi) & (values <= np.pi))
 
 
@@ -480,9 +479,9 @@ def test_relaxation_over_active_sites_matches_the_full_update():
         _pile(lambda heights: heights >= 4, sparse_sites)
         .set_params(random_state=0)
         .prepare()
-        .simulate(until=5000, dt=5000)
+        .simulate(horizon=np.arange(2) * 5000)
     )
-    full = _pile(None, full_sites).set_params(random_state=0).prepare().simulate(until=5000, dt=5000)
+    full = _pile(None, full_sites).set_params(random_state=0).prepare().simulate(horizon=np.arange(2) * 5000)
     np.testing.assert_array_equal(sparse.get_values('pile.height')[-1], full.get_values('pile.height')[-1])
     assert [event.duration for event in sparse.events] == [event.duration for event in full.events]
     assert [event.time for event in sparse.events] == [event.time for event in full.events]

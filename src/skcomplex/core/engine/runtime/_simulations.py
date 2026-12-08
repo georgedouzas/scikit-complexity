@@ -7,14 +7,12 @@ import copy
 import dataclasses
 import inspect
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Self, cast
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import ZZ, oo
-from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from ..._tags import SystemTags, Tags, check_compatible
@@ -47,6 +45,7 @@ from ._base import BaseClock, BaseObserver
 from ._invariants import InvariantObserver
 from ._recorder import RecorderObserver
 from ._trajectories import TrajectoryResult
+from .types import Horizon
 
 DEFAULT_DT = 0.01
 SOLVERS = tuple(
@@ -62,11 +61,11 @@ TIME_TOLERANCE = 1e-9
 class Simulation(BaseConfig[None, float]):
     """A simulation of a system with the solver of its form, run frame by frame.
 
-    `prepare()` checks the system, compiles it, and chooses the solver, and `apply(until)` runs from time 0 until a
-    time, such as the frames of times 0, 1, and 2 of a run until 2 with `dt=1.0`. Each frame moves time on by `dt` and
-    is handed to every observer, and parameters change between frames only through the schedule. `extend` goes on from
-    the last frame. `System.simulate` builds one for every run, so it runs the growth of a population, the spread of a
-    fire, and the trades of a market alike.
+    `prepare()` checks the system, compiles it, and chooses the solver, and `apply(times)` runs from the start time
+    through the frame times of a horizon, such as the frames of times 0, 1, and 2 of a run with `times=[1.0, 2.0]`. Each
+    frame is handed to every observer, and parameters change between frames only through drive data. `extend` goes on
+    from the last frame. `System.simulate` builds one for every run, so it runs the growth of a population, the spread
+    of a fire, and the trades of a market alike.
 
     Read more in the user guide, under Simulate.
 
@@ -92,11 +91,6 @@ class Simulation(BaseConfig[None, float]):
             The backend that compiles the system, or `None` for `NumbaBackend` on systems with at least 1000 members and
             `NumpyBackend` on the others.
 
-        dt:
-            The simulated time between frames. It defaults to 1 for discrete maps and agent-based systems. Otherwise
-            it defaults to 0.01, raised to the smallest of 0.02, 0.05, 0.1, 0.2, and so on, in steps of 1, 2, and 5
-            times a power of ten, that keeps a run at most 1000 frames long.
-
         clock:
             The clock that paces frames against wall time. It defaults to running as fast as possible.
 
@@ -116,12 +110,14 @@ class Simulation(BaseConfig[None, float]):
             Whether to check after every frame that every state lies in its domain, such as an alphabet of labels,
             and raise an error naming the state when it does not.
 
-        schedule:
-            A mapping from dotted parameter name to a function of time, such as a ramp of a control parameter. At every
-            frame the parameter takes the value of its function at the frame's time and keeps it until the next frame.
-            A value outside the domain of its parameter, or one that would break a transition or emission matrix,
-            raises an error that names the parameter and the time. An adaptive parameter, such as a bounded control
-            input, can be scheduled too, and the trajectory records its scheduled values.
+        drive:
+            A mapping from dotted parameter name to a pair of increasing data times and the values at those times,
+            such as a forcing that steps at time 10. At every frame the parameter takes the value of the last data time
+            at or before the frame's time and keeps it until the next frame, and before the first data time it keeps
+            the value the system holds. A value outside the domain of its parameter, or one that would break a
+            transition or emission matrix, raises an error that names the parameter and the time. An adaptive
+            parameter, such as a bounded control input, can be driven too, and the trajectory records its driven
+            values.
 
         observables:
             The observables to compute and record at every frame, labelled by their path from the root, such as
@@ -137,8 +133,14 @@ class Simulation(BaseConfig[None, float]):
             The whole state of an operator system is `<system label>.state`, which takes a vector, a density matrix, or
             `'ground'` for the ground state.
 
-        until:
-            The simulated time `apply` stops at when it is given none, or `None` to require one at every run.
+        times:
+            The horizon `apply` runs through when it is given none, or `None` to require one at every run. A number is
+            the end time, with frames 1 apart for discrete maps and agent-based systems, and otherwise 0.01 apart,
+            raised to the smallest of 0.02, 0.05, 0.1, 0.2, and so on, in steps of 1, 2, and 5 times a power of ten,
+            that keeps a run at most 1000 frames long. An array gives the frame times after the start frame.
+
+        start_time:
+            The simulated time of the first frame.
 
         record_draws:
             Whether to record every named draw and every jump firing of the run in the trajectory.
@@ -175,8 +177,8 @@ class Simulation(BaseConfig[None, float]):
     Examples:
         >>> from skcomplex.core.engine.runtime._simulations import Simulation
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
-        >>> simulation = Simulation(problem, dt=1.0).prepare().apply(2.0)
+        >>> problem = LogisticGrowthSystem().prepare().simulate(horizon=0).problem
+        >>> simulation = Simulation(problem).prepare().apply([1.0, 2.0])
         >>> simulation.trajectory_.times.tolist()
         [0.0, 1.0, 2.0]
     """
@@ -188,17 +190,17 @@ class Simulation(BaseConfig[None, float]):
         compiler: BaseCompiler | None = None,
         solver: BaseSolver | None = None,
         backend: BaseBackend | None = None,
-        dt: float | None = None,
         clock: BaseClock | None = None,
         observers: Sequence[BaseObserver] = (),
         record: bool = True,
         random_state: int | np.random.Generator | None = None,
         checked: bool = False,
-        schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,
+        drive: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         initial_state: Mapping[str, object] | None = None,
-        until: float | None = None,
+        times: Horizon | None = None,
+        start_time: float = 0.0,
         record_draws: bool = False,
         replay: TrajectoryResult | None = None,
     ) -> None:
@@ -206,45 +208,74 @@ class Simulation(BaseConfig[None, float]):
         self.compiler = compiler
         self.solver = solver
         self.backend = backend
-        self.dt = dt
         self.clock = clock
         self.observers = observers
         self.record = record
         self.random_state = random_state
         self.checked = checked
-        self.schedule = schedule
+        self.drive = drive
         self.observables = observables
         self.invariants = invariants
         self.initial_state = initial_state
-        self.until = until
+        self.times = times
+        self.start_time = start_time
         self.record_draws = record_draws
         self.replay = replay
 
-    def _check_dt(self, problem: BaseProblem, until: float) -> float:
-        """Return the time between frames of a run until a time.
-
-        It is validated for the problem's form first.
-        """
+    def _is_stepwise_problem(self, problem: BaseProblem) -> bool:
+        """Return whether a problem or its solver advances in whole steps."""
         partitions = [
             item for item in self._partition_problems(problem) if not (isinstance(item, Problem) and item.programs)
         ]
         forms = {problem.form, *(item.form for item in partitions)}
         stepwise = any(self._is_stepwise_form(form) for form in forms) or self._is_stepwise(self.stepper_)
-        default = 1.0 if stepwise else self._get_default_dt(until)
-        dt = default if self.dt is None else self.dt
-        if not Entry._contains(RealSet.open(0, oo), dt):
-            error_msg = f'dt = {dt!r} must be a positive number.'
+        return stepwise or problem.form == FormKind.LEARNING
+
+    def _get_spaced_times(self, problem: BaseProblem, end: float, origin: float) -> npt.NDArray[np.float64]:
+        """Return the frame times after `origin` up to an end time, at the default spacing.
+
+        The frames lie at whole multiples of the spacing from the start time, and the last one is the end time.
+        """
+        dt = 1.0 if self._is_stepwise_problem(problem) else self._get_default_dt(end - self.start_time)
+        if not end > origin + TIME_TOLERANCE:
+            return np.zeros(0)
+        first = math.floor((origin - self.start_time) / dt + TIME_TOLERANCE) + 1
+        last = math.ceil((end - self.start_time) / dt - TIME_TOLERANCE)
+        steps = np.arange(first, max(last, first) + 1, dtype=float)
+        return np.minimum(self.start_time + steps * dt, end)
+
+    def _get_times(self, problem: BaseProblem, horizon: Horizon, origin: float) -> npt.NDArray[np.float64]:
+        """Return the frame times of a horizon after the time `origin`.
+
+        A number is the end time at the default spacing of the form, and an array gives the frame times, which a
+        discrete, learning, or rewriting form takes only at whole steps from the start time.
+
+        Raises:
+            ValidationError:
+                The horizon is no number or array of numbers, or a frame time of a stepwise form is not a whole step,
+                named in the message.
+        """
+        error_msg = f'A horizon is an end time or an array of frame times, not {horizon!r}.'
+        try:
+            given = np.asarray(horizon, dtype=float)
+        except (TypeError, ValueError) as error:
+            raise ValidationError(error_msg) from error
+        if np.isnan(given).any():
             raise ValidationError(error_msg)
-        if problem.form == FormKind.LEARNING and not Entry._contains(ZZ, dt):
+        if given.ndim == 0:
+            return self._get_spaced_times(problem, float(given), origin)
+        times = np.unique(given.ravel())
+        times = times[times > origin + TIME_TOLERANCE]
+        steps = times - self.start_time
+        fractional = times[np.abs(steps - np.round(steps)) > TIME_TOLERANCE]
+        if fractional.size and self._is_stepwise_problem(problem):
             error_msg = (
-                f'dt = {dt!r} is not a whole number. The time between frames of a system that trains is a positive '
-                'whole number of epochs.'
+                f'The horizon holds the time {float(fractional[0])!r}, which is not a whole step of the '
+                f'{problem.form} form. Give frame times a whole number of steps after the start time '
+                f'{self.start_time!r}.'
             )
             raise ValidationError(error_msg)
-        if stepwise and not Entry._contains(ZZ, dt):
-            error_msg = f'dt = {dt!r} must be a positive integer for a {problem.form}.'
-            raise ValidationError(error_msg)
-        return float(dt)
+        return times
 
     def _prepare(self, context: None) -> None:
         """Compile the system and choose the solver.
@@ -300,18 +331,17 @@ class Simulation(BaseConfig[None, float]):
         self.parameters_ = self.problem_.initial_parameters.copy()
 
     def _start(self, until: float) -> None:
-        """Prepare the solver and the observers for a run from time 0 until a time.
+        """Prepare the solver and the observers for a run from the start time until a time.
 
         Args:
             until:
                 The simulated time the run stops at.
         """
-        self.dt_ = self._check_dt(self.problem_, until)
         self.problem_ = dataclasses.replace(self.problem_, random_state=self.random_state, until=until)
         self.stepper_.prepare(self.problem_)
         self.draw_recorder_ = self._draw_recorder()
         self.stepper_.draw_recorder_ = self.draw_recorder_
-        self.time_ = 0.0
+        self.time_ = float(self.start_time)
         self.state_ = self.stepper_.initial_state_.copy()
         self._step = 0
         self._grown: set[str] = set()
@@ -383,32 +413,29 @@ class Simulation(BaseConfig[None, float]):
         for observer in self.observers_:
             observer.apply(frame)
 
-    def _advance_frames(self, until: float) -> None:
-        """Advance frame by frame from the current time until `until`.
+    def _advance_frames(self, times: npt.NDArray[np.float64]) -> None:
+        """Advance frame by frame through the frame times.
 
         A terminal event stops it earlier. The stepper runs once per frame, and its last run, at the last frame or after
         a stop, releases what it acquired, such as an external process.
         """
         origin, first = self.time_, self._step
         self.clock_.prepare()
-        self._apply_schedule()
+        self._apply_drive()
         if first == 0:
             self._emit(0)
         released = False
         try:
-            while self.time_ < until - TIME_TOLERANCE:
+            for index, frame_time in enumerate(times.tolist()):
                 self._step += 1
-                target = min(self._step * self.dt_, until)
-                released = target >= until - TIME_TOLERANCE
-                step = Step(self.time_, self.state_, self.parameters_, target)
+                released = index == len(times) - 1
+                step = Step(self.time_, self.state_, self.parameters_, frame_time)
                 if self.draw_recorder_ is not None:
                     self.draw_recorder_.apply(self._step)
                 self.state_ = self._run_stepper(step, released)
                 stopped_at = self.stepper_.stopped_at_
-                if stopped_at is not None:
-                    target = stopped_at
-                self.time_ = target
-                self._apply_schedule()
+                self.time_ = frame_time if stopped_at is None else stopped_at
+                self._apply_drive()
                 if self.checked:
                     self._check_domains()
                 self._emit(self._step)
@@ -507,36 +534,44 @@ class Simulation(BaseConfig[None, float]):
                 return copy.copy(system).set_params(systems=systems)
         return None
 
-    def _apply_schedule(self) -> None:
-        """Set every scheduled and adaptive parameter to its value at the current time.
+    def _get_driven(self) -> list[tuple[str, npt.ArrayLike]]:
+        """Return every driven name with its value at the current time."""
+        driven = []
+        for name, (times, values) in (self.drive or {}).items():
+            index = int(np.searchsorted(np.asarray(times, dtype=float), self.time_ + TIME_TOLERANCE, side='right')) - 1
+            if index >= 0:
+                driven.append((name, np.asarray(values)[index]))
+        return driven
 
-        The value is that of its function. A scheduled value of agents, such as `savers.rate`, is set on every agent of
-        its group.
+    def _apply_drive(self) -> None:
+        """Set every driven parameter to its value at the last data time up to now.
+
+        A driven value of agents, such as `savers.rate`, is set on every agent of its group.
 
         Raises:
             ParameterError:
-                A scheduled name is not a parameter of the problem, or the scheduled values would make a transition or
+                A driven name is not a parameter of the problem, or the driven values would make a transition or
                 emission matrix negative or its rows not sum to 1.
 
             ValidationError:
-                A scheduled value has the wrong shape or is outside the domain of its parameter.
+                A driven value has the wrong shape or is outside the domain of its parameter.
         """
         changes = []
-        for name, function in (self.schedule or {}).items():
+        for name, value in self._get_driven():
             if name in self._adaptive:
                 entry, indices = self.problem_.states.locate(name)
-                self.state_[indices] = self._check_value(name, entry, function(self.time_))
+                self.state_[indices] = self._check_value(name, entry, value)
                 continue
             layout = self.problem_.parameters
-            if not layout.has(name) and self.stepper_._set_agent_values(name, function(self.time_)):
+            if not layout.has(name) and self.stepper_._set_agent_values(name, value):
                 continue
             try:
                 entry, indices = layout.locate(name)
             except KeyError as error:
                 names = ', '.join([*layout.names, *self._adaptive])
-                error_msg = f'No parameter named {name!r} to schedule. Available names are: {names}.'
+                error_msg = f'No parameter named {name!r} to drive. Available names are: {names}.'
                 raise ParameterError(error_msg) from error
-            changes.append((name, indices, self._check_value(name, entry, function(self.time_))))
+            changes.append((name, indices, self._check_value(name, entry, value)))
         for _, indices, value in changes:
             self.parameters_[indices] = value
 
@@ -552,7 +587,7 @@ class Simulation(BaseConfig[None, float]):
                 raise ValidationError(error_msg)
 
     def _check_value(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> Array:
-        """Return a scheduled value broadcast to its entry.
+        """Return a driven value broadcast to its entry.
 
         Its domain and shape are checked first.
         """
@@ -564,9 +599,9 @@ class Simulation(BaseConfig[None, float]):
         raise ValidationError(self._get_value_error(name, entry, value))
 
     def _get_value_error(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> str:
-        """Return the message of a scheduled value that does not fit its entry."""
+        """Return the message of a driven value that does not fit its entry."""
         return (
-            f'At t = {self.time_}, the schedule sets {name} = {value!r}, which is not a value of shape {entry.shape}, '
+            f'At t = {self.time_}, the data drives {name} = {value!r}, which is not a value of shape {entry.shape}, '
             f'or of a shape that broadcasts to it, in the domain {entry.domain}. The given value has shape '
             f'{np.shape(value)}.'
         )
@@ -746,12 +781,12 @@ class Simulation(BaseConfig[None, float]):
         """
         return super().prepare(context)
 
-    def apply(self, until: float | None = None, final: bool = False) -> Self:
-        """Run the prepared simulation from time 0 to `until`.
+    def apply(self, horizon: Horizon | None = None, final: bool = False) -> Self:
+        """Run the prepared simulation through the frame times of a horizon.
 
         Args:
-            until:
-                The simulated time to stop at, or `None` for the `until` of the simulation.
+            horizon:
+                The horizon, an end time or an array of frame times, or `None` for the `times` of the simulation.
 
             final:
                 Whether this is the last call, after which the simulation releases what preparing acquired.
@@ -764,43 +799,43 @@ class Simulation(BaseConfig[None, float]):
             NotPreparedError:
                 The simulation was not prepared with `prepare`.
             ValidationError:
-                Neither the call nor the simulation gives an end time.
+                Neither the call nor the simulation gives a horizon, or a frame time does not fit the form.
         """
-        super().apply(until, final)
+        super().apply(cast(float | None, horizon), final)
         return self
 
-    def _apply(self, inputs: float | None) -> None:
-        """Run the prepared simulation from time 0 to `until`.
+    def _apply(self, inputs: Horizon | None) -> None:
+        """Run the prepared simulation through the frame times of a horizon.
 
         The run starts from the initial state and the initial parameter values.
 
         Args:
             inputs:
-                The simulated time to stop at, or `None` for the `until` of the simulation.
+                The horizon, or `None` for the `times` of the simulation.
 
         Raises:
             ValidationError:
-                Neither the call nor the simulation gives an end time.
+                Neither the call nor the simulation gives a horizon, or a frame time does not fit the form.
         """
-        end = self.until if inputs is None else inputs
-        if end is None:
-            error_msg = 'A simulation runs until a time. Pass it to `apply`, such as `apply(until=10)`.'
+        horizon = self.times if inputs is None else inputs
+        if horizon is None:
+            error_msg = 'A simulation runs through a horizon. Pass it to `apply`, such as `apply(10)`.'
             raise ValidationError(error_msg)
         once = self.problem_.form == FormKind.STATIC and isinstance(self.stepper_, MinimizeSolver | RootSolver)
-        until = 0.0 if once else float(end)
-        self._start(until)
-        self._advance_frames(until)
+        times = np.zeros(0) if once else self._get_times(self.problem_, horizon, float(self.start_time))
+        self._start(float(times[-1]) if times.size else float(self.start_time))
+        self._advance_frames(times)
 
-    def extend(self, until: float) -> Self:
-        """Continue a finished run from its last frame to `until`.
+    def extend(self, horizon: Horizon) -> Self:
+        """Continue a finished run through the frame times of a horizon.
 
-        The run keeps its state, parameters, stepper, clock, observers, schedule, and frame duration, and appends its
-        frames to the trajectory. A solver that closes an external process at the end of a
-        run, such as `LammpsSolver`, cannot continue it.
+        The run keeps its state, parameters, stepper, clock, observers, and drive data, and appends its frames to the
+        trajectory. A solver that closes an external process at the end of a run, such as `LammpsSolver`, cannot
+        continue it.
 
         Args:
-            until:
-                The simulated time to stop at, later than the time of the last frame.
+            horizon:
+                The horizon, an end time later than the time of the last frame, or an array of later frame times.
 
         Returns:
             simulation:
@@ -808,19 +843,20 @@ class Simulation(BaseConfig[None, float]):
 
         Raises:
             SimulationError:
-                The simulation has not run, ended at a terminal event, or `until` is not later than its time.
+                The simulation has not run, ended at a terminal event, or the horizon holds no time later than its time.
         """
         self._check_prepared()
         if not hasattr(self, 'time_'):
             error_msg = 'The simulation has been prepared but not run. Call `apply` before `extend`.'
             raise SimulationError(error_msg)
-        if not until > self.time_ + TIME_TOLERANCE:
-            error_msg = f'Cannot extend the run to t = {until}, which is not later than its current time {self.time_}.'
+        times = self._get_times(self.problem_, horizon, self.time_)
+        if not times.size:
+            error_msg = f'Cannot extend the run to {horizon!r}, which is not later than its current time {self.time_}.'
             raise SimulationError(error_msg)
         if self.stepper_.stopped_at_ is not None:
             error_msg = f'A terminal event ended the run at t = {self.time_}, so it cannot be extended.'
             raise SimulationError(error_msg)
-        self._advance_frames(until)
+        self._advance_frames(times)
         return self
 
     @property
@@ -860,7 +896,7 @@ class Simulation(BaseConfig[None, float]):
     def _get_default_dt(until: float) -> float:
         """Return the smallest round time step that keeps a run within 1000 frames.
 
-        The candidates are 0.01, 0.02, 0.05, 0.1, and so on, for a run until a time.
+        The candidates are 0.01, 0.02, 0.05, 0.1, and so on, for a run of a length of time.
         """
         if not math.isfinite(until):
             return DEFAULT_DT

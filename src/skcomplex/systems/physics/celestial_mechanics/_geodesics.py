@@ -241,6 +241,8 @@ class SchwarzschildPrecessionSystem(BaseSystem):
     units, which accounts for the anomalous 43 arcseconds per century of Mercury. The system has the position
     `particle.x = (t, r, theta, phi)` and the four-velocity `particle.x'`.
 
+    `simulate()` runs to time 20000 in frames 10 apart by default.
+
     Args:
         semi_major_axis:
             The semi-major axis `a` of the orbit.
@@ -257,17 +259,21 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -300,6 +306,8 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         50.0
     """
 
+    _horizon = np.arange(2001) * 10.0
+
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
 
     def __init__(
@@ -310,10 +318,11 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         mass: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20000.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = GEODESIC_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -322,10 +331,11 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -395,6 +405,8 @@ class LightBendingSystem(BaseSystem):
     the eclipse of 1919 measured for starlight that grazes the Sun. The system has the position `photon.x = (t, r,
     theta, phi)` and the tangent `photon.x'`.
 
+    `simulate()` runs to time 4000 in frames 4 apart by default.
+
     Args:
         impact_parameter:
             The impact parameter `b`, the distance of the unbent ray from the mass.
@@ -411,17 +423,21 @@ class LightBendingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -454,6 +470,8 @@ class LightBendingSystem(BaseSystem):
         1.001
     """
 
+    _horizon = np.arange(1001) * 4.0
+
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
 
     def __init__(
@@ -464,10 +482,11 @@ class LightBendingSystem(BaseSystem):
         mass: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 4000.0,
-        dt: float | None = 4.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = GEODESIC_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -476,10 +495,11 @@ class LightBendingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -544,6 +564,8 @@ class KerrFrameDraggingSystem(BaseSystem):
     M a / (r³ + a² r + 2 M a²)` of the frames at its radius, faster as it falls. The system has the position `particle.x
     = (t, r, theta, phi)` and the four-velocity `particle.x'`.
 
+    `simulate()` runs to time 33 in frames 0.1 apart by default.
+
     Args:
         radius:
             The initial radius `r₀`.
@@ -560,17 +582,21 @@ class KerrFrameDraggingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -601,6 +627,8 @@ class KerrFrameDraggingSystem(BaseSystem):
         0.00199
     """
 
+    _horizon = np.arange(331) * 0.1
+
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
 
     def __init__(
@@ -611,10 +639,11 @@ class KerrFrameDraggingSystem(BaseSystem):
         spin: float = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 33.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = GEODESIC_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -623,10 +652,11 @@ class KerrFrameDraggingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

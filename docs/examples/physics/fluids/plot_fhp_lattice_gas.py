@@ -22,7 +22,7 @@ SYSTEM = 'fhp_lattice_gas'
 
 system = FHPLatticeGasSystem(shape=(64, 64), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=120, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=120)
 
 # %%
 # Conservation and the spreading disc

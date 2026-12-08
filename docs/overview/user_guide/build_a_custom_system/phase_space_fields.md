@@ -46,8 +46,8 @@ x, v = np.arange(32) * 2 * np.pi / 32, space.coordinates_['v']
 start = np.outer(1.0 + 0.5 * np.sin(x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
 gas = Element('gas', values={'x': start}, space=space)
 streaming = Interaction('stream', roles={'target': 'gas'}, laws=stream)
-system = System(elements=[gas], interactions=[streaming], solver=RungeKuttaSolver(dt=0.01), until=0.5, dt=0.1)
-final = system.prepare().simulate().get_values('gas.x')[-1]
+system = System(elements=[gas], interactions=[streaming], solver=RungeKuttaSolver(dt=0.01))
+final = system.prepare().simulate(horizon=np.arange(6) * 0.1).get_values('gas.x')[-1]
 abs(final.sum() / start.sum() - 1.0) < 1e-12
 ```
 
@@ -132,8 +132,8 @@ gain = rho - rho.subs({z: u, u: z}, hold=False)
 space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)])
 groups = Element('groups', values={'x': np.ones((1, 50))}, space=space)
 conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
-system = System(elements=[groups], interactions=[conflict], solver=RungeKuttaSolver(dt=0.05), until=5.0, dt=1.0)
-final = system.prepare().simulate().get_values('groups.x')[-1]
+system = System(elements=[groups], interactions=[conflict], solver=RungeKuttaSolver(dt=0.05))
+final = system.prepare().simulate(horizon=np.arange(6.0)).get_values('groups.x')[-1]
 round(float(final.sum() / 50), 10), bool(final[-1] > final[0])
 ```
 
@@ -171,9 +171,9 @@ import numpy as np
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
 
-system = TrimorphicMultilevelSelectionSystem(n_cells=20, solver=RungeKuttaSolver(dt=0.01), until=1.0, dt=1.0).prepare()
+system = TrimorphicMultilevelSelectionSystem(n_cells=20, solver=RungeKuttaSolver(dt=0.01)).prepare()
 simplex = system.system_.elements[0].space.prepare()
-trajectory = system.simulate()
+trajectory = system.simulate(horizon=np.arange(2.0))
 density = np.asarray(trajectory.get_values('groups.x'))[-1]
 round(float((density * simplex.volumes_.ravel()).sum() / 20**2), 6)
 ```

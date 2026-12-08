@@ -530,6 +530,8 @@ class ActiveBrownianParticlesSystem(BaseSystem):
     effective diffusion coefficient `D_t + v^2 / (2 D_r)`. The system has the positions `swimmers.x` and orientations
     `swimmers.theta`.
 
+    `simulate()` runs to time 20 in frames 0.5 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -552,17 +554,21 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         random_state:
             The seed or generator of the initial positions and orientations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -589,6 +595,8 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(41) * 0.5
+
     _topics = ('active matter', 'sde', 'self-propulsion', 'diffusion')
 
     @staticmethod
@@ -611,10 +619,11 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         size: float = 50.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -623,10 +632,11 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -666,6 +676,8 @@ class ChiralActiveParticlesSystem(BaseSystem):
     Their effective diffusion coefficient at long times is `D_t + v^2 D_r / (2 (D_r^2 + omega^2))`. The system has the
     positions `swimmers.x` and orientations `swimmers.theta`.
 
+    `simulate()` runs to time 20 in frames 0.5 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -691,17 +703,21 @@ class ChiralActiveParticlesSystem(BaseSystem):
         random_state:
             The seed or generator of the initial positions and orientations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -727,6 +743,8 @@ class ChiralActiveParticlesSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(41) * 0.5
+
     _topics = ('active matter', 'sde', 'self-propulsion', 'chirality')
 
     def __init__(
@@ -740,10 +758,11 @@ class ChiralActiveParticlesSystem(BaseSystem):
         size: float = 50.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -752,10 +771,11 @@ class ChiralActiveParticlesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -800,6 +820,8 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
     The propulsion starts in its stationary distribution, normal with variance `D / tau` per component. The system has
     the positions `swimmers.x` and propulsions `swimmers.u`.
 
+    `simulate()` runs to time 20 in frames 0.5 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -822,17 +844,21 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         random_state:
             The seed or generator of the initial positions and propulsions.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -858,6 +884,8 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(41) * 0.5
+
     _topics = ('active matter', 'sde', 'self-propulsion', 'colored noise')
 
     def __init__(
@@ -870,10 +898,11 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         size: float = 50.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -882,10 +911,11 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -932,6 +962,8 @@ class RunAndTumbleSystem(BaseSystem):
     The persistence `q = exp(-tumble_rate)` is the probability that an agent keeps its direction for one step. The
     system has the agent group `bacteria`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_agents:
             The number of agents.
@@ -951,17 +983,21 @@ class RunAndTumbleSystem(BaseSystem):
         random_state:
             The seed or generator of the initial positions and directions.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -987,6 +1023,8 @@ class RunAndTumbleSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('active matter', 'agents', 'bacteria', 'self-propulsion')
 
     def __init__(
@@ -998,10 +1036,11 @@ class RunAndTumbleSystem(BaseSystem):
         size: float = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1010,10 +1049,11 @@ class RunAndTumbleSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1052,6 +1092,8 @@ class DepotBrownianParticlesSystem(BaseSystem):
 
     The system has the positions `walkers.x`, velocities `walkers.v`, and depots `walkers.e`.
 
+    `simulate()` runs to time 10 in frames 0.1 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -1077,17 +1119,21 @@ class DepotBrownianParticlesSystem(BaseSystem):
         random_state:
             The seed or generator of the small initial velocities.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1113,6 +1159,8 @@ class DepotBrownianParticlesSystem(BaseSystem):
         10.0
     """
 
+    _horizon = np.arange(101) * 0.1
+
     _topics = ('active matter', 'sde', 'energy depot', 'self-propulsion')
 
     def __init__(
@@ -1126,10 +1174,11 @@ class DepotBrownianParticlesSystem(BaseSystem):
         D: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = DEPOT_BROWNIAN_PARTICLES_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1138,10 +1187,11 @@ class DepotBrownianParticlesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1194,6 +1244,8 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
     orientations. The system has the positions `swimmers.x`, the velocities `swimmers.x'`, the orientations
     `swimmers.theta`, and the angular velocities `swimmers.theta'`.
 
+    `simulate()` runs to time 20 in frames 0.5 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -1222,17 +1274,21 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         random_state:
             The seed or generator of the initial positions and orientations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1259,6 +1315,8 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(41) * 0.5
+
     _topics = ('active matter', 'sde', 'self-propulsion', 'inertia', 'second order')
 
     def __init__(
@@ -1273,10 +1331,11 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         size: float = 50.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = INERTIAL_ACTIVE_BROWNIAN_PARTICLES_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1285,10 +1344,11 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -184,6 +184,8 @@ class WattsMayConcurrencySystem(BaseSystem):
     degree of the momentary network, and the infection rate grows with `tau` at fixed `c` and `beta`. The system has the
     fractions `population.S`, `population.E`, `population.I`, `population.R`, and the infection memory `population.J`.
 
+    `simulate()` runs to time 40 in frames 0.25 apart by default.
+
     Args:
         infected:
             The initial fraction of infectious people.
@@ -209,17 +211,21 @@ class WattsMayConcurrencySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -245,6 +251,8 @@ class WattsMayConcurrencySystem(BaseSystem):
         3.0
     """
 
+    _horizon = np.arange(161) * 0.25
+
     _topics = ('concurrency', 'partnerships', 'seir', 'delay', 'hiv')
 
     def __init__(
@@ -258,10 +266,11 @@ class WattsMayConcurrencySystem(BaseSystem):
         nu: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -270,10 +279,11 @@ class WattsMayConcurrencySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -317,6 +327,8 @@ class PairFormationSISSystem(BaseSystem):
     partnership that brought it ends, so the epidemic grows faster and reaches more people. The system has the states
     `people.i` of the variable group `people` on the nodes and the variable group `partnerships` on the edges.
 
+    `simulate()` runs to time 40 in frames 0.5 apart by default.
+
     Args:
         n_people:
             The number of people, even when `k` is odd.
@@ -348,17 +360,21 @@ class PairFormationSISSystem(BaseSystem):
         random_state:
             The seed or the generator of the network and of the initial infections.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -384,6 +400,8 @@ class PairFormationSISSystem(BaseSystem):
         0.375
     """
 
+    _horizon = np.arange(81) * 0.5
+
     _topics = ('concurrency', 'partnerships', 'temporal network', 'sis', 'jumps')
 
     def __init__(
@@ -399,10 +417,11 @@ class PairFormationSISSystem(BaseSystem):
         infected: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -411,10 +430,11 @@ class PairFormationSISSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

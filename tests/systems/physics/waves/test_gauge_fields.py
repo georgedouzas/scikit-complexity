@@ -46,7 +46,9 @@ def test_gauge_transformation_of_the_initial_links_keeps_the_plaquette_series():
     series = []
     for initial in (angles, _gauge_transform(angles, space)):
         trajectory = (
-            LatticeGaugeFieldsSystem(shape=16, angles=initial, random_state=2).prepare().simulate(until=200, dt=1)
+            LatticeGaugeFieldsSystem(shape=16, angles=initial, random_state=2)
+            .prepare()
+            .simulate(horizon=np.arange(201.0))
         )
         series.append(trajectory.get_values('mean_plaquette'))
     assert np.abs(series[0] - series[1]).max() < 1e-12
@@ -55,16 +57,16 @@ def test_gauge_transformation_of_the_initial_links_keeps_the_plaquette_series():
 def test_z_n_links_stay_on_the_angles_of_the_group():
     """Test that Z_3 links sampled by heat bath keep the angles of the group."""
     system = LatticeGaugeFieldsSystem(shape=6, n=3, random_state=0)
-    states = system.prepare().simulate(until=5, dt=1).get_values('links.theta')
+    states = system.prepare().simulate(horizon=np.arange(6.0)).get_values('links.theta')
     assert set(np.round(np.mod(states[-1], 2 * np.pi) / (2 * np.pi / 3), 6)) <= {0.0, 1.0, 2.0}
 
 
 def test_maxwell_dynamics_conserve_the_gauss_law_and_the_energy():
     """Test the Gauss residual below 1e-10 at every frame and the energy within 1e-3 from a static charge pair."""
     trajectory = (
-        LatticeGaugeFieldsSystem(dynamics='hamiltonian', charges=_charge_pair(), random_state=0, until=50, dt=0.5)
+        LatticeGaugeFieldsSystem(dynamics='hamiltonian', charges=_charge_pair(), random_state=0)
         .prepare()
-        .simulate()
+        .simulate(horizon=np.arange(101) * 0.5)
     )
     assert trajectory.get_values('gauss_residual').max() < 1e-10
     energy = trajectory.get_values('field_energy')
@@ -148,7 +150,7 @@ def test_gauss_residual_reads_the_charges():
 def test_gauge_observables_reads_a_trajectory():
     """Test that a trajectory gives one value per frame."""
     system = LatticeGaugeFieldsSystem(shape=4, random_state=0)
-    trajectory = system.prepare().simulate(until=3, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(4.0))
     result = gauge_observables(trajectory, kind='wilson', space=_space(4), variables='links.theta')
     assert result.value.shape == (4,)
 

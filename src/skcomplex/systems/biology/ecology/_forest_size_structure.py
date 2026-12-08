@@ -82,8 +82,8 @@ class SizeGrowthInteraction(Interaction):
         >>> values = {'u': np.exp(-((np.arange(50) - 25) / 5.0) ** 2)}
         >>> field = Element('tracer', values=values, space=space)
         >>> drift = SizeGrowthInteraction('drift', target='tracer', state='u', drift=lambda s: 1.0)
-        >>> system = System(elements=[field], interactions=[drift], until=1.0, dt=0.01).prepare()
-        >>> trajectory = system.simulate()
+        >>> system = System(elements=[field], interactions=[drift]).prepare()
+        >>> trajectory = system.simulate(horizon=1.0)
         >>> total = trajectory.get_values('tracer.u')[-1].sum()
         >>> round(float(total), 6) == round(float(values['u'].sum()), 6)
         True
@@ -158,6 +158,8 @@ class ForestSizeStructureSystem(BaseSystem):
     The kernel is the exponential of Eq. 35 along the axis across the strip, normalized in one dimension. The system has
     the density `forest.x` over position and height.
 
+    `simulate()` runs to time 200 in frames 5 apart by default.
+
     Args:
         positions:
             The number of positions across the strip.
@@ -195,17 +197,21 @@ class ForestSizeStructureSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -226,10 +232,12 @@ class ForestSizeStructureSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ForestSizeStructureSystem
-        >>> system = ForestSizeStructureSystem(positions=8, heights=12, until=0).prepare()
-        >>> system.simulate().get_values('forest.x').shape[1]
+        >>> system = ForestSizeStructureSystem(positions=8, heights=12).prepare()
+        >>> system.simulate(horizon=0).get_values('forest.x').shape[1]
         96
     """
+
+    _horizon = np.arange(41) * 5.0
 
     _topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
 
@@ -248,10 +256,11 @@ class ForestSizeStructureSystem(BaseSystem):
         resources: float = 125.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = FOREST_SIZE_STRUCTURE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -260,10 +269,11 @@ class ForestSizeStructureSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

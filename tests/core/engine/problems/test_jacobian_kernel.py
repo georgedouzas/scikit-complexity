@@ -277,7 +277,7 @@ def test_implicit_solver_agrees_with_explicit_on_screened_diffusion():
     finals = [
         system.set_params(solver=ScipyODESolver(method, rtol=1e-10, atol=1e-12))
         .prepare()
-        .simulate(until=0.5, dt=0.5)
+        .simulate(horizon=np.arange(2) * 0.5)
         .states[-1]
         for method in ('BDF', 'RK45')
     ]

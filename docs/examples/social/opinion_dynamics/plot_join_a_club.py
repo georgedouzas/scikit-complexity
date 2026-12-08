@@ -49,7 +49,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 betas = np.linspace(0.0, 0.6, 7)
 order, crossing, mixed = [], [], []
 for beta in betas:
-    run = JoinAClubSystem(beta=beta, random_state=2).prepare().simulate(dt=10.0)
+    run = JoinAClubSystem(beta=beta, random_state=2).prepare().simulate(horizon=np.arange(16) * 10.0)
     members = run.get_values('voters.opinion')[-1]
     snapshot = run.get_network(-1)
     order.append(abs(2 * members.mean() - 1))

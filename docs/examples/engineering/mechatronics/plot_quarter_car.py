@@ -17,7 +17,7 @@ SYSTEM = 'quarter_car'
 
 system = QuarterCarSystem(height=0.05)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = system.prepare().simulate(until=3.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=3.0)
 
 # %%
 # The step response

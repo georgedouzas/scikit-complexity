@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import xarray as xr
 from scipy.integrate import solve_ivp
 from sklearn.base import clone
 
@@ -23,28 +24,65 @@ from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSyste
 
 RATES = {'alpha': 1.1, 'beta': 0.4, 'gamma': 0.4, 'delta': 0.1}
 TIMES = np.linspace(0.4, 20.0, 50)
-DATA = {'values': {'inputs.x': np.zeros((4, 3, 1))}}
 LOSS = Observable('error', 0.0)
 
 
 def _elman(**settings):
-    """Return the system of an Elman network that trains."""
-    return ElmanNetworkSystem(**{'random_state': 0, **settings}).prepare().system_
+    """Return the system of an Elman network that trains and its training data, by variable."""
+    network = ElmanNetworkSystem(**{'random_state': 0, **settings}).prepare()
+    return network.system_, dict(network._get_default_data().data_vars)
 
 
 def _solver(**arguments):
     """Return a solver that trains the readout weights of a nested system `net`."""
-    return GradientDescentSolver(**{'system': 'net', 'trained': ['readout.W'], 'loss': LOSS, 'data': DATA, **arguments})
+    return GradientDescentSolver(**{'system': 'net', 'trained': ['readout.W'], 'loss': LOSS, **arguments})
 
 
-def _sequences(solver):
-    """Return the number of sequences of the dataset of a solver."""
-    return len(next(iter(solver.data['values'].values())))
+def _training(label, values, times=None):
+    """Return the training data of the parameters of a nested system, arrays over sequences and steps."""
+    coordinates = {} if times is None else {'step': np.asarray(times, dtype=float)}
+    variables = {}
+    for path, value in values.items():
+        array = np.asarray(value, dtype=float)
+        dims = (
+            'sample',
+            'step',
+            *('member',)[: array.ndim - 2],
+            *(f'{path}_dim_{i}' for i in range(1, array.ndim - 2)),
+        )
+        variables[f'{label}.{path}'] = xr.DataArray(array, dims=dims, coords=coordinates)
+    return variables
 
 
-def _steps(solver):
-    """Return the number of inner steps of the dataset of a solver."""
-    return np.shape(next(iter(solver.data['values'].values())))[1]
+def _starts(values):
+    """Return start values as data variables, each over dimensions of its own."""
+    return {
+        name: xr.DataArray(np.asarray(value), dims=[f'{name}_dim_{i}' for i in range(np.ndim(value))])
+        for name, value in values.items()
+    }
+
+
+def _sequences(data):
+    """Return the number of sequences of training data."""
+    return data['net.inputs.x'].sizes['sample']
+
+
+def _steps(data):
+    """Return the number of inner steps of training data."""
+    return data['net.inputs.x'].sizes['step']
+
+
+def _drive(inputs, targets):
+    """Return the drive data of one sequence for a run of the network alone.
+
+    The input of frame `t` is the input of step `t`, and the target of frame `t` is the target of step `t - 1`.
+    """
+    times = np.arange(len(inputs) + 1.0)
+    steps = times.astype(int)
+    return times, {
+        'inputs.x': (times, inputs[np.minimum(steps, len(inputs) - 1)]),
+        'outputs.target': (times, targets[np.maximum(steps - 1, 0)]),
+    }
 
 
 class PairElement(Element):
@@ -117,42 +155,39 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
             Interaction('predator_rate', roles={'target': 'pair'}, laws=_predator_rate),
         ],
     )
-    data = {
-        'values': {
-            'pair.observed_prey': solution.y[0][np.newaxis],
-            'pair.observed_predator': solution.y[1][np.newaxis],
-        },
-        'times': TIMES,
-    }
+    data = _training(
+        'lv',
+        {'pair.observed_prey': solution.y[0][np.newaxis], 'pair.observed_predator': solution.y[1][np.newaxis]},
+        TIMES,
+    )
     solver = GradientDescentSolver(
         system='lv',
         trained=[f'pair.{name}' for name in RATES],
         loss=Observable('error', _squared_error),
-        data=data,
         optimizer=optimizer,
         optimizer_params={'learning_rate': learning_rate},
         batch_size=1,
     )
-    return System('fitting', systems=[system], solver=solver)
+    return System('fitting', systems=[system], solver=solver), data
 
 
-def _trajectory(system, until, **arguments):
-    """Return the trajectory of a system that trains, run with the seed 0."""
-    return system.set_params(random_state=0).prepare().simulate(until=until, **arguments)
+def _trajectory(system, training, until, **arguments):
+    """Return the trajectory of a system that trains on its training data, run with the seed 0."""
+    return system.set_params(random_state=0).prepare(training).simulate(until, **arguments)
 
 
-def _gradient(system, rate=1.0):
+def _gradient(system, training, rate=1.0):
     """Return the gradient of the loss of the whole dataset, from the change of one full batch step of SGD."""
-    solver = system.solver
-    solver.set_params(optimizer='sgd', optimizer_params={'learning_rate': rate}, batch_size=_sequences(solver))
-    trajectory = _trajectory(system, 1)
+    sequences = next(iter(training.values())).sizes['sample']
+    system.solver.set_params(optimizer='sgd', optimizer_params={'learning_rate': rate}, batch_size=sequences)
+    trajectory = _trajectory(system, training, 1)
     names = trajectory.problem.states.names
     return {name: (trajectory.get_values(name)[0] - trajectory.get_values(name)[1]) / rate for name in names}
 
 
-def _loss(system, values):
+def _loss(system, training, values):
     """Return the loss of the whole dataset at given trained values, the reporter of frame 0."""
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=1, initial_state=values)
+    trajectory = system.set_params(random_state=0).prepare({**training, **_starts(values)}).simulate(horizon=1)
     return trajectory.get_values('solver/loss')[0]
 
 
@@ -182,19 +217,21 @@ def test_check_counts_that_are_not_positive_integers(name, value):
         ({'system': None}, 'nested system None'),
         ({'trained': []}, 'trains'),
         ({'loss': None}, 'observables'),
-        ({'data': [('values', {})]}, 'data of GradientDescentSolver is a list'),
-        ({'data': {'inputs.x': np.zeros((4, 3))}}, "Unknown key 'inputs.x' in the data"),
-        ({'data': {}}, 'values in the data'),
-        ({'data': {'values': {}}}, 'values in the data'),
-        ({'data': {'values': {'inputs.x': np.zeros(5)}}}, 'inputs.x in the data of GradientDescentSolver have the'),
-        ({'data': {'values': {1: np.zeros((5, 12))}}}, 'not 1'),
         ({'metrics': [Observable('loss', 0.0)]}, 'distinct labels'),
     ],
 )
-def test_check_system_trained_data_and_metrics(arguments, match):
-    """Test that no nested system, no trained parameter, bad data, or a metric labelled `loss` raise an error."""
+def test_check_system_trained_and_metrics(arguments, match):
+    """Test that no nested system, no trained parameter, or a metric labelled `loss` raise an error."""
     with pytest.raises(ValidationError, match=match):
         _solver(**arguments).prepare()
+
+
+def test_check_training_data_of_the_wrong_shape():
+    """Test that training data without the shape of their parameter after sequences and steps raise an error."""
+    system, data = _elman(n_bits=60)
+    inputs = data['net.inputs.x'].isel(member=0, drop=True)
+    with pytest.raises(ValidationError, match=r'inputs\.x the shape'):
+        system.prepare({**data, 'net.inputs.x': inputs})
 
 
 @pytest.mark.parametrize(
@@ -209,16 +246,17 @@ def test_check_optimizer_params(optimizer, params, match):
 
 def test_learning_solver_runs_on_jax():
     """Test that a system whose solver trains compiles a learning problem whose nested system runs on JAX."""
-    problem = _elman(n_bits=60).prepare().simulate(until=0).problem
+    system, data = _elman(n_bits=60)
+    problem = system.prepare(data).simulate(horizon=0).problem
     assert DEFAULT_SOLVERS[problem.form] is GradientDescentSolver
     assert problem.inner.backend == 'jax'
 
 
 def test_epochs_as_frames():
     """Test that every frame is one epoch and frame 0 holds the initial weights of the inner system."""
-    system = _elman(n_bits=60)
+    system, data = _elman(n_bits=60)
     weights = system.systems[0].interactions[2].W
-    trajectory = _trajectory(system, 5)
+    trajectory = _trajectory(system, data, 5)
     assert trajectory.times.tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     assert trajectory.get_values('net/readout.W').shape == (6, 1, 4)
     np.testing.assert_array_equal(trajectory.get_values('net/readout.W')[0], weights)
@@ -226,29 +264,24 @@ def test_epochs_as_frames():
 
 def test_time_between_frames():
     """Test that a fraction of an epoch between frames raises an error naming the value."""
-    with pytest.raises(ValidationError, match=r'0\.5.*whole number of epochs'):
-        _elman(n_bits=60).prepare().simulate(until=2, dt=0.5)
+    system, data = _elman(n_bits=60)
+    system.prepare(data)
+    with pytest.raises(ValidationError, match=r'0\.5, which is not a whole step'):
+        system.simulate(horizon=np.arange(5) * 0.5)
 
 
 def test_loss_at_the_start():
     """Test that the loss at frame 0 is the mean of the loss over NumPy runs of the inner system on every sequence."""
-    system = _elman(n_bits=30)
-    data, net = system.solver.data['values'], system.systems[0]
-    sequences, steps = _sequences(system.solver), _steps(system.solver)
-    trajectory = _trajectory(system, 1)
+    system, data = _elman(n_bits=30)
+    net = system.systems[0]
+    trajectory = _trajectory(system, data, 1)
     error = Observable('error', group='outputs', kind='sum', expression=_output_error)
     losses = []
-    for row in range(sequences):
-        inputs, targets = data['inputs.x'][row], data['outputs.target'][row]
-        schedule = {
-            'inputs.x': lambda t, values=inputs: values[min(round(t), len(values) - 1)],
-            'outputs.target': lambda t, values=targets: values[max(round(t) - 1, 0)],
-        }
+    for row in range(_sequences(data)):
+        inputs, targets = data['net.inputs.x'].values[row], data['net.outputs.target'].values[row]
+        times, drive = _drive(inputs, targets)
         run = (
-            net.set_params(backend=NumpyBackend())
-            .set_params(observables=[error])
-            .prepare()
-            .simulate(until=steps, schedule=schedule)
+            net.set_params(backend=NumpyBackend()).set_params(observables=[error]).prepare().simulate(times, data=drive)
         )
         losses.append(run.get_values('error')[1:].mean())
     assert trajectory.get_values('solver/loss')[0] == pytest.approx(np.mean(losses), abs=1e-10)
@@ -256,33 +289,28 @@ def test_loss_at_the_start():
 
 def test_masked_steps():
     """Test that the loss and its gradient do not depend on the outputs at steps of weight 0."""
-    system, other = _elman(n_bits=60), _elman(n_bits=60)
-    data = system.solver.data['values']
-    weights = np.ones((_sequences(system.solver), _steps(system.solver)))
+    (system, data), (other, _) = _elman(n_bits=60), _elman(n_bits=60)
+    weights = np.ones((_sequences(data), _steps(data)))
     weights[:, :3] = 0.0
-    targets = data['outputs.target'].copy()
+    targets = data['net.outputs.target'].copy()
     targets[:, :3] = 1.0 - targets[:, :3]
-    system.solver.set_params(data={'values': dict(data), 'weights': weights})
-    other.solver.set_params(data={'values': {**data, 'outputs.target': targets}, 'weights': weights})
-    gradient, changed = _gradient(system), _gradient(other)
+    masked = {**data, 'solver/loss': xr.DataArray(weights, dims=('sample', 'step'))}
+    gradient, changed = _gradient(system, masked), _gradient(other, {**masked, 'net.outputs.target': targets})
     for name, value in gradient.items():
         np.testing.assert_allclose(changed[name], value, atol=1e-12)
 
 
 def test_same_seed():
     """Test that two runs with the same seed record equal trajectories."""
-    first, second = _trajectory(_elman(n_bits=60), 20), _trajectory(
-        _elman(n_bits=60),
-        20,
-    )
+    first, second = _trajectory(*_elman(n_bits=60), 20), _trajectory(*_elman(n_bits=60), 20)
     np.testing.assert_array_equal(first.states, second.states)
     np.testing.assert_array_equal(first.get_values('solver/loss'), second.get_values('solver/loss'))
 
 
 def test_updates_per_epoch():
     """Test that 996 sequences in batches of 16 give 63 updates per epoch."""
-    system = _elman()
-    problem = system.prepare().simulate(until=0).problem
+    system, data = _elman()
+    problem = system.prepare(data).simulate(horizon=0).problem
     stepper = clone(system.solver).prepare(dataclasses.replace(problem, random_state=0, until=1))
     stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0))
     assert int(stepper.optimizer_state_.inner_state[0].count) == 63
@@ -290,25 +318,23 @@ def test_updates_per_epoch():
 
 def test_zero_learning_rate():
     """Test that a learning rate of 0 keeps every trained parameter at its initial value."""
-    system = _elman(n_bits=60, learning_rate=0.0)
-    states = _trajectory(system, 5).states
+    states = _trajectory(*_elman(n_bits=60, learning_rate=0.0), 5).states
     np.testing.assert_array_equal(states[-1], states[0])
 
 
 def test_learning_rate_schedule():
     """Test that a schedule that halves the learning rate every 50 epochs halves the recorded parameter."""
-    schedule = {'solver.learning_rate': lambda t: 0.05 * 0.5 ** (t // 50)}
-    values = _trajectory(_elman(n_bits=30), 150, schedule=schedule).get_values(
-        'solver.learning_rate',
-    )
+    times = np.arange(151.0)
+    rates = {'solver.learning_rate': (times, 0.05 * 0.5 ** (times // 50))}
+    values = _trajectory(*_elman(n_bits=30), times, data=rates).get_values('solver.learning_rate')
     assert values[[49, 50, 100, 150]].tolist() == pytest.approx([0.05, 0.025, 0.0125, 0.00625])
 
 
 def test_gradient_against_finite_differences():
     """Test that the gradient of the loss of an Elman network agrees with central finite differences."""
-    system = _elman(n_bits=30)
-    gradient = _gradient(system)
-    problem = system.prepare()._problem
+    system, data = _elman(n_bits=30)
+    gradient = _gradient(system, data)
+    problem = system.prepare(data)._problem
     step = 1e-6
     for name in problem.states.names:
         value = np.asarray(problem.states.read(problem.initial_state, name), dtype=float)
@@ -316,35 +342,32 @@ def test_gradient_against_finite_differences():
         up, down = value.copy(), value.copy()
         up[index] += step
         down[index] -= step
-        difference = (_loss(system, {name: up}) - _loss(system, {name: down})) / (2 * step)
+        difference = (_loss(system, data, {name: up}) - _loss(system, data, {name: down})) / (2 * step)
         assert gradient[name][index] == pytest.approx(difference, rel=1e-6, abs=1e-9)
 
 
 def test_full_and_truncated_gradients():
     """Test that truncation changes the gradient of the input weights but not of the readout weights."""
-    full, truncated = _gradient(_elman(n_bits=30)), _gradient(
-        _elman(n_bits=30, truncation=1),
-    )
+    full, truncated = _gradient(*_elman(n_bits=30)), _gradient(*_elman(n_bits=30, truncation=1))
     assert not np.allclose(full['net/input.D'], truncated['net/input.D'])
     np.testing.assert_allclose(full['net/readout.W'], truncated['net/readout.W'], atol=1e-12)
 
 
 def test_gradient_through_an_ode():
     """Test that the gradient of the squared error of a Lotka-Volterra system agrees with finite differences."""
-    gradient = _gradient(_fitting(), rate=1e-6)
-    problem = _fitting().prepare()._problem
+    gradient = _gradient(*_fitting(), rate=1e-6)
+    system, data = _fitting()
+    problem = system.prepare(data)._problem
     step = 1e-6
     for name in problem.states.names:
         value = float(problem.states.read(problem.initial_state, name))
-        up = _fitting().set_params(random_state=0).prepare().simulate(until=1, initial_state={name: value + step})
-        down = _fitting().set_params(random_state=0).prepare().simulate(until=1, initial_state={name: value - step})
-        loss_up, loss_down = (item.get_values('solver/loss')[0] for item in (up, down))
+        loss_up, loss_down = (_loss(_fitting()[0], data, {name: value + sign * step}) for sign in (1, -1))
         assert gradient[name] == pytest.approx((loss_up - loss_down) / (2 * step), rel=1e-5)
 
 
 def test_lotka_volterra_fit():
     """Test that Adam fits the four rates of a Lotka-Volterra system within 1% and lowers the loss 10^4 times."""
-    trajectory = _trajectory(_fitting(), 500)
+    trajectory = _trajectory(*_fitting(), 500)
     for name, value in RATES.items():
         assert trajectory.get_values(f'lv/pair.{name}')[-1] == pytest.approx(value, rel=1e-2)
     loss = trajectory.get_values('solver/loss')
@@ -380,45 +403,35 @@ def test_tensor_trains():
         elements=[Element('species', values={'x': np.full(4, 0.5), 'target': np.zeros(4)}, n_members=4)],
         interactions=[CubicInteraction('cubic', target='species', T=tensor)],
     )
-    data = {'values': {'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, 'times': np.linspace(0.2, 1.0, 5)}
+    data = _training('community', {'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, np.linspace(0.2, 1.0, 5))
     loss = Observable('error', group='species', kind='sum', expression=_node_error)
-    solver = GradientDescentSolver(system='community', trained=['cubic.T'], loss=loss, data=data)
+    solver = GradientDescentSolver(system='community', trained=['cubic.T'], loss=loss)
     system = System('fitting', systems=[inner], solver=solver)
-    gradient = _gradient(system, rate=1e-6)['community/cubic.T']
+    gradient = _gradient(system, data, rate=1e-6)['community/cubic.T']
     step = 1e-6
     for index in [(0, 0, 0), (1, 2, 3), (3, 1, 0)]:
         up, down = tensor.copy(), tensor.copy()
         up[index] += step
         down[index] -= step
-        difference = _loss(system, {'community/cubic.T': up}) - _loss(system, {'community/cubic.T': down})
+        difference = _loss(system, data, {'community/cubic.T': up}) - _loss(system, data, {'community/cubic.T': down})
         assert gradient[index] == pytest.approx(difference / (2 * step), rel=1e-6)
 
 
 def test_trained_system_agrees_with_training():
     """Test that the inner system with the trained values of the last frame records the loss the law evaluates."""
-    system = _elman(n_bits=30)
-    data, net = system.solver.data['values'], system.systems[0]
-    steps = _steps(system.solver)
-    trajectory = _trajectory(system, 3)
+    system, data = _elman(n_bits=30)
+    net = system.systems[0]
+    trajectory = _trajectory(system, data, 3)
     trained = {name: trajectory.get_values(name)[-1] for name in trajectory.problem.states.names}
-    single = _elman(n_bits=30)
-    first = {'values': {path: values[:1] for path, values in data.items()}}
-    single.solver.set_params(data=first, metrics=())
-    expected = _loss(single, trained)
+    single, _ = _elman(n_bits=30)
+    first = {name: data[name][:1] for name in ('net.inputs.x', 'net.outputs.target')}
+    single.solver.set_params(metrics=())
+    expected = _loss(single, first, trained)
     for interaction, name in zip(net.interactions, ('D', 'A', 'W'), strict=True):
         interaction.set_params(**{name: trained[f'net/{interaction.label}.{name}']})
     net.elements[1].set_params(b=trained['net/hidden.b'])
     net.elements[2].set_params(c=trained['net/outputs.c'])
-    inputs, targets = data['inputs.x'][0], data['outputs.target'][0]
-    schedule = {
-        'inputs.x': lambda t: inputs[min(round(t), len(inputs) - 1)],
-        'outputs.target': lambda t: targets[max(round(t) - 1, 0)],
-    }
+    times, drive = _drive(data['net.inputs.x'].values[0], data['net.outputs.target'].values[0])
     error = Observable('error', group='outputs', kind='sum', expression=_output_error)
-    run = (
-        net.set_params(backend=NumpyBackend())
-        .set_params(observables=[error])
-        .prepare()
-        .simulate(until=steps, schedule=schedule)
-    )
+    run = net.set_params(backend=NumpyBackend()).set_params(observables=[error]).prepare().simulate(times, data=drive)
     assert run.get_values('error')[1:].mean() == pytest.approx(expected, abs=1e-10)

@@ -107,7 +107,7 @@ class CascadeKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> kernel = SandpileSystem(until=0).prepare().simulate().problem.lattice[0]
+        >>> kernel = SandpileSystem().prepare().simulate(horizon=0).problem.lattice[0]
         >>> type(kernel).__name__, kernel.label
         ('CascadeKernel', 'avalanche')
     """

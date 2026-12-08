@@ -36,7 +36,9 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    PersistentAgeingWalkSystem(n_walkers=6, random_state=0).prepare().simulate(until=299, dt=1, observers=[observer])
+    PersistentAgeingWalkSystem(n_walkers=6, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(300.0), observers=[observer])
 )
 positions = states(trajectory, 'x')
 for walker in range(6):
@@ -56,7 +58,8 @@ observer.recording_.flush()
 
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 for beta in (0.0, 0.3, 0.5, 0.7):
-    run = PersistentAgeingWalkSystem(n_walkers=1, beta=beta, random_state=1).prepare().simulate(until=2000, dt=1)
+    walk = PersistentAgeingWalkSystem(n_walkers=1, beta=beta, random_state=1)
+    run = walk.prepare().simulate(horizon=np.arange(2001.0))
     decisions = states(run, 'decisions')[:, 0]
     (line,) = ax.loglog(run.times[1:], decisions[1:], label=f'beta = {beta}')
     ax.loglog(run.times[1:], run.times[1:] ** (1 - beta) / (1 - beta), '--', color=line.get_color(), linewidth=0.8)

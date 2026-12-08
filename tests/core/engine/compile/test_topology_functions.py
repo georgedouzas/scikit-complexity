@@ -86,7 +86,7 @@ def _growing(size):
 @pytest.mark.slow
 def test_preferential_attachment_gives_a_tail_exponent_near_three():
     """Test that Barabási-Albert growth to 10,000 nodes with two edges each gives a degree tail exponent near 3."""
-    trajectory = _growing(3).set_params(random_state=3).prepare().simulate(until=10_000, dt=1000.0)
+    trajectory = _growing(3).set_params(random_state=3).prepare().simulate(horizon=np.arange(11) * 1000.0)
     snapshot = trajectory.get_network(-1)
     degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
     assert snapshot.nodes.size == 10_003
@@ -97,7 +97,7 @@ def test_preferential_attachment_gives_a_tail_exponent_near_three():
 def test_growth_runs_on_numba_and_agrees_with_numpy():
     """Test that a network growing from 10 to 1,000 nodes runs on Numba with its present nodes, as on NumPy."""
     numpy, numba = (
-        _growing(10).set_params(backend=backend, random_state=5).prepare().simulate(until=990, dt=99.0)
+        _growing(10).set_params(backend=backend, random_state=5).prepare().simulate(horizon=np.arange(11) * 99.0)
         for backend in (NumpyBackend(), NumbaBackend())
     )
     assert np.allclose(numpy.parameters, numba.parameters, atol=1e-12, equal_nan=True)
@@ -112,7 +112,7 @@ def test_growth_runs_on_numba_and_agrees_with_numpy():
 
 def test_snapshot_by_frame_holds_the_network_of_that_frame():
     """Test that the snapshot of a frame of a growing network holds the nodes and edges present at that frame."""
-    trajectory = _growing(3).set_params(random_state=0).prepare().simulate(until=30, dt=1.0)
+    trajectory = _growing(3).set_params(random_state=0).prepare().simulate(horizon=np.arange(31.0))
     snapshot = trajectory.get_network(10)
     assert snapshot.nodes.tolist() == list(range(13))
     assert snapshot.sources.size == 3 + 2 * 10
@@ -136,7 +136,7 @@ def test_requests_remove_and_add_edges_and_nodes():
     )
     elements = _network(NetworkSpace(nx.path_graph(6)), {'x': np.array([1, 1, 0, 0, 0, 1])})
     system = System(elements=elements, interactions=[_aging(), leaving, pruning], random_state=0)
-    trajectory = system.prepare().simulate(until=1, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     snapshot = trajectory.get_network(1)
     assert snapshot.nodes.tolist() == [2, 3, 4]
     assert sorted(zip(snapshot.sources.tolist(), snapshot.targets.tolist(), strict=True)) == [(2, 3), (3, 4)]
@@ -147,7 +147,9 @@ def test_requests_remove_and_add_edges_and_nodes():
         laws=lambda s: [UpdateLaw(None, s.target.x, request='add-edge', request_params={'values': (('w', 5.0),)})],
     )
     elements = _network(NetworkSpace(nx.empty_graph(4)), {'x': np.array([1, 0, 0, 0])})
-    trajectory = System(elements=elements, interactions=[joining], random_state=0).prepare().simulate(until=3, dt=1.0)
+    trajectory = (
+        System(elements=elements, interactions=[joining], random_state=0).prepare().simulate(horizon=np.arange(4.0))
+    )
     snapshot = trajectory.get_network(-1)
     assert np.all(snapshot.sources == 0)
     assert sorted(snapshot.targets.tolist()) == [1, 2, 3]
@@ -163,7 +165,7 @@ def test_edge_requests_from_laws_of_the_edges_run_for_every_edge():
         laws=lambda s: [UpdateLaw(None, s.edge.w / 2, request='add-edge')],
     )
     elements = _network(NetworkSpace(nx.path_graph(4)))
-    trajectory = System(elements=elements, interactions=[adding]).prepare().simulate(until=0)
+    trajectory = System(elements=elements, interactions=[adding]).prepare().simulate(horizon=0)
     assert [(item.owner, item.rows) for item in trajectory.problem.topology.requests] == [('adding', 'edge')]
 
 
@@ -189,7 +191,7 @@ def _prevalence(w, seed):
         ],
         random_state=seed,
     )
-    trajectory = system.prepare().simulate(until=30, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(31.0))
     return float(np.nanmean(trajectory.get_values('nodes.i')[15:]))
 
 
@@ -209,7 +211,7 @@ def test_reductions_over_growing_groups_count_present_members():
     )
     elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', values={'count': 0.0})]
     system = System(elements=elements, interactions=[_aging(), _growth(), counting], random_state=0).prepare()
-    trajectory = system.simulate(until=4, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(5.0))
     assert trajectory.get_values('counter.count').tolist() == [0.0, 3.0, 4.0, 5.0, 6.0]
     assert system._problem.topology is not None
 

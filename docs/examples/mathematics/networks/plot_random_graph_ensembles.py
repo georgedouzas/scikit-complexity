@@ -60,7 +60,7 @@ ring = nx.watts_strogatz_graph(300, 6, 0.0)
 paths, clustering = [], []
 for share in shares:
     system = RandomGraphEnsemblesSystem(n_nodes=300, ensemble='watts_strogatz', mean_degree=6, rewiring=share, steps=20)
-    graph = system.prepare().simulate(until=20).get_network(-1).get_graph()
+    graph = system.prepare().simulate(horizon=20).get_network(-1).get_graph()
     graph = graph.subgraph(max(nx.connected_components(graph), key=len))
     paths.append(nx.average_shortest_path_length(graph) / nx.average_shortest_path_length(ring))
     clustering.append(nx.average_clustering(graph) / nx.average_clustering(ring))
@@ -97,7 +97,7 @@ for probability in probabilities:
         steps=20,
         random_state=0,
     )
-    graph = system.prepare().simulate(until=20).get_network(-1).get_graph()
+    graph = system.prepare().simulate(horizon=20).get_network(-1).get_graph()
     shortcuts.append(graph.number_of_edges() - ring.number_of_edges())
     references.append(
         nx.newman_watts_strogatz_graph(300, 6, probability, seed=0).number_of_edges() - ring.number_of_edges(),
@@ -120,7 +120,7 @@ plt.show()
 # reach `mean_degree`. Both degrees of a node should follow the Poisson law of mean 4 in a large sparse graph.
 
 directed = RandomGraphEnsemblesSystem(n_nodes=1000, directed=True, mean_degree=4.0, steps=20, random_state=0).prepare()
-network = directed.simulate(until=20).get_network(-1)
+network = directed.simulate(horizon=20).get_network(-1)
 out_degrees = np.bincount(network.sources, minlength=1000)
 in_degrees = np.bincount(network.targets, minlength=1000)
 k = np.arange(13)

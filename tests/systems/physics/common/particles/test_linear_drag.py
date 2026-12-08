@@ -14,7 +14,7 @@ def test_linear_drag_decays_velocity_at_rate_gamma_over_mass():
     drag = LinearDragInteraction('air', target='ball', gamma=2.0, coordinates=('x', 'y'))
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
     system = System(elements=[ball], interactions=[inertia, drag], solver=solver).prepare()
-    trajectory = system.simulate(until=4.0, dt=0.5, initial_state={"ball.x'": 2.0, "ball.y'": -1.0})
+    trajectory = system.prepare({"ball.x'": 2.0, "ball.y'": -1.0}).simulate(horizon=np.arange(9) * 0.5)
     decay = np.exp(-0.5 * trajectory.times)
     np.testing.assert_allclose(trajectory.get_values("ball.x'"), 2.0 * decay, rtol=1e-7)
     np.testing.assert_allclose(trajectory.get_values("ball.y'"), -decay, rtol=1e-7)

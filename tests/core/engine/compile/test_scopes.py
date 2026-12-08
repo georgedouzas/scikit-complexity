@@ -21,7 +21,7 @@ def _tank(washout):
     """Return a tank fed at the rate `F` of the interaction `feed` and washed out by a rate that reads it."""
     feed = Interaction('feed', roles={'target': 'tank'}, params={'F': 0.5}, laws=lambda s: [RateLaw(s.target.u, s.F)])
     drain = Interaction('washout', roles={'target': 'tank'}, laws=washout)
-    return System(elements=[Element('tank', values={'u': 0.0})], interactions=[feed, drain], until=40, dt=1.0)
+    return System(elements=[Element('tank', values={'u': 0.0})], interactions=[feed, drain])
 
 
 def _washout(s):
@@ -33,12 +33,12 @@ def test_laws_read_a_parameter_of_another_interaction_of_their_system():
     """Test that a law reads `s.feed.F` of another interaction, whose `set_params` changes both laws."""
     system = _tank(_washout)
     assert system.prepare().parameters_ == ('feed.F',)
-    assert np.ravel(system.simulate().get_values('tank.u'))[-1] == pytest.approx(1.0, rel=1e-3)
-    changed = system.set_params(feed__F=0.25).prepare().simulate(until=80)
+    assert np.ravel(system.simulate(np.arange(41.0)).get_values('tank.u'))[-1] == pytest.approx(1.0, rel=1e-3)
+    changed = system.set_params(feed__F=0.25).prepare().simulate(np.arange(81.0))
     assert np.ravel(changed.get_values('tank.u'))[-1] == pytest.approx(1.0, rel=1e-3)
     assert (
         np.ravel(changed.get_values('tank.u'))[4]
-        < np.ravel(system.set_params(feed__F=0.5).prepare().simulate().get_values('tank.u'))[4]
+        < np.ravel(system.set_params(feed__F=0.5).prepare().simulate(np.arange(41.0)).get_values('tank.u'))[4]
     )
 
 

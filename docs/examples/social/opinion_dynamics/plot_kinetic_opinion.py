@@ -12,6 +12,7 @@ confidence it reaches a consensus and the variance falls to zero.
 # opinions at most two levels away. The blueprint shows the variance of the opinions, which grows from 0.44 toward 1.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.viz import RerunObserver
@@ -46,7 +47,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 def final_distribution(confidence, repulsion):
     """Return the final distribution and variance of the opinions for a confidence and a repulsion."""
     system_system = KineticOpinionSystem(confidence=confidence, repulsion=repulsion)
-    run = system_system.prepare().simulate(dt=60.0)
+    run = system_system.prepare().simulate(horizon=np.arange(2) * 60.0)
     return run.get_values('opinions.x')[-1], run.get_values('opinion_variance')[-1]
 
 

@@ -89,7 +89,7 @@ def test_body_order_terms_match_the_paper(backend):
 def test_swarm_moves_at_a_bounded_speed():
     """Test that the swarm with its defaults stays finite and near its preferred speed for 200 time units."""
     swarm = ManyBodyAlignmentSwarmSystem(n_agents=40, random_state=0)
-    trajectory = swarm.set_params(backend=NumbaBackend()).prepare().simulate(until=200.0, dt=1.0)
+    trajectory = swarm.set_params(backend=NumbaBackend()).prepare().simulate(horizon=np.arange(201.0))
     positions, velocities = trajectory.get_values('agents.x'), trajectory.get_values('agents.x_d1')
     speeds = np.linalg.norm(velocities, axis=-1) / np.sqrt(swarm.alpha / swarm.beta)
     assert np.isfinite(positions).all()

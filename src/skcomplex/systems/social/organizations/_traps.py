@@ -132,6 +132,8 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     `contest.allocation_b`, `contest.depreciation_a`, and `contest.depreciation_b`. The observables of the system are
     `contest.success` and `contest.allocation`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         a:
             The initial resources of the first competitor.
@@ -151,17 +153,21 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -186,6 +192,8 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         60.0
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (
         Observable('success', _get_success, element='contest'),
@@ -201,10 +209,11 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         lifetime: float = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -213,10 +222,11 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -314,6 +324,8 @@ class ShiftingTheBurdenSystem(BaseSystem):
     The system has the capability `burden.capability` and the intervention `burden.intervention` in years, the flows
     `burden.fixing`, `burden.building`, and `burden.erosion`. The observable of the system is `burden.symptom`.
 
+    `simulate()` runs to time 60 in frames 0.5 apart by default.
+
     Args:
         capability:
             The initial capability of the system to deliver the desired state on its own.
@@ -342,17 +354,21 @@ class ShiftingTheBurdenSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -377,6 +393,8 @@ class ShiftingTheBurdenSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(121) * 0.5
+
     _topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (Observable('burden.symptom', _observe_symptom),)
 
@@ -392,10 +410,11 @@ class ShiftingTheBurdenSystem(BaseSystem):
         erosion: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -404,10 +423,11 @@ class ShiftingTheBurdenSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -514,6 +534,8 @@ class EscalationSystem(BaseSystem):
     The system has the stocks `race.a` and `race.b` in years, and the flows `race.build_a` and `race.build_b`. The
     observables of the system are `race.desired_a` and `race.desired_b`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         a:
             The initial stock of the first party.
@@ -536,17 +558,21 @@ class EscalationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -571,6 +597,8 @@ class EscalationSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (
         Observable('race.desired_a', _observe_desired_a),
@@ -587,10 +615,11 @@ class EscalationSystem(BaseSystem):
         perception_delay: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -599,10 +628,11 @@ class EscalationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -691,6 +721,8 @@ class PolicyResistanceSystem(BaseSystem):
     `standoff.effort_c`, and the flows `standoff.push`, `standoff.intensify_a`, `standoff.intensify_b`, and
     `standoff.intensify_c`. The observable of the system is `standoff.compromise`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         stock:
             The initial stock.
@@ -710,17 +742,21 @@ class PolicyResistanceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -745,6 +781,8 @@ class PolicyResistanceSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (Observable('standoff.compromise', _get_compromise),)
 
@@ -765,10 +803,11 @@ class PolicyResistanceSystem(BaseSystem):
         intensification_time: float = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -777,10 +816,11 @@ class PolicyResistanceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -893,6 +933,8 @@ class DriftToLowPerformanceSystem(BaseSystem):
     desired state `performance.desired`, and the flows `performance.correction`, `performance.perception`, and
     `performance.goal_erosion`. The observable of the system is `performance.discrepancy`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         performance:
             The initial performance, also the initial perceived and desired states.
@@ -918,17 +960,21 @@ class DriftToLowPerformanceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -953,6 +999,8 @@ class DriftToLowPerformanceSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)
 
@@ -967,10 +1015,11 @@ class DriftToLowPerformanceSystem(BaseSystem):
         absolute: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -979,10 +1028,11 @@ class DriftToLowPerformanceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -230,6 +230,8 @@ class StemCellDifferentiationSystem(BaseSystem):
     normal cells `tissue.NSq`, `tissue.NPr`, `tissue.NBs`, and `tissue.ND` and the malignant cells `tissue.ASq`,
     `tissue.APr`, `tissue.ABs`, and `tissue.AD`.
 
+    `simulate()` runs to time 2000 in frames 10 apart by default.
+
     Args:
         m0:
             The mutation rate without the random factor.
@@ -342,17 +344,21 @@ class StemCellDifferentiationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random factor of the mutation rate.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -377,6 +383,8 @@ class StemCellDifferentiationSystem(BaseSystem):
         >>> 0.005 <= StemCellDifferentiationSystem(random_state=1).prepare().system_.get_params()['mutation__k'] < 0.01
         True
     """
+
+    _horizon = np.arange(201) * 10.0
 
     _topics = ('stem cells', 'cancer stem cells', 'ode', 'feedback', 'random')
 
@@ -420,10 +428,11 @@ class StemCellDifferentiationSystem(BaseSystem):
         uc: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2000.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -432,10 +441,11 @@ class StemCellDifferentiationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -710,6 +720,8 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
     cells fall by orders of magnitude. The system has the normal marrow and blood cells `patient.NBM` and `patient.NPB`,
     the blasts `patient.ABM` and `patient.APB`, and the cancer stem cells `patient.AS`.
 
+    `simulate()` runs to time 3000 in frames 10 apart by default.
+
     Args:
         m1:
             The mutation rate of normal marrow cells into blasts, per hour.
@@ -792,17 +804,21 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -827,6 +843,8 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         >>> BoneMarrowBloodLeukaemiaSystem(tau1=144.0).prepare().system_.get_params()['arrival__tau1']
         144.0
     """
+
+    _horizon = np.arange(301) * 10.0
 
     _topics = ('leukaemia', 'stem cells', 'delay', 'bone marrow')
 
@@ -860,10 +878,11 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         b4: Annotated[float, RealSet.closed_open(0, oo)] = 1e-06,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 3000.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = BONE_MARROW_BLOOD_LEUKAEMIA_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -872,10 +891,11 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1056,6 +1076,8 @@ class LeukaemiaStemCellsSystem(BaseSystem):
     initial cells, so a niche of 100 normal stem cells receives one leukaemic stem cell. The system has the normal cells
     `niche.NS`, `niche.NPr`, and `niche.ND` and the leukaemic cells `niche.AS` and `niche.AD`.
 
+    `simulate()` runs to time 500 in frames 1 apart by default.
+
     Args:
         NS:
             The initial normal stem cells.
@@ -1117,17 +1139,21 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1152,6 +1178,8 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         >>> LeukaemiaStemCellsSystem(r4=0.5).prepare().system_.get_params()['leukaemic_renewal__r4']
         0.5
     """
+
+    _horizon = np.arange(501.0)
 
     _topics = ('leukaemia', 'stem cells', 'ode', 'feedback', 'competition')
 
@@ -1178,10 +1206,11 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         beta3: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1190,10 +1219,11 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

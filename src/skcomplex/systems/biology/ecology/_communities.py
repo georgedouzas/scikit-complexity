@@ -196,6 +196,8 @@ class CompetitionSystem(BaseSystem):
     alpha21)` when both are positive and `alpha12 alpha21 < 1`. Otherwise one species excludes the other. The system has
     the populations `first` and `second`.
 
+    `simulate()` runs to time 50 in frames 0.1 apart by default.
+
     Args:
         first:
             The initial size of the first population.
@@ -227,17 +229,21 @@ class CompetitionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -264,6 +270,8 @@ class CompetitionSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(501) * 0.1
+
     _topics = ('competition', 'ode', 'exclusion')
 
     def __init__(
@@ -279,10 +287,11 @@ class CompetitionSystem(BaseSystem):
         alpha21: float = 0.6,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -291,10 +300,11 @@ class CompetitionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -341,6 +351,8 @@ class MutualismSystem(BaseSystem):
     With a positive handling time the benefit saturates and the populations settle above their capacities. Without it,
     strong mutualism grows without bound. The system has the populations `first` and `second`.
 
+    `simulate()` runs to time 50 in frames 0.1 apart by default.
+
     Args:
         first:
             The initial size of the first population.
@@ -375,17 +387,21 @@ class MutualismSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -412,6 +428,8 @@ class MutualismSystem(BaseSystem):
         ['growth_first', 'growth_second', 'mutualism']
     """
 
+    _horizon = np.arange(501) * 0.1
+
     _topics = ('mutualism', 'ode', 'handling time')
 
     def __init__(
@@ -428,10 +446,11 @@ class MutualismSystem(BaseSystem):
         handling: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -440,10 +459,11 @@ class MutualismSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -487,6 +507,8 @@ class FoodWebsSystem(BaseSystem):
     The default web has frogs and mice at its base, snakes that eat frogs and mice, and hawks that eat snakes and mice.
     Its four species coexist at a stable equilibrium. The system has one population per species.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         populations:
             The initial size of every species by name, or `None` for the default web.
@@ -507,17 +529,21 @@ class FoodWebsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -543,6 +569,8 @@ class FoodWebsSystem(BaseSystem):
         ['frogs', 'mice', 'snakes', 'hawks']
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('food web', 'predator-prey', 'ode')
 
     def __init__(
@@ -554,10 +582,11 @@ class FoodWebsSystem(BaseSystem):
         links: Sequence[tuple[str, str, float, float]] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -566,10 +595,11 @@ class FoodWebsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

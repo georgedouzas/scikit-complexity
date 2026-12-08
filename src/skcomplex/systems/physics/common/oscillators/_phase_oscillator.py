@@ -39,12 +39,13 @@ class PhaseOscillatorElement(Element):
             Further values by name, or `None`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
         >>> clock = PhaseOscillatorElement('clock')
         >>> rotation = PhaseRotationInteraction('turn', target='clock', omega=2.0)
-        >>> system = System(elements=[clock], interactions=[rotation], until=1.0, dt=0.5)
-        >>> float(system.prepare().simulate().get_values('clock.theta')[-1])
+        >>> system = System(elements=[clock], interactions=[rotation])
+        >>> float(system.prepare().simulate(horizon=np.arange(3) * 0.5).get_values('clock.theta')[-1])
         2.0
     """
 

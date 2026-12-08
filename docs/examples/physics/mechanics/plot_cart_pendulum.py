@@ -35,7 +35,7 @@ bob = cart + np.sin(np.ravel(trajectory.get_values('cart.theta')))
 ratios = np.linspace(0.25, 4.0, 10)
 frequencies = []
 for ratio in ratios:
-    run = CartPendulumSystem(theta=0.05, m1=ratio, m2=1.0, l=1.0).prepare().simulate(until=20, dt=0.01)
+    run = CartPendulumSystem(theta=0.05, m1=ratio, m2=1.0, l=1.0).prepare().simulate(horizon=np.arange(2001) * 0.01)
     velocity, steps = np.ravel(run.get_values("cart.theta'")), np.asarray(run.times)
     crossings = steps[1:][(velocity[:-1] < 0) & (velocity[1:] >= 0)]
     frequencies.append(2 * np.pi / np.diff(crossings).mean())

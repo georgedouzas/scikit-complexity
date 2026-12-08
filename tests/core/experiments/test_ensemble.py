@@ -51,7 +51,7 @@ def peak_time(trajectory):
 def test_scores_of_stochastic_sir_replicates():
     """Test that 20 stochastic SIR replicates give one peak and one peak time per run, from the series of that run."""
     scoring = {'peak': peak, 'peak_time': peak_time, 'I': infected}
-    result = ensemble(SIRSystem(mode='jump'), replicates=20, scoring=scoring, until=50, random_state=7)
+    result = ensemble(SIRSystem(mode='jump'), replicates=20, scoring=scoring, random_state=7, horizon=50)
     assert result['score_peak'].shape == (20,)
     np.testing.assert_array_equal(result['score_peak'], result['score_I'].max(axis=1))
     assert np.all((result['score_peak_time'] >= 0) & (result['score_peak_time'] <= 50))
@@ -63,7 +63,7 @@ def test_ensemble_of_ornstein_uhlenbeck_replicates():
     process = Interaction('process', roles={'target': 'ou'}, laws=_ornstein_uhlenbeck)
     system = System(elements=[Element('ou', values={'x': 1.0})], interactions=[process])
     scoring = {'x': lambda trajectory: trajectory.get_values('ou.x')}
-    result = ensemble(system, replicates=200, until=2, dt=0.1, scoring=scoring, random_state=0)
+    result = ensemble(system, replicates=200, scoring=scoring, random_state=0, horizon=np.arange(21) * 0.1)
     values = result['score_x']
     assert values.shape == (200, 21)
     assert result['replicate'].tolist() == list(range(200))
@@ -74,8 +74,8 @@ def test_ensemble_of_ornstein_uhlenbeck_replicates():
 
 def test_replicates_are_independent_and_reproducible():
     """Test that no two of 20 stochastic replicates are identical, and that the seed reproduces them."""
-    first = ensemble(SIRSystem(mode='jump'), replicates=20, until=50, scoring={'I': infected}, random_state=7)
-    second = ensemble(SIRSystem(mode='jump'), replicates=20, until=50, scoring={'I': infected}, random_state=7)
+    first = ensemble(SIRSystem(mode='jump'), replicates=20, scoring={'I': infected}, random_state=7, horizon=50)
+    second = ensemble(SIRSystem(mode='jump'), replicates=20, scoring={'I': infected}, random_state=7, horizon=50)
     assert len({tuple(series) for series in first['score_I']}) == 20
     np.testing.assert_array_equal(first['score_I'], second['score_I'])
 
@@ -83,7 +83,7 @@ def test_replicates_are_independent_and_reproducible():
 def test_ensemble_of_a_deterministic_system_names_the_randomness():
     """Test that an ensemble of the deterministic SIR system raises a tag error naming the randomness."""
     with pytest.raises(TagError, match='randomness stochastic'):
-        ensemble(SIRSystem(), replicates=2, until=5)
+        ensemble(SIRSystem(), replicates=2, horizon=5)
 
 
 def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
@@ -92,7 +92,7 @@ def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
     assert not ScipyODESolver().get_tags().solver_tags.draws
     assert KineticSolver().get_tags().solver_tags.draws
     with pytest.raises(TagError, match='randomness'):
-        ensemble(system, replicates=2, until=1)
+        ensemble(system, replicates=2, horizon=1)
 
 
 def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
@@ -106,7 +106,7 @@ def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
 
     monkeypatch.setattr(System, '_prepare', counted)
     scoring = {'count': lambda trajectory: trajectory.get_values('counters.count')}
-    result = ensemble(PoissonProcessSystem(n_processes=3), replicates=5, until=10, scoring=scoring, random_state=0)
+    result = ensemble(PoissonProcessSystem(n_processes=3), replicates=5, scoring=scoring, random_state=0, horizon=10)
     assert len(calls) == 5
     assert len({tuple(np.ravel(series)) for series in result['score_count']}) == 5
 
@@ -115,8 +115,8 @@ def test_ensemble_gives_every_replicate_its_own_system_seed():
     """Test that Curie-Weiss replicates start from different spins and order with both signs, reproducibly."""
     system = CurieWeissSystem(n_spins=50, temperature=0.5)
     scoring = {'spins': lambda trajectory: trajectory.get_values('spins.spin')}
-    result = ensemble(system, replicates=20, until=20.0, scoring=scoring, random_state=3)
-    again = ensemble(system, replicates=20, until=20.0, scoring=scoring, random_state=3)
+    result = ensemble(system, replicates=20, scoring=scoring, random_state=3, horizon=20.0)
+    again = ensemble(system, replicates=20, scoring=scoring, random_state=3, horizon=20.0)
     starts = [np.asarray(series)[0] for series in result['score_spins']]
     signs = {float(np.sign(np.sum(np.asarray(series)[-1]))) for series in result['score_spins']}
     assert len({tuple(start) for start in starts}) == 20

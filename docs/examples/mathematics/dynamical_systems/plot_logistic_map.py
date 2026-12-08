@@ -45,7 +45,7 @@ blueprint = rrb.Blueprint(
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = LogisticMapSystem(r=3.7).prepare().simulate(observers=[observer])
 rates = np.linspace(2.8, 4.0, 400)
-diagram = orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', transient=500, keep=100, dt=1)
+diagram = orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', transient=500, keep=100)
 points = np.array(
     [(100 * r, -100 * x) for r, values in zip(rates, diagram.points, strict=True) for x in values],
 )

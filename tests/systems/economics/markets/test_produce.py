@@ -40,5 +40,5 @@ def test_produce_shopping_holds_the_stock_and_markup_of_every_stall():
     """Test that the shopping holds the stock and markup of every stall, so empty stalls leave every list whole."""
     system = ProduceMarketSystem(n_shoppers=10, n_stalls=4, random_state=0).prepare().system_
     assert np.shape(system.get_params()['shopping__markup']) == (4,)
-    trajectory = system.set_params(shopping__stock=np.zeros(4), random_state=0).prepare().simulate(until=5)
+    trajectory = system.set_params(shopping__stock=np.zeros(4), random_state=0).prepare().simulate(horizon=5)
     assert _agents(trajectory, 'shoppers', 5)['spent'].sum() == 0

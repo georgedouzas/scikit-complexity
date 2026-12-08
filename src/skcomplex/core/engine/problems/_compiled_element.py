@@ -187,7 +187,7 @@ class CompiledElement:
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> element = LogisticGrowthSystem(until=0).prepare().simulate().problem.elements[0]
+        >>> element = LogisticGrowthSystem().prepare().simulate(horizon=0).problem.elements[0]
         >>> element.path, element.states
         ('population', {'x': 'population.x'})
     """

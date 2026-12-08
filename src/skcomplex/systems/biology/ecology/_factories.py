@@ -158,6 +158,8 @@ class ExponentialGrowthSystem(BaseSystem):
 
     The system has the population `population`.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         n:
             The initial size.
@@ -171,17 +173,21 @@ class ExponentialGrowthSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -206,6 +212,8 @@ class ExponentialGrowthSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('population', 'ode')
 
     def __init__(
@@ -215,10 +223,11 @@ class ExponentialGrowthSystem(BaseSystem):
         r: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -227,10 +236,11 @@ class ExponentialGrowthSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -256,6 +266,8 @@ class LogisticGrowthSystem(BaseSystem):
 
     The system has the population `population`.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         n:
             The initial size.
@@ -272,17 +284,21 @@ class LogisticGrowthSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -307,6 +323,8 @@ class LogisticGrowthSystem(BaseSystem):
         500.0
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('population', 'ode')
 
     def __init__(
@@ -317,10 +335,11 @@ class LogisticGrowthSystem(BaseSystem):
         K: float = 100.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -329,10 +348,11 @@ class LogisticGrowthSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -362,6 +382,8 @@ class VaryingCapacityLogisticSystem(BaseSystem):
     Whatever its initial size, the population tends to a unique periodic solution, which lags behind the capacity and
     varies less than it. The system has the population `population`.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         n:
             The initial size.
@@ -384,17 +406,21 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -420,6 +446,8 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(401) * 0.05
+
     _topics = ('population', 'ode', 'forcing', 'periodic')
 
     def __init__(
@@ -432,10 +460,11 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         period: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -444,10 +473,11 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -484,6 +514,8 @@ class HutchinsonSystem(BaseSystem):
 
     The history before the start is the initial size. The system has the population `population`.
 
+    `simulate()` runs to time 100 in frames 0.1 apart by default.
+
     Args:
         n:
             The initial size, also its history.
@@ -503,17 +535,21 @@ class HutchinsonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -539,6 +575,8 @@ class HutchinsonSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(1001) * 0.1
+
     _topics = ('population', 'delay', 'oscillation')
 
     def __init__(
@@ -550,10 +588,11 @@ class HutchinsonSystem(BaseSystem):
         tau: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -562,10 +601,11 @@ class HutchinsonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -589,6 +629,8 @@ class LotkaVolterraSystem(BaseSystem):
     """Prey and predators whose populations oscillate through predation.
 
     The system has the populations `prey` and `predators`.
+
+    `simulate()` runs to time 50 in frames 0.1 apart by default.
 
     Args:
         prey:
@@ -618,17 +660,21 @@ class LotkaVolterraSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -654,6 +700,8 @@ class LotkaVolterraSystem(BaseSystem):
         ['prey', 'predators']
     """
 
+    _horizon = np.arange(501) * 0.1
+
     _topics = ('predator-prey', 'ode', 'oscillation')
 
     def __init__(
@@ -668,10 +716,11 @@ class LotkaVolterraSystem(BaseSystem):
         K: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -680,10 +729,11 @@ class LotkaVolterraSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -726,6 +776,8 @@ class FibonacciRabbitsSystem(DynamicalSystem):
     The previous population counts the pairs old enough to breed, so the recurrence is an age structure of two classes.
     The system has the population `rabbits.pairs` and last month's `rabbits.pairs_lag1`.
 
+    `simulate()` runs to time 20 in frames 1 apart by default.
+
     Args:
         pairs:
             The number of pairs this month.
@@ -739,17 +791,21 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -774,6 +830,8 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         1.0
     """
 
+    _horizon = np.arange(21.0)
+
     _topics = ('population', 'discrete map', 'second order', 'age structure')
 
     def __init__(
@@ -783,10 +841,11 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         previous: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -797,10 +856,11 @@ class FibonacciRabbitsSystem(DynamicalSystem):
             time='discrete',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -836,6 +896,8 @@ class RickerSystem(BaseSystem):
     two-cycle, and further period doublings lead to chaos near `r = 14.8`. The size stays positive for every `r`. The
     system has the population `population.x`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n:
             The initial size, in units of the density at which the offspring peak.
@@ -849,17 +911,21 @@ class RickerSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -885,6 +951,8 @@ class RickerSystem(BaseSystem):
         12.0
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('population', 'discrete map', 'period doubling', 'chaos')
 
     def __init__(
@@ -894,10 +962,11 @@ class RickerSystem(BaseSystem):
         r: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -906,10 +975,11 @@ class RickerSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -943,6 +1013,8 @@ class PenaeidShrimpSystem(DynamicalSystem):
     lower `respiration` coefficient, such as 0.02. The system has the states `shrimp.gut`, `shrimp.biomass`,
     `shrimp.gonads`, and `shrimp.length`.
 
+    `simulate()` runs to time 60 in frames 0.5 apart by default.
+
     Args:
         gut:
             The initial gut content, in grams of dry weight.
@@ -968,17 +1040,21 @@ class PenaeidShrimpSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1004,6 +1080,8 @@ class PenaeidShrimpSystem(DynamicalSystem):
         0.013
     """
 
+    _horizon = np.arange(121) * 0.5
+
     _topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
 
     def __init__(
@@ -1017,10 +1095,11 @@ class PenaeidShrimpSystem(DynamicalSystem):
         K: float = 0.013,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1030,10 +1109,11 @@ class PenaeidShrimpSystem(DynamicalSystem):
             element='shrimp',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

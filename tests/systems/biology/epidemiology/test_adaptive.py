@@ -77,7 +77,7 @@ def test_contact_network_epidemic_spreads_along_a_path_from_the_chosen_node():
         gamma=0.0,
         random_state=0,
     ).prepare()
-    states = system.simulate(until=20.0, initial_state={'hosts.state': start}).get_values('hosts.state')
+    states = system.prepare({'hosts.state': start}).simulate(horizon=20.0).get_values('hosts.state')
     counts = (states == 1).sum(axis=1)
     assert counts[-1] > 1
     for row, count in zip(states, counts, strict=True):
@@ -94,7 +94,7 @@ def test_contact_network_sir_final_size_follows_the_transmissibility():
     start[0] = 1.0
     shares = []
     for _ in range(200):
-        last = system.simulate(until=60.0, initial_state={'hosts.state': start})
+        last = system.prepare({'hosts.state': start}).simulate(horizon=60.0)
         final = last.get_values('hosts.state')[-1]
         assert not (final == 1).any()
         shares.append((final == 2).mean())
@@ -107,7 +107,7 @@ def test_contact_network_sis_settles_at_an_endemic_state():
     """Test that SIS above its threshold on a random regular graph removes no host and keeps infected ones."""
     graph = nx.random_regular_graph(6, 500, seed=0)
     system = ContactNetworkEpidemicSystem(graph=graph, compartments='sis', infected=0.1, random_state=0).prepare()
-    states = system.simulate(until=30.0).get_values('hosts.state')
+    states = system.simulate(horizon=30.0).get_values('hosts.state')
     assert not (states == 2).any()
     assert (states[-20:] == 1).mean() > 0.3
 

@@ -80,5 +80,5 @@ def test_quantum_compiler_rejects_classical_laws():
 
 def test_systems_of_quantum_elements_compile_with_the_quantum_compiler():
     """Test that a simulation of quantum elements picks the compiler their Hilbert space names."""
-    trajectory = _qubit(DriveInteraction('drive', target='q')).prepare().simulate(until=1.0, dt=1.0)
+    trajectory = _qubit(DriveInteraction('drive', target='q')).prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('purity')[-1] < 1

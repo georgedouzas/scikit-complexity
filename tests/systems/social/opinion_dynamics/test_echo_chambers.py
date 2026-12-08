@@ -39,5 +39,7 @@ def test_radicalization_holds_the_activity_of_every_agent():
     """Test that the radicalization holds the activity of every agent, and agents that never act only relax."""
     system = EchoChamberRadicalizationSystem(n_agents=20, random_state=0).prepare().system_
     assert np.shape(system.get_params()['influence__activity']) == (20,)
-    still = system.set_params(influence__activity=np.zeros(20)).prepare().simulate(until=3).get_values('agents.opinion')
+    still = (
+        system.set_params(influence__activity=np.zeros(20)).prepare().simulate(horizon=3).get_values('agents.opinion')
+    )
     np.testing.assert_allclose(np.abs(still[-1]), np.abs(still[0]) * 0.99**30, rtol=1e-6)

@@ -182,7 +182,7 @@ def rotation_number(
     Examples:
         >>> from skcomplex.core.analysis import rotation_number
         >>> from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
-        >>> trajectory = CircleMapSystem(Omega=0.3, K=0.0, until=1000).prepare().simulate()
+        >>> trajectory = CircleMapSystem(Omega=0.3, K=0.0).prepare().simulate(horizon=1000)
         >>> result = rotation_number(trajectory, variables=['map.theta'], kind_params={'period': 1.0})
         >>> float(result.winding_numbers[0].round(6))
         0.3

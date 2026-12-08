@@ -26,7 +26,7 @@ def bobs(theta1, theta2):
 
 system = DoublePendulumSystem(theta1=2.0, theta2=2.5)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = system.prepare().simulate(until=12, dt=0.005, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(2401) * 0.005)
 
 # %%
 # Sensitive dependence on the initial angle
@@ -36,7 +36,7 @@ trajectory = system.prepare().simulate(until=12, dt=0.005, observers=[observer])
 # pendulum itself.
 
 runs = [
-    DoublePendulumSystem(theta1=np.pi / 2 + shift, theta2=np.pi / 2).prepare().simulate(dt=0.005)
+    DoublePendulumSystem(theta1=np.pi / 2 + shift, theta2=np.pi / 2).prepare().simulate(horizon=np.arange(4001) * 0.005)
     for shift in [0.0, 1e-8]
 ]
 lower = [

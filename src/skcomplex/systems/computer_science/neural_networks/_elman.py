@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
+import xarray as xr
 from sage.all__sagemath_symbolics import exp
 
 from ....core.components.elements import Element
@@ -285,7 +286,11 @@ class ElmanNetworkSystem(BaseSystem):
     exclusive or of the two before it. Only those bits can be predicted, so the metric `xor_error` falls toward 0 while
     `random_error`, the error on the other bits, stays near 0.25. One step of the system is one epoch. The system has
     the nested system `net`, and the loss and the metrics are recorded as `solver/loss`, `solver/xor_error`, and
-    `solver/random_error`.
+    `solver/random_error`. With no data, `prepare` trains on the stream the seed draws, and data over `sample`, `step`,
+    and `member` for `net.inputs.x`, `net.outputs.target`, and the weights `solver/xor_error` and `solver/random_error`
+    replace it.
+
+    `simulate()` runs to time 200 in frames 1 apart by default.
 
     Args:
         n_hidden:
@@ -313,17 +318,21 @@ class ElmanNetworkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -349,6 +358,10 @@ class ElmanNetworkSystem(BaseSystem):
         ['net']
     """
 
+    _horizon = np.arange(201.0)
+
+    _stream: Array
+
     _topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
 
     def __init__(
@@ -362,10 +375,11 @@ class ElmanNetworkSystem(BaseSystem):
         truncation: int | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -374,10 +388,11 @@ class ElmanNetworkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -407,7 +422,7 @@ class ElmanNetworkSystem(BaseSystem):
         return bits
 
     @staticmethod
-    def _get_dataset(bits: Array, window: int) -> dict[str, object]:
+    def _get_dataset(bits: Array, window: int) -> xr.Dataset:
         """Return the windows of a stream, the next bits as targets, and the metric masks.
 
         The windows start at every third bit. The prediction of a step reads the input of that step, so the target of
@@ -417,15 +432,23 @@ class ElmanNetworkSystem(BaseSystem):
         inputs = np.stack([bits[start : start + window] for start in starts])
         targets = np.stack([bits[start + 1 : start + window + 1] for start in starts])
         xor = np.broadcast_to(np.arange(window) % 3 == 1, inputs.shape).astype(float)
-        return {
-            'values': {'inputs.x': inputs[..., np.newaxis], 'outputs.target': targets[..., np.newaxis]},
-            'weights': {'xor_error': xor, 'random_error': 1.0 - xor},
-        }
+        return xr.Dataset(
+            {
+                'net.inputs.x': (('sample', 'step', 'member'), inputs[..., np.newaxis]),
+                'net.outputs.target': (('sample', 'step', 'member'), targets[..., np.newaxis]),
+                'solver/xor_error': (('sample', 'step'), xor),
+                'solver/random_error': (('sample', 'step'), 1.0 - xor),
+            },
+        )
+
+    def _get_default_data(self) -> xr.Dataset:
+        """Return the temporal XOR stream the network trains on when `prepare` is given no data."""
+        return self._get_dataset(self._stream, self.window)
 
     def _build_system(self) -> System:
         """Return the network and the solver that teaches it the temporal XOR stream."""
         rng = check_random_state(self.random_state)
-        data = self._get_dataset(self._get_temporal_xor(self.n_bits, rng), self.window)
+        self._stream = self._get_temporal_xor(self.n_bits, rng)
         net = System(
             'net',
             elements=[
@@ -457,7 +480,6 @@ class ElmanNetworkSystem(BaseSystem):
             system='net',
             trained=TRAINED,
             loss=Observable('error', group='outputs', kind='sum', expression=self._get_squared_error),
-            data=data,
             optimizer_params={'learning_rate': self.learning_rate},
             batch_size=self.batch_size,
             truncation=self.truncation,

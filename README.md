@@ -113,7 +113,7 @@ states, interactions change them through laws, and systems nest and compose.
   `solver='scipy_ode'` with `solver_params={'method': 'LSODA'}`, or an object.
 - **Symbolic or numeric laws.** A law is a Sage symbolic expression, which you can inspect and solve exactly, or a
   Python function.
-- **Live runs.** A simulation streams to Rerun as it runs, and a schedule changes its parameters during the run.
+- **Live runs.** A simulation streams to Rerun as it runs, and drive data change its parameters during the run.
 - **Analyses and experiments.** The analysis functions range from Lyapunov exponents and entropy to network motifs,
   scaling laws, and system identification. The experiment functions run parameter sweeps, sensitivity analyses,
   calibrations, and studies of basin stability.
@@ -150,8 +150,9 @@ The library follows the conventions of scikit-learn. A system is built from comp
 prepared once, as a model is fitted, and simulated many times, as a fitted model predicts:
 
 - `prepare()` checks every component, works out the equations, chooses a solver, and returns the system.
-- `simulate()` runs the prepared system up to its end time `until` and returns a trajectory, the values at every
-  recorded time.
+- `prepare(data)` also takes the history of the system, such as start values and measured series.
+- `simulate(horizon, data)` runs the prepared system over the horizon, an end time or the times of the frames, with
+  data that drive its parameters, and returns a trajectory, the values at every recorded time.
 - `get_params`, `set_params`, and `clone` read, change, and copy the parameters, with nested names such as
   `gravity__g`.
 
@@ -168,6 +169,8 @@ the package `skcomplex.systems.<field>.<subfield>`, and `all_systems` lists the 
 scikit-learn.
 
 ```python
+import numpy as np
+
 from skcomplex.systems import all_systems
 
 ecology = [name for name, _ in all_systems(field='biology/ecology')]
@@ -185,11 +188,11 @@ LotkaVolterraSystem.__doc__.splitlines()[0], LotkaVolterraSystem().get_params()
 
 The docstring of `LotkaVolterraSystem` describes it and lists its references, Lotka (1925) and
 Volterra (1926), and its parameters start from 40 prey and 9 predators. `prepare().simulate()` runs it with its tuned
-settings, or with parameters and settings of your own, such as the end time `until` and the time between frames `dt`.
+settings, or with parameters of your own and a horizon, an end time or the times of the frames.
 
 ```python continuation
 trajectory = LotkaVolterraSystem().prepare().simulate()
-fast_prey = LotkaVolterraSystem(r=1.5, until=50, dt=0.1).prepare().simulate()
+fast_prey = LotkaVolterraSystem(r=1.5).prepare().simulate(horizon=np.arange(501) * 0.1)
 round(float(fast_prey.get_values('prey.x').max()))
 ```
 
@@ -239,6 +242,8 @@ ball and owns the parameter `g`. Its law says that the second derivative of the 
 `x.diff(t, 2)`.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -258,19 +263,19 @@ class Gravity(Interaction):
 
 
 ball = Element('ball', values={'x': 10.0, 'm': 1.0})
-system = System(elements=[ball], interactions=[Gravity('gravity', target='ball')], until=1.4, dt=0.7).prepare()
-earth = system.simulate()
+system = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
+earth = system.simulate(horizon=np.arange(3) * 0.7)
 system.states_, system.parameters_, system.equations_
 ```
 
 The states are the height `ball.x` and its velocity `ball.x'`, the parameters are `ball.m` and `gravity.g`, and the
 equations say that the height changes at the velocity and the velocity at `-gravity.g`. The run above starts the ball
-at rest. One prepared system runs many times, here also thrown up at 3 metres per second, and `set_params` moves it to
-the Moon.
+at rest. One prepared system runs many times, here also thrown up at 3 metres per second, a start value given to
+`prepare`, and `set_params` moves it to the Moon.
 
 ```python continuation
-thrown = system.simulate(initial_state={"ball.x'": 3.0})
-moon = system.set_params(gravity__g=1.62).prepare().simulate()
+thrown = system.prepare({"ball.x'": 3.0}).simulate(horizon=np.arange(3) * 0.7)
+moon = system.set_params(gravity__g=1.62).prepare().simulate(horizon=np.arange(3) * 0.7)
 earth.get_values('ball.x').round(2), thrown.get_values('ball.x').round(2), moon.get_values('ball.x').round(2)
 ```
 
@@ -279,7 +284,8 @@ Moon. The same gravity written once, without a class, gives the same run.
 
 ```python continuation
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
-System(elements=[ball], interactions=[gravity], until=1.4, dt=0.7).prepare().simulate().get_values('ball.x').round(2)
+fallen = System(elements=[ball], interactions=[gravity]).prepare().simulate(horizon=np.arange(3) * 0.7)
+fallen.get_values('ball.x').round(2)
 ```
 
 #### A reaction network with two solvers
@@ -313,8 +319,8 @@ class Reaction(Interaction):
 
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
 reaction = Reaction('bind', a='A', b='B', c='C')
-jumps = System(elements=molecules, interactions=[reaction], random_state=0, until=5, dt=1).prepare()
-mean = System(elements=molecules, interactions=[reaction], until=5, dt=1, solver='scipy_ode').prepare()
+jumps = System(elements=molecules, interactions=[reaction], random_state=0).prepare()
+mean = System(elements=molecules, interactions=[reaction], solver='scipy_ode').prepare()
 jumps.form_, mean.form_
 ```
 
@@ -322,8 +328,8 @@ The first system is a jump process and the second ordinary differential equation
 in five time units.
 
 ```python continuation
-counted = jumps.simulate().get_values('C.n')
-averaged = mean.simulate().get_values('C.n')
+counted = jumps.simulate(horizon=np.arange(6.0)).get_values('C.n')
+averaged = mean.simulate(horizon=np.arange(6.0)).get_values('C.n')
 counted.tolist(), averaged.round(1).tolist()
 ```
 
@@ -364,14 +370,14 @@ class Conduction(Interaction):
 start = np.zeros(21)
 start[10] = 1.0
 rod = Element('rod', values={'u': start}, space=LatticeSpace(21, boundary={'u': ('fixed', 0.0)}))
-heat = System(elements=[rod], interactions=[Conduction('conduction', target='rod')], until=2, dt=1).prepare()
+heat = System(elements=[rod], interactions=[Conduction('conduction', target='rod')]).prepare()
 heat.equations_
 ```
 
 The prepared system has one equation for every cell `i`, `conduction.D*laplacian(rod.u[i])`.
 
 ```python continuation
-heat.simulate().get_values('rod.u').max(axis=1).round(3).tolist()
+heat.simulate(horizon=np.arange(3.0)).get_values('rod.u').max(axis=1).round(3).tolist()
 ```
 
 The hottest cell cools from 1 to 0.309 after one time unit and to 0.207 after two, as the heat spreads to its
@@ -419,11 +425,10 @@ magnet = System(
     interactions=[Ising('ising', target='spins', T=1.5)],
     solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST),
     random_state=0,
-    until=200,
 )
 order = []
 for temperature in (1.5, 3.5):
-    run = magnet.set_params(ising__T=temperature).prepare().simulate()
+    run = magnet.set_params(ising__T=temperature).prepare().simulate(horizon=200)
     order.append(float(np.abs(run.get_values('spins.spin')[50:].mean(axis=1)).mean().round(2)))
 order
 ```
@@ -435,8 +440,8 @@ transition of the square lattice lies at about 2.27.
 ### Record a run and change it as it runs
 
 A `RerunObserver` records a run for the [Rerun](https://rerun.io) viewer, and `RerunObserver('ball', spawn=True)`
-opens the viewer during the run. A schedule changes a parameter while the system runs, here gravity that weakens to a
-tenth after 0.7 seconds.
+opens the viewer during the run. Drive data change a parameter while the system runs, here gravity that weakens to
+a tenth at 0.7 seconds.
 
 ```python continuation
 import tempfile
@@ -445,10 +450,11 @@ from pathlib import Path
 from skcomplex.core.engine.viz import RerunObserver
 
 recording = Path(tempfile.mkdtemp()) / 'ball.rrd'
-falling = System(elements=[ball], interactions=[Gravity('gravity', target='ball')], until=1.4, dt=0.7).prepare()
+falling = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
 trajectory = falling.simulate(
+    np.arange(3) * 0.7,
+    data={'gravity.g': ([0.7], [0.981])},
     observers=[RerunObserver('ball', save_path=recording)],
-    schedule={'gravity.g': lambda t: 9.81 if t < 0.7 else 0.981},
 )
 trajectory.get_values('ball.x').round(2).tolist()
 ```

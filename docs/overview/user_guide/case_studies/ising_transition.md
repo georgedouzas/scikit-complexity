@@ -43,7 +43,7 @@ tags = lattice.prepare().get_tags().system_tags
 order = []
 for temperature in (1.8, 3.0):
     lattice.set_params(temperature=temperature)
-    run = lattice.set_params(observables=[magnetization], random_state=0, until=500).prepare().simulate()
+    run = lattice.set_params(observables=[magnetization], random_state=0).prepare().simulate(horizon=500)
     order.append(round(float(np.abs(run.get_values('magnetization')[100:]).mean()), 2))
 sorted(tags.space), tags.randomness, order
 ```
@@ -82,7 +82,7 @@ swept = sweep(
     IsingSystem(initial='up', observables=[magnetization]),
     {'shape': sizes, 'temperature': temperatures},
     replicates=2,
-    until=1500,
+    horizon=1500,
     scoring={'moments': moments},
     random_state=0,
 )

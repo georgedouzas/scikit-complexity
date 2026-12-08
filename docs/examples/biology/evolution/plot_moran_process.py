@@ -20,9 +20,9 @@ SYSTEM = 'moran_process'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    MoranProcessSystem(n_individuals=50, mutants=10, selection=0.2, random_state=0, dt=1, until=40)
+    MoranProcessSystem(n_individuals=50, mutants=10, selection=0.2, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(observers=[observer], horizon=np.arange(41.0))
 )
 
 # %%
@@ -44,9 +44,9 @@ size, selection, runs = 20, 0.5, 60
 fixed = 0
 for _ in range(runs):
     trajectory = (
-        MoranProcessSystem(n_individuals=size, selection=selection, random_state=rng, until=150, dt=1)
+        MoranProcessSystem(n_individuals=size, selection=selection, random_state=rng)
         .prepare()
-        .simulate()
+        .simulate(horizon=np.arange(151.0))
     )
     fixed += mutants_of(trajectory)[-1] == size
 r = 1 + selection
@@ -73,16 +73,17 @@ plt.show()
 
 games = {"prisoner's dilemma": ((3, 0), (5, 1)), 'snowdrift': ((3, 2), (4, 0))}
 size, runs, simulated = 10, 30, (0.3, 0.6, 1.0)
+frames = np.arange(101.0)
 intensities = np.linspace(0, 1, 21)
 fig, ax = plt.subplots(figsize=(6, 4))
 for name, payoff in games.items():
-    system = MoranProcessSystem(n_individuals=size, payoff=payoff, until=100, dt=1)
+    system = MoranProcessSystem(n_individuals=size, payoff=payoff)
     exact = [system.set_params(w=w).get_fixation_probability() for w in intensities]
     color = ax.plot(intensities, exact, label=f'{name}, exact')[0].get_color()
     shares = []
     for w in simulated:
         ends = [
-            system.set_params(w=w, random_state=seed).prepare().simulate().get_values('mutants')[-1]
+            system.set_params(w=w, random_state=seed).prepare().simulate(horizon=frames).get_values('mutants')[-1]
             for seed in range(runs)
         ]
         shares.append(np.mean(np.asarray(ends) == size))

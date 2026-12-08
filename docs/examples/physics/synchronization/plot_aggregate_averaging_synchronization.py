@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 couplings = np.linspace(0.0, 1.0, 41)
 differences = []
 for coupling in couplings:
-    run = AggregateAveragingSynchronizationSystem(x1=0.3, x2=0.6, kappa=coupling).prepare().simulate(until=200)
+    run = AggregateAveragingSynchronizationSystem(x1=0.3, x2=0.6, kappa=coupling).prepare().simulate(horizon=200)
     gap = np.abs(np.ravel(run.get_values('first.x')) - np.ravel(run.get_values('second.x')))
     differences.append(gap[-50:].mean())
 fig, ax = plt.subplots(figsize=(6, 4))
@@ -58,7 +58,7 @@ for delay in (0, 1, 2):
     gaps = []
     for coupling in couplings:
         system = AggregateAveragingSynchronizationSystem(kind='bernoulli', r=1.5, kappa=coupling, delay=delay)
-        run = system.prepare().simulate(until=300)
+        run = system.prepare().simulate(horizon=300)
         gap = np.abs(np.ravel(run.get_values('first.x')) - np.ravel(run.get_values('second.x')))
         gaps.append(np.minimum(gap, 1 - gap)[-50:].max())
     ax.semilogy(couplings, np.maximum(gaps, 1e-17), 'o-', markersize=3, label=f'delay T = {delay}')

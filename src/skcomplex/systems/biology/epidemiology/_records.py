@@ -186,6 +186,8 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
     a Poisson process in the logarithm of time. The system has the resistances `residents.R`, the infections of the last
     year `residents.infected`, and the strength `pathogen.eta` of the strain of the coming year.
 
+    `simulate()` runs to time 1000 in frames 1 apart by default.
+
     Args:
         n_residents:
             The number of residents.
@@ -196,17 +198,21 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         random_state:
             The seed or the generator of the resistances.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -231,6 +237,8 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         100
     """
 
+    _horizon = np.arange(1001.0)
+
     _topics = ('record dynamics', 'intermittency', 'immunity', 'stochastic map')
 
     def __init__(
@@ -239,10 +247,11 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         n_residents: int = 10000,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -251,10 +260,11 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

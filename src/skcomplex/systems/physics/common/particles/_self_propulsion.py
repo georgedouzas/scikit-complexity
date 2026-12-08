@@ -40,6 +40,7 @@ class SelfPropulsionInteraction(Interaction):
             The name of the value that holds the heading.
 
     Examples:
+        >>> import numpy as np
         >>> import math
         >>> from skcomplex.core.components.spaces import ContinuousSpace
         >>> from skcomplex.core.systems import System
@@ -47,9 +48,8 @@ class SelfPropulsionInteraction(Interaction):
         >>> swimmer = ActiveParticleElement('swimmer', theta=math.pi / 2)
         >>> propulsion = SelfPropulsionInteraction('propulsion', target='swimmer', speed=2.0)
         >>> system = System(
-        ...     elements=[swimmer], interactions=[propulsion], space=ContinuousSpace(n_dim=2), until=1.0, dt=1.0
-        ... )
-        >>> trajectory = system.prepare().simulate()
+        ...     elements=[swimmer], interactions=[propulsion], space=ContinuousSpace(n_dim=2))
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(2.0))
         >>> trajectory.get_values('swimmer.x')[-1].round(6).tolist()
         [0.0, 2.0]
     """

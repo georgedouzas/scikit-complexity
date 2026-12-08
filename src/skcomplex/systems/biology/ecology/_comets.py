@@ -77,6 +77,8 @@ class CometsSystem(BaseSystem):
     largest colony height of 200 um, and the oxygen of 0.25 mmol/cm^2 of Harcombe et al. are left out, so the biomass of
     a box has no upper limit and oxygen is limited only by the network.
 
+    `simulate()` runs to time 14 in frames 0.1 apart by default.
+
     Args:
         shape:
             The number of boxes along each side, by default from Harcombe et al., Colony expansion comparisons.
@@ -117,17 +119,21 @@ class CometsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -157,6 +163,8 @@ class CometsSystem(BaseSystem):
         ['cells', 'biomass', 'glucose']
     """
 
+    _horizon = np.arange(141) * STEP
+
     _topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
 
     def __init__(
@@ -174,10 +182,11 @@ class CometsSystem(BaseSystem):
         interval: float = STEP,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 14.0,
-        dt: float | None = STEP,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = COMETS_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -186,10 +195,11 @@ class CometsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

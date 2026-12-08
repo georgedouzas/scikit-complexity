@@ -61,5 +61,5 @@ def test_bouchaud_mezard_holds_its_rates_on_the_returns_and_the_exchange():
     params = built.get_params()
     assert (params['returns__sigma'], params['exchange__J'], params['exchange__degree']) == (0.0, 2.0, 4)
     assert 'agents__J' not in params
-    still = built.set_params(exchange__J=0.0).prepare().simulate(until=1.0, dt=1.0).get_values('agents.W')
+    still = built.set_params(exchange__J=0.0).prepare().simulate(horizon=np.arange(2.0)).get_values('agents.W')
     assert np.allclose(still[-1], still[0])

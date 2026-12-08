@@ -21,7 +21,7 @@ HYPERDEGREE, RATE, RECOVERY = 5.0, 0.06, 0.05
 
 system = HypergraphExposureSisSystem(share=0.3, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(until=200, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=200)
 
 # %%
 # Two stable prevalences

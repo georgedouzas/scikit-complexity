@@ -35,11 +35,11 @@ def _pair(distance, solver='auto', mass=1.0):
 )
 def test_lennard_jones_force_vanishes_at_minimum(solver):
     """Test that two particles at `2 ** (1 / 6)` stay at rest."""
-    velocities = _pair(2 ** (1 / 6), solver).prepare().simulate(until=1, dt=0.1).get_values("pair.x'")
+    velocities = _pair(2 ** (1 / 6), solver).prepare().simulate(horizon=np.arange(11) * 0.1).get_values("pair.x'")
     assert np.allclose(velocities, 0.0, atol=1e-10)
 
 
 def test_lennard_jones_pulls_particles_beyond_the_minimum_together():
     """Test that two particles farther apart than the minimum move towards each other."""
-    positions = _pair(1.5).prepare().simulate(until=0.5, dt=0.5).get_values('pair.x')[-1]
+    positions = _pair(1.5).prepare().simulate(horizon=np.arange(2) * 0.5).get_values('pair.x')[-1]
     assert positions[1, 0] - positions[0, 0] < 1.5

@@ -56,11 +56,9 @@ class LindbladSolver(OperatorSolver):
         ...     interactions=[decay],
         ...     solver=LindbladSolver(),
         ...     observables=z,
-        ...     until=2.0,
-        ...     dt=1.0,
         ... )
         >>> system = system.prepare()
-        >>> values = system.simulate().get_values('q.z')
+        >>> values = system.simulate(horizon=np.arange(3.0)).get_values('q.z')
         >>> bool(abs((1 + values[-1]) / 2 - np.exp(-1.0)) < 1e-6)
         True
     """

@@ -25,7 +25,7 @@ def _exponent(trajectory, name, start):
 def test_continuous_time_random_walk_subdiffuses():
     """Test that 10000 walkers with waiting-time exponent 0.5 run to time 10000 spread as t^0.5."""
     system = ContinuousTimeRandomWalkSystem(n_walkers=10000, alpha=0.5, n_dim=1, random_state=0).prepare()
-    trajectory = system.simulate(until=10000, dt=100)
+    trajectory = system.simulate(horizon=np.arange(101) * 100)
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(0.5, abs=0.1)
 
 
@@ -38,7 +38,7 @@ def test_levy_walk_superdiffuses():
         solver=RungeKuttaSolver(dt=1.0),
         random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=2000, dt=20)
+    trajectory = system.simulate(horizon=np.arange(101) * 20)
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(1.5, abs=0.1)
 
 
@@ -46,7 +46,7 @@ def test_annealed_transient_time_motion_subdiffuses():
     """Test that 10000 walkers with sigma 0.5 and gamma 1 spread as t^(sigma / gamma) at long times."""
     system = AnnealedTransientTimeMotionSystem(n_walkers=10000, sigma=0.5, gamma=1.0, n_dim=1, random_state=0)
     system.set_params(solver=SDESolver(dt=1.0))
-    trajectory = system.prepare().simulate(until=2000, dt=20)
+    trajectory = system.prepare().simulate(horizon=np.arange(101) * 20)
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(0.5, abs=0.1)
 
 
@@ -59,7 +59,7 @@ def test_fractional_brownian_motion_has_its_hurst_index():
         solver=FractionalEulerMaruyamaSolver(dt=0.01),
         random_state=0,
     )
-    simulation = system.prepare().simulate(until=10, dt=0.01)
+    simulation = system.prepare().simulate(horizon=np.arange(1001) * 0.01)
     trajectory = simulation
     assert _exponent(trajectory, 'walkers.x', 0.05) == pytest.approx(0.6, abs=0.05)
     steps = np.diff(trajectory.get_values('walkers.x')[:, :100, 0], axis=0)

@@ -12,6 +12,7 @@ the tumour shrinks to well below its untreated size.
 # 30 days. The default blueprint shows the cells, the drug, and the infusion rate in one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.systems import System
@@ -29,7 +30,9 @@ trajectory = OptimalChemotherapySystem().prepare().simulate(observers=[observer]
 # first days, the tumour should end at less than half its untreated size, while the normal cells recover once the
 # infusion tapers off.
 
-untreated = System(elements=[TumourImmuneChemotherapyElement('patient')], dt=0.25, until=30).prepare().simulate()
+untreated = (
+    System(elements=[TumourImmuneChemotherapyElement('patient')]).prepare().simulate(horizon=np.arange(121) * 0.25)
+)
 fig, (tumour, dose) = plt.subplots(1, 2, figsize=(10, 4))
 tumour.plot(untreated.times, untreated.get_values('patient.A'), label='untreated')
 tumour.plot(trajectory.times, trajectory.get_values('patient.A'), label='optimal infusion')

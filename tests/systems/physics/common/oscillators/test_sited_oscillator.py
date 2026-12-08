@@ -13,6 +13,6 @@ def test_sited_oscillator_keeps_its_place_and_turns():
     unit = SitedOscillatorElement('unit', x=[1.0, 2.0], space=ContinuousSpace(n_dim=2))
     rotation = PhaseRotationInteraction('turn', target='unit', omega=2.0)
     system = System(elements=[unit], interactions=[rotation]).prepare()
-    trajectory = system.simulate(until=1.0, dt=0.5)
+    trajectory = system.simulate(horizon=np.arange(3) * 0.5)
     assert trajectory.get_values('unit.theta')[-1] == pytest.approx(2.0)
     np.testing.assert_allclose(np.ravel(trajectory.get_values('unit.x')[-1]), [1.0, 2.0])

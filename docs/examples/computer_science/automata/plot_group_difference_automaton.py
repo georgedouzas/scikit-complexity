@@ -38,7 +38,9 @@ for row in values[1:]:
         total = product[total, element]
     loops.append(total)
 constants = [
-    GroupDifferenceAutomatonSystem(n_cells=10, initial=np.full(10, element), random_state=0).prepare().simulate(until=1)
+    GroupDifferenceAutomatonSystem(n_cells=10, initial=np.full(10, element), random_state=0)
+    .prepare()
+    .simulate(horizon=1)
     for element in range(6)
 ]
 fig, (image, check) = plt.subplots(1, 2, figsize=(10, 4))

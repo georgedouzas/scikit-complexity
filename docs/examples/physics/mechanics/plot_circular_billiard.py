@@ -19,7 +19,7 @@ SYSTEM = 'circular_billiard'
 
 system = CircularBilliardSystem(x=0.3, y=0.0, vx=0.4, vy=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(dt=0.02, observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.02, observers=[observer])
 
 # %%
 # The caustic

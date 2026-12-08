@@ -20,8 +20,8 @@ pelt records of the Hudson's Bay Company, run for a hundred years from the recor
 from skcomplex.core.analysis import applicable_analyses
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=100, dt=0.1)
-trajectory = system.prepare().simulate()
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+trajectory = system.prepare().simulate(horizon=100)
 found = applicable_analyses(trajectory)
 found.kinds, found.readings['series'], len(found.analyses['series']) > 10
 ```
@@ -207,7 +207,7 @@ from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, L
 
 exponents = lyapunov(LorenzSystem(), kind_params={'until': 200}).exponents.round(2).tolist()
 logistic_map = LogisticMapSystem()
-periods = orbit_diagram(logistic_map, 'logistic.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32, dt=1).periods
+periods = orbit_diagram(logistic_map, 'logistic.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32).periods
 exponents, periods.tolist()
 ```
 
@@ -228,7 +228,7 @@ from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
 
 windings = []
 for Omega in (0.1, 0.3, 0.5):
-    circle = CircleMapSystem(theta=0.1, Omega=Omega, K=0.9, until=1000).prepare().simulate()
+    circle = CircleMapSystem(theta=0.1, Omega=Omega, K=0.9).prepare().simulate(horizon=1000)
     settings = {'period': 1.0, 'expected_step': Omega}
     windings.append(rotation_number(circle, variables=['map.theta'], kind_params=settings).winding_numbers[0])
 np.round(windings, 3).tolist()
@@ -317,7 +317,7 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 records = np.column_stack([hares, lynx])
-model = spectrum(system.set_params(until=200, dt=0.1).prepare().simulate(), kind_params={'dt': 0.1})
+model = spectrum(system.prepare().simulate(horizon=np.arange(2001) * 0.1), kind_params={'dt': 0.1})
 data = spectrum(records, kind_params={'dt': 1.0})
 [round(float(1 / result.frequencies[result.power[0].argmax()]), 2) for result in (model, data)]
 ```
@@ -338,7 +338,7 @@ Two more series analyses describe the shape of the cycle.
 ```python continuation
 from skcomplex.core.analysis import embedding, entropy, recurrence
 
-prey = system.set_params(until=100, dt=0.1).prepare().simulate().get_values('prey.x')
+prey = system.prepare().simulate(horizon=np.arange(1001) * 0.1).get_values('prey.x')
 delayed = embedding(prey)
 order = entropy(prey, kind='permutation', kind_params={'dimension': 4}).entropy
 delayed.delay, delayed.dimension, round(recurrence(delayed.points).determinism, 2), order.round(2).tolist()
@@ -391,7 +391,8 @@ and 0.024 for the product. The fit recovers the four rates of the model, and eve
 records are short and noisy, so the same fit is rougher.
 
 ```python continuation
-rough = identify(records, method_params={'threshold': 0.005}, variables=['hares', 'lynx'])
+pelts = {'hares': (np.arange(21.0), hares), 'lynx': (np.arange(21.0), lynx)}
+rough = identify(pelts, method_params={'threshold': 0.005})
 rough['coefficients'].round(3).tolist(), round(rough['score_r2'], 2)
 ```
 
@@ -408,13 +409,14 @@ import numpy as np
 
 from skcomplex.core.experiments import identify
 
-times = np.arange(0.0, 10.0, 0.01)
+times = np.arange(1000) * 0.01
 spiral = np.exp(-0.1 * times)[:, None] * np.column_stack([np.cos(times), np.sin(times)])
-decomposition = identify(spiral, method='dmd', variables=['x', 'y'], dt=0.01)
-surrogate_run = decomposition['system'].set_params(until=1.0, dt=0.1).prepare().simulate()
-sparse = identify(spiral, method_params={'degree': 1, 'threshold': 0.05}, variables=['x', 'y'], dt=0.01)
-echo = identify(spiral, method='reservoir', variables=['x', 'y'])
-forecast = echo['system'].set_params(until=50).prepare().simulate()
+series = {'x': (times, spiral[:, 0]), 'y': (times, spiral[:, 1])}
+decomposition = identify(series, method='dmd')
+surrogate_run = decomposition['system'].prepare().simulate(horizon=np.arange(11) * 0.1)
+sparse = identify(series, method_params={'degree': 1, 'threshold': 0.05})
+echo = identify(series, method='reservoir')
+forecast = echo['system'].prepare().simulate(horizon=50)
 (
     np.sort(decomposition['eigenvalues'].imag).round(3).tolist(),
     len(surrogate_run.times),
@@ -436,19 +438,22 @@ variable as a sparse sum of monomials of the current one.
 logistic = [0.3]
 for _ in range(299):
     logistic.append(3.7 * logistic[-1] * (1 - logistic[-1]))
-fitted_map = identify(logistic, method_params={'discrete': True}, variables=['x'])
-iterates = fitted_map['system'].prepare().simulate(until=3).get_values('surrogate.x')
+fitted_map = identify({'x': (list(range(300)), logistic)}, method_params={'discrete': True})
+iterates = fitted_map['system'].prepare().simulate(horizon=3).get_values('surrogate.x')
 fitted_map['coefficients'][0, 1:].round(3).tolist(), fitted_map['system'].prepare().form_, iterates.round(4).tolist()
 ```
 
-The fit finds the map `x_(t+1) = 3.7 x_t - 3.7 x_t^2`, with no constant term, its system prepares as a discrete map, and its run repeats the
-iterates 0.3, 0.777, 0.6411, and 0.8513.
+The fit finds the map `x_(t+1) = 3.7 x_t - 3.7 x_t^2`, with no constant term, its system prepares as a discrete map, and
+its run repeats the iterates 0.3, 0.777, 0.6411, and 0.8513.
 
-`identify` takes one or more trajectories or arrays sampled at a uniform step `dt`, and the settings of its method in
-`method_params`. It returns a dict, as `cross_validate` does, with these entries:
+`identify` takes the [data](glossary.md#data) of one run, such as a trajectory or a dict of `name: (times, values)`,
+or a list of them for several runs, and the settings of its method in `method_params`. The step between samples is
+that of their times, which must be even, and uneven times raise a `ValidationError`. It returns a dict, as
+`cross_validate` does, with these entries:
 
 - `system`, a `System` of one surrogate [element](glossary.md#element) and the interaction that holds its laws, which
-  `system.prepare().simulate(...)` runs like a hand-written system, and whose `initial_state` starts it elsewhere,
+  `system.prepare().simulate(...)` runs like a hand-written system, and whose start data in `prepare` start it
+  elsewhere,
 - `labels`, the variables or observables the states hold, and `states`, the names of the states of the element, such
   as `prey_x`,
 - `score_<name>`, the score of every metric of `scoring` on the one-step predictions of the end of every run held out
@@ -462,8 +467,8 @@ The three methods differ in what they fit and add:
   variables to [observables](glossary.md#observable) first, which is extended DMD. With the setting `inputs`, the names
   of the variables that are control inputs, it fits dynamic mode decomposition with control,
   `g(t + dt) = A g(t) + B u(t)`, with the `DMDc` of PyDMD. It then adds `operator` and `input_matrix`, and its system
-  takes every input as a parameter whose allowed values are its range in the samples, which a `schedule` of
-  `simulate` drives. The system `koopman_model_predictive_control` uses these matrices to predict.
+  takes every input as a parameter whose allowed values are its range in the samples, which drive data of
+  `simulate` set. The system `koopman_model_predictive_control` uses these matrices to predict.
 - `'sindy'` fits sparse identification of nonlinear dynamics with PySINDy. It adds the monomials of the variables in
   `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable. With the
   setting `discrete` it fits a map with the `DiscreteSINDy` of PySINDy, and its system holds one update law per
@@ -487,7 +492,7 @@ import numpy as np
 from skcomplex.core.analysis import applicable_analyses, spectrum
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-spins = IsingSystem(shape=32, until=20).prepare().simulate()
+spins = IsingSystem(shape=32).prepare().simulate(horizon=20)
 wavenumbers = spectrum(spins, kind='structure-factor').wavenumbers[:3].round(3).tolist()
 discovery = applicable_analyses(np.zeros((16, 16)))
 applicable_analyses(spins).kinds, wavenumbers, discovery.kinds
@@ -1161,7 +1166,7 @@ import numpy as np
 from skcomplex.core.analysis import alignment, coarse_grain, neighbors
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 
-flock = BoidsSystem(until=5).prepare().simulate()
+flock = BoidsSystem().prepare().simulate(horizon=5)
 positions = np.random.default_rng(4).random((1000, 2))
 ratio = neighbors(positions, kind='clark-evans', kind_params={'box': [1.0, 1.0]}).ratio
 field = coarse_grain(positions, shape=[8, 8], box=[1.0, 1.0]).field

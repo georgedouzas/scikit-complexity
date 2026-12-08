@@ -74,7 +74,7 @@ def _logged(state, scalar, every):
             if inputs is not None:
                 frames.append(inputs)
 
-    system.simulate(until=0.2, dt=0.1, observers=[FrameObserver()])
+    system.simulate(observers=[FrameObserver()], horizon=np.arange(3) * 0.1)
     for frame in frames:
         visual.apply(frame)
     return recording.logged, len(frames), visual
@@ -95,7 +95,7 @@ def test_run_writes_a_recording_in_the_viewer_stream(tmp_path):
     """The nematic with a visual of axes writes a recording of its frames."""
     visuals = {'film': ('axes', {'state': 'Q', 'scalar': 'rho', 'every': 2})}
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', visuals=visuals)
-    _film().prepare().simulate(until=0.2, dt=0.1, observers=[observer])
+    _film().prepare().simulate(observers=[observer], horizon=np.arange(3) * 0.1)
     assert isinstance(observer.visuals_[0], AxisVisual)
     assert observer.logged_frames_ >= 2
     assert (tmp_path / 'run.rrd').stat().st_size > 0

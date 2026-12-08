@@ -41,7 +41,9 @@ system = BertinDrozGregoireSystem(positions=1, angles=ANGLES, density=2 * TRANSI
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
 solver = RungeKuttaSolver(dt=0.2)
 trajectory = (
-    system.set_params(solver=solver, observables=observables).prepare().simulate(until=60, dt=1.0, observers=[observer])
+    system.set_params(solver=solver, observables=observables)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(61.0))
 )
 
 # %%
@@ -58,14 +60,14 @@ ratios = np.array([0.5, 0.8, 1.2, 1.5, 2.0, 3.0, 4.0])
 rates = []
 for ratio in ratios:
     gas = BertinDrozGregoireSystem(positions=1, angles=ANGLES, density=ratio * TRANSITION)
-    run = gas.set_params(solver=solver, observables=observables).prepare().simulate(until=10, dt=10.0)
+    run = gas.set_params(solver=solver, observables=observables).prepare().simulate(horizon=np.arange(2) * 10.0)
     order = run.get_values('polar_order')
     rates.append(np.log(order[-1] / order[0]) / 10)
 above = ratios[ratios > 1]
 orders = []
 for ratio in above:
     gas = BertinDrozGregoireSystem(positions=1, angles=ANGLES, density=ratio * TRANSITION, perturbation=0.5)
-    run = gas.set_params(solver=solver, observables=observables).prepare().simulate(until=150, dt=150.0)
+    run = gas.set_params(solver=solver, observables=observables).prepare().simulate(horizon=np.arange(2) * 150.0)
     orders.append(run.get_values('polar_order')[-1])
 grid = np.linspace(ratios[0], ratios[-1], 100)
 theory = 8 * 0.5 * (SURVIVAL - 2 / 3) * (grid - 1) * TRANSITION / np.pi

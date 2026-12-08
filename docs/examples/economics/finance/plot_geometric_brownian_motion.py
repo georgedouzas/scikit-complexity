@@ -21,8 +21,8 @@ SYSTEM = 'geometric_brownian_motion'
 PRICE, MU, SIGMA, YEARS, DT = 100.0, 0.05, 0.2, 10, 0.05
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = GeometricBrownianMotionSystem(price=PRICE, mu=MU, sigma=SIGMA, random_state=0, until=YEARS, dt=DT)
-trajectory = system.prepare().simulate(observers=[observer])
+system = GeometricBrownianMotionSystem(price=PRICE, mu=MU, sigma=SIGMA, random_state=0)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(0.0, YEARS + DT / 2, DT))
 
 # %%
 # Log returns
@@ -32,9 +32,9 @@ trajectory = system.prepare().simulate(observers=[observer])
 # the one-step log returns should follow that normal density.
 
 long_run = (
-    GeometricBrownianMotionSystem(price=PRICE, mu=MU, sigma=SIGMA, random_state=1, until=200, dt=DT)
+    GeometricBrownianMotionSystem(price=PRICE, mu=MU, sigma=SIGMA, random_state=1)
     .prepare()
-    .simulate()
+    .simulate(horizon=np.arange(0.0, 200 + DT / 2, DT))
 )
 logs = np.log(long_run.get_values('asset.price'))
 lags = np.unique(np.logspace(0, 2.5, 20).astype(int))

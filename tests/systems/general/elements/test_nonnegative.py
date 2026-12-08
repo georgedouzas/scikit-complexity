@@ -34,5 +34,5 @@ def test_nonnegative_members_form_a_distribution_over_classes():
     """Test that a nonnegative element on a lattice of classes has one value per class."""
     distribution = NonnegativeElement('distribution', x=np.full(5, 0.2), space=LatticeSpace(5, boundary='fixed'))
     decay = ReactionInteraction('decay', target='distribution', reactants={'x': 1}, k=1.0)
-    trajectory = System(elements=[distribution], interactions=[decay]).prepare().simulate(until=1, dt=1.0)
+    trajectory = System(elements=[distribution], interactions=[decay]).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_lattice('distribution.x')[-1], 0.2 * np.exp(-1.0), rtol=1e-4)

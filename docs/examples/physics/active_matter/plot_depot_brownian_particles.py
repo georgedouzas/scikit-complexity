@@ -24,7 +24,7 @@ SYSTEM = 'depot_brownian_particles'
 system = DepotBrownianParticlesSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=20, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=20)
 
 # %%
 # Bifurcation to active motion
@@ -38,7 +38,7 @@ intakes = np.linspace(0.5, 12, 12)
 speeds = []
 for intake in intakes:
     system_q = DepotBrownianParticlesSystem(q=intake, random_state=1, solver=solver)
-    run = system_q.prepare().simulate(until=40, dt=0.5)
+    run = system_q.prepare().simulate(horizon=np.arange(81) * 0.5)
     speeds.append(np.linalg.norm(run.get_values('walkers.v')[-20:], axis=-1).mean())
 grid = np.linspace(0.5, 12, 300)
 fig, ax = plt.subplots(figsize=(7, 4))

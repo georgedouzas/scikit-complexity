@@ -35,7 +35,7 @@ cases = {
 }
 fig, axes = plt.subplots(1, 3, figsize=(12, 4))
 for axis, (name, system) in zip(axes, cases.items(), strict=True):
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=100)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=100)
     opinions = np.array([trajectory.get_agents('agents', frame).values['opinion'] for frame in range(101)])
     axis.plot(np.asarray(trajectory.times) / 10, opinions[:, ::5], linewidth=0.6)
     axis.set_xlabel('time')

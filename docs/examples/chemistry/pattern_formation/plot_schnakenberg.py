@@ -19,7 +19,7 @@ from skcomplex.systems.chemistry.pattern_formation import SchnakenbergSystem
 SYSTEM = 'schnakenberg'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='cells/u')
-trajectory = SchnakenbergSystem(random_state=0, dt=2.0).prepare().simulate(observers=[observer])
+trajectory = SchnakenbergSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 2.0, observers=[observer])
 
 # %%
 # Pattern wavelength against the linear instability

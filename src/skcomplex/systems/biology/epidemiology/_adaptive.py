@@ -180,6 +180,8 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     adjacency matrix, and dies out below it. On scale-free networks the hubs keep it alive at small `lam`. The system
     has the probabilities `nodes.p` of the group `nodes` on the nodes of the network.
 
+    `simulate()` runs to time 40 in frames 0.2 apart by default.
+
     Args:
         graph:
             The network, or `None` for a Barabási-Albert network of `n` nodes with `m` edges per new node.
@@ -202,17 +204,21 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         random_state:
             The seed or the generator of the default network.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -235,10 +241,12 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import QuenchedMeanFieldSISSystem
-        >>> system = QuenchedMeanFieldSISSystem(graph=nx.cycle_graph(10), random_state=1, until=0.0)
-        >>> system.prepare().simulate().get_values('nodes.p').shape
+        >>> system = QuenchedMeanFieldSISSystem(graph=nx.cycle_graph(10), random_state=1)
+        >>> system.prepare().simulate(horizon=0.0).get_values('nodes.p').shape
         (1, 10)
     """
+
+    _horizon = np.arange(201) * 0.2
 
     _topics = ('network', 'quenched mean field', 'ode', 'epidemic threshold', 'spectral radius')
 
@@ -254,10 +262,11 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         p: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -267,10 +276,11 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
             element='nodes',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -315,6 +325,8 @@ class AdaptiveSISSystem(BaseSystem):
     value on the fixed network, while the susceptible nodes cluster. The system has the states `hosts.i` of the variable
     group `hosts` on the nodes and the variable group `contacts` on the edges.
 
+    `simulate()` runs to time 30 in frames 0.25 apart by default.
+
     Args:
         n_nodes:
             The number of nodes.
@@ -340,17 +352,21 @@ class AdaptiveSISSystem(BaseSystem):
         random_state:
             The seed or the generator of the network and of the initial infections.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -377,6 +393,8 @@ class AdaptiveSISSystem(BaseSystem):
         ['hosts', 'contacts']
     """
 
+    _horizon = np.arange(121) * 0.25
+
     _topics = ('network', 'adaptive network', 'rewiring', 'jumps', 'epidemic threshold')
 
     random_state: int | np.random.Generator | None
@@ -392,10 +410,11 @@ class AdaptiveSISSystem(BaseSystem):
         infected: float = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -404,10 +423,11 @@ class AdaptiveSISSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -478,6 +498,8 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     `hosts.i` of the group `hosts` on the nodes, the activities `firing.a`, one per node, and the variable group
     `contacts` on the edges of every step.
 
+    `simulate()` runs to time 150 in frames 1 apart by default.
+
     Args:
         n_nodes:
             The number of nodes.
@@ -506,17 +528,21 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         random_state:
             The seed or the generator of the activities and the initial infections.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -543,6 +569,8 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         True
     """
 
+    _horizon = np.arange(151.0)
+
     _topics = ('temporal network', 'activity-driven', 'stochastic map', 'epidemic threshold')
 
     random_state: int | np.random.Generator | None
@@ -559,10 +587,11 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         infected: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -571,10 +600,11 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -642,7 +672,9 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     network an SIR outbreak infects the share of the hosts that bond percolation gives for the transmissibility
     `T = beta / (beta + gamma)`, and an SIS epidemic above its threshold settles at an endemic share of infected hosts.
     The system has the states `hosts.state` of the group `hosts` on the nodes, 0 for susceptible, 1 for infected, and
-    2 for removed, so `simulate(initial_state={'hosts.state': x0})` starts it from chosen infected nodes.
+    2 for removed, so the start data `prepare({'hosts.state': x0})` starts it from chosen infected nodes.
+
+    `simulate()` runs to time 30 in frames 0.25 apart by default.
 
     Args:
         graph:
@@ -666,17 +698,21 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         random_state:
             The seed or the generator of the default graph and of the initial infections.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -705,13 +741,14 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import ContactNetworkEpidemicSystem
         >>> system = ContactNetworkEpidemicSystem(
-        ...     graph=nx.path_graph(5), gamma=0.0, random_state=0, until=50.0
-        ... ).prepare()
+        ...     graph=nx.path_graph(5), gamma=0.0, random_state=0).prepare()
         >>> start = [1.0, 0.0, 0.0, 0.0, 0.0]
-        >>> trajectory = system.simulate(initial_state={'hosts.state': start})
+        >>> trajectory = system.prepare({'hosts.state': start}).simulate(horizon=50.0)
         >>> trajectory.get_values('hosts.state')[-1].tolist()
         [1.0, 1.0, 1.0, 1.0, 1.0]
     """
+
+    _horizon = np.arange(121) * 0.25
 
     _topics = ('network', 'sir', 'sis', 'jumps', 'epidemic threshold')
 
@@ -727,10 +764,11 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         infected: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -739,10 +777,11 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

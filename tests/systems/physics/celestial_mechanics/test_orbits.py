@@ -43,7 +43,7 @@ def test_gravity_keeps_circular_orbit():
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(until=6, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(13) * 0.5)
     radius = np.linalg.norm(trajectory.get_values('planet.x') - trajectory.get_values('sun.x'), axis=1)
     assert np.allclose(radius, 10.0, rtol=1e-4)
 
@@ -110,7 +110,7 @@ def test_restricted_three_body_records_its_hamiltonian_within_its_invariant_tole
 def test_restricted_three_body_admits_no_split_of_the_yoshida_solver():
     """Test that the Coriolis terms of the rotating frame make the Yoshida solver name a momentum and the fallback."""
     with pytest.raises(SolverError, match=r'rate of body\.p[xy] reads .*body\.p[xy].*RungeKuttaSolver'):
-        RestrictedThreeBodySystem(solver=SymplecticSolver(order=4)).prepare().simulate(until=0.1)
+        RestrictedThreeBodySystem(solver=SymplecticSolver(order=4)).prepare().simulate(horizon=0.1)
 
 
 def test_restricted_three_body_defaults_are_chaotic():

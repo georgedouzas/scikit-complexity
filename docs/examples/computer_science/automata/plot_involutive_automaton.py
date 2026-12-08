@@ -38,7 +38,7 @@ returned = [
     np.array_equal(
         InvolutiveAutomatonSystem(n=3, initial=configuration, random_state=0)
         .prepare()
-        .simulate(until=2)
+        .simulate(horizon=2)
         .get_values(
             'cells.alive',
         )[-1],

@@ -24,7 +24,7 @@ def test_population_pollution_follows_the_published_run():
 
 def test_population_pollution_absorbs_pollution_without_emissions():
     """Test that without emissions the pollution decays within its absorption time of under a year."""
-    trajectory = PopulationPollutionSystem(pollution_normal=0.0, pollution=5e7).prepare().simulate(until=20.0)
+    trajectory = PopulationPollutionSystem(pollution_normal=0.0, pollution=5e7).prepare().simulate(horizon=20.0)
     pollution = _series(trajectory, 'region.pollution')[0]
     assert np.all(np.diff(pollution) < 0)
     assert pollution[-1] < 1e6

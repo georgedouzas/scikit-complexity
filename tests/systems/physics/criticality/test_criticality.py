@@ -24,7 +24,9 @@ def test_sandpile_avalanches_follow_power_law():
     8,000 grains, more than twice the grains that fill the pile to its critical density, between sizes 1 and 100.
     """
     observer = EventsObserver(lambda frame: (frame.get_lattice('pile.height') < 4).all())
-    SandpileSystem(shape=(40, 40), random_state=0).prepare().simulate(until=30_000, dt=1000, observers=[observer])
+    SandpileSystem(shape=(40, 40), random_state=0).prepare().simulate(
+        observers=[observer], horizon=np.arange(31) * 1000,
+    )
     sizes = np.asarray([event.size for event in observer.events_ if event.time > 8_000])
     assert observer.passed_
     assert sizes.max() > 1000
@@ -43,7 +45,7 @@ def test_forest_fire_burns_graph_by_distance():
     cover = np.ones(500)
     cover[0] = 2
     system = HexagonalForestFireSystem(graph=graph, growth=0.0, lightning=0.0, cover=cover)
-    covers = system.prepare().simulate(until=40, dt=1).get_values('forest.cover')
+    covers = system.prepare().simulate(horizon=np.arange(41.0)).get_values('forest.cover')
     distances = nx.single_source_shortest_path_length(graph, 0)
     assert (covers == 2).any(axis=0).all()
     assert np.array_equal(np.argmax(covers == 2, axis=0), [distances[node] for node in graph.nodes])
@@ -51,7 +53,7 @@ def test_forest_fire_burns_graph_by_distance():
 
 def test_manna_sandpile_settles_below_two_grains():
     """Test that the Manna pile records avalanches, stays stable between grains, and fills to a critical density."""
-    trajectory = MannaSandpileSystem(shape=(16, 16), random_state=0).prepare().simulate(until=3000, dt=100)
+    trajectory = MannaSandpileSystem(shape=(16, 16), random_state=0).prepare().simulate(horizon=np.arange(31) * 100)
     heights = trajectory.get_lattice('pile.height')
     assert heights.max() < 2
     assert trajectory.events
@@ -63,7 +65,7 @@ def test_forest_fire_records_one_fire_from_a_corner():
     cover = np.ones(100)
     cover[0] = 2
     system = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0).prepare()
-    (fire,) = system.simulate(until=40, dt=1, initial_state={'forest.cover': cover}).events
+    (fire,) = system.prepare({'forest.cover': cover}).simulate(horizon=np.arange(41.0)).events
     assert (fire.label, fire.time, fire.size, fire.duration, fire.area) == ('fire', 0.0, 100, 19, 100)
     assert fire.profile == (*range(1, 11), *range(9, 0, -1))
 
@@ -75,7 +77,7 @@ def test_forest_fire_boundary_of_a_strip():
         cover = np.ones(100)
         cover[rows] = 2
         system = ForestFireSystem(shape=(5, 20), boundary=boundary, growth=0.0, lightning=0.0).prepare()
-        covers = system.simulate(until=25, dt=1, initial_state={'forest.cover': cover}).get_values('forest.cover')
+        covers = system.prepare({'forest.cover': cover}).simulate(horizon=np.arange(26.0)).get_values('forest.cover')
         assert np.argmax(covers[:, rows + 19] == 2, axis=0).tolist() == [step] * 5
     with pytest.raises(ValidationError, match='boundary'):
         ForestFireSystem(boundary='open').prepare()
@@ -99,7 +101,7 @@ def _space_time_fires(burning: np.ndarray, side: int) -> list[int]:
 def test_forest_fire_events_of_a_driven_forest():
     """Test that the fires of a driven forest are the clusters of burning site steps that end in the run."""
     system = ForestFireSystem(shape=(32, 32), growth=0.01, lightning=1e-3, random_state=0).prepare()
-    trajectory = system.simulate(until=500, dt=1)
+    trajectory = system.simulate(horizon=np.arange(501.0))
     burning = trajectory.get_values('forest.cover') == 2
     assert trajectory.events
     assert sorted(event.size for event in trajectory.events) == sorted(_space_time_fires(burning, 32))
@@ -109,7 +111,7 @@ def test_forest_fire_events_of_a_driven_forest():
 def test_sandpile_with_random_neighbors_has_mean_field_avalanches():
     """Test that a sandpile with random neighbours stays stable and has the mean-field size exponent 3/2."""
     system = SandpileSystem(shape=(32, 32), neighbors='random', conservation=0.999, random_state=0).prepare()
-    trajectory = system.simulate(until=110_000, dt=1000)
+    trajectory = system.simulate(horizon=np.arange(111) * 1000)
     sizes = np.asarray([event.size for event in trajectory.events if event.time > 10_000])
     fitted = fit_law(
         sizes,

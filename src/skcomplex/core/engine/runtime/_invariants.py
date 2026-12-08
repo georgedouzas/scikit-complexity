@@ -37,7 +37,7 @@ class InvariantObserver(BaseObserver):
         >>> from skcomplex.core.engine.runtime import InvariantObserver
         >>> from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
         >>> observer = InvariantObserver({'star.energy': 1e-6})
-        >>> _ = HenonHeilesSystem(until=1).prepare().simulate(observers=[observer])
+        >>> _ = HenonHeilesSystem().prepare().simulate(1.0, observers=[observer])
         >>> round(observer.initial_['star.energy'], 4)
         0.0659
     """

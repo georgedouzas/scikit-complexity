@@ -23,7 +23,7 @@ STAR_OPINIONS = [1.0] * 6 + [0.0] * 5
 def test_voter_system_starts_from_the_initial_opinions():
     """Test that `initial_state` gives the opinions of the first frame, in node order."""
     system = VoterSystem(graph=nx.star_graph(10), random_state=0).prepare()
-    trajectory = system.simulate(until=1, initial_state={'voters.opinion': STAR_OPINIONS})
+    trajectory = system.prepare({'voters.opinion': STAR_OPINIONS}).simulate(horizon=1)
     assert trajectory.get_agents('voters', 0).values['opinion'].tolist() == STAR_OPINIONS
 
 
@@ -31,7 +31,7 @@ def test_voter_system_refuses_initial_opinions_of_the_wrong_length():
     """Test that opinions of the wrong length raise an error that names the state and the 11 voters."""
     system = VoterSystem(graph=nx.star_graph(10), random_state=0).prepare()
     with pytest.raises(ValidationError, match=r'voters\.opinion has 2 entries.*11 agents'):
-        system.simulate(until=1, initial_state={'voters.opinion': [1.0, 0.0]})
+        system.prepare({'voters.opinion': [1.0, 0.0]}).simulate(horizon=1)
 
 
 @pytest.mark.slow
@@ -41,7 +41,8 @@ def test_single_voter_updates_keep_the_degree_weighted_magnetisation_a_martingal
     initial_state = {'voters.opinion': STAR_OPINIONS}
     ends = np.array(
         [
-            system.simulate(until=400, dt=400, initial_state=initial_state)
+            system.prepare(initial_state)
+            .simulate(horizon=np.arange(2) * 400)
             .get_agents('voters', -1)
             .values['opinion']
             .mean()
@@ -73,13 +74,13 @@ def test_voter_system_rejects_an_unknown_update():
 def test_voter_system_reaches_consensus():
     """Test that 20 voters on a connected network end with one opinion."""
     graph = nx.connected_watts_strogatz_graph(20, 4, 0.2, seed=0)
-    trajectory = VoterSystem(graph=graph, random_state=0).prepare().simulate(until=500)
+    trajectory = VoterSystem(graph=graph, random_state=0).prepare().simulate(horizon=500)
     assert len(set(trajectory.get_agents('voters', 500).values['opinion'].tolist())) == 1
 
 
 def test_majority_rule_settles():
     """Test that synchronous majority voting settles into domains that are fixed or blink with period two."""
-    trajectory = MajorityRuleSystem(shape=(50, 50), random_state=0).prepare().simulate(until=50, dt=1)
+    trajectory = MajorityRuleSystem(shape=(50, 50), random_state=0).prepare().simulate(horizon=np.arange(51.0))
     opinions = trajectory.get_values('voters.opinion')
     changes = np.abs(np.diff(opinions, axis=0)).sum(axis=1)
     assert changes[0] > 100
@@ -117,7 +118,7 @@ def test_coevolving_voter_fragments_fast_when_rewiring_dominates():
     slow, fast = (
         VoterSystem(n_voters=200, network='coevolving', rewiring=rewiring, random_state=0)
         .prepare()
-        .simulate(until=200, dt=20)
+        .simulate(horizon=np.arange(11) * 20)
         for rewiring in (0.1, 0.8)
     )
     assert _discordant(slow, 2) > 0.15
@@ -135,7 +136,7 @@ def test_coevolving_voter_keeps_the_number_of_edges():
     trajectory = (
         VoterSystem(n_voters=100, network='coevolving', rewiring=0.5, random_state=1)
         .prepare()
-        .simulate(until=50, dt=10)
+        .simulate(horizon=np.arange(6) * 10)
     )
     sizes = {trajectory.get_network(frame).sources.size for frame in range(len(trajectory.times))}
     assert len(sizes) == 1
@@ -143,8 +144,8 @@ def test_coevolving_voter_keeps_the_number_of_edges():
 
 def test_join_a_club_separates_members_from_outsiders_at_strong_coupling():
     """Test that strong coupling cuts the acquaintances across the club boundary, and zero coupling keeps many."""
-    strong = JoinAClubSystem(n_agents=200, beta=1.0, random_state=0).prepare().simulate(until=150, dt=10)
-    free = JoinAClubSystem(n_agents=200, beta=0.0, random_state=0).prepare().simulate(until=150, dt=10)
+    strong = JoinAClubSystem(n_agents=200, beta=1.0, random_state=0).prepare().simulate(horizon=np.arange(16) * 10)
+    free = JoinAClubSystem(n_agents=200, beta=0.0, random_state=0).prepare().simulate(horizon=np.arange(16) * 10)
     assert _discordant(strong, -1) < 0.02
     assert _discordant(free, -1) > 0.25
     members = strong.get_values('voters.opinion')[-1]
@@ -177,7 +178,7 @@ def test_voter_system_rejects_settings_that_do_not_apply(settings, message):
 def test_coevolving_voters_record_the_degrees_of_the_initial_network():
     """Test that the first frame holds the degrees of the initial network, twice its number of edges in sum."""
     system = VoterSystem(n_voters=200, mean_degree=4, network='coevolving', rewiring=0.6, random_state=0).prepare()
-    degrees = system.simulate(until=3).get_values('voters.degree')
+    degrees = system.simulate(horizon=3).get_values('voters.degree')
     edges = system.system_.elements[0].space.graph.number_of_edges()
     assert float(np.sum(degrees[0])) == 2 * edges
 

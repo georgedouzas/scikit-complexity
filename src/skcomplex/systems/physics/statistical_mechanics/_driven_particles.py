@@ -350,6 +350,8 @@ class ZeroRangeProcessSystem(BaseSystem):
     `n^-b`. Above the critical density a fluid at density `1 / (b - 2)` coexists with one site that holds the excess
     particles. The system has the occupations `sites.n`.
 
+    `simulate()` runs to time 2000 in frames 10 apart by default.
+
     Args:
         n_sites:
             The number of sites.
@@ -372,17 +374,21 @@ class ZeroRangeProcessSystem(BaseSystem):
         random_state:
             The seed or generator of the initial sites of the particles.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -409,6 +415,8 @@ class ZeroRangeProcessSystem(BaseSystem):
         (20.0, 1)
     """
 
+    _horizon = np.arange(201) * 10.0
+
     _topics = ('zero-range process', 'condensation', 'nonequilibrium', 'jump process')
 
     def __init__(
@@ -421,10 +429,11 @@ class ZeroRangeProcessSystem(BaseSystem):
         q: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2000.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -433,10 +442,11 @@ class ZeroRangeProcessSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -482,6 +492,8 @@ class DissipativeZeroRangeSystem(BaseSystem):
     (exp(-beta_ext epsilon0) - z_1)`. The system has the quanta `nodes.n` of the nodes in breadth-first order, from the
     root to the leaves.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_levels:
             The number of levels `M`.
@@ -510,17 +522,21 @@ class DissipativeZeroRangeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -547,6 +563,8 @@ class DissipativeZeroRangeSystem(BaseSystem):
         (13, 14)
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('zero-range process', 'energy cascade', 'nonequilibrium', 'tree', 'jump process')
 
     def __init__(
@@ -561,10 +579,11 @@ class DissipativeZeroRangeSystem(BaseSystem):
         dissipation: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -573,10 +592,11 @@ class DissipativeZeroRangeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -657,6 +677,8 @@ class ASEPSystem(BaseSystem):
     < 1/2, gamma > alpha`, `gamma (1 - gamma)` in the high-density phase `gamma < 1/2, gamma < alpha`, and `1/4` in the
     maximal-current phase `alpha, gamma > 1/2`. The system has the occupations `lane.n`.
 
+    `simulate()` runs to time 500 in frames 2 apart by default.
+
     Args:
         n_sites:
             The number of sites.
@@ -682,17 +704,21 @@ class ASEPSystem(BaseSystem):
         random_state:
             The seed or generator of the initial occupations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -718,6 +744,8 @@ class ASEPSystem(BaseSystem):
         3
     """
 
+    _horizon = np.arange(251) * 2.0
+
     _topics = ('exclusion', 'nonequilibrium', 'phase transition', 'traffic', 'jump process')
     backend = NumbaBackend()
 
@@ -732,10 +760,11 @@ class ASEPSystem(BaseSystem):
         density: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 2.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -744,10 +773,11 @@ class ASEPSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

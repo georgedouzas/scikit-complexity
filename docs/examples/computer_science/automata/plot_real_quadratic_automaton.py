@@ -31,7 +31,9 @@ trajectory = (
 
 
 def step(values):
-    return RealQuadraticAutomatonSystem(n_cells=values.size, initial=values, random_state=0).prepare().simulate(until=1)
+    return (
+        RealQuadraticAutomatonSystem(n_cells=values.size, initial=values, random_state=0).prepare().simulate(horizon=1)
+    )
 
 
 zero = step(np.zeros(8)).get_values('cells.value')[-1]

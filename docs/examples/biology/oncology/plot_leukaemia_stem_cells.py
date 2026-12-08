@@ -37,7 +37,7 @@ series.legend()
 renewals = [0.45, 0.5, 0.55, 0.58, 0.6, 0.62, 0.65, 0.7, 0.8]
 shares = []
 for r4 in renewals:
-    run = LeukaemiaStemCellsSystem(r4=r4, dt=5.0, until=3000).prepare().simulate()
+    run = LeukaemiaStemCellsSystem(r4=r4).prepare().simulate(horizon=3000)
     shares.append(run.get_values('niche.AS')[-1] / (run.get_values('niche.AS')[-1] + run.get_values('niche.NS')[-1]))
 switch.plot(renewals, shares, 'o-')
 switch.axvline(0.6, color='grey', linestyle=':', label='normal renewal r1')

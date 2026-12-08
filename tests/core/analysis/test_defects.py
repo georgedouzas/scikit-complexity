@@ -181,7 +181,7 @@ def test_winding_reads_the_state_of_a_group_on_a_ring():
     theta = np.mod(2 * np.pi * 2 * np.arange(size) / size, 2 * np.pi)
     ring = PhaseOscillatorElement('ring', theta=theta.tolist(), n_members=size)
     turn = PhaseRotationInteraction('turn', target='ring', omega=1.0)
-    trajectory = System(elements=[ring], interactions=[turn], until=2.0, dt=0.5).prepare().simulate()
+    trajectory = System(elements=[ring], interactions=[turn]).prepare().simulate(horizon=np.arange(5) * 0.5)
     found = defects(trajectory, period=2 * np.pi, kind='winding', variables=['ring.theta'])
     assert found.windings.tolist() == [2.0] * len(trajectory.times)
 

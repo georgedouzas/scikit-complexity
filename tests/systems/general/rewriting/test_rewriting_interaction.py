@@ -32,6 +32,6 @@ def test_simulate_rewrites_two_words_by_their_own_interactions():
             RewritingInteraction('doubling', target='morse', laws=[ProductionLaw('0', '01'), ProductionLaw('1', '10')]),
         ],
     )
-    trajectory = system.prepare().simulate(until=3)
+    trajectory = system.prepare().simulate(horizon=3)
     assert trajectory.get_structure('algae', 3).text == 'ABAAB'
     assert trajectory.get_structure('morse', 3).text == '01101001'

@@ -24,7 +24,7 @@ def _flight(**members: object) -> System:
 def test_point_moves_by_its_acceleration_from_its_starting_velocity():
     """Test that a point leaves with its velocity `x'` and falls along the parabola of its acceleration."""
     system = _flight(x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])}).prepare()
-    trajectory = system.simulate(until=2.0, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('ball.x')[-1] == pytest.approx([2.0, 2.0])
     assert trajectory.get_values("ball.x'")[-1] == pytest.approx([1.0, 0.0])
 

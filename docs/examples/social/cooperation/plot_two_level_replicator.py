@@ -25,7 +25,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
     TwoLevelReplicatorSystem(solver=RungeKuttaSolver(dt=0.01))
     .prepare()
-    .simulate(until=20, dt=1.0, observers=[observer])
+    .simulate(observers=[observer], horizon=np.arange(21.0))
 )
 
 # %%
@@ -42,7 +42,7 @@ for strength in strengths:
     final = (
         system.set_params(solver=RungeKuttaSolver(dt=0.01))
         .prepare()
-        .simulate(until=20, dt=20.0)
+        .simulate(horizon=np.arange(2) * 20.0)
         .get_values('groups.x')[-1]
         .ravel()
     )

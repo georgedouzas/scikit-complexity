@@ -192,6 +192,8 @@ class BertinDrozGregoireSystem(BaseSystem):
     (1 - exp(-noise^2 / 2)) / (8 interaction_range speed (exp(-noise^2 / 2) - 2 / 3))`. The system has the density
     `flock.x`.
 
+    `simulate()` runs to time 0.5 in frames 0.1 apart by default.
+
     Args:
         positions:
             The number of positions along each of the two periodic position axes of unit spacing.
@@ -223,17 +225,21 @@ class BertinDrozGregoireSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for Runge-Kutta steps of 0.05, the name of a solver, or a solver.
@@ -254,9 +260,11 @@ class BertinDrozGregoireSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
-        >>> BertinDrozGregoireSystem(positions=2, angles=8, until=0).prepare().simulate().get_values('flock.x').shape[1]
+        >>> BertinDrozGregoireSystem(positions=2, angles=8).prepare().simulate(horizon=0).get_values('flock.x').shape[1]
         32
     """
+
+    _horizon = np.arange(6) * 0.1
 
     _topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
 
@@ -273,10 +281,11 @@ class BertinDrozGregoireSystem(BaseSystem):
         perturbation: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 0.5,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = BERTIN_DROZ_GREGOIRE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -285,10 +294,11 @@ class BertinDrozGregoireSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

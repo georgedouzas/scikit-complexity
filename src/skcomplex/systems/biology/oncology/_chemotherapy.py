@@ -272,6 +272,8 @@ class DePillisRadunskayaSystem(BaseSystem):
     constant rate `u` per day, untreated by default. The system has the cells `patient.E`, `patient.A`, `patient.N` and
     the drug `patient.U`.
 
+    `simulate()` runs to time 150 in frames 0.5 apart by default.
+
     Args:
         E:
             The initial immune cells.
@@ -300,17 +302,21 @@ class DePillisRadunskayaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -336,6 +342,8 @@ class DePillisRadunskayaSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(301) * 0.5
+
     _topics = ('chemotherapy', 'ode', 'tumour-immune', 'competition')
 
     def __init__(
@@ -350,10 +358,11 @@ class DePillisRadunskayaSystem(BaseSystem):
         a2: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -362,10 +371,11 @@ class DePillisRadunskayaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -405,6 +415,8 @@ class MultidrugResistanceSystem(BaseSystem):
     infusion schedule, so the drugs are constant infusions whose concentrations settle within the book's range of 0 to
     50. The system has the populations `tumour.S`, `tumour.R1` to `tumour.R123`, the drugs `tumour.U1` to `tumour.U3`,
     and their toxicities `tumour.TX1` to `tumour.TX3`.
+
+    `simulate()` runs to time 300 in frames 1 apart by default.
 
     Args:
         S:
@@ -467,17 +479,21 @@ class MultidrugResistanceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -502,6 +518,8 @@ class MultidrugResistanceSystem(BaseSystem):
         >>> MultidrugResistanceSystem(u2=0.0).prepare().system_.get_params()['infusion_2__dose']
         0.0
     """
+
+    _horizon = np.arange(301.0)
 
     _topics = ('chemotherapy', 'ode', 'drug resistance', 'toxicity')
 
@@ -528,10 +546,11 @@ class MultidrugResistanceSystem(BaseSystem):
         eta3: Annotated[float, RealSet.closed_open(0, oo)] = 0.45,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -540,10 +559,11 @@ class MultidrugResistanceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -678,6 +698,8 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
     rate `alpha_m = 0.01` of the table and an effective dose of 1, so switching is off until `m2`, `alpha_p`, or `m5` is
     set. The system has the cells `tumour.S`, `tumour.Rm`, and `tumour.Rp`.
 
+    `simulate()` runs to time 400 in frames 1 apart by default.
+
     Args:
         S:
             The initial sensitive cells, the resistant cells starting at 0.
@@ -712,17 +734,21 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -749,6 +775,8 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         0.0
     """
 
+    _horizon = np.arange(401.0)
+
     _topics = ('chemotherapy', 'ode', 'drug resistance', 'phenotype switching')
 
     def __init__(
@@ -765,10 +793,11 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         r3: float = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 400.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -778,10 +807,11 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
             element='tumour',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -877,6 +907,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
     infusion is a constant rate `u`, untreated by default, within the book's range of 0 to 0.03. The system has the
     cells `patient.E`, `patient.Q`, `patient.A` and the drug `patient.U`.
 
+    `simulate()` runs to time 1500 in frames 5 apart by default.
+
     Args:
         E:
             The initial hunting cells.
@@ -935,17 +967,21 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -972,6 +1008,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         10.0
     """
 
+    _horizon = np.arange(301) * 5.0
+
     _topics = ('chemotherapy', 'dde', 'delay', 'tumour-immune')
 
     def __init__(
@@ -996,10 +1034,11 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         k: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1500.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1008,10 +1047,11 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1139,6 +1179,8 @@ class DelayedMetastasisSystem(BaseSystem):
     book's range of 0 to 650. The system has the cells `patient.Np`, `patient.Ap`, `patient.Ns`, `patient.As` and the
     drugs `patient.Up` and `patient.Us`.
 
+    `simulate()` runs to time 10 in frames 0.05 apart by default.
+
     Args:
         Np:
             The initial normal cells at the primary site.
@@ -1239,17 +1281,21 @@ class DelayedMetastasisSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1274,6 +1320,8 @@ class DelayedMetastasisSystem(BaseSystem):
         >>> DelayedMetastasisSystem(up=650.0).prepare().system_.get_params()['infusion_Up__dose']
         650.0
     """
+
+    _horizon = np.arange(201) * 0.05
 
     _topics = ('chemotherapy', 'dde', 'delay', 'metastasis')
 
@@ -1313,10 +1361,11 @@ class DelayedMetastasisSystem(BaseSystem):
         g4: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1325,10 +1374,11 @@ class DelayedMetastasisSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

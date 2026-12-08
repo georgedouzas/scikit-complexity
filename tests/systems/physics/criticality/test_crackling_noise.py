@@ -71,7 +71,7 @@ def test_crackling_noise_branching_process_scaling():
 @pytest.mark.slow
 def test_crackling_noise_collapses_sandpile_avalanche_shapes():
     """Test that the avalanches of a sandpile give mean shapes that rise and fall and a mean size exponent near 1.8."""
-    trajectory = SandpileSystem(shape=(64, 64), random_state=0).prepare().simulate(until=100_000, dt=100_000)
+    trajectory = SandpileSystem(shape=(64, 64), random_state=0).prepare().simulate(horizon=np.arange(2) * 100_000)
     crackling = crackling_noise(trajectory.events, durations=SANDPILE_DURATIONS, min_duration=5)
     assert sorted(crackling.mean_shapes) == list(SANDPILE_DURATIONS)
     for shape in crackling.mean_shapes.values():

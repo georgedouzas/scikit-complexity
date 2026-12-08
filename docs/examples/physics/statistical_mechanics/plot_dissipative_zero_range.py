@@ -64,7 +64,9 @@ levels = np.arange(1, 6)
 starts = 2 ** np.arange(6) - 1
 fig, profile = plt.subplots(figsize=(6, 4))
 for alpha in (0.5, -2.0):
-    run = DissipativeZeroRangeSystem(alpha=alpha, backend=NumbaBackend(), random_state=0).prepare().simulate(until=4000)
+    run = (
+        DissipativeZeroRangeSystem(alpha=alpha, backend=NumbaBackend(), random_state=0).prepare().simulate(horizon=4000)
+    )
     quanta = run.get_values('nodes.n')[100:] > 0
     measured = [-np.log(quanta[:, start:stop].mean()) for start, stop in itertools.pairwise(starts)]
     profile.plot(levels, measured, 'o', label=f'simulation, alpha = {alpha}')

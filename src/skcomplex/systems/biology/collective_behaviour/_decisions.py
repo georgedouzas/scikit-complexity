@@ -107,13 +107,13 @@ class TrailChoiceInteraction(ReactionInteraction):
             individuals.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.collective_behaviour import BranchElement, TrailChoiceInteraction
         >>> choice = TrailChoiceInteraction('choice', chosen='left', other='right', mode='rate')
         >>> system = System(
-        ...     elements=[BranchElement('left'), BranchElement('right')], interactions=[choice], until=2.0, dt=0.1
-        ... )
-        >>> trajectory = system.prepare().simulate()
+        ...     elements=[BranchElement('left'), BranchElement('right')], interactions=[choice])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
         >>> round(float(trajectory.get_values('left.x')[-1]), 3)
         1.025
     """
@@ -200,12 +200,13 @@ class AlarmInteraction(ReactionInteraction):
             individuals.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.collective_behaviour import AlarmInteraction, RatsElement
         >>> alarm = AlarmInteraction('alarm', calm='calm', nervous='nervous', mode='rate')
         >>> rats = [RatsElement('calm', x=90.0), RatsElement('nervous', x=10.0)]
-        >>> system = System(elements=rats, interactions=[alarm], until=5.0, dt=0.1)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=rats, interactions=[alarm])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(51) * 0.1)
         >>> round(float(trajectory.get_values('calm.x')[-1] + trajectory.get_values('nervous.x')[-1]), 6)
         100.0
     """
@@ -269,6 +270,8 @@ class BinaryAntDecisionSystem(BaseSystem):
     the symmetry breaking of the double bridge experiment. The deterministic mode stays symmetric. The system has the
     marks `left.x` and `right.x`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         flux:
             The rate at which ants arrive at the fork.
@@ -292,17 +295,21 @@ class BinaryAntDecisionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -328,6 +335,8 @@ class BinaryAntDecisionSystem(BaseSystem):
         ['left', 'right']
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('stigmergy', 'collective decision', 'symmetry breaking', 'jump process')
 
     def __init__(
@@ -340,10 +349,11 @@ class BinaryAntDecisionSystem(BaseSystem):
         mode: str = 'jump',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -352,10 +362,11 @@ class BinaryAntDecisionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -416,6 +427,8 @@ class RatsSystem(BaseSystem):
     number of rats per comfort zone `rho a = 0.567`, not at a ratio of rates. This system keeps only the contagion and
     the calming of that model.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         n_rats:
             The number of rats.
@@ -442,17 +455,21 @@ class RatsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -477,6 +494,8 @@ class RatsSystem(BaseSystem):
         [95.0, 5.0]
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('contagion', 'phase transition', 'jump process')
 
     def __init__(
@@ -490,10 +509,11 @@ class RatsSystem(BaseSystem):
         mode: str = 'jump',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -502,10 +522,11 @@ class RatsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

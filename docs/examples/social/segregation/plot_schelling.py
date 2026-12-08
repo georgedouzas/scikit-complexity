@@ -30,7 +30,7 @@ observer = RerunObserver(
     visuals={'residents': ('agents', {'color_by': 'relocation.kind', 'color_range': (0.0, 1.0)})},
 )
 system = SchellingSystem(shape=(SIDE, SIDE), minority=0.5, threshold=0.4, random_state=0)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=STEPS)
 
 # %%
 # Mild preferences, strong segregation
@@ -48,7 +48,7 @@ thresholds = np.linspace(0.1, 0.8, 8)
 finals = []
 for threshold in thresholds:
     run = SchellingSystem(shape=(SIDE, SIDE), minority=0.5, threshold=threshold, random_state=0).prepare()
-    finals.append(float(run.simulate(until=STEPS).get_values('like_share')[-1]))
+    finals.append(float(run.simulate(horizon=STEPS).get_values('like_share')[-1]))
 fig, (series, sweep) = plt.subplots(1, 2, figsize=(10, 4))
 series.plot(trajectory.times, like_share, label='like-neighbour share')
 series.plot(trajectory.times, largest_cluster, label='share in the largest patch')
@@ -83,7 +83,7 @@ for count in choices:
         rule_params={'choices': count},
         random_state=0,
     ).prepare()
-    sorted_shares.append(float(system.simulate(until=STEPS).get_values('like_share')[-1]))
+    sorted_shares.append(float(system.simulate(horizon=STEPS).get_values('like_share')[-1]))
 fig, axis = plt.subplots(figsize=(5, 4))
 axis.plot(choices, sorted_shares, 'o-')
 axis.set_xscale('log', base=2)
@@ -117,7 +117,7 @@ def final_densities(beta, seed):
     trajectory = (
         SchellingSystem(density=0.5, rule='blocks', rule_params={'beta': beta}, random_state=seed)
         .prepare()
-        .simulate(until=BLOCK_STEPS)
+        .simulate(horizon=BLOCK_STEPS)
     )
     return densities(trajectory, BLOCK_STEPS)
 

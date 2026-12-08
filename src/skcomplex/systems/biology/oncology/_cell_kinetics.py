@@ -184,6 +184,8 @@ class CellCycleChemotherapySystem(BaseSystem):
     given, untreated by default. The system has the cells `tumour.A1` to `tumour.A3`, or `tumour.A0` to `tumour.A2` with
     a dormant phase.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         dormant:
             Whether the cells have a dormant phase, the system of Table 3.9, or not, the system of Table 3.8.
@@ -227,17 +229,21 @@ class CellCycleChemotherapySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -263,6 +269,8 @@ class CellCycleChemotherapySystem(BaseSystem):
         'DormantCellCycleElement'
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('chemotherapy', 'ode', 'cell cycle', 'compartments')
 
     def __init__(
@@ -282,10 +290,11 @@ class CellCycleChemotherapySystem(BaseSystem):
         b1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -294,10 +303,11 @@ class CellCycleChemotherapySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -421,6 +431,8 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
     drug. Its healthy steady state gives 3.8 x 10^12 mature cells per kg, within the book's range. The system has the
     cells `patient.Q`, `patient.P`, `patient.L` and the mean volume `patient.MCV`.
 
+    `simulate()` runs to time 3000 in frames 10 apart by default.
+
     Args:
         U:
             The concentration of the drug, which the book ranges from 158 to 1000.
@@ -464,17 +476,21 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -501,6 +517,8 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         85.0
     """
 
+    _horizon = np.arange(301) * 10.0
+
     _topics = ('chemotherapy', 'dde', 'delay', 'haematopoiesis', 'leukaemia')
 
     def __init__(
@@ -520,10 +538,11 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         lifespan: Annotated[float, RealSet.open(0, oo)] = 120.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 3000.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -532,10 +551,11 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

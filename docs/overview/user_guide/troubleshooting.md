@@ -24,7 +24,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    system.set_params(solver=IterationSolver(), until=20).prepare().simulate()
+    system.set_params(solver=IterationSolver()).prepare().simulate(horizon=20)
 except SkcomplexError as error:
     name, message = type(error).__name__, str(error)
 name, message
@@ -41,6 +41,8 @@ A system simulates only after `prepare` has checked and compiled it. A system th
 raises this error.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -51,12 +53,12 @@ hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
 )
-system = System(elements=[hares], interactions=[births], until=2, dt=1.0)
+system = System(elements=[hares], interactions=[births])
 try:
-    system.simulate()
+    system.simulate(horizon=np.arange(3.0))
 except NotPreparedError as error:
     message = str(error)
-message, system.prepare().simulate().get_values('hares.x').round(1).tolist()
+message, system.prepare().simulate(horizon=np.arange(3.0)).get_values('hares.x').round(1).tolist()
 ```
 
 The message reads "The system 'system' must be prepared before it simulates. Call `prepare()` first." The fix calls
@@ -66,22 +68,42 @@ The message reads "The system 'system' must be prepared before it simulates. Cal
 ## ValidationError
 
 A value that breaks a rule of its component or of the run raises a `ValidationError`, the parent of most errors below.
-Here the initial state names the hares by the label of the build tutorial, while the catalog class calls them `prey`.
+Here the start data name the hares by the label of the build tutorial, while the catalog class calls them `prey`.
 
 ```python
+import numpy as np
+
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=1, dt=1.0).prepare()
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80).prepare()
 try:
-    system.simulate(initial_state={'hares.x': 10.0})
+    system.prepare({'hares.x': 10.0}).simulate(horizon=np.arange(2.0))
 except ValidationError as error:
     message = str(error)
-message, system.simulate(initial_state={'prey.x': 10.0}).get_values('prey.x').round(1).tolist()
+message, system.prepare({'prey.x': 10.0}).simulate(horizon=np.arange(2.0)).get_values('prey.x').round(1).tolist()
 ```
 
-The message says that `hares.x` is not a state of the system and suggests `prey.x` and `predators.x`. With `prey.x`
-the run starts from 10.0 thousand hares and reaches 15.9 thousand after a year.
+The message says that the data variable `hares.x` names no variable of the system. It lists the variables, such as
+`prey.x` and `predators.x`, and shows how `bindings={'hares.x': (variable, role)}` maps the name to one of them. With
+`prey.x` the run starts from 10.0 thousand hares and reaches 15.9 thousand after a year.
+
+Data and the horizon raise a `ValidationError` with a message that names the fix in these cases.
+
+- A name of the data that is no variable of the system, as above. The fix is the path of the variable, or a binding.
+- Start values in the data of `simulate`, such as `{'prey.x': 10.0}`. The data of `simulate` only drive the run, so
+  start values go to `prepare`.
+- A binding whose role is not one of `'drive'`, `'start'`, and `'compare'`.
+- A run without a horizon, `simulate()`, of a system that has no default horizon. A plain `System` has none, so it
+  takes an end time such as `simulate(horizon=10)` or the frame times as an array.
+- A frame time between two steps of a stepwise form, such as `horizon=[0.5, 1.0]` for a map. A map, an agent model,
+  and a learning system step in whole times.
+- A system that learns, with `learning='nudging'` or another way, from data with no history over time. The fix gives
+  drive or compare data over `time` to `prepare`.
+- Nudging of a form other than ordinary or stochastic differential equations, such as a map.
+
+The run settings of the old interface are no arguments of the constructor, so `LotkaVolterraSystem(until=5)` raises a
+`TypeError` for the unexpected keyword `until`. The horizon goes to `simulate`.
 
 ## ContextError
 
@@ -89,6 +111,8 @@ Some objects prepare against an owner, such as a solver against the problem it a
 context, they raise this error.
 
 ```python
+import numpy as np
+
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ContextError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -98,9 +122,8 @@ try:
     RungeKuttaSolver().prepare()
 except ContextError as error:
     message = str(error)
-message, system.set_params(solver=RungeKuttaSolver(), until=2, dt=1.0).prepare().simulate().get_values('prey.x').round(
-    1
-).tolist()
+rk4 = system.set_params(solver=RungeKuttaSolver()).prepare().simulate(horizon=np.arange(3.0))
+message, rk4.get_values('prey.x').round(1).tolist()
 ```
 
 The message reads "RungeKuttaSolver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
@@ -114,6 +137,8 @@ law or an update on it has no meaning, and the compiler reports such a law with 
 error. It suggests a `ConstraintLaw` for the value, which a system of plain elements writes as below.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw
@@ -124,8 +149,8 @@ hold = Interaction(
     roles={'target': 'level'},
     laws=lambda s: [ConstraintLaw(s.target.x, 2.0, target=s.target.x)],
 )
-level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold], until=1, dt=1.0).prepare()
-level.simulate().get_values('level.x').tolist()
+level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold]).prepare()
+level.simulate(horizon=np.arange(2.0)).get_values('level.x').tolist()
 ```
 
 The level holds 2.0, the value its equation gives.
@@ -158,9 +183,7 @@ try:
         solver=RungeKuttaSolver(method='euler', dt=0.1),
         observables=[constant],
         invariants={'constant': 1e-3},
-        until=20,
-        dt=1.0,
-    ).prepare().simulate()
+    ).prepare().simulate(horizon=np.arange(21.0))
 except ConservationError as error:
     message = str(error)
 message
@@ -241,8 +264,8 @@ def relax(s):
     return [RateLaw(S, symmetric_part(matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]])) - S)]
 
 
-system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)], until=0.1)
-system.prepare().simulate().get_values('sheet.S').shape
+system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)])
+system.prepare().simulate(horizon=0.1).get_values('sheet.S').shape
 ```
 
 The run records 11 frames of 16 sites with 3 independent entries each.
@@ -259,11 +282,11 @@ from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteract
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
 try:
-    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth], until=5).prepare().simulate()
+    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth]).prepare().simulate(horizon=5)
 except RewritingError as error:
     message = str(error)
-longer = System(elements=[WordElement('algae', axiom='A', max_size=16)], interactions=[growth], until=5).prepare()
-message, longer.simulate().get_values('algae.size').tolist()
+longer = System(elements=[WordElement('algae', axiom='A', max_size=16)], interactions=[growth]).prepare()
+message, longer.simulate(horizon=5).get_values('algae.size').tolist()
 ```
 
 The message says that the word would reach 5 symbols at generation 3, above its maximum size 4. With `max_size=16`
@@ -271,24 +294,25 @@ the sizes run through the Fibonacci numbers 1, 2, 3, 5, 8, and 13.
 
 ## ParameterError
 
-A parameter name that the problem does not hold, or a value outside its domain, raises this error. A schedule names
-the parameters of the built components by their path.
+A value of a model parameter that the system cannot take raises this error when the system is prepared. The
+nilpotent automaton of the catalog reaches the empty ring in `n` steps, and `n` is at least 2.
 
 ```python
 from skcomplex.core.errors import ParameterError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20)
 try:
-    system.prepare().simulate(schedule={'predation.alpha': lambda t: 0.0})
+    NilpotentAutomatonSystem(n=1).prepare()
 except ParameterError as error:
     message = str(error)
-message
+message, NilpotentAutomatonSystem(n=2).prepare().simulate().get_values('cells.alive')[-1].sum()
 ```
 
-The message lists the valid names, `growth.r`, `predation.a`, `predation.b`, and `death.d`. The fix is
-`schedule={'predation.a': lambda t: 0.0}`. `get_params` of a system lists its model parameters, and `names` of a
-trajectory lists the paths of the built components.
+The message reads "The nilpotency class of the automaton is at least 2, but it is 1." With `n=2` the ring is empty
+after the default run. A `ParameterError` is a `ValidationError`, so a handler of the parent catches it too. Drive
+data name the parameters of the built components by their path, and a wrong name raises the `ValidationError` above.
+`get_params` of a system lists its model parameters, and `names` of a trajectory lists the paths of the built
+components.
 
 ## ParameterShapeError
 
@@ -434,7 +458,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    ensemble(system, replicates=2, until=1)
+    ensemble(system, replicates=2, horizon=1)
 except TagError as error:
     message = str(error)
 message
@@ -470,7 +494,7 @@ def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
     agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
     aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, age)])
-    return System(elements=[agents], interactions=[aging], random_state=0, until=1).prepare().simulate()
+    return System(elements=[agents], interactions=[aging], random_state=0).prepare().simulate(horizon=1)
 
 
 try:
@@ -614,7 +638,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    system.set_params(solver=LammpsSolver(), until=1, dt=1.0).prepare().simulate()
+    system.set_params(solver=LammpsSolver()).prepare().simulate(horizon=[1.0])
 except BackendError as error:
     message = str(error)
 message
@@ -645,9 +669,9 @@ from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 
 spread = Interaction('spread', roles={'target': 'fire'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.x**2)])
-system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread], until=2)
+system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread])
 try:
-    system.prepare().simulate()
+    system.prepare().simulate(horizon=2)
 except SolverError as error:
     message = str(error)
 message
@@ -687,7 +711,7 @@ def dispatch(s):
 def run(demand):
     grid = Element('grid', values={'coal': 0.0, 'gas': 0.0, 'demand': demand})
     interaction = Interaction('dispatch', roles={'target': 'grid'}, laws=dispatch)
-    return System(elements=[grid], interactions=[interaction], until=0.0).prepare().simulate()
+    return System(elements=[grid], interactions=[interaction]).prepare().simulate(horizon=0.0)
 
 
 try:
@@ -708,15 +732,15 @@ A solver that draws its noise for the whole run in advance cannot advance beyond
 with fractional noise drawn up to a horizon of 1 cannot run until 2.
 
 ```python
+import numpy as np
+
 from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.core.errors import HorizonError
 from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
 
-walkers = FractionalBrownianMotionSystem(
-    n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0), until=2.0
-)
+walkers = FractionalBrownianMotionSystem(n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0))
 try:
-    walkers.prepare().simulate()
+    walkers.prepare().simulate(horizon=np.arange(41) * 0.05)
 except HorizonError as error:
     message = str(error)
 message
@@ -732,6 +756,8 @@ A simulation used in a state that does not allow an operation raises this error.
 a run sends it frames.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -743,13 +769,13 @@ hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
 )
-growth = System(elements=[hares], interactions=[births], until=2, dt=1.0).prepare()
+growth = System(elements=[hares], interactions=[births]).prepare()
 recorder = RecorderObserver()
 try:
     recorder.trajectory_
 except SimulationError as error:
     message = str(error)
-growth.simulate(observers=[recorder])
+growth.simulate(np.arange(3.0), observers=[recorder])
 message, recorder.trajectory_.get_values('hares.x').round(1).tolist()
 ```
 
@@ -774,8 +800,8 @@ from skcomplex.core.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
 growth = Interaction('growth', laws=[UpdateLaw(None, 1.0, request='add-node')])
-network = System(elements=[nodes], interactions=[growth], random_state=0, until=3).prepare()
-network.simulate().get_network(-1).nodes.size
+network = System(elements=[nodes], interactions=[growth], random_state=0).prepare()
+network.simulate(horizon=3).get_network(-1).nodes.size
 ```
 
 The network ends with 6 nodes after three steps.
@@ -796,7 +822,7 @@ def build(r):
 
 
 try:
-    sweep(build, {'r': [0.45, 0.65]}, until=1)
+    sweep(build, {'r': [0.45, 0.65]}, horizon=1)
 except ExperimentError as error:
     message = str(error)
 message

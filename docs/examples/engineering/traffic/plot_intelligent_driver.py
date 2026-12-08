@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
 )
 system = IntelligentDriverSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(dt=0.5, observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # The equilibrium speed of the ring
@@ -56,7 +56,7 @@ def equilibrium(gap):
 
 counts = np.arange(10, 61, 5)
 finals = [
-    IntelligentDriverSystem(n_cars=int(n)).prepare().simulate(until=200).get_values("cars.x'")[-1].mean()
+    IntelligentDriverSystem(n_cars=int(n)).prepare().simulate(horizon=200).get_values("cars.x'")[-1].mean()
     for n in counts
 ]
 grid = np.arange(10, 61)

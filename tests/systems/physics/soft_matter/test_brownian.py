@@ -9,7 +9,7 @@ from skcomplex.systems.physics.soft_matter import BrownianNearWallSystem, Stocha
 @pytest.mark.slow
 def test_stochastic_resonance_hops_between_wells():
     """Test that noise moves the particle between the wells of the double well."""
-    values = StochasticResonanceSystem(random_state=0).prepare().simulate(until=300).get_values('particle.x')
+    values = StochasticResonanceSystem(random_state=0).prepare().simulate(horizon=300).get_values('particle.x')
     assert values.min() < -0.5
     assert values.max() > 0.5
 

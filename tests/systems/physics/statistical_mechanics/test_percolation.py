@@ -25,12 +25,7 @@ def _spans(trajectory: TrajectoryResult) -> bool:
 def _spanning_shares(side: float) -> np.ndarray:
     """Return the share of seeds with a spanning cluster at every filling factor, for a side of the square."""
     bounds = {'side': [side], 'filling': FILLINGS, 'random_state': SEEDS}
-    result = sweep(
-        _disks,
-        bounds,
-        until=1.0,
-        scoring={'spanning': _spans},
-    )
+    result = sweep(_disks, bounds, scoring={'spanning': _spans}, horizon=1.0)
     spans = result['score_spanning'].astype(float)
     return spans.reshape(len(FILLINGS), len(SEEDS)).mean(axis=1)
 

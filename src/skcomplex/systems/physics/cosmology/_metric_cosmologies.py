@@ -114,6 +114,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
             The space is not a pseudo-Riemannian space with curvature, raised by `prepare`.
 
     Examples:
+        >>> import numpy as np
         >>> from sage.all__sagemath_symbolics import SR, diagonal_matrix, function, sin
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
@@ -127,8 +128,8 @@ class EinsteinFieldEquationsInteraction(Interaction):
         ...     'vacuum', target='universe', states='a', space=flat, components=[(1, 1)], cosmological_constant=3.0
         ... )
         >>> universe = Element('universe', values={'a': 1.0, "a'": 1.0})
-        >>> system = System(elements=[universe], interactions=[vacuum], until=1.0, dt=0.001).prepare()
-        >>> trajectory = system.simulate()
+        >>> system = System(elements=[universe], interactions=[vacuum]).prepare()
+        >>> trajectory = system.simulate(horizon=np.arange(1001) * 0.001)
         >>> round(float(trajectory.get_values('universe.a')[-1]), 4)
         2.7183
     """
@@ -614,6 +615,8 @@ class FLRWCosmologySystem(BaseSystem):
     density parameters today, at `a = 1`, and the curvature `k = -Ω_k H0²` of the remainder `Ω_k = 1 - Ω_m - Ω_r - Ω_Λ`.
     Units have `G = c = 1`. The system has the scale factor `universe.a` and its rate `universe.a'`.
 
+    `simulate()` runs to time 2 in frames 0.02 apart by default.
+
     Args:
         a:
             The initial scale factor.
@@ -636,17 +639,21 @@ class FLRWCosmologySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -675,10 +682,12 @@ class FLRWCosmologySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FLRWCosmologySystem
-        >>> system = FLRWCosmologySystem(a=1.0, omega_matter=1.0, omega_lambda=0.0, until=0.1).prepare()
-        >>> float(system.simulate().get_values("universe.a'")[0])
+        >>> system = FLRWCosmologySystem(a=1.0, omega_matter=1.0, omega_lambda=0.0).prepare()
+        >>> float(system.simulate(horizon=0.1).get_values("universe.a'")[0])
         1.0
     """
+
+    _horizon = np.arange(101) * 0.02
 
     _topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
 
@@ -692,10 +701,11 @@ class FLRWCosmologySystem(BaseSystem):
         omega_lambda: float = 0.7,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2.0,
-        dt: float | None = 0.02,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = ACCURATE,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -704,10 +714,11 @@ class FLRWCosmologySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -805,6 +816,8 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
     reaches zero size at the proper time `π / (2 √k)`. The system has the areal radius `ball.R` of every shell and its
     rate `ball.R'`.
 
+    `simulate()` runs to time 34.5 in frames 0.1 apart by default.
+
     Args:
         n_shells:
             The number of shells, which split the comoving radius `R₀` evenly, the outermost at the surface.
@@ -821,17 +834,21 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -864,6 +881,8 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         -0.1
     """
 
+    _horizon = np.arange(346) * 0.1
+
     _topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
 
     def __init__(
@@ -874,10 +893,11 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         mass: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 34.5,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = ACCURATE,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -886,10 +906,11 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

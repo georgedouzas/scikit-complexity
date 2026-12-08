@@ -226,6 +226,8 @@ class EdwardsAndersonSystem(systems.BaseSystem):
     couplings `sampling.J_right` and `sampling.J_down` of the bonds to the right and down, and the observable
     `magnetization`.
 
+    `simulate()` runs to time 500 in frames 5 apart by default.
+
     Args:
         shape:
             The side of the square lattice, or its two sides.
@@ -248,17 +250,21 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the couplings and of the random initial spins.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -288,6 +294,8 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         >>> sorted(set(EdwardsAndersonSystem(shape=8).prepare().system_.interactions[0].J_right.tolist()))
         [-1.0, 1.0]
     """
+
+    _horizon = np.arange(101) * 5.0
 
     _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
 
@@ -354,10 +362,11 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         disorder: str = 'bimodal',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500,
-        dt: float | None = 5,
         observables: Sequence[Observable] = (Observable('magnetization', group='spins', variable='spin'),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = METROPOLIS_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -366,10 +375,11 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -411,6 +421,8 @@ class MattisSpinGlassSystem(systems.BaseSystem):
     zero over the disorder. One unit of time is one sweep of Metropolis updates. The system has the spins `spins.spin`,
     the pattern `sampling.pattern`, and the observables `magnetization` and `overlap`.
 
+    `simulate()` runs to time 300 in frames 2 apart by default.
+
     Args:
         shape:
             The side of the square lattice, or its two sides.
@@ -430,17 +442,21 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the pattern and of the random initial spins.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -469,6 +485,8 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         True
     """
 
+    _horizon = np.arange(151) * 2.0
+
     _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
 
     def __init__(
@@ -480,13 +498,14 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         h: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = 2,
         observables: Sequence[Observable] = (
             Observable('magnetization', group='spins', variable='spin'),
             Observable('overlap', _get_overlap, group='spins'),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = METROPOLIS_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -495,10 +514,11 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

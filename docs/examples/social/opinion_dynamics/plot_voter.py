@@ -31,7 +31,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(until=60, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=60)
 
 # %%
 # Magnetization and interface density
@@ -77,7 +77,7 @@ graph = nx.gnp_random_graph(200, 8 / 199, seed=0)
 def magnetization(contrarians, seed, steps=STEPS):
     """Return the magnetization after every step of a run."""
     system = VoterSystem(graph=graph, threshold=0.5, contrarians=contrarians, share=0.6, random_state=seed)
-    trajectory = system.prepare().simulate(until=steps)
+    trajectory = system.prepare().simulate(horizon=steps)
     return np.array(
         [2 * trajectory.get_agents('voters', frame).values['opinion'].mean() - 1 for frame in range(steps + 1)],
     )
@@ -120,7 +120,7 @@ def discordant(trajectory, frame):
 fig, axis = plt.subplots(figsize=(6, 4))
 for rewiring in (0.1, 0.3, 0.6, 0.9):
     system = VoterSystem(n_voters=400, network='coevolving', rewiring=rewiring, random_state=1)
-    trajectory = system.prepare().simulate(until=300, dt=5.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(61) * 5.0)
     axis.plot(
         trajectory.times,
         [discordant(trajectory, frame) for frame in range(len(trajectory.times))],

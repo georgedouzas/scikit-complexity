@@ -295,6 +295,8 @@ class RandomBooleanNetworkSystem(BaseSystem):
     state `nodes.x` of shape `(n_nodes,)`, and the inputs `functions.inputs` and tables `functions.table` of a
     quenched network.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         n_nodes:
             The number of nodes.
@@ -317,17 +319,21 @@ class RandomBooleanNetworkSystem(BaseSystem):
         random_state:
             The seed or generator of the wiring, the tables, and the initial values.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -359,6 +365,8 @@ class RandomBooleanNetworkSystem(BaseSystem):
         (10, 8)
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'criticality')
 
     def __init__(
@@ -371,10 +379,11 @@ class RandomBooleanNetworkSystem(BaseSystem):
         annealed: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -383,10 +392,11 @@ class RandomBooleanNetworkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -452,6 +462,8 @@ class YeastCellCycleSystem(BaseSystem):
     cell size signal, the network runs through the phases of the cycle into the stationary G1 state. The system has the
     values `<protein>.x`.
 
+    `simulate()` runs to time 15 in frames 1 apart by default.
+
     Args:
         active:
             The proteins that are on at the start, among `Cln3`, `MBF`, `SBF`, `Cln1_2`, `Cdh1`, `Swi5`, `Cdc20`,
@@ -463,17 +475,21 @@ class YeastCellCycleSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -499,6 +515,8 @@ class YeastCellCycleSystem(BaseSystem):
         ['Cln3', 'Cdh1', 'Sic1']
     """
 
+    _horizon = np.arange(16.0)
+
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'cell cycle')
 
     def __init__(
@@ -507,10 +525,11 @@ class YeastCellCycleSystem(BaseSystem):
         active: Sequence[str] = YEAST_START,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 15,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -519,10 +538,11 @@ class YeastCellCycleSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -50,7 +50,11 @@ def _taken_up(trajectory: TrajectoryResult) -> float:
 def _run_small(shape: tuple[int, int], until: float, **parameters: float) -> TrajectoryResult:
     """Return a run of the published scheme and step on another lattice."""
     system = CometsSystem(shape=shape, **parameters).prepare().system_
-    return system.set_params(solver=SplitSolver(dt=STEP)).prepare().simulate(dt=STEP, until=until)
+    return (
+        system.set_params(solver=SplitSolver(dt=STEP))
+        .prepare()
+        .simulate(horizon=np.arange(0.0, until + STEP / 2, STEP))
+    )
 
 
 @pytest.fixture(scope='module')
@@ -79,7 +83,7 @@ def test_comets_defaults_are_the_published_values():
     }
     assert {name: parameters[name].default for name in published_values} == published_values
     assert 'threshold' not in parameters
-    assert CometsSystem().dt == 0.1
+    np.testing.assert_allclose(np.diff(CometsSystem._horizon), 0.1)
     assert CometsSystem().prepare().solver_.dt == 0.1
 
 

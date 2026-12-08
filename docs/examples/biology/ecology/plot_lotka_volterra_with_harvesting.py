@@ -12,6 +12,7 @@ principle.
 # of both populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import LotkaVolterraWithHarvestingSystem
@@ -35,11 +36,9 @@ unharvested = (
         predators=8.0,
         prey_harvest=0.0,
         predator_harvest=0.0,
-        until=50,
-        dt=0.1,
     )
     .prepare()
-    .simulate()
+    .simulate(horizon=np.arange(501) * 0.1)
 )
 fig, ax = plt.subplots(figsize=(6, 5))
 ax.plot(

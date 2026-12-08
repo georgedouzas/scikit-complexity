@@ -27,7 +27,7 @@ observer = RerunObserver(
     blueprint='default',
     primary='fault/space_time/v',
 )
-trajectory = system.prepare().simulate(until=2000, dt=10.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 10.0)
 
 # %%
 # Stick and slip

@@ -18,7 +18,7 @@ def test_state_follows_a_moving_goal():
         interactions=[LeakyIntegrationInteraction('relaxation', target='cell', goal=lambda s: s.t, time=2.0)],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(until=3.0, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
     expected = trajectory.times - 2.0 * (1 - np.exp(-trajectory.times / 2.0))
     np.testing.assert_allclose(trajectory.get_values('cell.x'), expected, rtol=1e-7, atol=1e-9)
 

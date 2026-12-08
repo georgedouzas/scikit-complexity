@@ -27,7 +27,7 @@ trajectory = (
     .set_params(backend=NumbaBackend())
     .set_params(random_state=0)
     .prepare()
-    .simulate(until=60, dt=0.25, observers=[observer])
+    .simulate(observers=[observer], horizon=np.arange(241) * 0.25)
 )
 
 # %%
@@ -59,7 +59,7 @@ isolated = (
     .set_params(backend=NumbaBackend())
     .set_params(random_state=0)
     .prepare()
-    .simulate(until=60, dt=0.25)
+    .simulate(horizon=np.arange(241) * 0.25)
     .get_values('variance')
 )
 

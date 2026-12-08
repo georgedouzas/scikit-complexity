@@ -31,7 +31,7 @@ trajectory = ThreeStateOpinionSystem(random_state=0).prepare().simulate(observer
 sensitivities = [0.5, 1.0, 2.0, 4.0, 8.0]
 order, undecided = [], []
 for sensitivity in sensitivities:
-    trajectory = ThreeStateOpinionSystem(sensitivity=sensitivity, random_state=0).prepare().simulate(until=100)
+    trajectory = ThreeStateOpinionSystem(sensitivity=sensitivity, random_state=0).prepare().simulate(horizon=100)
     opinions = np.array([trajectory.get_agents('voters', frame).values['opinion'] for frame in range(50, 101)])
     order.append(np.mean(np.abs(opinions.mean(axis=1))))
     undecided.append(np.mean(opinions == 0))

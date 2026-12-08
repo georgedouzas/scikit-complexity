@@ -17,7 +17,7 @@ from ..conftest import _run_default
 
 def _final(system):
     """Return the trajectory of a cascade run with a fixed seed to time 500."""
-    return system.set_params(random_state=0).prepare().simulate(until=500.0, dt=0.5)
+    return system.set_params(random_state=0).prepare().simulate(horizon=np.arange(1001) * 0.5)
 
 
 def test_sutera_fraedrich_tipping_has_a_critical_rate():
@@ -44,23 +44,23 @@ def test_sutera_fraedrich_tipping_has_a_critical_rate():
     assert 240 < fast[-1] < 260
 
 
-def _temperatures(system):
-    """Return the temperatures and the controls of a run of a tipping system."""
-    trajectory = system.prepare().simulate()
+def _temperatures(system, horizon=None):
+    """Return the temperatures and the controls of a run of a tipping system to a horizon."""
+    trajectory = system.prepare().simulate(horizon)
     return np.ravel(trajectory.get_values('earth.T')), np.ravel(trajectory.get_values('earth.mu'))
 
 
 @pytest.mark.parametrize(
-    ('params', 'final'),
+    ('params', 'until', 'final'),
     [
-        ({'tipping': 'noise', 'until': 3000.0, 'random_state': 0}, 249.7),
-        ({'tipping': 'rate', 'rho': 0.25, 'until': 300.0}, 249.7),
+        ({'tipping': 'noise', 'random_state': 0}, 3000, 249.7),
+        ({'tipping': 'rate', 'rho': 0.25}, 300, 249.7),
     ],
     ids=['noise', 'rate'],
 )
-def test_sutera_fraedrich_tipping_settles_at_the_cold_equilibrium(params, final):
+def test_sutera_fraedrich_tipping_settles_at_the_cold_equilibrium(params, until, final):
     """Test that a noise- or rate-tipped state stays finite and above 100 K and ends near the cold equilibrium."""
-    temperatures, _ = _temperatures(SuteraFraedrichTippingSystem(**params))
+    temperatures, _ = _temperatures(SuteraFraedrichTippingSystem(**params), np.arange(2 * until + 1) * 0.5)
     assert np.isfinite(temperatures).all()
     assert temperatures.min() > 100
     assert temperatures[-1] == pytest.approx(final, abs=5.0)
@@ -68,8 +68,8 @@ def test_sutera_fraedrich_tipping_settles_at_the_cold_equilibrium(params, final)
 
 def test_sutera_fraedrich_bifurcation_falls_to_the_ice_covered_equilibrium():
     """Test that the state past the fold stays above 100 K and ends near `(c1 mu ice_coalbedo)^(1/4)`."""
-    system = SuteraFraedrichTippingSystem(tipping='bifurcation', until=800.0, dt=2.0)
-    temperatures, controls = _temperatures(system)
+    system = SuteraFraedrichTippingSystem(tipping='bifurcation')
+    temperatures, controls = _temperatures(system, np.arange(401) * 2.0)
     balance = system.prepare().system_.interactions[0]
     assert np.isfinite(temperatures).all()
     assert temperatures.min() > 100
@@ -130,8 +130,8 @@ def test_hopf_follower_oscillates_after_the_leader_tips():
 
 def test_ramped_stochastic_fold_with_equal_controls_keeps_a_constant_control():
     """Test that a ramp from `phi0` to the same `phi1` holds the state on the lower branch at `phi0`."""
-    system = RampedStochasticFoldSystem(phi0=0.2, phi1=0.2, sigma=0.0, until=50.0)
-    x = np.ravel(system.prepare().simulate().get_values('system.x'))
+    system = RampedStochasticFoldSystem(phi0=0.2, phi1=0.2, sigma=0.0)
+    x = np.ravel(system.prepare().simulate(horizon=np.arange(101) * 0.5).get_values('system.x'))
     roots = np.roots([-1.0, 0.0, 1.0, 0.2])
     lower = min(root.real for root in roots if abs(root.imag) < 1e-9)
     np.testing.assert_allclose(x, lower, rtol=0, atol=1e-6)

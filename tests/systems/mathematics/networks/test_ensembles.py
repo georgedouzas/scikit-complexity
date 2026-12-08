@@ -31,7 +31,9 @@ def _giant(graph):
 def test_targeted_attacks_break_the_giant_component_faster_than_failures():
     """Test that removing hubs destroys the giant component while as many random failures leave it mostly whole."""
     trajectory = (
-        NetworkAttackSystem(n_nodes=500, strategy='targeted', random_state=0).prepare().simulate(until=24, dt=1)
+        NetworkAttackSystem(n_nodes=500, strategy='targeted', random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(25.0))
     )
     frame = next(frame for frame in range(25) if len(trajectory.get_network(frame).nodes) <= 425)
     attacked = trajectory.get_network(frame).get_graph()
@@ -52,7 +54,7 @@ def test_network_attack_rejects_an_unknown_strategy():
 
 def _sizes(system, until=30):
     """Return the number of nodes present at every third frame of a run of an attack."""
-    trajectory = system.prepare().simulate(until=until)
+    trajectory = system.prepare().simulate(horizon=until)
     return [len(trajectory.get_network(frame).nodes) for frame in range(0, until + 1, 3)]
 
 
@@ -60,13 +62,13 @@ def _once(graph, keep, strategy='random', random_state=0, until=3):
     """Return the trajectory of a removal once on a graph with the kept probability `keep`."""
     params = {'keep': keep}
     system = NetworkAttackSystem(graph=graph, strategy=strategy, removal='once', removal_params=params)
-    return system.set_params(random_state=random_state).prepare().simulate(until=until)
+    return system.set_params(random_state=random_state).prepare().simulate(horizon=until)
 
 
 def test_network_attack_runs_on_a_given_erdos_renyi_graph():
     """Test that the network of frame 0 is the given graph, and that the run leaves the given graph whole."""
     graph = nx.gnp_random_graph(2000, 0.002, seed=1)
-    trajectory = NetworkAttackSystem(graph=graph, strategy='random', random_state=0).prepare().simulate(until=2)
+    trajectory = NetworkAttackSystem(graph=graph, strategy='random', random_state=0).prepare().simulate(horizon=2)
     first = trajectory.get_network(0).get_graph()
     assert sorted(first.nodes) == sorted(graph.nodes)
     assert {tuple(sorted(edge)) for edge in first.edges} == {tuple(sorted(edge)) for edge in graph.edges}
@@ -77,14 +79,14 @@ def test_network_attack_runs_on_a_given_erdos_renyi_graph():
 def test_network_attack_reads_an_adjacency_matrix():
     """Test that a symmetric adjacency matrix gives the network of frame 0."""
     system = NetworkAttackSystem(graph=nx.to_numpy_array(nx.path_graph(5)), strategy='random', random_state=0)
-    first = system.prepare().simulate(until=1).get_network(0).get_graph()
+    first = system.prepare().simulate(horizon=1).get_network(0).get_graph()
     assert nx.is_isomorphic(first, nx.path_graph(5))
     assert sorted(tuple(sorted(edge)) for edge in first.edges) == [(0, 1), (1, 2), (2, 3), (3, 4)]
 
 
 def test_network_attack_builds_the_barabasi_albert_graph_without_a_graph():
     """Test that the default network is the Barabási-Albert graph of `n_nodes` and `edges`."""
-    first = NetworkAttackSystem(n_nodes=60, edges=3, random_state=4).prepare().simulate(until=1).get_network(0)
+    first = NetworkAttackSystem(n_nodes=60, edges=3, random_state=4).prepare().simulate(horizon=1).get_network(0)
     expected = nx.barabasi_albert_graph(60, 3, seed=4)
     assert {tuple(sorted(edge)) for edge in first.get_graph().edges} == {tuple(sorted(e)) for e in expected.edges}
 
@@ -137,7 +139,7 @@ def test_attack_interaction_removes_the_nodes_of_zero_kept_probability_once():
     nodes = FailingElement('nodes', space=NetworkSpace(nx.cycle_graph(10)))
     removal = AttackInteraction('removal', strategy='random', removal='once', keep=keep)
     system = System('attack', elements=[nodes], interactions=[removal], random_state=0)
-    trajectory = system.prepare().simulate(until=4)
+    trajectory = system.prepare().simulate(horizon=4)
     assert sorted(trajectory.get_network(1).get_graph().nodes) == [0, 1, 3, 4, 6, 8, 9]
     assert all(len(trajectory.get_network(frame).nodes) == 7 for frame in range(1, 5))
 
@@ -286,7 +288,7 @@ def test_newman_watts_construction_adds_at_most_one_shortcut_per_ring_edge():
         steps=1,
         random_state=3,
     )
-    trajectory = system.prepare().simulate(until=5)
+    trajectory = system.prepare().simulate(horizon=5)
     graph = trajectory.get_network(-1).get_graph()
     added = np.asarray(trajectory.get_values('links.added')[-1])
     assert 390 <= graph.number_of_edges() - 400 <= 400
@@ -304,7 +306,7 @@ def test_erdos_renyi_construction_reaches_its_mean_degree_or_refuses():
 def test_directed_erdos_renyi_construction_reaches_its_mean_in_and_out_degrees():
     """Test that the directed Erdős-Rényi graph reaches the mean out-degree and in-degree `mean_degree`."""
     system = RandomGraphEnsemblesSystem(n_nodes=500, directed=True, mean_degree=4.0, steps=20, random_state=0).prepare()
-    network = system.simulate(until=20).get_network(-1)
+    network = system.simulate(horizon=20).get_network(-1)
     links = set(zip(network.sources.tolist(), network.targets.tolist(), strict=True))
     assert system.system_.space.graph.is_directed()
     assert any((target, source) in links for source, target in links)
@@ -407,5 +409,5 @@ def test_erdos_renyi_holds_its_linking_rate_on_the_interaction():
     built = RandomGraphEnsemblesSystem(n_nodes=20, mean_degree=4.0, steps=10, random_state=0).prepare().system_
     assert built.get_params()['linking__rate'] == pytest.approx(0.2)
     assert 'nodes__rate' not in built.get_params()
-    empty = built.set_params(linking__rate=0.0).prepare().simulate(until=10)
+    empty = built.set_params(linking__rate=0.0).prepare().simulate(horizon=10)
     assert len(empty.get_network(-1).edges) == 0

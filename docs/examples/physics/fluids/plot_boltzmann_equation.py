@@ -45,7 +45,7 @@ trajectory = (
     system.set_params(solver=solver_of(0.02))
     .set_params(observables=observables)
     .prepare()
-    .simulate(until=5.5, observers=[observer])
+    .simulate(observers=[observer], horizon=5.5)
 )
 
 # %%
@@ -61,7 +61,7 @@ times = np.linspace(0, 5.5, 100)
 fig, axis = plt.subplots(figsize=(7, 4))
 for knudsen, step in ((1000.0, 0.05), (1.0, 0.05), (0.2, 0.05), (0.02, 0.02)):
     gas = BoltzmannEquationSystem(positions=POSITIONS, velocities=VELOCITIES, knudsen=knudsen)
-    run = gas.set_params(solver=solver_of(step)).set_params(observables=observables).prepare().simulate(until=5.5)
+    run = gas.set_params(solver=solver_of(step)).set_params(observables=observables).prepare().simulate(horizon=5.5)
     wave = run.get_values('density_wave')
     axis.plot(run.times, wave / wave[0], label=f'Knudsen {knudsen:g}')
 axis.plot(times, np.exp(-(times**2) / 2), 'k--', label='free streaming')

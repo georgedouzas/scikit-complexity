@@ -248,6 +248,8 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
     basins: the point attractor `011` and the cycle `001 -> 010 -> 111` of period three, which the state `100` enters.
     The system has the values `g1.x`, `g2.x`, and `g3.x`.
 
+    `simulate()` runs to time 10 in frames 1 apart by default.
+
     Args:
         x:
             The initial values of `g1`, `g2`, and `g3`.
@@ -258,17 +260,21 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -292,6 +298,8 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         >>> ThreeGeneBooleanNetworkSystem().prepare().system_.interactions[2].table
         (1, 0, 1, 1)
     """
+
+    _horizon = np.arange(11.0)
 
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'attractors')
 
@@ -340,10 +348,11 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         x: Sequence[int] = (1, 0, 0),
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -352,10 +361,11 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -379,6 +389,8 @@ class MammalianCellCycleSystem(BaseSystem):
     With it the network leaves that state and runs through a cycle of period 7 in which the cyclins E, A, and B rise and
     fall in turn. A knocked-out protein stays off. The system has the values `<protein>.x`.
 
+    `simulate()` runs to time 21 in frames 1 apart by default.
+
     Args:
         active:
             The proteins that are on at the start.
@@ -392,17 +404,21 @@ class MammalianCellCycleSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -432,6 +448,8 @@ class MammalianCellCycleSystem(BaseSystem):
         ['CycD', 'Rb', 'p27', 'Cdh1']
     """
 
+    _horizon = np.arange(22.0)
+
     _topics = ('boolean network', 'cell cycle', 'discrete map', 'attractors', 'knock-out')
 
     def __init__(
@@ -441,10 +459,11 @@ class MammalianCellCycleSystem(BaseSystem):
         knockouts: Sequence[str] = (),
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 21,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -453,10 +472,11 @@ class MammalianCellCycleSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -486,6 +506,8 @@ class BooleanRepressilatorSystem(BaseSystem):
     copy the repressor one step later and start at its initial value. The oscillation remains, with period
     `6 (delay + 1)`. The system has the values `LacI.x`, `TetR.x`, `cI.x`, and the relays `<repressor>_<k>.x`.
 
+    `simulate()` runs to time 24 in frames 1 apart by default.
+
     Args:
         x:
             The initial values of LacI, TetR, and cI.
@@ -499,17 +521,21 @@ class BooleanRepressilatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -539,6 +565,8 @@ class BooleanRepressilatorSystem(BaseSystem):
         ['LacI', 'TetR', 'cI', 'LacI_1', 'TetR_1', 'cI_1']
     """
 
+    _horizon = np.arange(25.0)
+
     _topics = ('boolean network', 'repressilator', 'oscillator', 'discrete map', 'delay')
 
     def __init__(
@@ -548,10 +576,11 @@ class BooleanRepressilatorSystem(BaseSystem):
         delay: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 24,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -560,10 +589,11 @@ class BooleanRepressilatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -623,6 +653,8 @@ class NoisyBooleanNetworkSystem(BaseSystem):
     1/6 for `k = 3`. Below it the network orders, above it the mean state falls to fluctuations of order `1 / sqrt(n)`.
     The system has the states `nodes.sigma`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_nodes:
             The number of nodes.
@@ -639,17 +671,21 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         random_state:
             The seed or the generator of the inputs.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -679,6 +715,8 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('boolean network', 'noise', 'phase transition', 'mean field', 'stochastic map')
 
     def __init__(
@@ -689,10 +727,11 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         eta: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -701,10 +740,11 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

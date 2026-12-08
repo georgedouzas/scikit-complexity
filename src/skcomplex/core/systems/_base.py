@@ -7,19 +7,23 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
-from types import MappingProxyType
-from typing import ClassVar
+from types import MappingProxyType, SimpleNamespace
+from typing import ClassVar, Self, cast
 
 import numpy as np
 import numpy.typing as npt
+import xarray as xr
 from sklearn.base import clone
 
 from .._tags import Tags
 from ..components.base import BaseComponent
+from ..components.interactions import Interaction
+from ..components.laws import BaseLaw, RateLaw
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
-from ..engine.problems import BaseProblem, CompositeSystem
+from ..engine.problems import BaseProblem, CompositeSystem, Layout, LearningProblem
 from ..engine.runtime import BaseClock, BaseObserver, TrajectoryResult
 from ..engine.runtime._utils import run_problem
+from ..engine.runtime.types import Data, Horizon
 from ..engine.solvers import (
     BaseSolver,
     CoSimulationSolver,
@@ -50,6 +54,7 @@ from ..engine.solvers import (
 from ..enums import FormKind
 from ..errors import NotPreparedError, ValidationError
 from ..types import Observable
+from ._data import TIME, as_dataset
 
 AUTO = 'auto'
 SOLVERS: dict[str, type[BaseSolver]] = {
@@ -80,21 +85,32 @@ SOLVERS: dict[str, type[BaseSolver]] = {
 }
 BACKENDS: dict[str, type[BaseBackend]] = {'jax': JaxBackend, 'numba': NumbaBackend, 'numpy': NumpyBackend}
 SYSTEMS_PACKAGE = ('skcomplex', 'systems')
+ROLES = ('start', 'drive', 'compare')
+LEARNING = ('run', 'nudging')
+LEARNING_PARAMS = ('strength',)
+NUDGED_FORMS = (FormKind.ODE, FormKind.SDE)
+SEQUENCE_DIMENSIONS = ('sample', 'episode')
+STEP = 'step'
+BINDING_LENGTH = 2
+NUDGING = 'nudging'
 
 
 class BaseSystem(BaseComponent[None]):
     """An abstract system, which is prepared once and simulated many times.
 
-    `prepare` checks the components of the system and turns them into a problem once, as `fit` does for a scikit-learn
-    estimator. `simulate` then solves that problem from a starting point and returns its trajectory, as `predict` does,
-    so one prepared system runs many times, such as `LotkaVolterraSystem(until=5.0).prepare().simulate()`. A ready-made
-    system takes the parameters of its model as arguments of `__init__`, with `solver` and `backend`. Its `_check`
-    checks them first, with an error that names the system and the parameter, and then its `_build_system` returns the
-    `System` of its components, which `prepare` prepares as `system_`. The settings of its runs, the seed, the end time,
-    the time between frames, the observables, and the invariants, are parameters too, so `set_params` and `clone` see
-    them. A solver or a backend is a name, such as `solver='runge_kutta'` with `solver_params={'dt': 0.01}`, or an
-    object, as `LogisticRegression` takes `solver`. It is the base of the ready-made systems of predators and prey, of
-    reactions in a cell, and of prices in a market.
+    A system takes each value in one place, as an estimator takes its parameters, `fit(X, y)`, and `predict(X)`. The
+    constructor holds the model and how it is computed: the parameters of the model, the seed, the observables, the
+    invariants, the bindings of data, the learning option, the solver, and the backend, so `set_params` and `clone` see
+    them. `prepare(data)` checks the components, turns them into a problem once, and takes the history: start values,
+    drivers, observations, and training data. `simulate(horizon, data)` then solves the problem from the prepared start
+    through the frame times of the horizon, with drivers over them, and returns the trajectory, so one prepared system
+    runs many times, such as `LotkaVolterraSystem().prepare().simulate(horizon=5.0)`. A ready-made system keeps its
+    tuned horizon in the private class attribute `_horizon`, which `simulate` uses when it is given none. Its `_check`
+    checks the model parameters first, with an error that names the system and the parameter, and then its
+    `_build_system` returns the `System` of its components, which `prepare` prepares as `system_`. A solver or a backend
+    is a name, such as `solver='runge_kutta'` with `solver_params={'dt': 0.01}`, or an object, as `LogisticRegression`
+    takes `solver`. It is the base of the ready-made systems of predators and prey, of reactions in a cell, and of
+    prices in a market.
 
     Read more in the user guide, under Systems.
 
@@ -107,8 +123,16 @@ class BaseSystem(BaseComponent[None]):
             takes from the parameters of the model, such as the lowest energy found by an annealing.
 
         initial_state_:
-            The starting values `simulate` uses when a call gives none, `None` for the values of the elements unless
-            `_prepare` sets them from the parameters of the model, such as the ground state of a chain of spins.
+            The starting values of a run, by dotted state name, `None` for the values of the elements. They are the
+            start data of `prepare`, the values a ready-made system tunes from the parameters of its model, such as the
+            ground state of a chain of spins, or the end state of the history that the learning option ran.
+
+        start_time_:
+            The time of the first frame of a run, 0 unless the start data or the learning option set it.
+
+        bindings_:
+            The system variable and the role, `'start'`, `'drive'`, or `'compare'`, of every variable of the data of
+            `prepare`, by the name of the data variable.
 
     See Also:
         System: The system of components that every ready-made system builds.
@@ -116,16 +140,18 @@ class BaseSystem(BaseComponent[None]):
     Examples:
         >>> from skcomplex.core.systems import BaseSystem
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = LotkaVolterraSystem(until=5.0).prepare()
-        >>> isinstance(system, BaseSystem), float(system.simulate().times[-1])
-        (True, 5.0)
+        >>> system = LotkaVolterraSystem().prepare({'prey.x': 20.0})
+        >>> isinstance(system, BaseSystem), float(system.simulate(horizon=5.0).times[-1]), system.bindings_
+        (True, 5.0, {'prey.x': ('prey.x', 'start')})
     """
 
-    schedule: ClassVar[Mapping[str, Callable[[float], float | npt.ArrayLike]] | None] = None
+    _horizon: ClassVar[Horizon | None] = None
 
     system_: BaseSystem
     observables_: tuple[Observable, ...]
     initial_state_: Mapping[str, object] | None
+    start_time_: float
+    bindings_: dict[str, tuple[str, str]]
     states_: tuple[str, ...]
     parameters_: tuple[str, ...]
     equations_: dict[str, str]
@@ -137,16 +163,22 @@ class BaseSystem(BaseComponent[None]):
     _tags: Tags
     _backend: BaseBackend | None
     _prepared_from: Mapping[str, object] = MappingProxyType({})
+    _tuned_state: Mapping[str, object] | None
+    _variables: dict[str, str]
+    _drive: dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]
+    _compare: dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]
+    _run_problem: BaseProblem
 
     def __init__(
         self,
         label: str = 'system',
         *,
         random_state: int | np.random.Generator | None = None,
-        until: float | None = None,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = AUTO,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = AUTO,
@@ -164,18 +196,29 @@ class BaseSystem(BaseComponent[None]):
                 stream of a run spawned from `np.random.SeedSequence(random_state)`, so the dynamics never repeat the
                 numbers that `check_random_state(random_state)` gives the build, and a generator is used as it is.
 
-            until:
-                The end time of a run, or `None` for none. A static system, which only solves its objectives and
-                constraints, needs none.
-
-            dt:
-                The time between frames, or `None` for the default of the form of the problem.
-
             observables:
                 The observables compiled with the problem and recorded at every frame.
 
             invariants:
                 The tolerance of each observable that must stay constant, or `None` for none.
+
+            bindings:
+                The system variable and the role of data variables, by the name of the data variable, such as
+                `{'temperature': ('forcing.F', 'drive')}`, or `None` to bind every data variable to the system variable
+                of its name. A role is `'start'`, which sets a state before the run, `'drive'`, which sets a variable
+                to the data values as the run goes, or `'compare'`, which scores the run against the data or pulls it
+                toward them. A data variable bound without a role, or by its name, drives a parameter, starts a state
+                given at one time, and compares a state or an observable given over time.
+
+            learning:
+                What `prepare` learns from the history of its data: `None` for nothing, `'run'` to run the system over
+                the history with its drive data, or `'nudging'` to run it while pulling every compared state toward its
+                data. Both keep the end state of the history in `initial_state_` and its time in `start_time_`.
+
+            learning_params:
+                The settings of the learning option, or `None` for its defaults. `'nudging'` takes `strength`, the rate
+                at which a compared state is pulled toward its data, 1.0 by default. A large strength makes explicit
+                solvers unstable.
 
             solver:
                 The solver of the problem: `'auto'` for the one `system_` chooses, the name of a solver, such as
@@ -193,30 +236,75 @@ class BaseSystem(BaseComponent[None]):
         """
         super().__init__(label)
         self.random_state = random_state
-        self.until = until
-        self.dt = dt
         self.observables = observables
         self.invariants = invariants
+        self.bindings = bindings
+        self.learning = learning
+        self.learning_params = learning_params
         self.solver = solver
         self.solver_params = solver_params
         self.backend = backend
         self.backend_params = backend_params
 
     def _check(self) -> None:
-        """Raise an error for a label, a solver, or a backend the system cannot take.
+        """Raise an error for a setting the system cannot take.
 
         A solver or a backend given as an object or by name checks its own options too, so a bad option fails when the
         system is prepared, not when it simulates.
 
         Raises:
             ValidationError:
-                The solver is not `'auto'`, a name, or a solver, the backend is not `'auto'`, a name, or a backend, the
-                arguments of either are given without a name or do not fit it, or an option of either is invalid,
-                named in the message.
+                The bindings are no dict of pairs of a system variable and a role, the learning option or its settings
+                are unknown, the solver is not `'auto'`, a name, or a solver, the backend is not `'auto'`, a name, or a
+                backend, the arguments of either are given without a name or do not fit it, or an option of either is
+                invalid, named in the message.
         """
         super()._check()
+        self._check_bindings()
+        self._check_learning()
         self._check_setting('solver', self.solver, self.solver_params, SOLVERS, BaseSolver)
         self._check_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
+
+    def _check_bindings(self) -> None:
+        """Raise an error for bindings that are no dict of variable and role pairs."""
+        if self.bindings is None:
+            return
+        if not isinstance(self.bindings, Mapping):
+            error_msg = (
+                f'The bindings of the system {self.label!r} are {self.bindings!r}. Give a dict from a data variable '
+                "to a pair of a system variable and a role, such as {'temperature': ('forcing.F', 'drive')}."
+            )
+            raise ValidationError(error_msg)
+        for name, binding in self.bindings.items():
+            pair = isinstance(binding, tuple | list) and len(binding) == BINDING_LENGTH
+            if not isinstance(name, str) or not pair or not isinstance(binding[0], str) or binding[1] not in ROLES:
+                error_msg = (
+                    f'The binding {name!r}: {binding!r} of the system {self.label!r} is not a pair of a dotted system '
+                    f'variable and one of the roles {", ".join(map(repr, ROLES))}.'
+                )
+                raise ValidationError(error_msg)
+
+    def _check_learning(self) -> None:
+        """Raise an error for an unknown learning option or settings of it."""
+        if self.learning is not None and self.learning not in LEARNING:
+            error_msg = (
+                f'The learning of the system {self.label!r} is {self.learning!r}. Choose `None` or one of '
+                f'{", ".join(map(repr, LEARNING))}.'
+            )
+            raise ValidationError(error_msg)
+        params = self.learning_params
+        if params is None:
+            return
+        if not isinstance(params, Mapping) or self.learning != NUDGING or set(params) - set(LEARNING_PARAMS):
+            error_msg = (
+                f'The learning_params of the system {self.label!r} are {params!r}. Only `learning={NUDGING!r}` takes '
+                f'settings, a dict with the keys {", ".join(map(repr, LEARNING_PARAMS))}.'
+            )
+            raise ValidationError(error_msg)
+        strength = params.get('strength', 1.0)
+        if isinstance(strength, bool) or not isinstance(strength, int | float) or not strength > 0:
+            error_msg = f'The strength of nudging of the system {self.label!r} is {strength!r}. Give a positive number.'
+            raise ValidationError(error_msg)
 
     def _check_setting(
         self,
@@ -363,6 +451,381 @@ class BaseSystem(BaseComponent[None]):
         self.form_, self.solver_, self.backend_ = self.system_.form_, self.system_.solver_, self.system_.backend_
         self._prepared_from = self._get_values()
 
+    def _get_default_data(self) -> Data | None:
+        """Return the history `prepare` takes when it is given no data, `None` for none.
+
+        A ready-made system that learns from data of its own, such as the stream of bits a recurrent network trains on,
+        returns them.
+        """
+        return None
+
+    def _get_variables(self) -> dict[str, str]:
+        """Return the kind of every variable that data can bind, by dotted name.
+
+        The kinds are `state`, `parameter`, and `observable`, and for a system that trains, `training` for a parameter
+        of its nested system and `weights` for its loss and metrics.
+        """
+        problem = self.system_._problem
+        variables = dict.fromkeys(self.parameters_, 'parameter')
+        variables |= dict.fromkeys((Layout.get_display_name(name) for name in problem.parameters.names), 'parameter')
+        variables |= dict.fromkeys([*self.states_, f'{self.system_.label}.state'], 'state')
+        variables |= dict.fromkeys(
+            (Layout.get_display_name(name) for name in problem.states.names),
+            'state',
+        )
+        variables |= {
+            f'{scope}/{observable.label}' if scope else observable.label: 'observable'
+            for scope, observable in problem.observables
+        }
+        if isinstance(problem, LearningProblem) and problem.inner is not None:
+            path = getattr(self.system_.solver_, 'system', None)
+            variables |= {f'{path}.{name}': 'training' for name in problem.inner.parameters.names}
+            variables |= {f'solver/{label}': 'weights' for label in problem.measures}
+        return variables
+
+    def _get_role(self, name: str, variable: xr.DataArray) -> tuple[str, str]:
+        """Return the system variable and the role a data variable binds to.
+
+        An explicit binding wins. Otherwise the variable binds to the system variable of its name, and its role follows
+        the kind of that variable and whether the data run over time.
+
+        Raises:
+            ValidationError:
+                The data variable names no variable of the system, or a binding names an unknown system variable,
+                named in the message.
+        """
+        variables = self._variables
+        bound = (self.bindings or {}).get(name)
+        target = bound[0] if bound is not None else name
+        kind = variables.get(target)
+        if kind is None:
+            error_msg = (
+                f'The data variable {name!r} names no variable of the system {self.label!r}. Bind it with '
+                f'`bindings={{{name!r}: (variable, role)}}`, or name one of {", ".join(variables)}.'
+            )
+            raise ValidationError(error_msg)
+        if bound is not None:
+            return target, str(bound[1])
+        over_time = TIME in variable.dims and variable.sizes[TIME] > 1
+        if kind in {'parameter', 'training'}:
+            return target, 'drive'
+        if kind == 'state' and not over_time:
+            return target, 'start'
+        return target, 'compare'
+
+    @staticmethod
+    def _get_series(variable: xr.DataArray) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]:
+        """Return the times and the values of a data variable, over `time` or at all times.
+
+        Times at which the variable holds only NaN are left out.
+        """
+        if TIME not in variable.dims:
+            return np.array([-np.inf]), np.asarray(variable.values)[np.newaxis]
+        ordered = variable.transpose(TIME, ...)
+        values = np.asarray(ordered.values)
+        times = np.asarray(ordered[TIME].values, dtype=float)
+        if values.dtype.kind == 'f':
+            kept = ~np.isnan(values.reshape(len(times), -1)).all(axis=1)
+            times, values = times[kept], values[kept]
+        return times, values
+
+    def _check_members(self, name: str, target: str, values: npt.NDArray[np.generic]) -> None:
+        """Raise an error for values along `member` of another size than the group."""
+        problem = self.system_._problem
+        internal = Layout.get_internal_name(target)
+        if not problem.states.has(internal) or np.ndim(values) == 0:
+            return
+        members = problem.states.get_entry(internal).members
+        if members is not None and np.shape(values)[0] not in {1, members}:
+            error_msg = (
+                f'The data give {name} {np.shape(values)[0]} values along member, but the group of {target} has '
+                f'{members} members.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_start(self, name: str, target: str, variable: xr.DataArray) -> tuple[object, float | None]:
+        """Return the start value of a data variable and its time, or `None`."""
+        times, values = self._get_series(variable)
+        value = values[-1]
+        if np.ndim(value) == 0 and isinstance(value.item() if hasattr(value, 'item') else value, str):
+            return str(value.item() if hasattr(value, 'item') else value), None
+        self._check_members(name, target, np.asarray(value))
+        start = None if not np.isfinite(times[-1]) else float(times[-1])
+        return (value.item() if np.ndim(value) == 0 else np.asarray(value)), start
+
+    def _get_training(self, roles: Mapping[str, tuple[str, str]], dataset: xr.Dataset) -> BaseProblem:
+        """Return the problem of a system that trains, with its training data."""
+        problem = self.system_._problem
+        if not isinstance(problem, LearningProblem):
+            return problem
+        kinds = self._variables
+        values: dict[str, npt.ArrayLike] = {}
+        weights: dict[str, npt.ArrayLike] = {}
+        times = None
+        prefix = f'{getattr(self.system_.solver_, "system", "")}.'
+        for name, (target, role) in roles.items():
+            variable = dataset[name]
+            ordered = variable.transpose(*[dim for dim in (*SEQUENCE_DIMENSIONS, STEP) if dim in variable.dims], ...)
+            if kinds[target] == 'training' and role == 'drive':
+                values[target.removeprefix(prefix)] = np.asarray(ordered.values, dtype=float)
+                times = np.asarray(ordered[STEP].values, dtype=float) if STEP in ordered.coords else times
+            elif kinds[target] == 'weights':
+                weights[target.removeprefix('solver/')] = np.asarray(ordered.values, dtype=float)
+        if not values:
+            return problem
+        return problem.get_with_data(values, weights, times, prefix.rstrip('.'))
+
+    def _set_history(self, data: Data | None) -> None:
+        """Convert and bind the data of `prepare` and set the history."""
+        source = self._get_default_data() if data is None else data
+        dataset = xr.Dataset() if source is None else as_dataset(source)
+        roles = {str(name): self._get_role(str(name), dataset[name]) for name in dataset.data_vars}
+        self.bindings_ = roles
+        starts: dict[str, object] = {}
+        times: set[float] = set()
+        self._drive, self._compare = {}, {}
+        for name, (target, role) in roles.items():
+            if self._variables[target] in {'training', 'weights'}:
+                continue
+            if role == 'start':
+                starts[target], time = self._get_start(name, target, dataset[name])
+                times |= set() if time is None else {time}
+            elif role == 'drive':
+                self._drive[Layout.get_internal_name(target)] = self._get_series(dataset[name])
+            else:
+                self._compare[Layout.get_internal_name(target)] = self._get_series(dataset[name])
+        if len(times) > 1:
+            error_msg = f'The start data of the system {self.label!r} are at several times, {sorted(times)}. Give one.'
+            raise ValidationError(error_msg)
+        self.start_time_ = times.pop() if times else 0.0
+        tuned = dict(self._tuned_state or {})
+        self.initial_state_ = {**tuned, **starts} if starts or tuned else None
+        self._run_problem = self._get_training(roles, dataset)
+        if self.learning is not None:
+            self._learn()
+
+    def _get_history_times(self) -> npt.NDArray[np.float64]:
+        """Return the times of the drive and compare data after the start time.
+
+        Raises:
+            ValidationError:
+                The data of `prepare` hold no series over time to learn from.
+        """
+        series = [*self._drive.values(), *self._compare.values()]
+        times = np.unique(np.concatenate([np.zeros(0), *(times for times, _ in series)]))
+        times = times[np.isfinite(times) & (times > self.start_time_)]
+        if not times.size:
+            error_msg = (
+                f'The system {self.label!r} learns with `learning={self.learning!r}` from a history over time. Give '
+                'drive or compare data over `time` to `prepare`.'
+            )
+            raise ValidationError(error_msg)
+        return times
+
+    def _get_nudged(self) -> tuple[BaseSystem, dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]]:
+        """Return the system that pulls compared states toward data, with its drive.
+
+        Raises:
+            ValidationError:
+                The form has no rate laws to add to, or a compared variable is no state of an element, named in the
+                message.
+        """
+        if self.system_._problem.form not in NUDGED_FORMS:
+            error_msg = (
+                f'The system {self.label!r} is a {self.form_}, but nudging needs rate laws, of ordinary or stochastic '
+                'differential equations, to add the pull toward the data to.'
+            )
+            raise ValidationError(error_msg)
+        strength = float(cast(float, (self.learning_params or {}).get('strength', 1.0)))
+        built = clone(self)._build_system()
+        interactions, drive = list(cast(Sequence[Interaction], built.get_params(deep=False)['interactions'])), {}
+        for index, (name, (times, values)) in enumerate(self._compare.items()):
+            element, _, state = name.rpartition('.')
+            if self._variables.get(Layout.get_display_name(name)) != 'state' or not element or '/' in element:
+                error_msg = f'Nudging pulls states of elements toward their data, and {name} is none of them.'
+                raise ValidationError(error_msg)
+            label = f'{NUDGING}{index}'
+            interactions.append(
+                Interaction(
+                    label,
+                    roles={'target': element},
+                    params={'strength': strength, 'd': values[0]},
+                    laws=self._get_nudging_laws(state),
+                ),
+            )
+            drive[f'{label}.d'] = (times, values)
+        settings: dict[str, object] = {'interactions': interactions}
+        if self.solver != AUTO:
+            settings.update(solver=self.solver, solver_params=self.solver_params)
+        return built.set_params(**settings).prepare(), {**self._drive, **drive}
+
+    @staticmethod
+    def _get_nudging_laws(state: str) -> Callable[[SimpleNamespace], list[BaseLaw]]:
+        """Return the function of the laws that pull a state toward the driven value `d`."""
+
+        def get_laws(namespace: SimpleNamespace) -> list[BaseLaw]:
+            value = getattr(namespace.target, state)
+            return [RateLaw(value.diff(namespace.t), namespace.strength * (namespace.d - value))]
+
+        return get_laws
+
+    def _learn(self) -> None:
+        """Run the system over the history and start later runs at its end."""
+        times = self._get_history_times()
+        runner, drive = (self, self._drive) if self.learning != NUDGING else self._get_nudged()
+        trajectory = runner._run(
+            times,
+            drive=drive,
+            initial_state=self.initial_state_,
+            start_time=self.start_time_,
+            random_state=self.random_state,
+        )
+        problem = trajectory.problem
+        self.initial_state_ = {
+            Layout.get_display_name(name): problem.states.read(trajectory.states[-1], name)
+            for name in problem.states.names
+        }
+        self.start_time_ = float(trajectory.times[-1])
+
+    def _run(
+        self,
+        horizon: Horizon,
+        *,
+        drive: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]],
+        initial_state: Mapping[str, object] | None,
+        start_time: float,
+        random_state: int | np.random.Generator | None,
+        observers: Sequence[BaseObserver] = (),
+        clock: BaseClock | None = None,
+        checked: bool = False,
+        record_draws: bool = False,
+        replay: TrajectoryResult | None = None,
+    ) -> TrajectoryResult:
+        """Run the prepared system through a horizon from given start values."""
+        prepared = self.system_
+        named = any(isinstance(value, str) for value in (initial_state or {}).values())
+        compiled = None if named else (getattr(self, '_run_problem', prepared._problem), prepared.solver_)
+        return run_problem(
+            prepared._composite,
+            compiled,
+            horizon=horizon,
+            start_time=start_time,
+            initial_state=initial_state,
+            solver=prepared.solver_ if compiled is None else None,
+            backend=prepared._backend,
+            observables=self.observables_ if compiled is None else (),
+            observers=observers,
+            invariants=self.invariants,
+            drive=drive,
+            random_state=random_state,
+            checked=checked,
+            clock=clock,
+            record_draws=record_draws,
+            replay=replay,
+        )
+
+    def _get_horizon(self, horizon: Horizon | None) -> Horizon:
+        """Return the horizon of a run, the given one or the tuned one.
+
+        Raises:
+            ValidationError:
+                The call gives no horizon, the class tunes none, and the system is not static.
+        """
+        if horizon is not None:
+            return horizon
+        if self._horizon is not None:
+            return self._horizon
+        if self.system_._problem.form == FormKind.STATIC:
+            return self.start_time_
+        error_msg = (
+            f'The system {self.label!r} has no default horizon. Pass one to `simulate`, an end time such as '
+            '`simulate(horizon=10)`, or the frame times such as `simulate(horizon=np.linspace(0.0, 10.0, 101))`.'
+        )
+        raise ValidationError(error_msg)
+
+    def _is_agent_value(self, name: str, target: str) -> bool:
+        """Return whether an unbound data variable names a value of agents.
+
+        The values of a group of agents, such as the saving rate of savers, are held by the agents rather than by the
+        state vector, so data of `simulate` set them as they set a parameter.
+        """
+        unbound = name not in (self.bindings or {})
+        problem = self.system_._problem
+        return (
+            unbound
+            and self._variables.get(target) == 'state'
+            and not problem.states.has(
+                Layout.get_internal_name(target),
+            )
+        )
+
+    def _get_query_drive(
+        self,
+        data: Data | None,
+    ) -> dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]:
+        """Return the drive data of a run, from `prepare` and `simulate`.
+
+        Raises:
+            ValidationError:
+                A variable of the data of `simulate` starts or compares, named in the message.
+        """
+        drive = dict(self._drive)
+        if data is None:
+            return drive
+        dataset = as_dataset(data)
+        for name in dataset.data_vars:
+            target, role = self._get_role(str(name), dataset[name])
+            if role != 'drive' and not self._is_agent_value(str(name), target):
+                error_msg = (
+                    f'The data of `simulate` hold {name}, whose role is {role}. The data of `simulate` drive the run '
+                    f'over the horizon, so pass {role} values to `prepare`.'
+                )
+                raise ValidationError(error_msg)
+            times, values = self._get_series(dataset[name])
+            key = Layout.get_internal_name(target)
+            if key in drive:
+                before = drive[key][0] < times[0]
+                times = np.concatenate([drive[key][0][before], times])
+                values = np.concatenate([drive[key][1][before], values])
+            drive[key] = (times, values)
+        return drive
+
+    def prepare(self, data: Data | None = None) -> Self:
+        """Check and compile the system once, and take its history.
+
+        The history is the data of the run up to now: start values, drivers, observations, and training data, which
+        `bindings` binds to system variables and roles. Preparing again with other data and unchanged parameters does
+        not compile again. With the option `learning`, the system then runs over the history and keeps its end state.
+
+        Args:
+            data:
+                The history, a dict of `name: (times, values)` or `name: value`, a pandas DataFrame indexed by time, an
+                `xarray.Dataset`, or a trajectory, or `None` for the default history of the system, none for most.
+
+        Returns:
+            self:
+                The prepared system, with `system_`, `bindings_`, `initial_state_`, and `start_time_`.
+
+        Raises:
+            ValidationError:
+                A setting is invalid, or the data are of an unknown type, name no variable of the system, or do not fit
+                it, named in the message.
+
+        Examples:
+            >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+            >>> system = LogisticGrowthSystem().prepare({'population.x': 50.0})
+            >>> system.initial_state_, round(float(system.simulate(horizon=1.0).get_values('population.x')[0]), 1)
+            ({'population.x': 50.0}, 50.0)
+        """
+        self._check()
+        if not self._prepared or self._get_changed():
+            self._prepare(None)
+            self._tuned_state = self.initial_state_
+            self._variables = self._get_variables()
+            self._prepared = True
+        self._set_history(data)
+        return self
+
     @classmethod
     def get_field(cls) -> str:
         """Return the field path of a system, derived from the package of its module.
@@ -387,13 +850,11 @@ class BaseSystem(BaseComponent[None]):
 
     def _simulate(
         self,
-        until: float | None = None,
+        horizon: Horizon | None = None,
         *,
-        dt: float | None = None,
-        initial_state: Mapping[str, object] | None = None,
+        data: Data | None = None,
         random_state: int | np.random.Generator | None = None,
         observers: Sequence[BaseObserver] = (),
-        schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,
         clock: BaseClock | None = None,
         checked: bool = False,
         record_draws: bool = False,
@@ -401,68 +862,49 @@ class BaseSystem(BaseComponent[None]):
     ) -> TrajectoryResult:
         """Simulate the prepared system with the random state of a run."""
         self._check_prepared()
-        prepared = self.system_
-        starting = self.initial_state_ if initial_state is None else initial_state
-        named = any(isinstance(value, str) for value in (starting or {}).values())
-        compiled = None if named else (prepared._problem, prepared.solver_)
-        end = self.until if until is None else until
-        return run_problem(
-            prepared._composite,
-            compiled,
-            until=0.0 if end is None and prepared.form_ == FormKind.STATIC else end,
-            dt=self.dt if dt is None else dt,
-            initial_state=starting,
-            solver=prepared.solver_ if compiled is None else None,
-            backend=prepared._backend,
-            observables=self.observables_ if compiled is None else (),
-            observers=observers,
-            invariants=self.invariants,
-            schedule=self.schedule if schedule is None else schedule,
+        return self._run(
+            self._get_horizon(horizon),
+            drive=self._get_query_drive(data),
+            initial_state=self.initial_state_,
+            start_time=self.start_time_,
             random_state=random_state,
-            checked=checked,
+            observers=observers,
             clock=clock,
+            checked=checked,
             record_draws=record_draws,
             replay=replay,
         )
 
     def simulate(
         self,
-        until: float | None = None,
-        *,
-        dt: float | None = None,
-        initial_state: Mapping[str, object] | None = None,
+        horizon: Horizon | None = None,
+        data: Data | None = None,
         observers: Sequence[BaseObserver] = (),
-        schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,
+        *,
         clock: BaseClock | None = None,
         checked: bool = False,
         record_draws: bool = False,
         replay: TrajectoryResult | None = None,
     ) -> TrajectoryResult:
-        """Simulate the prepared system until a time and return its trajectory.
+        """Simulate the prepared system through the frame times of a horizon.
 
-        A run reuses the problem compiled by `prepare`, so a prepared system simulates many times with different end
-        times and initial states. The random numbers of a run come from the parameter `random_state`, so a seed gives
-        the same run every time and `None` a fresh one.
+        A run starts from the prepared state, the start values of `prepare` at `start_time_`, and reuses the problem
+        compiled by `prepare`, so a prepared system simulates many times with different horizons and drivers. The
+        random numbers of a run come from the parameter `random_state`, so a seed gives the same run every time and
+        `None` a fresh one.
 
         Args:
-            until:
-                The end time, or `None` for the parameter `until` of the system. A static system, which only solves
-                its objectives and constraints, needs none.
+            horizon:
+                The end time, with frames at the default spacing of the form, 1 apart for discrete forms, or the array
+                of frame times after the start, or `None` for the tuned horizon `_horizon` of the class. A static
+                system, which only solves its objectives and constraints, needs none.
 
-            dt:
-                The time between frames, or `None` for the parameter `dt` of the system.
-
-            initial_state:
-                Initial values by dotted state name, such as `{'ball.x': 20.0}`, or `None` for the tuned or the declared
-                ones. A state of a group of agents takes one value per agent or one shared value, such as
-                `{'voters.opinion': [1, 0, 1]}`, and the state that places an agent, such as `walkers.node` on a
-                network or `walkers.x` on a lattice, sets where it starts.
+            data:
+                The drivers over the horizon, such as a forcing scenario, in any type `prepare` takes, or `None` for
+                none. They take over the drive data of `prepare` of the same variable from their first time on.
 
             observers:
                 The observers that watch the run, such as a Rerun recording.
-
-            schedule:
-                The functions of time that drive parameters, by dotted name, or `None` for the tuned ones.
 
             clock:
                 The clock that paces the run, or `None` to run as fast as possible.
@@ -484,21 +926,23 @@ class BaseSystem(BaseComponent[None]):
             NotPreparedError:
                 The system was not prepared, or a parameter changed since it was prepared.
 
+            ValidationError:
+                No horizon is given or tuned, a frame time does not fit the form, or the data start or compare a
+                variable, named in the message.
+
         Examples:
             >>> from skcomplex.core.systems import System
             >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
             >>> system = System(systems=[LotkaVolterraSystem(label='meadow')]).prepare()
-            >>> short, long = system.simulate(until=5.0), system.simulate(until=10.0)
-            >>> float(short.times[-1]), float(long.times[-1])
-            (5.0, 10.0)
+            >>> short, frames = system.simulate(horizon=5.0), system.simulate(horizon=[1.0, 2.5, 10.0])
+            >>> float(short.times[-1]), frames.times.tolist()
+            (5.0, [0.0, 1.0, 2.5, 10.0])
         """
         return self._simulate(
-            until,
-            dt=dt,
-            initial_state=initial_state,
+            horizon,
+            data=data,
             random_state=self.random_state,
             observers=observers,
-            schedule=schedule,
             clock=clock,
             checked=checked,
             record_draws=record_draws,

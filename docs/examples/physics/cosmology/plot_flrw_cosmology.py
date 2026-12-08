@@ -42,7 +42,7 @@ mixture.set_xlabel('time')
 mixture.set_ylabel('scale factor a')
 mixture.set_title('Matter, then dark energy')
 for name, (densities, exact) in cases.items():
-    run = FLRWCosmologySystem(a=0.5, **densities, solver=solver).prepare().simulate(until=1.5, dt=0.05)
+    run = FLRWCosmologySystem(a=0.5, **densities, solver=solver).prepare().simulate(horizon=np.arange(31) * 0.05)
     times = np.asarray(run.times)
     single.plot(times, np.ravel(run.get_values('universe.a')), label=name)
     single.plot(times, exact(times), '--', color='black')

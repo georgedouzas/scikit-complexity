@@ -57,18 +57,19 @@ def _run(system, solver=None, observables=(), invariants=None, **run):
     """Return the trajectory of a system, prepared and simulated with a solver, observables and invariants if given.
 
     The observables are recorded beside those of the system, and both settings go to its composite, which takes them and
-    runs until the end time of the system.
+    runs over the horizon of the system unless the run gives one.
     """
     system = system if solver is None else system.set_params(solver=solver)
     if not observables and invariants is None:
         return system.prepare().simulate(**run)
     composite = system.prepare().system_
-    composite.set_params(
-        until=system.until,
-        observables=[*composite.observables, *observables],
-        invariants=invariants,
-    )
-    return composite.prepare().simulate(**run)
+    composite.set_params(observables=[*composite.observables, *observables], invariants=invariants)
+    return composite.prepare().simulate(**{'horizon': system._horizon, **run})
+
+
+def _frames(module, step):
+    """Return the frame times of a translated module up to its end time, `step` apart."""
+    return np.arange(round(module.UNTIL / step) + 1) * step
 
 
 def _composite_of(module):
@@ -78,7 +79,11 @@ def _composite_of(module):
 
 def _simulate(module):
     """Return the trajectory of a translated module with the integration and the time step of its file."""
-    return _run(_create(module), solver=RungeKuttaSolver(method='euler', dt=module.DT), dt=module.DT)
+    return _run(
+        _create(module),
+        solver=RungeKuttaSolver(method='euler', dt=module.DT),
+        horizon=_frames(module, module.DT),
+    )
 
 
 def _at_saved_times(trajectory, values, module, reference):
@@ -157,7 +162,7 @@ def test_run_reads_saving_interval_from_the_time_step(fixtures_folder):
 def test_run_default_solver_finds_the_exact_solution(translate):
     """Test that the adaptive default solver follows the exact teacup and not the Euler error of the file's step."""
     module = translate('teacup.mdl')
-    trajectory = _run(_create(module), dt=module.DT)
+    trajectory = _run(_create(module), horizon=_frames(module, module.DT))
     exact = 70.0 + 110.0 * np.exp(-np.asarray(trajectory.times) / 10.0)
     assert np.max(np.abs(trajectory.get_values('teacup.teacup_temperature') - exact)) < 1e-3
 
@@ -184,7 +189,7 @@ def test_run_module_has_one_shape(translate):
     assert system.get_params()['contact_rate'] == 2.0
     assert module.SirSystem().get_params()['contact_rate'] != 2.0
     assert all(isinstance(observable, Observable) for observable in system.observables)
-    assert (system.until, system.dt) == (module.UNTIL, module.SAVE_EVERY)
+    np.testing.assert_allclose(system._horizon, _frames(module, module.SAVE_EVERY))
     assert (module.START, module.UNTIL, module.DT, module.SAVE_EVERY) == (0.0, 40.0, 0.125, 0.125)
 
 
@@ -213,7 +218,7 @@ def test_run_sir_flows_are_named_flows(translate):
     trajectory = _run(
         system,
         solver=RungeKuttaSolver(method='euler', dt=module.DT),
-        dt=module.DT,
+        horizon=_frames(module, module.DT),
         observables=[total],
         invariants={'sir.people': 1e-6},
     )
@@ -229,7 +234,7 @@ def test_run_invariant_catches_a_total_that_changes(translate):
         _run(
             _create(module),
             solver=RungeKuttaSolver(method='euler', dt=module.DT),
-            dt=module.DT,
+            horizon=_frames(module, module.DT),
             observables=[Observable('people', _growing_total, element='population')],
             invariants={'population.people': 1e-6},
         )
@@ -357,7 +362,7 @@ def test_run_random_functions_become_draws_that_rate_laws_reject(tmp_path, monke
     monkeypatch.syspath_prepend(tmp_path)
     module = importlib.import_module('translated_noisy')
     with pytest.raises(IncompatibleLawsError, match='random draw'):
-        _run(_create(module), until=0, dt=0.25)
+        _run(_create(module), horizon=0)
 
 
 def test_run_regional_populations(fixtures_folder, translate):

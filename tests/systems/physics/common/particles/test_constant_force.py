@@ -18,7 +18,7 @@ def test_particle_constant_acceleration():
         ],
         space=ContinuousSpace(n_dim=3),
     )
-    position = system.prepare().simulate(until=2, dt=0.5).get_values('p.x')[-1]
+    position = system.prepare().simulate(horizon=np.arange(5) * 0.5).get_values('p.x')[-1]
     assert np.allclose(position, [4.0, 0.0, -2.0])
 
 
@@ -29,4 +29,4 @@ def test_a_number_pushes_every_component():
         interactions=[InertiaInteraction('inertia', target='p'), ConstantForceInteraction('push', target='p', F=1.0)],
         space=ContinuousSpace(n_dim=2),
     )
-    assert np.allclose(system.prepare().simulate(until=2, dt=1.0).get_values('p.x')[-1], [2.0, 2.0])
+    assert np.allclose(system.prepare().simulate(horizon=np.arange(3.0)).get_values('p.x')[-1], [2.0, 2.0])

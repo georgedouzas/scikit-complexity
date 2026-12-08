@@ -105,7 +105,7 @@ class JacobianKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> kernel = LogisticGrowthSystem(until=0).prepare().simulate().problem.jacobian
+        >>> kernel = LogisticGrowthSystem().prepare().simulate(horizon=0).problem.jacobian
         >>> type(kernel).__name__, kernel.size
         ('JacobianKernel', 1)
     """

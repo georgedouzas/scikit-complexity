@@ -12,6 +12,7 @@ from SALib.analyze import morris as morris_analysis
 from SALib.analyze import sobol as sobol_analysis
 
 from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime.types import Data, Horizon
 from ..errors import ValidationError
 from ..types import Array
 from ._designs import _get_sensitivity_rows
@@ -81,7 +82,7 @@ class SensitivityResult:
         >>> from skcomplex.core.experiments import sensitivity
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
-        >>> sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', until=20).ranking[0]
+        >>> sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', horizon=20).ranking[0]
         'growth.K'
     """
 
@@ -107,8 +108,8 @@ def sensitivity(
     scoring: Scorer,
     method: str = 'sobol',
     method_params: Mapping[str, object] | None = None,
-    until: float | None = None,
-    dt: float | None = None,
+    horizon: Horizon | None = None,
+    data: Data | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
@@ -146,11 +147,12 @@ def sensitivity(
             trajectories, 10 by default, and `n_samples`, the number of base points of Saltelli's sample, 1024 by
             default and best a power of 2.
 
-        until:
-            The end time of every run, or `None` for the tuned end time of the system.
+        horizon:
+            The end time or the frame times of every run, routed to `simulate`, or `None` for the tuned horizon of the
+            system.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+        data:
+            The history routed to `prepare` of every run, such as start values or drivers, or `None` for none.
 
         random_state:
             The seed or the generator of the design, of the runs, and of the bootstrap confidence intervals.
@@ -178,7 +180,7 @@ def sensitivity(
         >>> from skcomplex.core.experiments import sensitivity
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
-        >>> result = sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', until=20)
+        >>> result = sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', horizon=20)
         >>> result.ranking[0]
         'growth.K'
     """
@@ -194,8 +196,8 @@ def sensitivity(
             [_Scenario()],
             1,
             scoring={'score': _check_scorer('score', scoring)},
-            until=until,
-            dt=dt,
+            horizon=horizon,
+            data=data,
             random_state=random_state,
             executor=executor,
         )

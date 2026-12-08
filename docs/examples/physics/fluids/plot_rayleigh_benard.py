@@ -26,7 +26,7 @@ SYSTEM = 'rayleigh_benard'
 system = RayleighBenardSystem(Ra=2000.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='flow/theta', interval=1)
 solver = SplitSolver(method='etdrk4', dt=0.005)
-trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.05, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(201) * 0.05, observers=[observer])
 
 # %%
 # Onset of convection

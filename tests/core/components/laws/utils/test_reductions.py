@@ -464,8 +464,8 @@ def _order(phases):
 @pytest.mark.slow
 def test_kuramoto_synchronizes_above_the_critical_coupling():
     """Test that 1000 oscillators on a complete graph stay incoherent below `2 gamma` and synchronize above it."""
-    below = _kuramoto(0.5 * CRITICAL, NumbaBackend()).prepare().simulate(until=10.0, dt=0.5)
-    above = _kuramoto(3 * CRITICAL, NumbaBackend()).prepare().simulate(until=10.0, dt=0.5)
+    below = _kuramoto(0.5 * CRITICAL, NumbaBackend()).prepare().simulate(horizon=np.arange(21) * 0.5)
+    above = _kuramoto(3 * CRITICAL, NumbaBackend()).prepare().simulate(horizon=np.arange(21) * 0.5)
     weak, strong = _order(below.get_values('oscillators.theta')), _order(
         above.get_values('oscillators.theta'),
     )
@@ -476,7 +476,7 @@ def test_kuramoto_synchronizes_above_the_critical_coupling():
 
 def test_kuramoto_agrees_across_backends():
     """Test that the Kuramoto run on a complete graph gives the same phases on NumPy and Numba."""
-    runs = [_kuramoto(3 * CRITICAL, backend).prepare().simulate(until=2.0, dt=0.5) for backend in BACKENDS]
+    runs = [_kuramoto(3 * CRITICAL, backend).prepare().simulate(horizon=np.arange(5) * 0.5) for backend in BACKENDS]
     assert np.allclose(
         runs[0].get_values('oscillators.theta'),
         runs[1].get_values('oscillators.theta'),
@@ -539,7 +539,7 @@ def _vicsek(backend, size=400, side=5.0):
 
 def test_vicsek_flocks_at_low_noise_and_high_density():
     """Test that the polar order parameter of the Vicsek system exceeds 0.9 at low noise and high density."""
-    trajectory = _vicsek(NumbaBackend()).set_params(random_state=0).prepare().simulate(until=100, dt=1.0)
+    trajectory = _vicsek(NumbaBackend()).set_params(random_state=0).prepare().simulate(horizon=np.arange(101.0))
     order = _order(trajectory.get_values('movers.theta'))
     assert order[0] < 0.2
     assert order[-1] > 0.9
@@ -547,7 +547,9 @@ def test_vicsek_flocks_at_low_noise_and_high_density():
 
 def test_vicsek_agrees_across_backends():
     """Test that the Vicsek system gives the same headings and positions on NumPy and Numba for one seed."""
-    runs = [_vicsek(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0) for backend in BACKENDS]
+    runs = [
+        _vicsek(backend).set_params(random_state=0).prepare().simulate(horizon=np.arange(51.0)) for backend in BACKENDS
+    ]
     turns = np.angle(np.exp(1j * (runs[0].get_values('movers.theta') - runs[1].get_values('movers.theta'))))
     assert np.abs(turns).max() < 1e-12
     assert np.allclose(runs[0].get_values('movers.x'), runs[1].get_values('movers.x'), rtol=0, atol=1e-12)
@@ -956,7 +958,7 @@ def test_neighbour_hyperedges_follow_a_neighbour_that_leaves(backend):
     """Test that the three-body term of a member is 0 from the step after one of its two neighbours left."""
     values = {'x': np.array([[5.0, 5.0], [5.4, 5.0], [4.5, 5.0]]), 'w': 0.0, 'speed': [0.0, 0.0, -0.2]}
     group = Element('g', values=values, n_members=3, space=ContinuousSpace(extent=(10.0, 10.0)))
-    trajectory = _one_off(group, _drift_and_count, backend=backend).prepare().simulate(until=6, dt=1.0)
+    trajectory = _one_off(group, _drift_and_count, backend=backend).prepare().simulate(horizon=np.arange(7.0))
     distance = 5.0 - trajectory.get_values('g.x')[:, 2, 0]
     left = int(np.argmax(distance > 1.0))
     counts = trajectory.get_values('g.w')[:, 0]
@@ -1008,7 +1010,7 @@ def test_log_sum_exp_large_values(backend: type) -> None:
     reader = LogPartitionInteraction('reader', target='reduced', energies='energies')
     reduced = Element('reduced', values={'value': 0.0})
     system = System(elements=[group, reduced], interactions=[reader], backend=backend())
-    trajectory = system.prepare().simulate(until=1.0)
+    trajectory = system.prepare().simulate(horizon=1.0)
     result = trajectory.get_values('reduced.value')[0]
     assert np.isfinite(result)
     assert values.max() <= result <= values.max() + math.log(1000)
@@ -1067,7 +1069,7 @@ def _first_entropy(trajectory: TrajectoryResult) -> float:
 def test_log_sum_exp_random_energy_system_entropy() -> None:
     """Test that the entropy of random levels over 10 seeds follows the theory above the glass temperature."""
     bounds = {'temperature': [1.0, 2.0, 0.3], 'random_state': list(range(10))}
-    result = sweep(_random_levels, bounds, until=1.0, scoring={'entropy': _first_entropy})
+    result = sweep(_random_levels, bounds, scoring={'entropy': _first_entropy}, horizon=1.0)
     entropies = result['score_entropy'].reshape(3, 10).mean(axis=1)
     assert entropies[0] == pytest.approx(math.log(2) - 1 / 4, abs=0.02)
     assert entropies[1] == pytest.approx(math.log(2) - 1 / 16, abs=0.02)

@@ -22,7 +22,7 @@ SYSTEM = 'forest_fire'
 
 system = ForestFireSystem(shape=(200, 200), growth=0.02, lightning=1e-5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=598, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=598)
 
 # %%
 # Steady density of trees
@@ -31,7 +31,9 @@ trajectory = system.prepare().simulate(until=598, observers=[observer])
 # down, so after a transient of large boom-and-bust cycles the density of trees should hover around a steady value
 # well below that threshold, held there by the balance of growth and burning, with fluctuations from the fires.
 
-steady = ForestFireSystem(shape=(128, 128), growth=0.02, lightning=1e-5, random_state=1).prepare().simulate(until=5000)
+steady = (
+    ForestFireSystem(shape=(128, 128), growth=0.02, lightning=1e-5, random_state=1).prepare().simulate(horizon=5000)
+)
 trees = (steady.get_values('forest.cover') == 1).mean(axis=1)
 
 fig, ax = plt.subplots(figsize=(7, 4))

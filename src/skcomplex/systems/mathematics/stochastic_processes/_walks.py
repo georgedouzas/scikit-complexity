@@ -756,12 +756,14 @@ class RandomWalkSystem(BaseSystem):
 
     On a network, `walk='network'`, every walker steps once per unit of time to a neighbouring node drawn uniformly, so
     the walkers visit every node of a connected graph in proportion to its degree. The system has the group `walkers`,
-    whose node is the state `walkers.node`, so `simulate(initial_state={'walkers.node': nodes})` also chooses where they
+    whose node is the state `walkers.node`, so the start data `prepare({'walkers.node': nodes})` also chooses where they
     start. With `walk='master'` the system evolves instead the probability `p_i` of a walker at every node by the master
     equation `p(t + 1) = p(t) P` with `P = D^-1 A`, the PageRank iteration without jumps, and the probability is the
     state `nodes.rank` of the group `nodes`. It tends to `k_i / 2 L` on a connected graph that is not bipartite. The
     master equation needs an undirected graph without isolated nodes, so that `P` is stochastic, and it reads no
     `n_walkers`.
+
+    `simulate()` runs to time 100 in frames 1 apart by default.
 
     Args:
         n_walkers:
@@ -804,17 +806,21 @@ class RandomWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -848,17 +854,17 @@ class RandomWalkSystem(BaseSystem):
         >>> RandomWalkSystem(n_walkers=20).prepare().system_.elements[0].n_members
         20
         >>> walk = RandomWalkSystem(
-        ...     n_walkers=4, time='discrete', start=3, absorbing=(0, 10), random_state=0, until=1
-        ... ).prepare()
-        >>> walk.simulate().get_values('walkers.x')[-1].tolist()
+        ...     n_walkers=4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
+        >>> walk.simulate(horizon=1).get_values('walkers.x')[-1].tolist()
         [2.0, 4.0, 2.0, 4.0]
         >>> import networkx as nx
         >>> walk = RandomWalkSystem(
-        ...     n_walkers=2, walk='network', graph=nx.cycle_graph(6), start=0, random_state=0, until=1
-        ... )
-        >>> walk.prepare().simulate().get_values('walkers.node')[0].tolist()
+        ...     n_walkers=2, walk='network', graph=nx.cycle_graph(6), start=0, random_state=0)
+        >>> walk.prepare().simulate(horizon=1).get_values('walkers.node')[0].tolist()
         [0, 0]
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('random walk', 'jump process', 'diffusion', 'network', 'agents', 'master equation')
 
@@ -876,10 +882,11 @@ class RandomWalkSystem(BaseSystem):
         floor: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -888,10 +895,11 @@ class RandomWalkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1041,6 +1049,8 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
     Ornstein-Uhlenbeck process, and far from it the force decays as `1 / x`, so the stationary density `(1 + x²/ℓ²)^(-k
     ℓ² / 2D)` has power-law tails. The system has the positions `particles.x`.
 
+    `simulate()` runs to time 50 in frames 0.05 apart by default.
+
     Args:
         n_particles:
             The number of independent particles, all started at the origin.
@@ -1060,17 +1070,21 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1095,6 +1109,8 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(1001) * 0.05
+
     _topics = ('random walk', 'sde', 'heavy tails', 'power law')
 
     def __init__(
@@ -1106,10 +1122,11 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         D: float = 0.25,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1118,10 +1135,11 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1148,6 +1166,8 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
     between frames is the sampling step and nothing else. The variance settles at `D / k`, and the autocorrelation of
     a particle decays as `e^(-k |t|)`. The system has the positions `particles.x`.
 
+    `simulate()` runs to time 50 in frames 0.5 apart by default.
+
     Args:
         n_particles:
             The number of independent particles, all started at `mu`.
@@ -1167,17 +1187,21 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, which is the sampling step of the exact solver.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'exact_linear_sde'`, the default, for exact samples, `'auto'` for the one the
@@ -1198,11 +1222,14 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
         - Gillespie 1996
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
-        >>> system = OrnsteinUhlenbeckSystem(n_particles=2000, random_state=2, until=50, dt=5).prepare()
-        >>> round(float(system.simulate().get_values('particles.x')[-1].var()), 2)
+        >>> system = OrnsteinUhlenbeckSystem(n_particles=2000, random_state=2).prepare()
+        >>> round(float(system.simulate(horizon=np.arange(11) * 5.0).get_values('particles.x')[-1].var()), 2)
         0.25
     """
+
+    _horizon = np.arange(101) * 0.5
 
     _topics = ('random walk', 'sde', 'mean reversion')
 
@@ -1215,10 +1242,11 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
         D: float = 0.25,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'exact_linear_sde',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1227,10 +1255,11 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1264,6 +1293,8 @@ class AgeingRandomWalkSystem(BaseSystem):
     the ageing walk of Thurner et al. (2018, section 6.4.3.1), which keeps a direction for `ceil(t^beta)` steps and is
     `PersistentAgeingWalkSystem`. The system has the group `walkers`.
 
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
+
     Args:
         n_walkers:
             The number of independent walkers, all started at 0.
@@ -1280,17 +1311,21 @@ class AgeingRandomWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1312,6 +1347,8 @@ class AgeingRandomWalkSystem(BaseSystem):
         5
     """
 
+    _horizon = 100
+
     _topics = ('random walk', 'agents', 'history dependence', 'ageing')
 
     def __init__(
@@ -1322,10 +1359,11 @@ class AgeingRandomWalkSystem(BaseSystem):
         nu: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1334,10 +1372,11 @@ class AgeingRandomWalkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1363,6 +1402,8 @@ class PersistentAgeingWalkSystem(BaseSystem):
     a simple random walk. The system has the group `walkers` with the positions `x`, the directions `d`, the steps
     `hold` left before the next decision, the steps `steps` taken, and the decisions `decisions`.
 
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
+
     Args:
         n_walkers:
             The number of independent walkers, all started at 0.
@@ -1376,17 +1417,21 @@ class PersistentAgeingWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1408,9 +1453,11 @@ class PersistentAgeingWalkSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PersistentAgeingWalkSystem
         >>> walk = PersistentAgeingWalkSystem(n_walkers=3, beta=0.5, random_state=0).prepare()
-        >>> walk.simulate(100, dt=100).get_agents('walkers', 1).values['decisions'].tolist()
+        >>> walk.simulate(horizon=[0.0, 100.0]).get_agents('walkers', 1).values['decisions'].tolist()
         [19.0, 19.0, 19.0]
     """
+
+    _horizon = 100
 
     _topics = ('random walk', 'agents', 'history dependence', 'ageing', 'generalised entropy')
 
@@ -1421,10 +1468,11 @@ class PersistentAgeingWalkSystem(BaseSystem):
         beta: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1433,10 +1481,11 @@ class PersistentAgeingWalkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1462,6 +1511,8 @@ class PersistentRandomWalkSystem(BaseSystem):
     walk for `q > 1/2`, with a mean squared displacement that grows as `t (1 + rho) / (1 - rho)` at long times. The
     system has the directions `walkers.d` and the positions `walkers.x`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_walkers:
             The number of independent walkers, all started at 0.
@@ -1475,17 +1526,21 @@ class PersistentRandomWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1510,6 +1565,8 @@ class PersistentRandomWalkSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
 
     def __init__(
@@ -1519,10 +1576,11 @@ class PersistentRandomWalkSystem(BaseSystem):
         persistence: float = 0.8,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1531,10 +1589,11 @@ class PersistentRandomWalkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1566,6 +1625,8 @@ class RandomWalkWithMemorySystem(BaseSystem):
     alpha)²` at long times instead of `sigma² t / (1 - alpha²)` for uncorrelated steps of the same variance. The system
     has the positions `walkers.x` and the velocities `walkers.v`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_walkers:
             The number of independent walkers.
@@ -1582,17 +1643,21 @@ class RandomWalkWithMemorySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1617,6 +1682,8 @@ class RandomWalkWithMemorySystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
 
     def __init__(
@@ -1627,10 +1694,11 @@ class RandomWalkWithMemorySystem(BaseSystem):
         sigma: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1639,10 +1707,11 @@ class RandomWalkWithMemorySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

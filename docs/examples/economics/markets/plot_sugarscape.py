@@ -90,7 +90,7 @@ plt.show()
 # steps, should keep its shape from one window of a hundred steps to the next.
 
 mortal = SugarscapeSystem(n_foragers=250, lifespan=(60, 100), replace=True, random_state=0)
-replaced = mortal.prepare().simulate(until=STEPS)
+replaced = mortal.prepare().simulate(horizon=STEPS)
 gini = np.asarray(replaced.get_values('gini'), dtype=float)
 fig, (census_axis, gini_axis, cdf_axis) = plt.subplots(1, 3, figsize=(13, 4))
 census_axis.plot(replaced.times, replaced.get_values('population'))

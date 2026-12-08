@@ -11,6 +11,7 @@ it recruits cut it back, and it regrows once regulatory T cells, IL-10, and TGF-
 # tumour, the immune cells, and the cytokines.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,12 @@ SYSTEM = 'tumour_immune_suppression'
 
 solver = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = TumourImmuneSuppressionSystem().set_params(solver=solver).prepare().simulate(dt=1.0, observers=[observer])
+trajectory = (
+    TumourImmuneSuppressionSystem()
+    .set_params(solver=solver)
+    .prepare()
+    .simulate(horizon=np.arange(201.0), observers=[observer])
+)
 
 # %%
 # Antigenicity decides escape
@@ -32,7 +38,10 @@ trajectory = TumourImmuneSuppressionSystem().set_params(solver=solver).prepare()
 fig, (tumour, cells) = plt.subplots(1, 2, figsize=(10, 4))
 for antigenicity in (1e-5, 1e-4, 1e-3, 1e-2, 1.0, 100.0):
     trajectory = (
-        TumourImmuneSuppressionSystem(alpha_a=antigenicity).set_params(solver=solver).prepare().simulate(dt=1.0)
+        TumourImmuneSuppressionSystem(alpha_a=antigenicity)
+        .set_params(solver=solver)
+        .prepare()
+        .simulate(horizon=np.arange(201.0))
     )
     tumour.semilogy(trajectory.times, trajectory.get_values('site.A'), label=f'alpha_a = {antigenicity:g}')
 tumour.set_xlabel('time (days)')

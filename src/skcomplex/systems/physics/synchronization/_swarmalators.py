@@ -155,6 +155,8 @@ class SwarmalatorsSystem(BaseSystem):
     phase approaches 1. With `K > 0` the phases synchronize into a uniform disk, and with `K < 0` and small `J` they
     stay asynchronous. The system has the positions `units.x` and the phases `units.theta`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_units:
             The number of swarmalators `N`.
@@ -177,17 +179,21 @@ class SwarmalatorsSystem(BaseSystem):
         random_state:
             The seed or generator of the initial positions in the square of side 2 and of the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -213,6 +219,8 @@ class SwarmalatorsSystem(BaseSystem):
         -0.1
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
 
     def __init__(
@@ -225,10 +233,11 @@ class SwarmalatorsSystem(BaseSystem):
         B: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SWARMALATORS_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -237,10 +246,11 @@ class SwarmalatorsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

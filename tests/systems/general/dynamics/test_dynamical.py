@@ -109,7 +109,7 @@ def test_dynamical_system_decays_exponentially():
         parameters={'k': 0.5},
         element='tank',
     )
-    trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
     assert 'tank.x' in trajectory.names
     assert trajectory.get_values('tank.x')[-1] == pytest.approx(np.exp(-1.0), rel=1e-5)
 
@@ -125,7 +125,7 @@ def test_dynamical_system_rejects_a_state_outside_its_allowed_values():
     with pytest.raises(ValidationError, match='n'):
         system.prepare()
     system.set_params(states={'n': 1.0})
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('population.n')[-1] == pytest.approx(np.exp(-1.0), rel=1e-4)
 
 
@@ -144,7 +144,7 @@ def test_dynamical_system_iterates_the_logistic_map():
         parameters={'r': 2.0},
         time='discrete',
     )
-    trajectory = system.prepare().simulate(until=30)
+    trajectory = system.prepare().simulate(horizon=30)
     assert trajectory.get_values('state.x')[-1] == pytest.approx(0.5, abs=1e-9)
     tags = system.get_tags().system_tags
     assert tags.laws == frozenset({'update'})
@@ -168,7 +168,7 @@ def test_dynamical_system_drives_an_acceleration_with_noise():
         element='bead',
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(11) * 0.1)
     assert system.form_ == 'stochastic differential equations'
     assert np.ptp(trajectory.get_values("bead.x'")) > 0
 
@@ -187,8 +187,8 @@ def test_dynamical_system_rejects_noise_in_discrete_time():
 
 def test_dynamical_system_maps_read_the_start_of_the_step():
     """Test that the Hénon map gives the same trajectory in both orders of its states."""
-    first = henon('xy').prepare().simulate(until=10)
-    second = henon('yx').prepare().simulate(until=10)
+    first = henon('xy').prepare().simulate(horizon=10)
+    second = henon('yx').prepare().simulate(horizon=10)
     for name in ('map.x', 'map.y'):
         np.testing.assert_array_equal(first.get_values(name), second.get_values(name))
 
@@ -196,7 +196,7 @@ def test_dynamical_system_maps_read_the_start_of_the_step():
 def test_dynamical_system_gives_the_rate_of_a_derivative():
     """Test that the equation of `"x''"` is an acceleration, so `x'' = -x` from rest at 1 swings as `cos t`."""
     system = DynamicalSystem(states={'x': 1.0, "x'": 0.0}, equations={"x''": lambda s: -s.target.x}, element='spring')
-    trajectory = system.prepare().simulate(until=3.0, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
     assert system.states_ == ('spring.x', "spring.x'")
     np.testing.assert_allclose(trajectory.get_values('spring.x'), np.cos(trajectory.times), atol=1e-5)
 
@@ -221,7 +221,7 @@ def test_dynamical_system_holds_every_model_parameter_once():
 def test_dynamical_system_calibrates_its_one_parameter():
     """Test that calibration recovers the one rate of a decay from its run."""
     system = DecaySystem(k=0.8)
-    trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
     data = {'tank.x': (trajectory.times, trajectory.get_values('tank.x'))}
     result = calibrate(DecaySystem(), data, {'k': (0.1, 2.0)})
     assert result.estimates['k'] == pytest.approx(0.8, rel=1e-3)
@@ -230,16 +230,16 @@ def test_dynamical_system_calibrates_its_one_parameter():
 
 def test_dynamical_system_runs_on_the_backend_it_is_given():
     """Test that a dynamical system passes its backend to the system it prepares."""
-    trajectory = LorenzSystem().set_params(backend=NumbaBackend()).prepare().simulate(until=1.0, dt=0.5)
+    trajectory = LorenzSystem().set_params(backend=NumbaBackend()).prepare().simulate(horizon=np.arange(3) * 0.5)
     assert trajectory.problem.backend == 'numba'
 
 
 def test_dynamical_system_equals_the_same_equations_as_an_interaction():
     """Test that the states follow the same trajectory as the same equations written as one interaction."""
-    rebased = LorenzSystem().prepare().simulate(until=5.0, dt=0.01)
+    rebased = LorenzSystem().prepare().simulate(horizon=np.arange(501) * 0.01)
     lorenz = Element('lorenz', values={'x': 1.0, 'y': 1.0, 'z': 1.0, 'sigma': 10.0, 'rho': 28.0, 'beta': 8.0 / 3.0})
     original = System(elements=[lorenz], interactions=[LorenzInteraction('flow', target='lorenz')])
-    original = original.prepare().simulate(until=5.0, dt=0.01)
+    original = original.prepare().simulate(horizon=np.arange(501) * 0.01)
     states = ['lorenz.x', 'lorenz.y', 'lorenz.z']
     for name in states:
         np.testing.assert_array_equal(rebased.get_values(name), original.get_values(name))

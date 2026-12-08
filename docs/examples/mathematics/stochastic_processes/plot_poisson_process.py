@@ -19,7 +19,11 @@ from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSys
 SYSTEM = 'poisson_process'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = PoissonProcessSystem(n_processes=6, random_state=0).prepare().simulate(dt=0.2, observers=[observer])
+trajectory = (
+    PoissonProcessSystem(n_processes=6, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(251) * 0.2, observers=[observer])
+)
 
 # %%
 # Poisson counts

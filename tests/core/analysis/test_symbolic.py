@@ -195,8 +195,8 @@ def test_sage_expression_compiles_like_number():
             self.laws_ = [RateLaw(context.target.x.diff(context.t, 2), [force])]
 
     sage_system = _free_particle(SageForceInteraction('push', target='p'))
-    expected = system.prepare().simulate(until=1).get_values('p.x')
-    result = sage_system.prepare().simulate(until=1).get_values('p.x')
+    expected = system.prepare().simulate(horizon=1).get_values('p.x')
+    result = sage_system.prepare().simulate(horizon=1).get_values('p.x')
     assert np.allclose(expected, result)
 
 

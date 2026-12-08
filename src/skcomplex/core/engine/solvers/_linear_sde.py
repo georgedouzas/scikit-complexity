@@ -101,8 +101,8 @@ class ExactLinearSDESolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import ExactLinearSDESolver
         >>> from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
-        >>> system = OrnsteinUhlenbeckSystem(n_particles=4000, solver=ExactLinearSDESolver(), until=1, dt=1)
-        >>> values = system.set_params(random_state=0).prepare().simulate().get_values('particles.x')
+        >>> system = OrnsteinUhlenbeckSystem(n_particles=4000, solver=ExactLinearSDESolver())
+        >>> values = system.set_params(random_state=0).prepare().simulate(horizon=[0.0, 1.0]).get_values('particles.x')
         >>> bool(abs(values[-1].var() - 0.25 * (1 - 0.1353)) < 0.02)
         True
     """

@@ -12,7 +12,7 @@ from skcomplex.systems.chemistry.pattern_formation import SchnakenbergSystem
 def test_member_kernels_of_a_small_field_run_serially(tmp_path):
     """Test that the kernels of a 40 by 40 field compile without parallel threads."""
     backend = NumbaBackend(cache_dir=tmp_path)
-    SchnakenbergSystem(shape=(40, 40), backend=backend).prepare().simulate(until=0.01)
+    SchnakenbergSystem(shape=(40, 40), backend=backend).prepare().simulate(horizon=0.01)
     source = '\n'.join(path.read_text() for path in tmp_path.rglob('skcomplex_kernels_*.py'))
     assert 'parallel=False' in source
     assert 'parallel=True' not in source
@@ -22,7 +22,7 @@ def test_member_kernels_of_a_small_field_run_serially(tmp_path):
 def test_schnakenberg_field_forms_turing_pattern_within_thirty_seconds():
     """Test that a 40 by 40 Schnakenberg field forms its pattern by time 40 in 30 s."""
     start = time.perf_counter()
-    trajectory = SchnakenbergSystem(shape=(40, 40), Dv=40.0).prepare().simulate(until=40.0)
+    trajectory = SchnakenbergSystem(shape=(40, 40), Dv=40.0).prepare().simulate(horizon=40.0)
     elapsed = time.perf_counter() - start
     u = np.asarray(trajectory.get_values('cells.u'))[-1].reshape(40, 40)
     power = np.abs(np.fft.fft2(u - u.mean())) ** 2

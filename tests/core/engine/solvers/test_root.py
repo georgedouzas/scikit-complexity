@@ -123,7 +123,7 @@ class TermInteraction(Interaction):
 
 def _simulated(system: System) -> TrajectoryResult:
     """Return the trajectory of a static system."""
-    return system.prepare().simulate(until=1.0)
+    return system.prepare().simulate(horizon=1.0)
 
 
 def _issues(system: System, code: str) -> list[Issue]:

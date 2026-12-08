@@ -57,7 +57,7 @@ plt.show()
 # so species 3 should die out and the others should reach the Perron eigenvector `(1/3, 1/3, 1/3, 0)`.
 
 catalysis = np.array([[0, 1, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]], dtype=float)
-trajectory = LinearReplicatorSystem(matrix=catalysis, until=30).prepare().simulate()
+trajectory = LinearReplicatorSystem(matrix=catalysis).prepare().simulate(horizon=np.arange(301) * 0.1)
 shares = trajectory.get_values('population.x')
 fig, ax = plt.subplots(figsize=(7, 4))
 for index in range(4):

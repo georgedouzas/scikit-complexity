@@ -447,6 +447,8 @@ class RotatingSwingSystem(BaseSystem):
     θ)`. Without torque and friction the angular momentum of the swing is conserved. The system has the angle of the
     stand `swing.phi` and of the chains `swing.theta`, and their angular velocities `swing.phi'` and `swing.theta'`.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         omega:
             The initial angular velocity of the stand.
@@ -484,17 +486,21 @@ class RotatingSwingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -515,10 +521,12 @@ class RotatingSwingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import RotatingSwingSystem
-        >>> trajectory = RotatingSwingSystem(omega=1.0, until=1.0).prepare().simulate()
+        >>> trajectory = RotatingSwingSystem(omega=1.0).prepare().simulate(horizon=1.0)
         >>> float(trajectory.get_values("swing.phi'")[0])
         1.0
     """
+
+    _horizon = np.arange(401) * 0.05
 
     _topics = ('mechanics', 'ode', 'second order', 'rotation', 'lagrangian')
 
@@ -537,10 +545,11 @@ class RotatingSwingSystem(BaseSystem):
         friction: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -549,10 +558,11 @@ class RotatingSwingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -597,6 +607,8 @@ class RotatingBallsOnRodsSystem(BaseSystem):
     `θ' = H / (m r² sin² β)`, so changing `r` during a run changes the angular velocity by `1 / r²`. The system has the
     angles `right.theta` and `left.theta` of the two balls.
 
+    `simulate()` runs to time 10 in frames 0.02 apart by default.
+
     Args:
         omega:
             The initial angular velocity.
@@ -616,17 +628,21 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -651,6 +667,8 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(501) * 0.02
+
     _topics = ('mechanics', 'ode', 'rotation', 'angular momentum')
 
     def __init__(
@@ -662,10 +680,11 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         m: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.02,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -674,10 +693,11 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -713,6 +733,8 @@ class GimballedGyroscopeSystem(BaseSystem):
     conjugate to `alpha` and `gamma` are conserved. The system has the angles `gyroscope.alpha`, `gyroscope.beta`, and
     `gyroscope.gamma`, and their angular velocities, such as `gyroscope.gamma'`.
 
+    `simulate()` runs to time 10 in frames 0.01 apart by default.
+
     Args:
         spin:
             The initial angular velocity of the rotor in the inner ring.
@@ -747,17 +769,21 @@ class GimballedGyroscopeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -778,10 +804,12 @@ class GimballedGyroscopeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import GimballedGyroscopeSystem
-        >>> trajectory = GimballedGyroscopeSystem(spin=10.0, until=0.1).prepare().simulate()
+        >>> trajectory = GimballedGyroscopeSystem(spin=10.0).prepare().simulate(horizon=0.1)
         >>> float(trajectory.get_values("gyroscope.gamma'")[0])
         10.0
     """
+
+    _horizon = np.arange(1001) * 0.01
 
     _topics = ('mechanics', 'ode', 'second order', 'rotation', 'gyroscope', 'lagrangian')
 
@@ -799,10 +827,11 @@ class GimballedGyroscopeSystem(BaseSystem):
         torque: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -811,10 +840,11 @@ class GimballedGyroscopeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

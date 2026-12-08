@@ -158,8 +158,8 @@ def operator_measures(
         >>> operator_measures(system, n_states=2).energies.round(6).tolist()
         [-1.0, 1.0]
         >>> singlet = np.array([0, 1, -1, 0]) / np.sqrt(2)
-        >>> pair = System(elements=[QubitElement('a'), QubitElement('b')], until=1.0, dt=1.0).prepare()
-        >>> trajectory = pair.simulate(initial_state={'system.state': singlet})
+        >>> pair = System(elements=[QubitElement('a'), QubitElement('b')]).prepare()
+        >>> trajectory = pair.prepare({'system.state': singlet}).simulate(horizon=np.arange(2.0))
         >>> result = operator_measures(trajectory, kind='entanglement', subsystems=['a'])
         >>> bool(np.allclose(result.entropy, np.log(2)))
         True

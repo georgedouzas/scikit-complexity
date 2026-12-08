@@ -40,7 +40,7 @@ def _delayed(kind):
 
 def test_third_order_delay_follows_the_erlang_step_response():
     """Test that the output of a third-order delay of a step reaches half the step 5.35 after it."""
-    trajectory = _delayed('material_delay3').prepare().simulate(until=14, dt=0.01)
+    trajectory = _delayed('material_delay3').prepare().simulate(horizon=np.arange(1401) * 0.01)
     times = np.asarray(trajectory.times)
     output = trajectory.get_values('integrate.material_delay3_0')[:, 2] / 2.0
     assert times[np.argmax(output >= 0.5)] - 1.0 == pytest.approx(stats.gamma(3, scale=2).median(), abs=0.02)
@@ -50,7 +50,7 @@ def test_third_order_delay_follows_the_erlang_step_response():
 @pytest.mark.parametrize(('kind', 'stages'), [('material_delay1', 1), ('smoothing_delay1', 1), ('smoothing_delay3', 3)])
 def test_delays_and_smoothings_add_hidden_stocks(kind, stages):
     """Test that delays and smoothings add one hidden state per stage that tends to the step."""
-    trajectory = _delayed(kind).prepare().simulate(until=80, dt=1)
+    trajectory = _delayed(kind).prepare().simulate(horizon=np.arange(81.0))
     hidden = np.atleast_2d(trajectory.get_values(f'integrate.{kind}_0').T).T
     assert hidden.shape[1] == stages
     level = 6.0 / stages if kind == 'material_delay1' else 1.0
@@ -63,7 +63,7 @@ def test_stock_and_flow_delays_follow_their_step_responses(name, backend):
     """Test that the delays of a step rise as their step responses in NumPy and SciPy."""
     delay, response = STEP_RESPONSES[name]
     system = _system(lambda s: delay(step(s.t, 1.0), 2.0), backend)
-    trajectory = system.prepare().simulate(until=9, dt=0.001)
+    trajectory = system.prepare().simulate(horizon=np.arange(9001) * 0.001)
     times = np.asarray(trajectory.times)
     rates = np.gradient(trajectory.get_values('d.out'), times)
     later = times > 1.5

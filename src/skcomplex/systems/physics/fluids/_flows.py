@@ -256,6 +256,8 @@ class KuramotoSivashinskySystem(BaseSystem):
     last kept mode is five decades below the peak near `q = 0.6`. More modes on the same length move the cut up in
     proportion. The system has the field `line.u`.
 
+    `simulate()` runs to time 150 in frames 1 apart by default.
+
     Args:
         n_modes:
             The number of sites, and of Fourier modes.
@@ -269,17 +271,21 @@ class KuramotoSivashinskySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for exponential steps of 0.25, the name of a solver, or a solver.
@@ -305,6 +311,8 @@ class KuramotoSivashinskySystem(BaseSystem):
         'spectral'
     """
 
+    _horizon = np.arange(151.0)
+
     _topics = ('field', 'chaos', 'spectral', 'stiff', 'pde')
 
     def __init__(
@@ -314,10 +322,11 @@ class KuramotoSivashinskySystem(BaseSystem):
         length: float = 32 * math.pi,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = KURAMOTO_SIVASHINSKY_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -326,10 +335,11 @@ class KuramotoSivashinskySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -503,6 +513,8 @@ class DecayingTurbulenceSystem(BaseSystem):
     Energy flows to large scales and enstrophy to small scales, where viscosity removes it, so vortices merge while the
     enstrophy decays faster than the energy. The system has the vorticity `flow.omega`.
 
+    `simulate()` runs to time 20 in frames 1 apart by default.
+
     Args:
         shape:
             The number of sites along both axes.
@@ -519,17 +531,21 @@ class DecayingTurbulenceSystem(BaseSystem):
         random_state:
             The seed or generator of the initial vorticity.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for exponential steps of 0.05, the name of a solver, or a solver.
@@ -550,9 +566,11 @@ class DecayingTurbulenceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import DecayingTurbulenceSystem
-        >>> DecayingTurbulenceSystem(shape=(16, 16), until=0).prepare().simulate().get_values('flow.omega').shape[1]
+        >>> DecayingTurbulenceSystem(shape=(16, 16)).prepare().simulate(horizon=0).get_values('flow.omega').shape[1]
         256
     """
+
+    _horizon = np.arange(21.0)
 
     _topics = ('field', 'turbulence', 'spectral', 'pde')
 
@@ -564,10 +582,11 @@ class DecayingTurbulenceSystem(BaseSystem):
         modes: int = 6,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = DECAYING_TURBULENCE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -576,10 +595,11 @@ class DecayingTurbulenceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -629,6 +649,8 @@ class RayleighBenardSystem(BaseSystem):
     convection needs a smaller step, such as `SplitSolver(method='etdrk4', dt=0.0025)` at `Ra = 5000`. The system has
     the vorticity `flow.omega` and the temperature departure `flow.theta`.
 
+    `simulate()` runs to time 10 in frames 0.5 apart by default.
+
     Args:
         Ra:
             The Rayleigh number.
@@ -648,17 +670,21 @@ class RayleighBenardSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for exponential steps of 0.005, the name of a solver, or a solver.
@@ -684,6 +710,8 @@ class RayleighBenardSystem(BaseSystem):
         ['advection', 'viscosity', 'buoyancy', 'convection', 'conduction']
     """
 
+    _horizon = np.arange(21) * 0.5
+
     _topics = ('field', 'convection', 'instability', 'spectral', 'pde')
 
     def __init__(
@@ -695,10 +723,11 @@ class RayleighBenardSystem(BaseSystem):
         amplitude: float = 0.001,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = RAYLEIGH_BENARD_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -707,10 +736,11 @@ class RayleighBenardSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -746,6 +776,8 @@ class BurgersSystem(BaseSystem):
     conserved and the shock forms no new extrema. The shock forms at time `1 / amplitude`. The system has the velocity
     `line.u`.
 
+    `simulate()` runs to time 2 in frames 0.1 apart by default.
+
     Args:
         n_cells:
             The number of cells.
@@ -762,17 +794,21 @@ class BurgersSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
@@ -794,9 +830,11 @@ class BurgersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> BurgersSystem(n_cells=16, until=0).prepare().simulate().get_values('line.u').shape[1]
+        >>> BurgersSystem(n_cells=16).prepare().simulate(horizon=0).get_values('line.u').shape[1]
         16
     """
+
+    _horizon = np.arange(21) * 0.1
 
     _topics = ('field', 'shocks', 'conservation law', 'finite volume', 'pde')
 
@@ -808,10 +846,11 @@ class BurgersSystem(BaseSystem):
         amplitude: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -820,10 +859,11 @@ class BurgersSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -859,6 +899,8 @@ class ShallowWaterSystem(BaseSystem):
     A shock runs downstream and a rarefaction upstream, with the depth and the discharge conserved by finite volumes and
     open edges. The system has the depth `channel.h` and the discharge `channel.q`.
 
+    `simulate()` runs to time 0.5 in frames 0.05 apart by default.
+
     Args:
         n_cells:
             The number of cells.
@@ -881,17 +923,21 @@ class ShallowWaterSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
@@ -917,6 +963,8 @@ class ShallowWaterSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(11) * 0.05
+
     _topics = ('field', 'waves', 'shocks', 'conservation law', 'finite volume', 'pde')
 
     def __init__(
@@ -929,10 +977,11 @@ class ShallowWaterSystem(BaseSystem):
         g: float = 9.81,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 0.5,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -941,10 +990,11 @@ class ShallowWaterSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

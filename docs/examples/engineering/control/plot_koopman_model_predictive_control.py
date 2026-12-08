@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
 )
 system = KoopmanModelPredictiveControlSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(until=200.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=200.0)
 time = [rr.TimeColumn('sim_time', duration=trajectory.times)]
 for name, values, color in (
     ('output', trajectory.get_values('plant/state.y'), (31, 119, 180)),
@@ -62,7 +62,7 @@ def tracked(plant, *, controlled):
         duration=200,
         random_state=0,
     )
-    found = system.prepare().simulate(until=until)
+    found = system.prepare().simulate(horizon=until)
     output, reference = found.get_values('plant/state.y'), found.get_values('reference')
     return found.times, output, reference, np.mean((output - reference) ** 2)
 

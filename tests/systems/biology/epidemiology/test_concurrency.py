@@ -33,7 +33,7 @@ def test_pair_formation_concurrency_raises_the_prevalence():
                 .prepare()
                 .system_.set_params(random_state=seed)
                 .prepare()
-                .simulate(until=25, dt=0.5)
+                .simulate(horizon=np.arange(51) * 0.5)
             )
             runs.append(trajectory.get_values('people.i')[20:].mean())
         return float(np.mean(runs))

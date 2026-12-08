@@ -46,7 +46,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 4.5))
 for delay, label in [(1.0, 'T = 1, unstable chain'), (0.2, 'T = 0.2, stable chain')]:
-    run = DelayedCarFollowingSystem(T=delay).prepare().simulate(until=120)
+    run = DelayedCarFollowingSystem(T=delay).prepare().simulate(horizon=120)
     late = run.times > 60
     amplitudes = [np.ptp(run.get_values(f"car_{car}.x'")[late]) / 2 for car in range(8)]
     ax.semilogy(range(8), amplitudes, 'o-', label=label)

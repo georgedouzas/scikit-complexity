@@ -30,7 +30,7 @@ class BaseObserver(BaseConfig[BaseProblem, Frame]):
         >>> from skcomplex.core.engine.runtime import BaseObserver, RecorderObserver
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> recorder = RecorderObserver()
-        >>> _ = LogisticGrowthSystem(until=2, dt=1).prepare().simulate(observers=[recorder])
+        >>> _ = LogisticGrowthSystem().prepare().simulate([1.0, 2.0], observers=[recorder])
         >>> isinstance(recorder, BaseObserver), len(recorder.frames_)
         (True, 3)
     """
