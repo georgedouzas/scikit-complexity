@@ -31,8 +31,15 @@ def test_hypercycle_keeps_all_and_network_selects():
     assert abs(np.sum(complete.get_values('soup.x')[-1] > 1e-3) - 10) <= 1
 
 
-def test_hypercycle_of_five_loses_members():
-    """Test that a hypercycle of five molecules loses some members and settles at a fixed point."""
-    concentrations = _run_until(HypercyclesSystem(molecules=5), 400, dt=0.5).get_values('soup.x')
+def test_hypercycle_of_five_oscillates_with_equal_rates_and_loses_members_with_unequal_rates():
+    """Test that five molecules with equal rates oscillate without dying out, and with unequal rates lose a member."""
+    start = {'soup.x': [0.22, 0.18, 0.2, 0.2, 0.2]}
+    equal = HypercyclesSystem(molecules=5, alpha=0.0, omega=1.0, until=3000).prepare().simulate(initial_state=start)
+    half = equal.get_values('soup.x')[len(equal.times) // 2 :]
+    assert half.min(axis=0).min() > 1e-4
+    assert (half.max(axis=0) - half.min(axis=0)).min() > 0.5
+    unequal = HypercyclesSystem(molecules=5, alpha=0.1, omega=1.0, until=3000).prepare().simulate(initial_state=start)
+    concentrations = unequal.get_values('soup.x')
+    tenth = concentrations[-len(unequal.times) // 10 :]
     assert concentrations[-1].min() < 1e-3
-    assert np.abs(concentrations[-1] - concentrations[-2]).max() < 1e-4
+    assert (tenth.max(axis=0) - tenth.min(axis=0)).max() < 1e-6

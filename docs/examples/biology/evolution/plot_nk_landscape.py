@@ -11,6 +11,7 @@ the more different peaks trap the climbers.
 # mean fitness rising quickly and levelling off as they stop on local peaks.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.evolution import NKLandscapeSystem
@@ -49,4 +50,24 @@ ax.plot(ks, peaks, 'o-')
 ax.set_xlabel('interactions k')
 ax.set_ylabel('distinct final genomes of 50 climbers')
 ax.set_title(f'One peak at k = 0, {peaks[-1]} peaks at k = 9')
+plt.show()
+
+# %%
+# Local maxima of the landscape
+# -----------------------------
+# The landscape the climbers walk is public: `get_local_maxima` returns the genomes that beat every one-bit mutant.
+# Their number should grow with `k`, from the single peak at `k = 0` to about `2^n / (n + 1) ≈ 93` on the random
+# landscape `k = n - 1`, dashed. Each count is the mean over ten landscapes.
+
+counts = [
+    np.mean([len(NKLandscapeSystem(n_bits=10, k=k, landscape_seed=seed).get_local_maxima()) for seed in range(10)])
+    for k in range(10)
+]
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot(range(10), counts, 'o-', label='mean over ten landscapes')
+ax.axhline(2**10 / 11, color='grey', linestyle='--', label='2^n / (n + 1)')
+ax.set_xlabel('interactions k')
+ax.set_ylabel('local maxima of 1024 genomes')
+ax.set_title(f'{counts[-1]:.1f} local maxima at k = 9')
+ax.legend()
 plt.show()

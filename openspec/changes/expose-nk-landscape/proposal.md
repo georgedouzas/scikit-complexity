@@ -32,7 +32,7 @@ optionally a count of local maxima.
   raises a validation error above `n_bits = 20`.
 - `NKLandscapeSystem.get_local_maxima()` returns the sorted integer genomes whose fitness exceeds that of every
   one-bit mutant, so their count is the length of the array.
-- The tables and the fitness move from `ClimberElement` to private functions of the module, read by
+- The tables and the fitness move from `ClimberElement` to private static methods of `ClimbingInteraction`, read by
   `ClimbingInteraction`, `NKLandscapeSystem`, and the new methods, with the same values. The method names follow the
   constitution's `get_` rule, where the issue writes `fitness` and `landscape`.
 - The NK gallery example counts the local maxima against `k` and compares `k = n - 1` with `2^n / (n + 1)`.

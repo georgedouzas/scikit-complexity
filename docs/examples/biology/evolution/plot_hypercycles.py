@@ -2,8 +2,9 @@
 # Hypercycles
 
 Self-replicating molecules that catalyse each other in a ring keep every member alive, although some replicate faster
-than others. With five or more molecules the concentrations chase each other round the ring: each molecule in turn
-dominates the soup, boosts the next one, and gives way to it.
+than others. With five or more molecules and equal or nearly equal growth rates the concentrations chase each other
+round the ring: each molecule in turn dominates the soup, boosts the next one, and gives way to it. Growth rates that
+differ strongly break the ring instead, so some molecules die out and the others settle at a fixed point.
 """
 
 # %%
