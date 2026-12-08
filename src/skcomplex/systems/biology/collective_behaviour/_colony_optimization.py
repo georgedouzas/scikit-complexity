@@ -97,7 +97,8 @@ class ColonySearchInteraction(Interaction):
             The path of the group of segments.
 
         edges:
-            The two ends of every segment, in the order of the group.
+            The two ends of every segment, in the order of the group. Two segments can join the same ends, as the
+            parallel edges of a multigraph.
 
         lengths:
             The length of every segment.
@@ -231,27 +232,30 @@ class ColonySearchInteraction(Interaction):
     ) -> list[int]:
         """Return the segments of the loop-free path of one ant to the target.
 
-        The weights are the exponents `alpha` of the pheromone and `beta` of the inverse length. The path has no segment
-        if the ant does not arrive.
+        The weights are the exponents `alpha` of the pheromone and `beta` of the inverse length. The walk keeps the
+        segments it takes next to the vertices it visits, and a return to a vertex cuts both back to the first visit,
+        so a parallel segment is credited only when it was walked. The path has no segment if the ant does not arrive.
         """
         alpha, beta = weights
         neighbours = self._get_neighbours()
         lengths = np.asarray(self.lengths, dtype=float)
         vertex, visited = self.start, [self.start]
+        taken: list[int] = []
         for _ in range(self.steps):
-            options = [(other, edge) for other, edge in neighbours[vertex] if is_open[edge]]
+            options = [(other, edge) for other, edge in neighbours.get(vertex, []) if is_open[edge]]
             if not options:
                 return []
             edges = np.array([edge for _, edge in options])
             scores = tau[edges] ** alpha * (1 / lengths[edges]) ** beta + 1e-12
-            vertex = options[int(rng.choice(len(options), p=scores / scores.sum()))][0]
+            vertex, edge = options[int(rng.choice(len(options), p=scores / scores.sum()))]
             if vertex in visited:
-                visited = visited[: visited.index(vertex) + 1]
+                first = visited.index(vertex)
+                visited, taken = visited[: first + 1], taken[:first]
             else:
                 visited.append(vertex)
+                taken.append(edge)
             if vertex == self.target:
-                index = self._get_index()
-                return [index[frozenset(pair)] for pair in itertools.pairwise(visited)]
+                return taken
         return []
 
     def _disrupt(self, is_open: npt.NDArray[np.bool_], best: list[int]) -> npt.NDArray[np.bool_]:
@@ -267,7 +271,7 @@ class ColonySearchInteraction(Interaction):
                 break
             trial = cut.copy()
             trial[edge] = False
-            graph = nx.Graph([pair for pair, keep in zip(self.edges, trial, strict=True) if keep])
+            graph = nx.MultiGraph([pair for pair, keep in zip(self.edges, trial, strict=True) if keep])
             if (
                 graph.has_node(self.start)
                 and graph.has_node(self.target)
@@ -284,10 +288,6 @@ class ColonySearchInteraction(Interaction):
             neighbours.setdefault(first, []).append((second, index))
             neighbours.setdefault(second, []).append((first, index))
         return neighbours
-
-    def _get_index(self) -> dict[frozenset[int], int]:
-        """Return the index of the segment between every pair of vertices."""
-        return {frozenset(pair): index for index, pair in enumerate(self.edges)}
 
 
 class AntColonyOptimizationSystem(BaseSystem):
