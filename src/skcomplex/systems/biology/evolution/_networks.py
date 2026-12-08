@@ -24,9 +24,12 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 from ..common.networks import EdgeDrawInteraction, WeightedEdgeElement
+
+NETWORKS = ('evolving', 'fixed')
 
 
 class ChemicalElement(Element):
@@ -79,8 +82,8 @@ class AutocatalyticGrowthInteraction(Interaction):
     The populations follow the catalytic network: every species gains `h` times the populations of the species that
     catalyse it, and the populations are normalised, so they approach the Perron eigenvector of the network. Every
     `period` steps the least populated species, with ties broken at random, is replaced by a new species with `k`
-    random catalysts, and every species catalyses the new one with probability `p`. The species are a
-    `ChemicalElement`.
+    random catalysts, and every species catalyses the new one with probability `p`. Without updates the network stays
+    fixed, and only the populations change. The species are a `ChemicalElement`.
 
     Args:
         label:
@@ -101,6 +104,9 @@ class AutocatalyticGrowthInteraction(Interaction):
         period:
             The number of steps between two graph updates.
 
+        updates:
+            Whether the least populated species is replaced every `period` steps, or the network stays fixed.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import AutocatalyticGrowthInteraction
         >>> AutocatalyticGrowthInteraction('growth', target='species', k=2).k
@@ -120,6 +126,7 @@ class AutocatalyticGrowthInteraction(Interaction):
         h: Annotated[float, RealSet.open(0, oo)] = 0.5,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.02,
         period: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        updates: bool = True,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -127,6 +134,7 @@ class AutocatalyticGrowthInteraction(Interaction):
         self.h = h
         self.p = p
         self.period = period
+        self.updates = updates
 
     @staticmethod
     def _get_fresh(node: SimpleNamespace) -> object:
@@ -134,7 +142,9 @@ class AutocatalyticGrowthInteraction(Interaction):
         return node.fresh
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the catalytic growth and the replacement of the least populated species at every graph update.
+        """Set the catalytic growth and, with updates, the replacement of the least populated species.
+
+        The replacement happens at every graph update.
 
         Args:
             context:
@@ -143,11 +153,14 @@ class AutocatalyticGrowthInteraction(Interaction):
         super()._prepare(context)
         s = context.target
         grown = s.x + context.h * neighbors(s.other.x) + 1e-6
+        if not self.updates:
+            self.laws_: list[BaseLaw] = [UpdateLaw(s.x, grown / reduction(grown))]
+            return
         key = s.x + 1e-9 * s.tie
         update = mod(context.t, context.period) > context.period - 3 / 2
         least = where(both(key <= reduction(key, kind='min'), update), 1, 0)
         newcomer = where(reduction(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
-        self.laws_: list[BaseLaw] = [
+        self.laws_ = [
             UpdateLaw(s.x, grown / reduction(grown)),
             UpdateLaw(s.tie, draw('tie', 'uniform')),
             UpdateLaw(s.fresh, 0),
@@ -553,11 +566,23 @@ class JainKrishnaSystem(BaseSystem):
     the others with probability `p`. Once a cycle of catalysts forms by chance, the species it supports win, and the
     autocatalytic set grows until it spans the network, so the number of links and the populated species jump. The
     system has the populations `species.x` of the variable group `species` on the nodes and the variable group `links`
-    on the edges, where an edge from `i` to `j` means that `j` catalyses `i`.
+    on the edges, where an edge from `i` to `j` means that `j` catalyses `i`. A given catalytic `matrix` replaces the
+    random network, with an edge from `i` to `j` for every nonzero entry `(i, j)`, so its rows are the catalysed species
+    and its columns their catalysts, the orientation of `networkx.from_numpy_array`. With `network='fixed'` the network
+    keeps its links, and the populations approach the Perron eigenvector of the matrix, the attractor of the linear
+    replicator flow of `LinearReplicatorSystem` on the same matrix.
 
     Args:
         n_species:
-            The number of species.
+            The number of species, which equals the size of a given matrix.
+
+        matrix:
+            The catalytic matrix of the initial network, nonzero at `(i, j)` when species `j` catalyses species `i`, or
+            `None` to draw a random network with links of probability `p` from `random_state`.
+
+        network:
+            Whether the network changes: `'evolving'` to replace the least populated species every `period` steps, or
+            `'fixed'` to keep the network and only update the populations.
 
         p:
             The probability of every catalytic link.
@@ -609,6 +634,9 @@ class JainKrishnaSystem(BaseSystem):
         >>> from skcomplex.systems.biology.evolution import JainKrishnaSystem
         >>> round(float(JainKrishnaSystem(n_species=10, random_state=1).prepare().system_.elements[0].x.sum()), 6)
         1.0
+        >>> fixed = JainKrishnaSystem(n_species=3, matrix=[[0, 1, 0], [1, 0, 0], [0, 1, 0]], network='fixed')
+        >>> fixed.prepare().system_.elements[0].x.tolist()
+        [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
     """
 
     _topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
@@ -617,6 +645,8 @@ class JainKrishnaSystem(BaseSystem):
         self,
         *,
         n_species: int = 40,
+        matrix: Sequence[Sequence[float]] | Array | None = None,
+        network: str = 'evolving',
         p: float = 0.02,
         h: float = 0.5,
         period: int = 10,
@@ -644,14 +674,46 @@ class JainKrishnaSystem(BaseSystem):
             backend_params=backend_params,
         )
         self.n_species = n_species
+        self.matrix = matrix
+        self.network = network
         self.p = p
         self.h = h
         self.period = period
 
+    def _check(self) -> None:
+        """Raise an error for an unknown network option or a matrix that is not square of size `n_species`.
+
+        Raises:
+            ValidationError:
+                The network is not `'evolving'` or `'fixed'`, or the matrix is not square or its size differs from the
+                number of species, named in the message.
+        """
+        super()._check()
+        if self.network not in NETWORKS:
+            error_msg = (
+                f'The network of the system JainKrishnaSystem {self.label!r} must be one of '
+                f'{", ".join(map(repr, NETWORKS))}, not {self.network!r}.'
+            )
+            raise ValidationError(error_msg)
+        if self.matrix is None:
+            return
+        shape = np.shape(self.matrix)
+        if shape != (self.n_species, self.n_species):
+            error_msg = (
+                f'The matrix of the system JainKrishnaSystem {self.label!r} must be square of the size n_species '
+                f'{self.n_species}, not of shape {shape}.'
+            )
+            raise ValidationError(error_msg)
+
     def _build_system(self) -> System:
         """Return the system of Jain and Krishna."""
         rng = check_random_state(self.random_state)
-        graph = nx.gnp_random_graph(self.n_species, self.p, seed=int(rng.integers(2**31)), directed=True)
+        if self.matrix is None:
+            graph = nx.gnp_random_graph(self.n_species, self.p, seed=int(rng.integers(2**31)), directed=True)
+        else:
+            graph = nx.DiGraph()
+            graph.add_nodes_from(range(self.n_species))
+            graph.add_edges_from(map(tuple, np.argwhere(np.asarray(self.matrix, dtype=float) != 0).tolist()))
         space = NetworkSpace(graph)
         species = ChemicalElement(
             'species',
@@ -668,6 +730,7 @@ class JainKrishnaSystem(BaseSystem):
             h=self.h,
             p=self.p,
             period=float(self.period),
+            updates=self.network == 'evolving',
         )
         return System(self.label, elements=[species, links], interactions=[growth])
 
