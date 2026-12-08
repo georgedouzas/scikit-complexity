@@ -39,7 +39,7 @@ def best(trajectory):
 
 algorithms = ['differential-evolution', 'particle-swarm', 'annealing']
 optimisers = EvolutionaryOptimisersSystem(random_state=1)
-runs = sweep(optimisers, {'algorithm': algorithms}, until=100, scoring={'best': best}, random_state=1)
+runs = sweep(optimisers, {'algorithm': algorithms}, scoring={'best': best}, random_state=1, horizon=100)
 fig, ax = plt.subplots(figsize=(7, 4))
 for algorithm, values in zip(runs['param_algorithm'], runs['score_best'], strict=True):
     ax.semilogy(np.asarray(values) + 1e-12, label=algorithm)

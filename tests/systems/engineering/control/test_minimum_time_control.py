@@ -34,7 +34,7 @@ def test_minimum_time_control_brings_other_plants_to_the_origin(plant, x, v):
 
 def test_minimum_time_control_cannot_hold_the_saddle_outside_its_controllable_strip():
     """Test that the saddle escapes from a state above the line `y = -(x - 1)`, whatever the control."""
-    trajectory = MinimumTimeControlSystem(plant='saddle', x=0.5, v=0.8).prepare().simulate(until=5)
+    trajectory = MinimumTimeControlSystem(plant='saddle', x=0.5, v=0.8).prepare().simulate(horizon=5)
     assert _distance_to_origin(trajectory)[1][-1] > 10
 
 

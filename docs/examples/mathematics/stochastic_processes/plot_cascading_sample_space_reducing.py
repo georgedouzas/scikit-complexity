@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CascadingSampleSpaceReducingSystem(random_state=0).prepare().simulate(dt=1, observers=[observer])
+trajectory = CascadingSampleSpaceReducingSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Any exponent
@@ -48,7 +48,7 @@ trajectory = CascadingSampleSpaceReducingSystem(random_state=0).prepare().simula
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 states = np.arange(1, 51)
 for mu, n_cascades in ((0.5, 3000), (1.0, 1000), (1.5, 200), (2.0, 50)):
-    run = CascadingSampleSpaceReducingSystem(n_cascades=n_cascades, mu=mu, random_state=1).prepare().simulate(dt=1)
+    run = CascadingSampleSpaceReducingSystem(n_cascades=n_cascades, mu=mu, random_state=1).prepare().simulate()
     counts = visits(run, 100)[:50]
     (line,) = ax.loglog(states, counts / counts[0], '.', label=f'mu = {mu}')
     ax.loglog(states, states ** (-mu), color=line.get_color(), linewidth=0.8)

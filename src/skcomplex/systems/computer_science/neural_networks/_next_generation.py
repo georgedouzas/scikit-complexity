@@ -84,6 +84,8 @@ class NextGenerationReservoirSystem(BaseSystem):
     more accurate integrator, and such a series needs `standardize=True`. The system has the variables `reservoir.x` and
     their lags `reservoir.x_lag1` for the Lorenz flow.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         series:
             The training series, one row per sample and one column per variable, or `None` for `samples` samples of the
@@ -116,17 +118,21 @@ class NextGenerationReservoirSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -154,6 +160,8 @@ class NextGenerationReservoirSystem(BaseSystem):
         ('reservoir.v', 'reservoir.v[-1]')
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('neural network', 'reservoir computing', 'next generation', 'lags', 'discrete map')
 
     def __init__(
@@ -169,10 +177,11 @@ class NextGenerationReservoirSystem(BaseSystem):
         step: float = 0.025,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -181,10 +190,11 @@ class NextGenerationReservoirSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -227,7 +237,7 @@ class NextGenerationReservoirSystem(BaseSystem):
             ],
             solver=ScipyODESolver(method='RK23', rtol=LORENZ_RTOL, atol=LORENZ_ATOL),
         )
-        trajectory = system.prepare().simulate(until=LORENZ_TRANSIENT + step * (samples - 1), dt=step)
+        trajectory = system.prepare().simulate(horizon=np.arange(round(LORENZ_TRANSIENT / step) + samples) * step)
         values: Array = np.column_stack(
             [np.asarray(trajectory.get_values(f'flow.{name}'), dtype=np.float64) for name in LORENZ_VARIABLES],
         )

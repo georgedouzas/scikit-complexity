@@ -36,7 +36,7 @@ def _lorenz_samples(samples=3000, step=STEP, method='RK23', tolerances=(1e-3, 1e
 
 def _forecast(system, steps, names=VARIABLES):
     """Return the variables of a run of the system, one row per step after the first."""
-    trajectory = system.prepare().simulate(until=steps)
+    trajectory = system.prepare().simulate(horizon=steps)
     return np.column_stack([trajectory.get_values(f'reservoir.{name}') for name in names])[1:]
 
 
@@ -53,7 +53,7 @@ def test_next_generation_reservoir_forecasts_lorenz():
 def _identified(values, steps, names=VARIABLES, **settings):
     """Return the variables of a run of the system that `identify` fits with a next-generation reservoir."""
     result = identify(values, method='reservoir', method_params=settings, variables=names, validation=0.0)
-    trajectory = result['system'].prepare().simulate(until=steps)
+    trajectory = result['system'].prepare().simulate(horizon=steps)
     return np.column_stack([trajectory.get_values(f'surrogate.{name}') for name in result['states'][: len(names)]])[1:]
 
 
@@ -106,7 +106,7 @@ def test_next_generation_reservoir_keeps_lags_of_every_variable():
     system.prepare()
     assert system.states_[:3] == ('reservoir.x', 'reservoir.x[-1]', 'reservoir.x[-2]')
     assert 'reservoir.x[-2]' in system.equations_['reservoir.x']
-    trajectory = system.simulate(until=2)
+    trajectory = system.simulate(horizon=2)
     assert trajectory.get_values('reservoir.x_lag1')[1] == pytest.approx(values[-1, 0])
     assert trajectory.get_values('reservoir.x_lag2')[2] == pytest.approx(values[-1, 0])
 
@@ -130,6 +130,6 @@ def test_next_generation_reservoir_keeps_its_reference_values():
     """Test a forecast against the values recorded before the element moved to declared states."""
     values = np.sin(0.1 * np.arange(200.0))[:, None]
     system = NextGenerationReservoirSystem(series=values, variables=['v'])
-    trajectory = system.prepare().simulate(until=20, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(21.0))
     last = [float(np.ravel(trajectory.get_values(path))[-1]) for path in ('reservoir.v', 'reservoir.v_lag1')]
     assert last == pytest.approx([0.09103560049023797, 0.18999621778271003], rel=1e-9)

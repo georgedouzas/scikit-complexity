@@ -183,6 +183,8 @@ class MullerAutomatonSystem(BaseSystem):
     theorem forbids on amenable groups. For a prime modulus it is the linear automaton over `K^2` of Section 8.10. Cells
     on the boundary of the ball read 0 outside it. The system has the coordinates `cells.first` and `cells.second`.
 
+    `simulate()` runs to time 10 in frames 1 apart by default.
+
     Args:
         radius:
             The radius of the ball of F2.
@@ -199,17 +201,21 @@ class MullerAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -234,11 +240,13 @@ class MullerAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MullerAutomatonSystem
-        >>> MullerAutomatonSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values(
+        >>> MullerAutomatonSystem(radius=2, random_state=0).prepare().simulate(horizon=1).get_values(
         ...     'cells.first'
         ... ).shape
         (2, 17)
     """
+
+    _horizon = np.arange(11.0)
 
     _topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
 
@@ -250,13 +258,14 @@ class MullerAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (
             Observable('first_mean', group='cells', variable='first'),
             Observable('second_mean', group='cells', variable='second'),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -265,10 +274,11 @@ class MullerAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -310,6 +320,8 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
     Cells on the boundary of the ball read 0 outside it. The system has the coordinates `cells.first` and
     `cells.second`.
 
+    `simulate()` runs to time 10 in frames 1 apart by default.
+
     Args:
         radius:
             The radius of the ball of F2.
@@ -326,17 +338,21 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -362,10 +378,11 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SurjectiveLinearAutomatonSystem
         >>> SurjectiveLinearAutomatonSystem(
-        ...     radius=2, random_state=0, until=1
-        ... ).prepare().simulate().get_values('cells.first').shape
+        ...     radius=2, random_state=0).prepare().simulate(horizon=1).get_values('cells.first').shape
         (2, 17)
     """
+
+    _horizon = np.arange(11.0)
 
     _topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
 
@@ -377,13 +394,14 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (
             Observable('first_mean', group='cells', variable='first'),
             Observable('second_mean', group='cells', variable='second'),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -392,10 +410,11 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -435,6 +454,8 @@ class LifeInATreeSystem(BaseSystem):
     automaton is surjective but not pre-injective, unlike Life on the plane, which is neither. Cells on the boundary of
     the ball read 0 outside it. The system has the cells `cells.alive`.
 
+    `simulate()` runs to time 20 in frames 1 apart by default.
+
     Args:
         radius:
             The radius of the ball of F4.
@@ -451,17 +472,21 @@ class LifeInATreeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -482,9 +507,11 @@ class LifeInATreeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LifeInATreeSystem
-        >>> LifeInATreeSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values('cells.alive').shape
+        >>> LifeInATreeSystem(radius=2, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive').shape
         (2, 65)
     """
+
+    _horizon = np.arange(21.0)
 
     _topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
 
@@ -496,10 +523,11 @@ class LifeInATreeSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -508,10 +536,11 @@ class LifeInATreeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

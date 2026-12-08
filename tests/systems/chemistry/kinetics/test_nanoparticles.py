@@ -13,7 +13,7 @@ def test_nanoparticle_corona_shows_the_vroman_effect():
     """Test that albumin covers the nanoparticles first and that lipoprotein replaces it, conserving every species."""
     solver = ScipyODESolver(method='LSODA', rtol=1e-10, atol=1e-14)
     system = NanoparticleCoronaSystem(solver=solver).prepare()
-    trajectory = system.simulate(until=36000.0, dt=system.dt)
+    trajectory = system.simulate(horizon=np.arange(601) * 60.0)
     free = trajectory.get_values('nanoparticle.x')
     bound = {name: trajectory.get_values(f'{name}_corona.x') for name in PROTEINS}
     assert np.allclose(free + sum(bound.values()), 36.0, rtol=1e-8)

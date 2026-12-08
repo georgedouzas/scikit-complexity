@@ -25,13 +25,13 @@ EPOCHS = 200
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = ElmanNetworkSystem(random_state=0)
-trajectory = system.prepare().simulate(until=EPOCHS, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=EPOCHS)
 
 # %%
 # Error at each position of the bit triple
 # ----------------------------------------
 # The trained system is the nested network with the weights of a frame set through `set_params`. Run over a fresh
-# stream with its inputs given by a schedule, the network before training should miss every bit by about 0.25, and
+# stream with its inputs given as drive data, the network before training should miss every bit by about 0.25, and
 # after training it should predict the third bit of every triple almost exactly while the first two stay at 0.25.
 
 
@@ -47,10 +47,17 @@ def errors_by_position(frame, bits):
         interaction.set_params(**{name: trajectory.get_values(f'net/{interaction.label}.{name}')[frame]})
     net.elements[1].set_params(b=trajectory.get_values('net/hidden.b')[frame])
     net.elements[2].set_params(c=trajectory.get_values('net/outputs.c')[frame])
-    schedule = {'inputs.x': lambda t: bits[round(t)], 'outputs.target': lambda t: bits[round(t)]}
+    sequence = (np.arange(len(bits), dtype=float), np.asarray(bits, dtype=float))
     error = Observable('error', group='outputs', kind='sum', expression=squared_error)
     net.set_params(backend=NumpyBackend()).prepare()
-    run = net.set_params(observables=[error]).prepare().simulate(until=len(bits) - 1, schedule=schedule)
+    run = (
+        net.set_params(observables=[error])
+        .prepare()
+        .simulate(
+            horizon=len(bits) - 1,
+            data={'inputs.x': sequence, 'outputs.target': sequence},
+        )
+    )
     values = run.get_values('error')
     steps = np.arange(len(bits))
     return [values[(steps % 3 == position) & (steps > 3)].mean() for position in range(3)]

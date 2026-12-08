@@ -97,7 +97,7 @@ def _cells(space, cells, **rule):
 
 def _run(system, until):
     """Return the trajectory of a system."""
-    return system.set_params(random_state=0).prepare().simulate(until=until, dt=1)
+    return system.set_params(random_state=0).prepare().simulate(horizon=np.arange(0.0, until + 1 / 2, 1))
 
 
 def test_cayley_space_checks_its_group_and_ball():
@@ -307,7 +307,7 @@ def _trajectory():
     space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=3).prepare()
     cells = np.zeros(space.size_)
     cells[0] = 1.0
-    return _cells(space, cells, **PARITY).prepare().simulate(until=2)
+    return _cells(space, cells, **PARITY).prepare().simulate(horizon=2)
 
 
 def test_cayley_visual_logs_nodes_on_rings_and_edges_once():

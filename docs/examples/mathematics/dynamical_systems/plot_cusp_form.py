@@ -35,8 +35,9 @@ observer = RerunObserver(
     parameters=True,
     interval=3,
 )
-schedule = {'cusp_form.beta1': beta1_at}
-trajectory = system.prepare().simulate(until=PERIOD, dt=1.0, observers=[observer], schedule=schedule)
+frames = np.arange(PERIOD + 1)
+sweep = {'cusp_form.beta1': (frames, np.array([beta1_at(time) for time in frames]))}
+trajectory = system.prepare().simulate(horizon=frames, data=sweep, observers=[observer])
 
 # %%
 # Hysteresis loop
@@ -45,15 +46,9 @@ trajectory = system.prepare().simulate(until=PERIOD, dt=1.0, observers=[observer
 # up near the fold at `beta1 = +0.385` and down near `beta1 = -0.385`, a little past the folds, a delay of slow passage
 # that shrinks with the sweep rate, and never visit the unstable middle branch.
 
-fine = (
-    CuspFormSystem(x=-1.0, beta1=-0.6, beta2=1.0)
-    .prepare()
-    .simulate(
-        until=PERIOD,
-        dt=0.1,
-        schedule={'cusp_form.beta1': beta1_at},
-    )
-)
+fine_frames = np.arange(round(PERIOD / 0.1) + 1) * 0.1
+fine_sweep = {'cusp_form.beta1': (fine_frames, np.array([beta1_at(time) for time in fine_frames]))}
+fine = CuspFormSystem(x=-1.0, beta1=-0.6, beta2=1.0).prepare().simulate(horizon=fine_frames, data=fine_sweep)
 x = np.linspace(-1.3, 1.3, 400)
 branch = x**3 - x
 fig, (loop, series) = plt.subplots(1, 2, figsize=(11, 4))

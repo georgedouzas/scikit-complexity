@@ -30,7 +30,7 @@ trajectory = MagneticLevitationSystem().prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(7, 4))
 for damping in [0.5, 1.0, 2.0]:
-    trajectory = MagneticLevitationSystem(b=damping).prepare().simulate(until=8)
+    trajectory = MagneticLevitationSystem(b=damping).prepare().simulate(horizon=8)
     times = trajectory.times
     tau = 2 / np.pi * np.arcsin(np.sin(np.pi * times / 2))
     wave = np.sign(np.cos(np.pi * times / 2))

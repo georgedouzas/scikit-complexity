@@ -42,7 +42,7 @@ def test_oscillators_hold_their_parameters_on_the_reactions():
     params = built.get_params()
     assert (params['feed__F'], params['decay__k']) == (0.03, 0.06)
     reacting = CubicAutocatalysisSystem(a=0.5, b=0.5).prepare().system_
-    flushed = reacting.set_params(feed__F=0.5).prepare().simulate(until=200.0, dt=200.0)
+    flushed = reacting.set_params(feed__F=0.5).prepare().simulate(horizon=np.arange(2) * 200.0)
     assert flushed.get_values('reactor.b')[-1] < 1e-3
-    washed = built.set_params(decay__k=1.0).prepare().simulate(until=200.0, dt=200.0)
+    washed = built.set_params(decay__k=1.0).prepare().simulate(horizon=np.arange(2) * 200.0)
     assert washed.get_values('reactor.b')[-1] < 1e-3

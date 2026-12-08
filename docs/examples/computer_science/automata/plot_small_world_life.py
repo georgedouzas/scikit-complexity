@@ -36,7 +36,7 @@ densities = [
             SmallWorldLifeSystem(p=p, random_state=seed)
             .set_params(random_state=0)
             .prepare()
-            .simulate(until=150)
+            .simulate(horizon=150)
             .get_values('cells.alive')[-50:]
             .mean()
             for seed in range(3)

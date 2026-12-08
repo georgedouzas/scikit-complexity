@@ -79,6 +79,8 @@ class FractionalRelaxationSystem(BaseSystem):
     long times, since the Caputo derivative keeps the memory of the whole past. Order 1 gives exponential decay. The
     system has the state `relaxation.x`.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         x:
             The initial value.
@@ -95,17 +97,21 @@ class FractionalRelaxationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -131,6 +137,8 @@ class FractionalRelaxationSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('fractional', 'memory', 'anomalous relaxation')
 
     def __init__(
@@ -141,10 +149,11 @@ class FractionalRelaxationSystem(BaseSystem):
         lam: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -153,10 +162,11 @@ class FractionalRelaxationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -250,6 +260,8 @@ class FractionalOscillatorSystem(BaseSystem):
     oscillations for `1/2 < alpha < 1` without any friction. Order 1 gives the harmonic oscillator. The system has the
     states `oscillator.x` and `oscillator.v`.
 
+    `simulate()` runs to time 30 in frames 0.1 apart by default.
+
     Args:
         x:
             The initial displacement.
@@ -272,17 +284,21 @@ class FractionalOscillatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -308,6 +324,8 @@ class FractionalOscillatorSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(301) * 0.1
+
     _topics = ('fractional', 'memory', 'oscillator')
 
     def __init__(
@@ -320,10 +338,11 @@ class FractionalOscillatorSystem(BaseSystem):
         gamma: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -332,10 +351,11 @@ class FractionalOscillatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -439,6 +459,8 @@ class FractionalLorenzSystem(BaseSystem):
     fixed point of the two wings for 0.99 after a chaotic transient. The system has the states `lorenz.x`, `lorenz.y`,
     and `lorenz.z`.
 
+    `simulate()` runs to time 30 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial convection intensity.
@@ -467,17 +489,21 @@ class FractionalLorenzSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -503,6 +529,8 @@ class FractionalLorenzSystem(BaseSystem):
         20.0
     """
 
+    _horizon = np.arange(601) * 0.05
+
     _topics = ('fractional', 'memory', 'chaos', 'strange attractor')
 
     def __init__(
@@ -517,10 +545,11 @@ class FractionalLorenzSystem(BaseSystem):
         beta: float = 8 / 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -529,10 +558,11 @@ class FractionalLorenzSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -12,7 +12,7 @@ N_NODES = 2000
 def _largest(candidates: int) -> np.ndarray:
     """Return the share of nodes in the largest component after every edge added to isolated nodes."""
     system = ExplosivePercolationSystem(n_nodes=N_NODES, candidates=candidates, random_state=0)
-    trajectory = system.prepare().simulate(until=int(0.96 * N_NODES))
+    trajectory = system.prepare().simulate(horizon=int(0.96 * N_NODES))
     return trajectory.get_values('nodes.cluster_size').max(axis=1) / N_NODES
 
 

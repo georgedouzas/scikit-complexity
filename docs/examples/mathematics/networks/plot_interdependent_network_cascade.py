@@ -26,7 +26,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = InterdependentNetworkCascadeSystem(random_state=0).prepare().simulate(dt=1, observers=[observer])
+trajectory = InterdependentNetworkCascadeSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # A discontinuous transition
@@ -39,7 +39,7 @@ shares = np.linspace(0.45, 0.95, 11)
 survivors = [
     InterdependentNetworkCascadeSystem(n_nodes=1000, p=p, random_state=0)
     .prepare()
-    .simulate(until=30, dt=30)
+    .simulate(horizon=np.arange(2) * 30.0)
     .get_values('nodes.active')[-1]
     .mean()
     for p in shares

@@ -325,6 +325,8 @@ class GapSubshiftSystem(BaseSystem):
     than the window counts as the window. Gaps are taken below ten times `n_cells`. The system has the cells
     `cells.alive`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells of the window.
@@ -338,17 +340,21 @@ class GapSubshiftSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -379,6 +385,8 @@ class GapSubshiftSystem(BaseSystem):
         True
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
 
     def __init__(
@@ -388,10 +396,11 @@ class GapSubshiftSystem(BaseSystem):
         gaps: Sequence[int] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -400,10 +409,11 @@ class GapSubshiftSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -483,6 +493,8 @@ class ContextFreeSubshiftSystem(BaseSystem):
     rings uniformly. It starts from blocks `0 1^h 2^h`, with `h` drawn from a geometric law. The system has the symbols
     `cells.symbol`.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells of the ring.
@@ -496,17 +508,21 @@ class ContextFreeSubshiftSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -535,6 +551,8 @@ class ContextFreeSubshiftSystem(BaseSystem):
         [0.0, 1.0, 1.0, 2.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0]
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
 
     def __init__(
@@ -544,10 +562,11 @@ class ContextFreeSubshiftSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -556,10 +575,11 @@ class ContextFreeSubshiftSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -601,6 +621,8 @@ class MorseSubshiftSystem(BaseSystem):
     factors of the generations, which number at most a multiple of their length. The system has the word `morse` and its
     length `morse.size`.
 
+    `simulate()` runs to time 10 in frames 1 apart by default.
+
     Args:
         axiom:
             The word at generation 0, `0` for the Thue-Morse sequence and `1` for its mirror.
@@ -611,17 +633,21 @@ class MorseSubshiftSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -642,9 +668,11 @@ class MorseSubshiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MorseSubshiftSystem
-        >>> MorseSubshiftSystem(until=3).prepare().simulate().get_values('morse.size').tolist()
+        >>> MorseSubshiftSystem().prepare().simulate(horizon=3).get_values('morse.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
+
+    _horizon = np.arange(11.0)
 
     _topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
 
@@ -654,10 +682,11 @@ class MorseSubshiftSystem(BaseSystem):
         axiom: str = '0',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -666,10 +695,11 @@ class MorseSubshiftSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -704,6 +734,8 @@ class AddingMachineSystem(BaseSystem):
     it visits all `q^n_digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`.
     The system has the digits `cells.digit`.
 
+    `simulate()` runs to time 64 in frames 1 apart by default.
+
     Args:
         n_digits:
             The number of digits kept, the depth of the tree.
@@ -720,17 +752,21 @@ class AddingMachineSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -755,9 +791,11 @@ class AddingMachineSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import AddingMachineSystem
-        >>> AddingMachineSystem(n_digits=3, until=5).prepare().simulate().get_values('cells.digit')[-1].tolist()
+        >>> AddingMachineSystem(n_digits=3).prepare().simulate(horizon=5).get_values('cells.digit')[-1].tolist()
         [1.0, 0.0, 1.0]
     """
+
+    _horizon = np.arange(65.0)
 
     _topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
 
@@ -769,10 +807,11 @@ class AddingMachineSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 64,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -781,10 +820,11 @@ class AddingMachineSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

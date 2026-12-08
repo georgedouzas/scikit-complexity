@@ -36,7 +36,7 @@ def test_spatial_triadic_percolation_regulates_links_by_their_signed_regulators(
     system = SpatialTriadicPercolationSystem(side=1.0, p=1.0, backend=backend, random_state=0).prepare()
     nodes, links = system.system_.elements
     space = nodes.space.prepare()
-    trajectory = system.simulate(until=2)
+    trajectory = system.simulate(horizon=2)
     before, after = trajectory.get_values('nodes.active')[1], trajectory.get_values('links.active')[2]
     negatives, positives = (np.asarray(getattr(links, name), dtype=int) for name in ('negatives', 'positives'))
     expected = [
@@ -50,7 +50,7 @@ def test_spatial_triadic_percolation_regulates_links_by_their_signed_regulators(
 def test_spatial_triadic_percolation_forms_blinking_patterns():
     """Test that the giant component keeps changing, blinks between steps, and is local in space."""
     system = SpatialTriadicPercolationSystem(side=4.0, random_state=0).prepare().system_
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=80)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=80)
     active = trajectory.get_values('nodes.active').astype(float)[20:]
     space = system.elements[0].space.prepare()
     offsets = np.abs(space.positions_[:, None, :] - space.positions_[None, :, :])

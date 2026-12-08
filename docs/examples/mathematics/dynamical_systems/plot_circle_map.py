@@ -25,7 +25,7 @@ SYSTEM = 'circle_map'
 
 def winding_numbers(rotations, K):
     """Return the mean rotation per step of the lifted map after a transient, for every bare rotation."""
-    diagram = orbit_diagram(CircleMapSystem(K=K), 'Omega', rotations, 'map.theta', transient=100, keep=500, dt=1)
+    diagram = orbit_diagram(CircleMapSystem(K=K), 'Omega', rotations, 'map.theta', transient=100, keep=500)
     return np.array(
         [
             np.mean(Omega - K / (2 * np.pi) * np.sin(2 * np.pi * theta))
@@ -53,7 +53,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CircleMapSystem().prepare().simulate(until=100, observers=[observer])
+trajectory = CircleMapSystem().prepare().simulate(observers=[observer], horizon=100)
 rotations = np.linspace(0.0, 1.0, 201)
 critical = winding_numbers(rotations, K=1.0)
 points = np.column_stack([100 * rotations, -100 * critical])

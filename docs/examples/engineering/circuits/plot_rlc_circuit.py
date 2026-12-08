@@ -37,7 +37,7 @@ exact = np.exp(-R * times / (2 * L)) * (np.cos(omega_d * times) + R / (2 * L * o
 frequencies = np.linspace(0.5, 1.5, 21)
 amplitudes = []
 for omega in frequencies:
-    driven = RlcCircuitSystem(q=0.0, V=0.1, omega=omega).prepare().simulate(until=150, dt=0.1)
+    driven = RlcCircuitSystem(q=0.0, V=0.1, omega=omega).prepare().simulate(horizon=np.arange(1501) * 0.1)
     amplitudes.append(np.abs(driven.get_values('circuit.q')[-300:]).max())
 grid = np.linspace(0.5, 1.5, 300)
 fig, (ringing, resonance) = plt.subplots(1, 2, figsize=(10, 4))

@@ -124,7 +124,7 @@ def test_network_walkers_start_together_at_the_start_node():
     trajectory = (
         RandomWalkSystem(walk='network', graph=nx.cycle_graph(10), n_walkers=5, start=3, random_state=0)
         .prepare()
-        .simulate(until=1)
+        .simulate(horizon=1)
     )
     nodes = trajectory.get_values('walkers.node')
     assert nodes[0].tolist() == [3] * 5
@@ -137,10 +137,10 @@ def test_network_walkers_start_at_their_own_nodes_or_at_drawn_ones():
     given = (
         RandomWalkSystem(walk='network', graph=graph, n_walkers=3, start=[1, 5, 7], random_state=0)
         .prepare()
-        .simulate(until=0)
+        .simulate(horizon=0)
     )
-    first = RandomWalkSystem(walk='network', graph=graph, n_walkers=20, random_state=1).prepare().simulate(until=0)
-    again = RandomWalkSystem(walk='network', graph=graph, n_walkers=20, random_state=1).prepare().simulate(until=0)
+    first = RandomWalkSystem(walk='network', graph=graph, n_walkers=20, random_state=1).prepare().simulate(horizon=0)
+    again = RandomWalkSystem(walk='network', graph=graph, n_walkers=20, random_state=1).prepare().simulate(horizon=0)
     assert given.get_values('walkers.node')[0].tolist() == [1, 5, 7]
     assert first.get_values('walkers.node')[0].tolist() == again.get_values('walkers.node')[0].tolist()
     assert len(set(first.get_values('walkers.node')[0].tolist())) > 1
@@ -149,7 +149,7 @@ def test_network_walkers_start_at_their_own_nodes_or_at_drawn_ones():
 def test_network_walkers_take_their_nodes_from_the_initial_state():
     """Test that `initial_state` places the walkers at the nodes it names."""
     system = RandomWalkSystem(walk='network', graph=nx.cycle_graph(10), n_walkers=5, random_state=0).prepare()
-    trajectory = system.simulate(until=1, initial_state={'walkers.node': [0, 0, 1, 1, 2]})
+    trajectory = system.prepare({'walkers.node': [0, 0, 1, 1, 2]}).simulate(horizon=1)
     assert trajectory.get_agents('walkers', 0).locations.tolist() == [0, 0, 1, 1, 2]
 
 
@@ -163,7 +163,7 @@ def test_network_master_equation_tends_to_the_stationary_law_of_the_karate_club(
     """Test that `p(t + 1) = p(t) P` from node 0 stays normalized and ends within `1e-6` of `k_i / 2 L`."""
     graph = nx.karate_club_graph()
     system = RandomWalkSystem(walk='master', graph=graph, start=0, random_state=0).prepare()
-    ranks = system.simulate(until=500).get_values('nodes.rank')
+    ranks = system.simulate(horizon=500).get_values('nodes.rank')
     degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
     assert ranks[0].tolist() == [1.0] + [0.0] * 33
     np.testing.assert_allclose(ranks.sum(axis=1), 1.0, atol=1e-12)

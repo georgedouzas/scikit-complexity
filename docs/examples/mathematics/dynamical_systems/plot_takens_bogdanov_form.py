@@ -48,9 +48,9 @@ blueprint = rrb.Blueprint(
 )
 system = TakensBogdanovFormSystem(x=focus(-0.1) + 0.02, y=0.0, beta1=-0.1)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=8)
-trajectory = system.prepare().simulate(until=200, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=200)
 saddle = (1 + np.sqrt(1 + 0.4)) / 2
-outside = TakensBogdanovFormSystem(x=saddle - 0.01, y=0.0, beta1=-0.1).prepare().simulate(until=60)
+outside = TakensBogdanovFormSystem(x=saddle - 0.01, y=0.0, beta1=-0.1).prepare().simulate(horizon=60)
 strips = [
     np.column_stack([100 * run.get_values('form.x'), -100 * run.get_values('form.y')]) for run in (trajectory, outside)
 ]
@@ -77,7 +77,11 @@ observer.recording_.flush()
 values = -np.linspace(0.005, 0.21, 21)
 amplitudes, periods = [], []
 for beta1 in values:
-    run = TakensBogdanovFormSystem(x=focus(beta1) + 0.02, y=0.0, beta1=beta1).prepare().simulate(until=600, dt=0.05)
+    run = (
+        TakensBogdanovFormSystem(x=focus(beta1) + 0.02, y=0.0, beta1=beta1)
+        .prepare()
+        .simulate(horizon=np.arange(12001) * 0.05)
+    )
     x = run.get_values('form.x')[len(run.times) // 2 :]
     peaks = find_peaks(x)[0]
     amplitudes.append((x.max() - x.min()) / 2)

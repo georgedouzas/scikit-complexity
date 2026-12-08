@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = ImpulsiveCircuitsSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=6)
-trajectory = system.prepare().simulate(until=150, dt=0.1, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(1501) * 0.1)
 
 # %%
 # The periodic response

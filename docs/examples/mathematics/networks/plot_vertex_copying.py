@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = VertexCopyingSystem(random_state=0).prepare().simulate(dt=2.0, observers=[observer])
+trajectory = VertexCopyingSystem(random_state=0).prepare().simulate(horizon=np.arange(151) * 2.0, observers=[observer])
 
 # %%
 # Degree tails
@@ -46,7 +46,7 @@ trajectory = VertexCopyingSystem(random_state=0).prepare().simulate(dt=2.0, obse
 
 fig, axis = plt.subplots(figsize=(6, 4))
 for randomness in (1.0, 0.5, 0.1):
-    run = VertexCopyingSystem(randomness=randomness, random_state=0).prepare().simulate(until=3000, dt=1000.0)
+    run = VertexCopyingSystem(randomness=randomness, random_state=0).prepare().simulate(horizon=np.arange(4) * 1000.0)
     snapshot = run.get_network(-1)
     ccdf = distribution(np.bincount(np.concatenate([snapshot.sources, snapshot.targets])), kind='ccdf')
     values, shares = ccdf.support, ccdf.survival

@@ -213,6 +213,8 @@ class MandelbrotSystem(BaseSystem):
     escaped point stops at its escape time and colors the bands around the set. The system has the field `plane`, its
     orbits `plane.z`, and its escape times `plane.n`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of sites along the imaginary and the real axis.
@@ -229,17 +231,21 @@ class MandelbrotSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -264,6 +270,8 @@ class MandelbrotSystem(BaseSystem):
         >>> system.get_params()['escape__c'][3:6].tolist()
         [(-1+0j), 0j, (1+0j)]
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
 
@@ -308,10 +316,11 @@ class MandelbrotSystem(BaseSystem):
         radius: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -320,10 +329,11 @@ class MandelbrotSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -355,6 +365,8 @@ class JuliaSystem(BaseSystem):
     connected, and outside it the set breaks into dust. The system has the field `plane`, its orbits `plane.z`, and its
     escape times `plane.n`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         c:
             The constant of the map.
@@ -374,17 +386,21 @@ class JuliaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -409,6 +425,8 @@ class JuliaSystem(BaseSystem):
         [(-1+1j), 1j, (1+1j)]
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
 
     def __init__(
@@ -420,10 +438,11 @@ class JuliaSystem(BaseSystem):
         radius: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -432,10 +451,11 @@ class JuliaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -463,6 +483,8 @@ class InverseJuliaSystem(BaseSystem):
     and `1 - p`. For `omega = 0` the Julia set is the unit circle, and the default is Douady's rabbit. The system has
     the points `points.z`.
 
+    `simulate()` runs to time 30 in frames 1 apart by default.
+
     Args:
         omega:
             The constant of the quadratic map.
@@ -479,17 +501,21 @@ class InverseJuliaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -515,6 +541,8 @@ class InverseJuliaSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(31.0)
+
     _topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
 
     def __init__(
@@ -525,10 +553,11 @@ class InverseJuliaSystem(BaseSystem):
         n_points: int = 5000,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -537,10 +566,11 @@ class InverseJuliaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

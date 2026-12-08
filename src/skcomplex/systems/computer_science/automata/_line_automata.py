@@ -141,6 +141,8 @@ class NilpotentAutomatonSystem(BaseSystem):
     needs all of them. The exercise prints the memory set `{-1, ..., n - 2}`, whose class is `n - 1`, while its solution
     relies on `{-1, ..., n - 1}`, which this system takes. The system has the cells `cells.alive`.
 
+    `simulate()` runs to time 6 in frames 1 apart by default.
+
     Args:
         n:
             The nilpotency class, at least 2.
@@ -160,17 +162,21 @@ class NilpotentAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -196,11 +202,13 @@ class NilpotentAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
         >>> trajectory = (
-        ...     NilpotentAutomatonSystem(n=3, n_cells=12, density=1.0, random_state=0, until=3).prepare().simulate()
+        ...     NilpotentAutomatonSystem(n=3, n_cells=12, density=1.0, random_state=0).prepare().simulate(horizon=3)
         ... )
         >>> trajectory.get_values('cells.alive').sum(axis=1).tolist()
         [12, 0, 0, 0]
     """
+
+    _horizon = np.arange(7.0)
 
     _topics = ('lattice', 'cellular automaton', 'nilpotent')
 
@@ -213,10 +221,11 @@ class NilpotentAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 6,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -225,10 +234,11 @@ class NilpotentAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -267,6 +277,8 @@ class InvolutiveAutomatonSystem(BaseSystem):
     moves undo each other, so two steps return every configuration to itself, and the automaton is invertible with
     `τ^-1 = τ`. The system has the cells `cells.alive`.
 
+    `simulate()` runs to time 10 in frames 1 apart by default.
+
     Args:
         n:
             The length of the runs of ones, at least 3.
@@ -286,17 +298,21 @@ class InvolutiveAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -322,11 +338,12 @@ class InvolutiveAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import InvolutiveAutomatonSystem
         >>> values = InvolutiveAutomatonSystem(
-        ...     n=3, n_cells=20, random_state=0, until=2
-        ... ).prepare().simulate().get_values('cells.alive')
+        ...     n=3, n_cells=20, random_state=0).prepare().simulate(horizon=2).get_values('cells.alive')
         >>> bool((values[2] == values[0]).all())
         True
     """
+
+    _horizon = np.arange(11.0)
 
     _topics = ('lattice', 'cellular automaton', 'invertible', 'involution')
 
@@ -339,10 +356,11 @@ class InvolutiveAutomatonSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -351,10 +369,11 @@ class InvolutiveAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

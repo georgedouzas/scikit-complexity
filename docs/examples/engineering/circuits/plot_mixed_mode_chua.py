@@ -11,6 +11,7 @@ spike, over and over: a mixed-mode oscillation.
 # time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.engineering.circuits import MixedModeChuaSystem
@@ -29,7 +30,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, axes = plt.subplots(3, 1, figsize=(8, 6), sharex=True)
 for ax, c in zip(axes, [0.0, 0.00053, 0.00105], strict=True):
-    run = MixedModeChuaSystem(c=c).prepare().simulate(dt=0.25)
+    run = MixedModeChuaSystem(c=c).prepare().simulate(horizon=np.arange(801) * 0.25)
     ax.plot(run.times, run.get_values('circuit.x'), linewidth=0.8)
     ax.set_ylabel('x')
     ax.set_title(f'c = {c}', fontsize=10)

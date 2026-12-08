@@ -44,7 +44,7 @@ def test_hypergraph_random_walk_drift_follows_the_master_equation(backend):
 def test_hypergraph_random_walk_settles_on_the_hyperedge_weights():
     """Test that the probability keeps its sum and settles on the weights of the hyperedges of every node."""
     system = HypergraphRandomWalkSystem(random_state=0).prepare().system_
-    trajectory = system.simulate(until=60.0, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(61.0))
     probabilities = np.asarray(trajectory.get_values('nodes.p'))
     weights = np.asarray(system.elements[0].D)
     assert np.allclose(probabilities.sum(axis=1), 1.0, atol=1e-9)
@@ -54,7 +54,7 @@ def test_hypergraph_random_walk_settles_on_the_hyperedge_weights():
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_growing_simplicial_complex_attaches_one_triangle_per_step(backend):
     """Test that 50 steps from one triangle give 51 triangles along edges, each with its age in steps."""
-    trajectory = GrowingSimplicialComplexSystem(backend=backend, random_state=0).prepare().simulate(until=50)
+    trajectory = GrowingSimplicialComplexSystem(backend=backend, random_state=0).prepare().simulate(horizon=50)
     network = trajectory.get_network(-1)
     graph = network.get_graph()
     assert network.hyperedges.shape == (51, 3)

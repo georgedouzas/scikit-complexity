@@ -20,7 +20,7 @@ SYSTEM = 'highlife'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    HighlifeSystem(shape=(100, 100), density=0.3, random_state=0).prepare().simulate(until=200, observers=[observer])
+    HighlifeSystem(shape=(100, 100), density=0.3, random_state=0).prepare().simulate(observers=[observer], horizon=200)
 )
 
 # %%
@@ -31,13 +31,13 @@ trajectory = (
 # live cells rising in bursts as the copies multiply on the small torus, while the same pattern under Life's rule
 # `B3/S23` should settle into a few still lifes within about 25 generations.
 
-life = HighlifeSystem(shape=(100, 100), rule='B3/S23', density=0.3, random_state=0).prepare().simulate(until=200)
+life = HighlifeSystem(shape=(100, 100), rule='B3/S23', density=0.3, random_state=0).prepare().simulate(horizon=200)
 replicator = np.zeros((64, 64))
 replicator[30:35, 30:35] = [[0, 0, 1, 1, 1], [0, 1, 0, 0, 1], [1, 0, 0, 0, 1], [1, 0, 0, 1, 0], [1, 1, 1, 0, 0]]
 grown = {
     rule: HighlifeSystem(shape=(64, 64), rule=rule, initial=replicator, random_state=0)
     .prepare()
-    .simulate(until=90)
+    .simulate(horizon=90)
     .get_lattice('cells.alive')
     .sum(axis=(1, 2))
     for rule in ('B36/S23', 'B3/S23')

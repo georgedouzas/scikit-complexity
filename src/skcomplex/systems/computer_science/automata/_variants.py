@@ -225,6 +225,8 @@ class HighlifeSystem(BaseSystem):
     which gives it a small self-replicating pattern. Other members of the zoo are Seeds, `B2/S`, Day and Night,
     `B3678/S34678`, and Life without death, `B3/S012345678`. The system has the cells `cells.alive`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -244,17 +246,21 @@ class HighlifeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -286,6 +292,8 @@ class HighlifeSystem(BaseSystem):
         ((2,), ())
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('lattice', 'life', 'replicator')
 
     def __init__(
@@ -297,10 +305,11 @@ class HighlifeSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -309,10 +318,11 @@ class HighlifeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -351,6 +361,8 @@ class NoisyAutomataSystem(BaseSystem):
 
     The outputs are flipped with a small probability. The system has the cells `cells.alive`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         rule:
             The Wolfram number from 0 to 255.
@@ -370,17 +382,21 @@ class NoisyAutomataSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -402,10 +418,11 @@ class NoisyAutomataSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NoisyAutomataSystem
         >>> NoisyAutomataSystem(
-        ...     rule=184, n_cells=11, random_state=0, until=3
-        ... ).prepare().simulate().get_values('cells.alive').shape
+        ...     rule=184, n_cells=11, random_state=0).prepare().simulate(horizon=3).get_values('cells.alive').shape
         (4, 11)
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'elementary', 'noise', 'stochastic')
 
@@ -418,10 +435,11 @@ class NoisyAutomataSystem(BaseSystem):
         density: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -430,10 +448,11 @@ class NoisyAutomataSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -460,6 +479,8 @@ class DiffusionAutomatonSystem(BaseSystem):
     It starts from a square of ones. The total content is conserved on the torus, and the square spreads into a Gaussian
     bump. The system has the contents `cells.level`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the torus.
@@ -476,17 +497,21 @@ class DiffusionAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -511,6 +536,8 @@ class DiffusionAutomatonSystem(BaseSystem):
         16.0
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('lattice', 'diffusion', 'conservation')
 
     def __init__(
@@ -521,10 +548,11 @@ class DiffusionAutomatonSystem(BaseSystem):
         width: int = 10,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -533,10 +561,11 @@ class DiffusionAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -568,6 +597,8 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
     `x(n) + x(n + 1)` of Ceccherini-Silberstein and Coornaert (2023, Example 3.3.8), which this system lifts to the
     nonnegative integers. The system has the cells `cells.value`.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells of the ring.
@@ -578,17 +609,21 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -613,6 +648,8 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         1
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('lattice', 'integers', 'additive', 'pascal triangle')
 
     def __init__(
@@ -621,10 +658,11 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         n_cells: int = 101,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -633,10 +671,11 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

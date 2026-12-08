@@ -19,7 +19,7 @@ from skcomplex.systems.computer_science.automata import MorseSubshiftSystem
 SYSTEM = 'morse_subshift'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = MorseSubshiftSystem().prepare().simulate(until=12, observers=[observer])
+trajectory = MorseSubshiftSystem().prepare().simulate(observers=[observer], horizon=12)
 
 # %%
 # Factor complexity

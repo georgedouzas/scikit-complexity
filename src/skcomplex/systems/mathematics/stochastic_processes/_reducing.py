@@ -261,6 +261,8 @@ class SampleSpaceReducingSystem(BaseSystem):
 
     The system has the group `balls` of state `level`.
 
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
+
     Args:
         n_balls:
             The number of independent balls, all started at the top state.
@@ -277,17 +279,21 @@ class SampleSpaceReducingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -313,6 +319,8 @@ class SampleSpaceReducingSystem(BaseSystem):
         4
     """
 
+    _horizon = 100
+
     _topics = ('sample space reduction', 'agents', 'zipf', 'power law')
 
     def __init__(
@@ -323,10 +331,11 @@ class SampleSpaceReducingSystem(BaseSystem):
         lam: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -335,10 +344,11 @@ class SampleSpaceReducingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -366,6 +376,8 @@ class FragmentationSystem(BaseSystem):
     The total size is conserved, and every fragment ends at size 1. The system has the group `fragments` of state
     `length`.
 
+    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
+
     Args:
         size:
             The size of the initial object.
@@ -379,17 +391,21 @@ class FragmentationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -414,6 +430,8 @@ class FragmentationSystem(BaseSystem):
         1
     """
 
+    _horizon = 30
+
     _topics = ('fragmentation', 'agents', 'sample space reduction')
 
     def __init__(
@@ -423,10 +441,11 @@ class FragmentationSystem(BaseSystem):
         rate: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -435,10 +454,11 @@ class FragmentationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -469,6 +489,8 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
     balls sum to the state of their parent, the exponent is 2 whatever `mu`, the case of `FragmentationSystem`. The
     system has the group `balls` of state `level`.
 
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
+
     Args:
         n_cascades:
             The number of independent cascades, run together.
@@ -485,17 +507,21 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -521,6 +547,8 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         4
     """
 
+    _horizon = 100
+
     _topics = ('sample space reduction', 'agents', 'cascade', 'power law')
 
     def __init__(
@@ -531,10 +559,11 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         mu: float = 1.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -543,10 +572,11 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

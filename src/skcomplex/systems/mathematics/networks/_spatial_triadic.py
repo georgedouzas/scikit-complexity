@@ -257,6 +257,8 @@ class SpatialTriadicPercolationSystem(BaseSystem):
     `links.negatives` and `links.positives`, the numbers of negative and positive regulators of every link, on a network
     whose nodes hold their positions.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         side:
             The side of the square torus.
@@ -288,17 +290,21 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -320,11 +326,13 @@ class SpatialTriadicPercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SpatialTriadicPercolationSystem
-        >>> trajectory = SpatialTriadicPercolationSystem(side=1.0, random_state=0, until=2).prepare().simulate()
+        >>> trajectory = SpatialTriadicPercolationSystem(side=1.0, random_state=0).prepare().simulate(horizon=2)
         >>> giant = trajectory.get_values('nodes.active').mean(axis=1)
         >>> bool(giant[0] == 1.0 and giant[1] < 0.1)
         True
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
 
@@ -341,10 +349,11 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         p: float = 0.8,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (Observable('giant', group='nodes', variable='active'),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -353,10 +362,11 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

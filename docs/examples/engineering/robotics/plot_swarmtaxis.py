@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
 )
 system = SwarmtaxisSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(until=3000, dt=15, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 15.0)
 
 # %%
 # Drift towards the beacon

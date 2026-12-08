@@ -56,7 +56,7 @@ fern = (
     ChaosGameSystem(preset='barnsley', n_points=20000, random_state=0)
     .set_params(random_state=0)
     .prepare()
-    .simulate(dt=30)
+    .simulate(horizon=np.arange(2) * 30.0)
 )
 leaves = fern.get_values('points.p')[-1]
 fig, (boxes, plant) = plt.subplots(1, 2, figsize=(10, 4.5))

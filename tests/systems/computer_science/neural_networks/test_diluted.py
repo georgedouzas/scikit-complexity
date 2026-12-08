@@ -19,7 +19,7 @@ def _hopfield_map(m, connectivity, n_patterns, beta):
 
 def test_diluted_hopfield_reaches_the_annealed_fixed_point():
     """Test that the overlap settles at the fixed point of the annealed map of Bertin within 0.05."""
-    overlap = DilutedHopfieldSystem(random_state=0).prepare().simulate(until=20, dt=1).get_values('overlap')
+    overlap = DilutedHopfieldSystem(random_state=0).prepare().simulate(horizon=np.arange(21.0)).get_values('overlap')
     m = 0.3
     for _ in range(50):
         m = _hopfield_map(m, 50.0, 10, 0.06)

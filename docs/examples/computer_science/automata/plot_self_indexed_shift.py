@@ -41,7 +41,7 @@ for site in range(1, space.size_):
     parent, letter = np.argwhere(space.generator_table_[:site] == site)[0]
     products[:, site] = space.generator_table_[products[:, parent], letter]
 start = finite.prepare().system_.elements[0].value
-image = finite.prepare().simulate(until=1).get_values('cells.value')[-1]
+image = finite.prepare().simulate(horizon=1).get_values('cells.value')[-1]
 gaps = []
 for element in range(space.size_):
     inverse = int(np.flatnonzero(products[element] == 0)[0])
@@ -51,7 +51,7 @@ for element in range(space.size_):
         initial=start[products[inverse]],
         random_state=0,
     )
-    moved_image = moved.prepare().simulate(until=1).get_values('cells.value')[-1]
+    moved_image = moved.prepare().simulate(horizon=1).get_values('cells.value')[-1]
     gaps.append(int((moved_image != image[products[inverse]]).sum()))
 fig, (truncation, equivariance) = plt.subplots(1, 2, figsize=(10, 4))
 truncation.plot(trajectory.times, lost, 'o-')

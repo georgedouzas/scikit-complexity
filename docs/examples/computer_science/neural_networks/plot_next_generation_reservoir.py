@@ -72,13 +72,13 @@ def lorenz_samples(samples):
         interactions=[Interaction('lorenz', roles={'target': 'flow'}, laws=lorenz)],
         solver=ScipyODESolver(method='RK23', rtol=1e-3, atol=1e-6),
     )
-    run = flow.prepare().simulate(until=5.0 + STEP * (samples - 1), dt=STEP)
+    run = flow.prepare().simulate(horizon=np.arange(0.0, 5.0 + STEP * (samples - 1) + STEP / 2, STEP))
     return np.column_stack([run.get_values(f'flow.{name}') for name in VARIABLES])[-samples:]
 
 
 values = lorenz_samples(TRAINED + HORIZON + 1)
 trained = NextGenerationReservoirSystem(series=values[: TRAINED + 1])
-run = trained.prepare().simulate(until=HORIZON, dt=1)
+run = trained.prepare().simulate(horizon=np.arange(0.0, HORIZON + 1 / 2, 1))
 predicted = np.column_stack([run.get_values(f'reservoir.{name}') for name in VARIABLES])[1:]
 truth = values[TRAINED + 1 :]
 size = np.ptp(values, axis=0).max()

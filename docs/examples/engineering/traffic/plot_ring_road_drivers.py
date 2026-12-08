@@ -12,6 +12,7 @@ reaches the speed limit.
 # margin above and below it and draws the cars as large dots, which bunch together where a jam holds them.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
@@ -34,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = RingRoadDriversSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.prepare().simulate(until=300, dt=1, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(301.0))
 
 # %%
 # Jams keep the traffic slow
@@ -45,7 +46,7 @@ trajectory = system.prepare().simulate(until=300, dt=1, observers=[observer])
 
 fig, ax = plt.subplots(figsize=(7, 4.5))
 for n_cars in (10, 30, 60):
-    run = RingRoadDriversSystem(n_cars=n_cars, random_state=1).prepare().simulate(until=300, dt=1)
+    run = RingRoadDriversSystem(n_cars=n_cars, random_state=1).prepare().simulate(horizon=np.arange(301.0))
     speeds = [run.get_agents('drivers', frame).values['speed'].mean() for frame in range(len(run.times))]
     ax.plot(run.times, speeds, label=f'{n_cars} cars')
 ax.axhline(40.0, color='black', linestyle='--', linewidth=0.8, label='speed limit')

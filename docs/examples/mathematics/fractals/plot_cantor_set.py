@@ -32,7 +32,7 @@ blueprint = rrb.Blueprint(
 )
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CantorSetSystem().prepare().simulate(until=8, observers=[observer])
+trajectory = CantorSetSystem().prepare().simulate(observers=[observer], horizon=8)
 stack = np.zeros((490, 729, 3), dtype=np.uint8)
 for generation in range(7):
     for (start, _), (end, _) in trajectory.get_structure('cantor', generation).get_segments():

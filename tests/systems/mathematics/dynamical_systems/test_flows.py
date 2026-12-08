@@ -98,14 +98,14 @@ def test_rossler_runs_on_the_backend_it_is_given():
     system = RosslerSystem(backend=NumbaBackend()).prepare()
     assert isinstance(system.backend_, NumbaBackend)
     assert 'backend' in system.get_params()
-    numba = system.simulate(until=5.0).get_values('rossler.x')
-    assert numba == pytest.approx(RosslerSystem().prepare().simulate(until=5.0).get_values('rossler.x'), rel=1e-6)
+    numba = system.simulate(horizon=5.0).get_values('rossler.x')
+    assert numba == pytest.approx(RosslerSystem().prepare().simulate(horizon=5.0).get_values('rossler.x'), rel=1e-6)
 
 
 def test_lorenz_element_settles_on_a_fixed_point_below_the_first_bifurcation():
     """Test that the Lorenz flow with `rho < 1` decays to the origin."""
     system = System(elements=[LorenzElement('lorenz')], interactions=[LorenzInteraction('flow', rho=0.5)])
-    trajectory = system.prepare().simulate(until=30.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(31.0))
     final = [trajectory.get_values(f'lorenz.{name}')[-1] for name in 'xyz']
     np.testing.assert_allclose(final, 0.0, atol=1e-3)
 
@@ -113,7 +113,7 @@ def test_lorenz_element_settles_on_a_fixed_point_below_the_first_bifurcation():
 def test_lorenz_element_reaches_the_convection_fixed_point():
     """Test that the Lorenz flow with `1 < rho < 24.74` settles on `x = y = sqrt(beta (rho - 1))`, `z = rho - 1`."""
     system = System(elements=[LorenzElement('lorenz')], interactions=[LorenzInteraction('flow', rho=10.0)])
-    trajectory = system.prepare().simulate(until=60.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(61.0))
     beta = 8 / 3
     np.testing.assert_allclose(trajectory.get_values('lorenz.x')[-1], np.sqrt(beta * 9.0), rtol=1e-3)
     np.testing.assert_allclose(trajectory.get_values('lorenz.z')[-1], 9.0, rtol=1e-3)
@@ -123,7 +123,7 @@ def test_lorenz_element_reaches_the_convection_fixed_point():
 def test_identical_rossler_copies_synchronize_with_strong_coupling(k, synchronized):
     """Test that identical Rössler copies coupled strongly through their second coordinate synchronize completely."""
     system = RosslerSystem(n_oscillators=2, k=k, mismatch=0.0, random_state=0, solver=ScipyODESolver(rtol=1e-8))
-    trajectory = system.prepare().simulate(until=80.0, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(161) * 0.5)
     first, second = (np.asarray(trajectory.get_values(name), dtype=float) for name in ('rossler_0.x', 'rossler_1.x'))
     assert (np.abs(first - second)[-20:].max() < 1e-4) == synchronized
 

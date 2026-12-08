@@ -200,6 +200,8 @@ class ElementaryAutomatonSystem(BaseSystem):
 
     By default it starts from a single live cell. The system has the cells `cells.alive`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         rule:
             The Wolfram number from 0 to 255.
@@ -216,17 +218,21 @@ class ElementaryAutomatonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -248,10 +254,12 @@ class ElementaryAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> trajectory = ElementaryAutomatonSystem(rule=90, n_cells=7, until=2).prepare().simulate()
+        >>> trajectory = ElementaryAutomatonSystem(rule=90, n_cells=7).prepare().simulate(horizon=2)
         >>> trajectory.get_values('cells.alive')[-1].astype(int).tolist()
         [0, 1, 0, 0, 0, 1, 0]
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'elementary', 'chaos')
 
@@ -263,10 +271,11 @@ class ElementaryAutomatonSystem(BaseSystem):
         initial: Sequence[float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -275,10 +284,11 @@ class ElementaryAutomatonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -305,6 +315,8 @@ class GameOfLifeSystem(BaseSystem):
 
     The system has the cells `cells.alive`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -327,17 +339,21 @@ class GameOfLifeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -360,10 +376,11 @@ class GameOfLifeSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
         >>> GameOfLifeSystem(
-        ...     shape=(20, 30), random_state=0, until=1
-        ... ).prepare().simulate().get_lattice('cells.alive').shape
+        ...     shape=(20, 30), random_state=0).prepare().simulate(horizon=1).get_lattice('cells.alive').shape
         (2, 20, 30)
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'life', 'emergence')
 
@@ -377,10 +394,11 @@ class GameOfLifeSystem(BaseSystem):
         survive: Sequence[int] = (2, 3),
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -389,10 +407,11 @@ class GameOfLifeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -428,6 +447,8 @@ class LangtonsAntSystem(BaseSystem):
     hold frozensets of the row and column of every black cell, so memory grows with the black cells and not with a
     lattice. A step changes the cell of the ant alone, so long runs stay fast.
 
+    `simulate()` runs to time 11000 in frames 100 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the torus, or `None` for the unbounded plane.
@@ -450,17 +471,21 @@ class LangtonsAntSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -485,14 +510,17 @@ class LangtonsAntSystem(BaseSystem):
         - Langton 1986
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.computer_science.automata import LangtonsAntSystem
-        >>> trajectory = LangtonsAntSystem(shape=(9, 9), until=2, dt=1).prepare().simulate()
+        >>> trajectory = LangtonsAntSystem(shape=(9, 9)).prepare().simulate(horizon=np.arange(3.0))
         >>> trajectory.get_values('ant.column').ravel().tolist()
         [4, 5, 5]
-        >>> plane = LangtonsAntSystem(shape=None, until=2, dt=1).prepare().simulate()
+        >>> plane = LangtonsAntSystem(shape=None).prepare().simulate(horizon=np.arange(3.0))
         >>> sorted(plane.get_values('ant.colors')[-1, 0])
         [(0, 0), (0, 1)]
     """
+
+    _horizon = np.arange(111) * 100.0
 
     _topics = ('lattice', 'ant', 'emergence')
 
@@ -505,10 +533,11 @@ class LangtonsAntSystem(BaseSystem):
         heading: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 11000,
-        dt: float | None = 100,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -517,10 +546,11 @@ class LangtonsAntSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

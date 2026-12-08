@@ -20,7 +20,9 @@ SYSTEM = 'diffusion_automaton'
 R = 0.1
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DiffusionAutomatonSystem(shape=(80, 80), r=R, width=10).prepare().simulate(until=200, observers=[observer])
+trajectory = (
+    DiffusionAutomatonSystem(shape=(80, 80), r=R, width=10).prepare().simulate(observers=[observer], horizon=200)
+)
 
 # %%
 # Spreading and conservation

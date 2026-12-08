@@ -19,7 +19,7 @@ def _graph(trajectory: TrajectoryResult, frame: int) -> nx.Graph:
 
 def test_davidsen_ebel_bornholdt_settles_at_the_mean_degree_of_its_turnover_with_high_clustering():
     """Test that the steady mean degree is `1 + 1 / gamma` and that triadic closure keeps the clustering high."""
-    trajectory = DavidsenEbelBornholdtSystem(n_nodes=200, turnover=0.2, random_state=0).prepare().simulate(until=8000)
+    trajectory = DavidsenEbelBornholdtSystem(n_nodes=200, turnover=0.2, random_state=0).prepare().simulate(horizon=8000)
     graphs = [_graph(trajectory, frame) for frame in range(2000, 8001, 100)]
     degrees = [2 * graph.number_of_edges() / graph.number_of_nodes() for graph in graphs]
     assert {graph.number_of_nodes() for graph in graphs} == {200}

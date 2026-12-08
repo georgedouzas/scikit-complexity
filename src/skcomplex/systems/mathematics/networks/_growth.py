@@ -177,6 +177,8 @@ class BarabasiAlbertSystem(BaseSystem):
     node are drawn uniformly among the nodes present, the Model A of Barabási (2016), and the degrees fall
     exponentially. Uniform attachment reads neither `offset` nor the fitness.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         edges:
             The number of edges of every new node.
@@ -199,17 +201,21 @@ class BarabasiAlbertSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -239,10 +245,12 @@ class BarabasiAlbertSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> trajectory = BarabasiAlbertSystem(random_state=0, until=10).prepare().simulate()
+        >>> trajectory = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=10)
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
+
+    _horizon = 300
 
     _topics = ('network', 'growth', 'preferential attachment', 'scale-free')
 
@@ -301,10 +309,11 @@ class BarabasiAlbertSystem(BaseSystem):
         attachment: str = 'preferential',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -313,10 +322,11 @@ class BarabasiAlbertSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -400,6 +410,8 @@ class HolmeKimSystem(BaseSystem):
     `seed_nodes + t` nodes, and by default `simulate` runs 300 steps, so it ends with `seed_nodes + 300` nodes. The
     system has the groups `nodes` and `links` and the arrival `growth`.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         edges:
             The number of edges of every new node.
@@ -416,17 +428,21 @@ class HolmeKimSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -452,6 +468,8 @@ class HolmeKimSystem(BaseSystem):
         'VertexElement'
     """
 
+    _horizon = 300
+
     _topics = ('network', 'growth', 'preferential attachment', 'clustering', 'triad formation')
 
     def __init__(
@@ -462,10 +480,11 @@ class HolmeKimSystem(BaseSystem):
         seed_nodes: int = 4,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -474,10 +493,11 @@ class HolmeKimSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -511,6 +531,8 @@ class VertexCopyingSystem(BaseSystem):
     the network holds `seed_nodes + t` nodes, and by default `simulate` runs 300 steps, so it ends with
     `seed_nodes + 300` nodes. The system has the groups `nodes` and `links` and the arrival `growth`.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         edges:
             The number of edges of every new node.
@@ -527,17 +549,21 @@ class VertexCopyingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -564,6 +590,8 @@ class VertexCopyingSystem(BaseSystem):
         0.3
     """
 
+    _horizon = 300
+
     _topics = ('network', 'growth', 'copying', 'scale-free')
 
     def __init__(
@@ -574,10 +602,11 @@ class VertexCopyingSystem(BaseSystem):
         seed_nodes: int = 4,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -586,10 +615,11 @@ class VertexCopyingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -639,6 +669,8 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
     per step, and by default `simulate` runs 297 steps, so with two edges it ends with 300 nodes. The system has the
     groups `nodes` and `links`, the arrival `growth`, and the states `nodes.angle`, `nodes.age`, and `nodes.degree`.
 
+    `simulate()` runs to time 297 by default, in frames at the default spacing of its form.
+
     Args:
         edges:
             The number of edges of every new node, and one less than the nodes of the complete seed network.
@@ -655,17 +687,21 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -691,10 +727,12 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import PopularitySimilarityNetworkSystem
-        >>> trajectory = PopularitySimilarityNetworkSystem(random_state=0, until=10).prepare().simulate()
+        >>> trajectory = PopularitySimilarityNetworkSystem(random_state=0).prepare().simulate(horizon=10)
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
+
+    _horizon = 297
 
     _topics = ('network', 'growth', 'hyperbolic', 'popularity-similarity', 'scale-free', 'clustering')
 
@@ -706,10 +744,11 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         temperature: float = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 297,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -718,10 +757,11 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -817,6 +857,8 @@ class GraphletArrivalSystem(BaseSystem):
     nodes, and by default `simulate` runs 300 steps, so it ends with 602 nodes. The system has the groups `nodes` and
     `links` and the arrivals `growth` and `graphlet`.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         alpha:
             The probability that the graphlet attaches by a peripheral node.
@@ -827,17 +869,21 @@ class GraphletArrivalSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -859,10 +905,12 @@ class GraphletArrivalSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GraphletArrivalSystem
-        >>> trajectory = GraphletArrivalSystem(random_state=0, until=10).prepare().simulate()
+        >>> trajectory = GraphletArrivalSystem(random_state=0).prepare().simulate(horizon=10)
         >>> int(trajectory.get_network(-1).nodes.size), int(trajectory.get_network(-1).sources.size)
         (22, 21)
     """
+
+    _horizon = 300
 
     _topics = ('network', 'growth', 'graphlet', 'preferential attachment', 'tree')
 
@@ -872,10 +920,11 @@ class GraphletArrivalSystem(BaseSystem):
         alpha: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -884,10 +933,11 @@ class GraphletArrivalSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
