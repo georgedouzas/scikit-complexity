@@ -484,10 +484,35 @@ phase. The second series copies the first with a lag of one, so 1.0 bit flows fr
   market crashes, a climate shifts, or a seizure starts.
 - `information` measures structure and information flow by its `kind`, such as `'mutual'` and `'transfer'`, as
   in Lindgren's information theory of complex systems.
+- The setting `conditions` of `'transfer'` names series whose past the transfer entropy also conditions on, the
+  conditional transfer entropy of Jensen. A flow that a common driver or an intermediate series explains then drops
+  to zero, while a direct link keeps its value.
 - `entropy` gives the Shannon, block, rate, excess, permutation, and Lempel-Ziv entropies by its `kind`. Its
   setting `symbols` turns real series into symbols first: bins of equal width, equally populated bins, or ordinal
   patterns. Ordinal patterns are coded by the lexicographic rank of their permutation with `ordpy`, with a delay and of
   any length. The Lempel-Ziv parsing comes from `antropy`.
+
+Two series that follow a common driver one step late seem to pass information to each other, until the driver is
+named as a condition.
+
+```python continuation
+import math
+
+rng = np.random.default_rng(3)
+z = np.zeros(5000)
+for t in range(1, 5000):
+    z[t] = 0.9 * z[t - 1] + rng.standard_normal()
+lagged = np.concatenate([[0.0], z[:-1]])
+followers = np.column_stack([lagged + 0.5 * rng.standard_normal(5000) for _ in range(2)])
+driven = np.column_stack([followers, z])
+settings = {'kind': 'transfer', 'variables': ['x', 'y', 'z'], 'base': math.e}
+plain = information(driven, kind_params={'method': 'knn'}, **settings).information[0, 1]
+direct = information(driven, kind_params={'method': 'knn', 'conditions': ['z']}, **settings).information[0, 1]
+round(plain, 2), bool(abs(direct) < 0.01)
+```
+
+About 0.04 nats seem to flow from `x` to `y`, since the past of `x` tells about the driver that `y` follows. Once the
+past of `z` is a condition, the flow is within 0.01 of zero, the error of the nearest-neighbour estimate on 5000 samples.
 
 ## Space and networks
 

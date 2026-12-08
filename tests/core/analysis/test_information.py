@@ -78,6 +78,18 @@ def _coupled_rossler(coupling: float, samples: int) -> tuple[np.ndarray, np.ndar
     return solution.y[0], solution.y[3]
 
 
+def _common_driver(samples: int = SAMPLES) -> np.ndarray:
+    """Return `x`, `y`, and their common driver `z`, an autoregression that `x` and `y` each follow one step late."""
+    rng = np.random.default_rng(8)
+    z = np.zeros(samples)
+    for t in range(1, samples):
+        z[t] = 0.9 * z[t - 1] + rng.standard_normal()
+    lagged = np.concatenate([[0.0], z[:-1]])
+    x = lagged + 0.5 * rng.standard_normal(samples)
+    y = lagged + 0.5 * rng.standard_normal(samples)
+    return np.column_stack([x, y, z])
+
+
 def test_periodic_sequence():
     """Test that the repeated sequence 0011 has its correlation information at length 3."""
     sequence = [0, 0, 1, 1] * 500
@@ -311,3 +323,66 @@ def test_information_mutual_unknown_method():
     """Test that an unknown method of the mutual information names the three methods."""
     with pytest.raises(AnalysisError, match='plugin, gaussian, knn'):
         information([0, 1, 0, 1], kind='mutual', kind_params={'method': 'binning'})
+
+
+def test_information_transfer_conditions_explain_common_driver():
+    """Test that conditioning on a common driver removes the transfer entropy it causes between its followers."""
+    data = _common_driver()
+    settings = {'kind': 'transfer', 'variables': ['x', 'y', 'z'], 'base': math.e}
+    plain = information(data, kind_params={'method': 'knn', 'n_neighbors': 8}, **settings)
+    conditioned = information(data, kind_params={'method': 'knn', 'n_neighbors': 8, 'conditions': ['z']}, **settings)
+    assert plain.information[0, 1] > 0.02
+    assert conditioned.information[0, 1] == pytest.approx(0.0, abs=0.005)
+
+
+def test_information_transfer_conditions_keep_direct_link():
+    """Test that conditioning on an independent series keeps the Granger value of a direct link."""
+    rng = np.random.default_rng(9)
+    x, z, noise = rng.standard_normal((3, SAMPLES))
+    y = np.zeros(SAMPLES)
+    for t in range(1, SAMPLES):
+        y[t] = 0.5 * y[t - 1] + 0.4 * x[t - 1] + noise[t]
+    conditioned = information(
+        np.column_stack([x, y, z]),
+        kind='transfer',
+        kind_params={'method': 'knn', 'conditions': ['z']},
+        variables=['x', 'y', 'z'],
+        base=math.e,
+    )
+    assert conditioned.information[0, 1] == pytest.approx(0.5 * math.log(1.16), abs=0.02)
+
+
+def test_information_transfer_conditions_explain_common_driver_of_symbols():
+    """Test that plug-in counts conditioned on a persistent driving bit remove the transfer between its noisy copies."""
+    rng = np.random.default_rng(10)
+    z = np.zeros(SAMPLES, dtype=int)
+    for t in range(1, SAMPLES):
+        z[t] = z[t - 1] if rng.random() < 0.9 else 1 - z[t - 1]
+    lagged = np.concatenate([[0], z[:-1]])
+    x = np.where(rng.random(SAMPLES) < 0.1, 1 - lagged, lagged)
+    y = np.where(rng.random(SAMPLES) < 0.1, 1 - lagged, lagged)
+    data = np.column_stack([x, y, z])
+    plain = _information('transfer', data)
+    conditioned = information(data, kind='transfer', kind_params={'conditions': ['2']}).information
+    assert plain[0, 1] > 0.02
+    assert conditioned[0, 1] == pytest.approx(0.0, abs=0.005)
+    assert np.isnan(conditioned[2, :]).all()
+    assert np.isnan(conditioned[:, 2]).all()
+    assert not np.isnan(conditioned[0, 1])
+
+
+def test_information_transfer_conditions_none_is_plain():
+    """Test that `conditions=None` gives the plain transfer entropy."""
+    data = _bits(11, 3)
+    data[:, 1] = np.roll(data[:, 0], 1)
+    plain = _information('transfer', data)
+    assert np.array_equal(_information('transfer', data, conditions=None), plain, equal_nan=True)
+    assert np.array_equal(_information('transfer', data, conditions=[]), plain, equal_nan=True)
+
+
+def test_information_transfer_unknown_condition():
+    """Test that a condition that is no label raises an error naming `conditions` and the labels."""
+    with pytest.raises(AnalysisError, match=r"conditions.*'0', '1'"):
+        information(_bits(12, 2), kind='transfer', kind_params={'conditions': ['z']})
+    with pytest.raises(AnalysisError, match='conditions'):
+        information(_bits(12, 2), kind='transfer', kind_params={'conditions': [0]})
