@@ -11,6 +11,7 @@ billion cells within weeks.
 # the default blueprint, whose primary view is the time series of the cells, the cytokines, and the siRNA.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,7 @@ SYSTEM = 'sirna_tgf_beta'
 
 system = SirnaTGFBetaSystem().prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(dt=1.0, observers=[observer], until=200)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201.0))
 
 # %%
 # Immune escape and its reversal
@@ -38,7 +39,7 @@ arms = {
 }
 fig, (tumour, cytokine) = plt.subplots(1, 2, figsize=(10, 4))
 for name, arm in arms.items():
-    trajectory = arm.set_params(solver=solver).prepare().simulate(dt=1.0, until=200)
+    trajectory = arm.set_params(solver=solver).prepare().simulate(horizon=np.arange(201.0))
     tumour.semilogy(trajectory.times, trajectory.get_values('site.A').clip(1.0), label=name)
     cytokine.semilogy(trajectory.times, trajectory.get_values('site.C2').clip(1e-3), label=name)
 tumour.set_xlabel('time (days)')

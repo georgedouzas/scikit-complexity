@@ -21,7 +21,9 @@ from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
 SYSTEM = 'off_lattice_tumour_growth'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=24)
-trajectory = OffLatticeTumourGrowthSystem(random_state=0, until=480, dt=24).prepare().simulate(observers=[observer])
+trajectory = (
+    OffLatticeTumourGrowthSystem(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(21) * 24.0)
+)
 
 # %%
 # Tumour area and the tissue at the end
@@ -54,7 +56,9 @@ plt.show()
 # short ages.
 
 small = {'side': 8.0, 'tau': 4.0}
-truth = OffLatticeTumourGrowthSystem(**small, g_age2=5.0, random_state=1).prepare().simulate(until=288, dt=24)
+truth = (
+    OffLatticeTumourGrowthSystem(**small, g_age2=5.0, random_state=1).prepare().simulate(horizon=np.arange(13) * 24.0)
+)
 times = np.arange(0.0, 289.0, 48.0)
 data = {'tumour_area': (times, np.interp(times, truth.times, truth.get_values('tumour_area')))}
 posterior = calibrate(
@@ -63,7 +67,6 @@ posterior = calibrate(
     {'g_age2': (2.0, 24.0)},
     method='abc_smc',
     method_params={'n_samples': 30, 'max_simulations': 150},
-    dt=24,
     random_state=0,
 )
 fig, ax = plt.subplots(figsize=(6, 4))

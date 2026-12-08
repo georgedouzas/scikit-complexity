@@ -304,6 +304,8 @@ class WilsonCowanSystem(BaseSystem):
     With the published couplings, a moderate excitatory input `P = 1.25` gives a limit cycle of population activity, and
     no input lets the activity decay to rest. The system has the activities `cortex.E` and `cortex.I`.
 
+    `simulate()` runs to time 100 in frames 0.2 apart by default.
+
     Args:
         E:
             The initial excitatory activity.
@@ -359,17 +361,21 @@ class WilsonCowanSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -395,6 +401,8 @@ class WilsonCowanSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(501) * 0.2
+
     _topics = ('neural mass', 'oscillations', 'excitation-inhibition')
 
     def __init__(
@@ -418,10 +426,11 @@ class WilsonCowanSystem(BaseSystem):
         r_i: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -430,10 +439,11 @@ class WilsonCowanSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -544,6 +554,8 @@ class ThetaNeuronsSystem(BaseSystem):
     reduces the network exactly to one complex equation. Strong excitatory coupling switches the network from a quiet
     state to collective firing. The system has the phases `neurons.theta` as its only state.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         n_neurons:
             The number of neurons.
@@ -566,17 +578,21 @@ class ThetaNeuronsSystem(BaseSystem):
         random_state:
             The seed or generator of the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -603,6 +619,8 @@ class ThetaNeuronsSystem(BaseSystem):
         20
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('neuron', 'phase oscillators', 'mean field', 'network')
 
     def __init__(
@@ -615,10 +633,11 @@ class ThetaNeuronsSystem(BaseSystem):
         n: int = 2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -627,10 +646,11 @@ class ThetaNeuronsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -679,6 +699,8 @@ class WinnersTakeAllSystem(BaseSystem):
     winners-take-all network of Gros (2015, section 10.4), with reservoir variables and clique encoding, is a different
     model. The system has the activities `unit_<i>.x`.
 
+    `simulate()` runs to time 40 in frames 0.2 apart by default.
+
     Args:
         inputs:
             The input of every unit.
@@ -698,17 +720,21 @@ class WinnersTakeAllSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -734,6 +760,8 @@ class WinnersTakeAllSystem(BaseSystem):
         ['growth_unit_0', 'growth_unit_1', 'inhibition']
     """
 
+    _horizon = np.arange(201) * 0.2
+
     _topics = ('neural network', 'competition', 'winner-take-all')
 
     def __init__(
@@ -745,10 +773,11 @@ class WinnersTakeAllSystem(BaseSystem):
         x: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -757,10 +786,11 @@ class WinnersTakeAllSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -797,6 +827,8 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
     rate approaches `mu` as gain and threshold adapt. The system has the potential `neuron.x`, the gain `neuron.a`, and
     the threshold `neuron.b`.
 
+    `simulate()` runs to time 400 in frames 1 apart by default.
+
     Args:
         mu:
             The target mean firing rate.
@@ -825,17 +857,21 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -862,6 +898,8 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         0.1
     """
 
+    _horizon = np.arange(401.0)
+
     _topics = ('neuron', 'homeostasis', 'adaptation', 'information')
 
     def __init__(
@@ -876,10 +914,11 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         Gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 400.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -888,10 +927,11 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -21,7 +21,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     AdaptiveClimbingSystem(n_individuals=10, u=0.1, length=20, landscape_seed=0, random_state=0)
     .prepare()
-    .simulate(dt=1, observers=[observer])
+    .simulate(observers=[observer])
 )
 
 # %%
@@ -39,11 +39,9 @@ for seed in range(8):
             length=20,
             landscape_seed=seed,
             random_state=seed,
-            until=200,
-            dt=1,
         )
         .prepare()
-        .simulate()
+        .simulate(horizon=np.arange(201.0))
     )
     best.append(
         [trajectory.get_agents('population', frame).values['fitness'].max() for frame in range(len(trajectory.times))],

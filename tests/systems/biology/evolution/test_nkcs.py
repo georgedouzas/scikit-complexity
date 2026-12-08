@@ -10,7 +10,7 @@ def _late_moves(k: int, seed: int) -> float:
         .prepare()
         .system_.set_params(random_state=seed)
         .prepare()
-        .simulate(until=300)
+        .simulate(horizon=300)
     )
     agents = trajectory
     return float(sum(agents.get_agents('species', frame).values['moves'].sum() for frame in range(200, 301)))

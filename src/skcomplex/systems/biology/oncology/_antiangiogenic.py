@@ -87,6 +87,8 @@ class HahnfeldtSystem(BaseSystem):
     Volumes are in mm³, time in days, and the inhibitor in mg/kg. The system has the volumes `tumour.A` and `tumour.Vb`
     and the inhibitor `tumour.U`.
 
+    `simulate()` runs to time 30 in frames 0.1 apart by default.
+
     Args:
         A:
             The initial tumour volume.
@@ -130,17 +132,21 @@ class HahnfeldtSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -166,6 +172,8 @@ class HahnfeldtSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(301) * 0.1
+
     _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'Gompertz', 'dosing')
 
     def __init__(
@@ -185,10 +193,11 @@ class HahnfeldtSystem(BaseSystem):
         start: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -197,10 +206,11 @@ class HahnfeldtSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -278,6 +288,8 @@ class VascularCorePeripherySystem(DynamicalSystem):
     the inhibitor in mg/kg. The system has the radius `tumour.Ar`, the cells `tumour.Ac`, `tumour.Ap`, and `tumour.An`,
     the vascular volumes `tumour.Vbc` and `tumour.Vbp`, and the inhibitor `tumour.U`.
 
+    `simulate()` runs to time 60 in frames 0.2 apart by default.
+
     Args:
         Vx:
             The vascular density of the surrounding tissue.
@@ -306,17 +318,21 @@ class VascularCorePeripherySystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -342,6 +358,8 @@ class VascularCorePeripherySystem(DynamicalSystem):
         0.0
     """
 
+    _horizon = np.arange(301) * 0.2
+
     _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'necrosis', 'dosing')
 
     def __init__(
@@ -356,10 +374,11 @@ class VascularCorePeripherySystem(DynamicalSystem):
         start: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = VASCULAR_CORE_PERIPHERY_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -369,10 +388,11 @@ class VascularCorePeripherySystem(DynamicalSystem):
             element='tumour',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

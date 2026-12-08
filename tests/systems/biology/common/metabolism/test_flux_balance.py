@@ -12,7 +12,7 @@ from skcomplex.systems.biology.systems_biology import FluxBalanceSystem, Metabol
 def _get_growth(network, **values):
     """Return the greatest weighted flux of a network whose cell starts with some values replaced."""
     cell = Element(network.cell, values=network.get_values() | values)
-    trajectory = System(elements=[cell], interactions=[network]).prepare().simulate(until=0.0)
+    trajectory = System(elements=[cell], interactions=[network]).prepare().simulate(horizon=0.0)
     return -float(trajectory.get_values(f'{network.cell}.objective_0')[0])
 
 
@@ -40,7 +40,7 @@ def test_network_without_an_objective_holds_its_balances_and_bounds():
     reactions = {'in': ({'A': 1.0}, 2.0, 2.0, ''), 'use': ({'A': -1.0}, 0.0, 1000.0, '')}
     network = FluxBalanceInteraction('fba', cell='cell', reactions=reactions)
     cell = Element('cell', values=network.get_values())
-    trajectory = System(elements=[cell], interactions=[network]).prepare().simulate(until=0.0)
+    trajectory = System(elements=[cell], interactions=[network]).prepare().simulate(horizon=0.0)
     assert float(trajectory.get_values('cell.v_use')[0]) == pytest.approx(2.0)
 
 
@@ -55,7 +55,7 @@ def test_parsimonious_network_takes_the_smallest_total_flux_at_its_optimum():
     }
     network = FluxBalanceInteraction('fba', reactions=reactions, objective={'grow': 1.0}, parsimonious=True)
     cell = Element('cell', values=network.get_values())
-    trajectory = System(elements=[cell], interactions=[network]).prepare().simulate(until=0.0)
+    trajectory = System(elements=[cell], interactions=[network]).prepare().simulate(horizon=0.0)
     assert float(trajectory.get_values('cell.v_short')[0]) == pytest.approx(4.0)
     assert float(trajectory.get_values('cell.v_first')[0]) == pytest.approx(0.0)
     assert float(trajectory.get_values('cell.objective_1')[0]) == pytest.approx(12.0)
@@ -63,9 +63,9 @@ def test_parsimonious_network_takes_the_smallest_total_flux_at_its_optimum():
 
 def test_network_keeps_its_reference_values():
     """Test the toy and core networks against the values recorded before they moved to declared states."""
-    trajectory = FluxBalanceSystem().prepare().simulate(until=0.0)
+    trajectory = FluxBalanceSystem().prepare().simulate(horizon=0.0)
     assert float(trajectory.get_values('cell.v_vbio')[0]) == pytest.approx(50.0, rel=1e-9)
-    knocked = MetabolicPerturbationsSystem(genes=('b4025',)).prepare().simulate(until=0.0)
+    knocked = MetabolicPerturbationsSystem(genes=('b4025',)).prepare().simulate(horizon=0.0)
     assert -float(knocked.get_values('cell.objective_0')[0]) == pytest.approx(0.8631595522084183, rel=1e-9)
 
 

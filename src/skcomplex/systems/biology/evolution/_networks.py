@@ -420,6 +420,8 @@ class SoleManrubiaSystem(BaseSystem):
     fields `species.h` and ages `species.age` of the variable group `species` and the couplings `couplings.w` of the
     variable group `couplings` on the edges.
 
+    `simulate()` runs to time 300 in frames 1 apart by default.
+
     Args:
         n_species:
             The number of species.
@@ -436,17 +438,21 @@ class SoleManrubiaSystem(BaseSystem):
         random_state:
             The seed or the generator of the network and of the initial couplings.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -473,6 +479,8 @@ class SoleManrubiaSystem(BaseSystem):
         ['species', 'couplings']
     """
 
+    _horizon = np.arange(301.0)
+
     _topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
 
     def __init__(
@@ -483,10 +491,11 @@ class SoleManrubiaSystem(BaseSystem):
         noise: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -495,10 +504,11 @@ class SoleManrubiaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -555,6 +565,8 @@ class JainKrishnaSystem(BaseSystem):
     system has the populations `species.x` of the variable group `species` on the nodes and the variable group `links`
     on the edges, where an edge from `i` to `j` means that `j` catalyses `i`.
 
+    `simulate()` runs to time 1500 in frames 5 apart by default.
+
     Args:
         n_species:
             The number of species.
@@ -574,17 +586,21 @@ class JainKrishnaSystem(BaseSystem):
         random_state:
             The seed or the generator of the initial network.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -611,6 +627,8 @@ class JainKrishnaSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(301) * 5.0
+
     _topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
 
     def __init__(
@@ -622,10 +640,11 @@ class JainKrishnaSystem(BaseSystem):
         period: int = 10,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1500,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -634,10 +653,11 @@ class JainKrishnaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -684,6 +704,8 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
     the emergence of cooperation, and diversity grows until a keystone species is lost. The system has the populations
     `x` and the rows `links` of the interaction matrix of the group `species`.
 
+    `simulate()` runs to time 400 by default, in frames at the default spacing of its form.
+
     Args:
         n_species:
             The number of species.
@@ -700,17 +722,21 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         random_state:
             The seed or the generator of the initial matrix.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -736,6 +762,8 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         10
     """
 
+    _horizon = 400
+
     _topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
 
     def __init__(
@@ -746,10 +774,11 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         duration: float = 20.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 400,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -758,10 +787,11 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

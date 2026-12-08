@@ -27,7 +27,7 @@ trajectory = BooleanRepressilatorSystem(x=(1, 0, 0)).prepare().simulate(observer
 
 fig, axes = plt.subplots(3, 1, figsize=(8, 5), sharex=True)
 for ax, delay in zip(axes, (0, 1, 2), strict=False):
-    trajectory = BooleanRepressilatorSystem(x=(1, 0, 0), delay=delay, until=48).prepare().simulate()
+    trajectory = BooleanRepressilatorSystem(x=(1, 0, 0), delay=delay).prepare().simulate(horizon=48)
     for offset, name in enumerate(('LacI', 'TetR', 'cI')):
         ax.step(trajectory.times, trajectory.get_values(f'{name}.x') + 1.5 * offset, where='post', label=name)
     ax.set_yticks([0.5, 2.0, 3.5], ['LacI', 'TetR', 'cI'])

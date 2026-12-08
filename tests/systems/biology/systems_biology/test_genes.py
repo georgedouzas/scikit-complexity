@@ -25,7 +25,7 @@ def test_repressilator_oscillates_as_equations_and_jumps():
     periods = []
     for mode in ('rate', 'jump'):
         system = RepressilatorSystem(mode=mode).prepare().system_
-        trajectory = system.set_params(random_state=1).prepare().simulate(dt=0.5, until=250)
+        trajectory = system.set_params(random_state=1).prepare().simulate(horizon=np.arange(501) * 0.5)
         protein = trajectory.get_values('gene_0.p')[trajectory.times > 50]
         assert protein.max() > 3 * max(protein.min(), 1.0)
         periods.append(_autocorrelation_period(protein, 0.5))
@@ -37,7 +37,7 @@ def test_toggle_switch_remembers_its_initial_state():
     """Test that the toggle switch settles to opposite states from opposite initial conditions."""
     finals = []
     for proteins in ((60.0, 0.0), (0.0, 60.0)):
-        state = ToggleSwitchSystem(proteins=proteins).prepare().simulate(dt=1.0, until=100)
+        state = ToggleSwitchSystem(proteins=proteins).prepare().simulate(horizon=np.arange(101.0))
         finals.append((state.get_values('gene_0.p')[-1], state.get_values('gene_1.p')[-1]))
     (first_high, first_low), (second_low, second_high) = finals
     assert first_high > 10 * first_low
@@ -48,7 +48,9 @@ def test_negative_autoregulation_is_bursty():
     """Test that bursts make the protein noise super-Poissonian and that feedback lowers the mean."""
     statistics = []
     for K in (10.0, 1e9):
-        trajectory = NegativeAutoregulationSystem(K=K).set_params(random_state=0).prepare().simulate(dt=1.0, until=400)
+        trajectory = (
+            NegativeAutoregulationSystem(K=K).set_params(random_state=0).prepare().simulate(horizon=np.arange(401.0))
+        )
         protein = trajectory.get_values('gene.p')[trajectory.times > 100]
         statistics.append((protein.mean(), protein.var() / protein.mean()))
     (regulated_mean, regulated_fano), (free_mean, free_fano) = statistics

@@ -28,7 +28,7 @@ network, cell = system.interactions[0], system.elements[0]
 fixed = {f'{bound}_{name}': result.fluxes[name] for name in TRUE for bound in ('lower', 'upper')}
 estimated = System(elements=[type(cell)(cell.label, values=network.get_values() | fixed)], interactions=[network])
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='tca/graph')
-estimated.prepare().simulate(until=0.0, observers=[observer])
+estimated.prepare().simulate(observers=[observer], horizon=0.0)
 
 # %%
 # Estimated fluxes against the true ones

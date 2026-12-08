@@ -13,7 +13,7 @@ def test_aliev_panfilov_sustains_a_spiral():
         .prepare()
         .system_.set_params(solver=RungeKuttaSolver(dt=0.05))
         .prepare()
-        .simulate(until=400, dt=50.0)
+        .simulate(horizon=np.arange(9) * 50.0)
     )
     excited = (trajectory.get_values('tissue.u') > 0.5).mean(axis=1)
     assert np.all(excited[1:] > 0.05)
@@ -22,7 +22,9 @@ def test_aliev_panfilov_sustains_a_spiral():
 def test_barkley_sustains_its_spiral_and_breaks_up_in_the_chaotic_regime():
     """Test that the stripes of Barkley's medium keep it active, as a rotating spiral or as spatiotemporal chaos."""
     solver = RungeKuttaSolver(dt=0.2)
-    spiral = BarkleySystem(solver=solver).prepare().simulate(dt=20.0, until=500)
-    chaos = BarkleySystem(a=0.7, epsilon=0.08, gamma=3.0, solver=solver).prepare().simulate(until=500, dt=20.0)
+    spiral = BarkleySystem(solver=solver).prepare().simulate(horizon=np.arange(26) * 20.0)
+    chaos = (
+        BarkleySystem(a=0.7, epsilon=0.08, gamma=3.0, solver=solver).prepare().simulate(horizon=np.arange(26) * 20.0)
+    )
     assert np.all((spiral.get_values('medium.u') > 0.5).mean(axis=1) > 0.01)
     assert np.all((chaos.get_values('medium.u')[10:] > 0.5).mean(axis=1) > 0.3)

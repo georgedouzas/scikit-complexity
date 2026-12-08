@@ -30,7 +30,7 @@ def test_varying_capacity_settles_on_cycle_of_the_season():
 
 def test_fibonacci_rabbits():
     """Test that Fibonacci's rabbits double their growth like the Fibonacci numbers."""
-    assert FibonacciRabbitsSystem().prepare().simulate(until=9).get_values(
+    assert FibonacciRabbitsSystem().prepare().simulate(horizon=9).get_values(
         'rabbits.pairs',
     ).tolist() == [
         1,

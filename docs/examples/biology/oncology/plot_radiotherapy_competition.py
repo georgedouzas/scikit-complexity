@@ -12,6 +12,7 @@ would push out, decline towards a level at which the two coexist.
 # the time series of the two concentrations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import RadiotherapyCompetitionSystem
@@ -19,7 +20,7 @@ from skcomplex.systems.biology.oncology import RadiotherapyCompetitionSystem
 SYSTEM = 'radiotherapy_competition'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = RadiotherapyCompetitionSystem().prepare().simulate(dt=7.0, observers=[observer])
+trajectory = RadiotherapyCompetitionSystem().prepare().simulate(horizon=np.arange(201) * 7.0, observers=[observer])
 
 # %%
 # Coexistence instead of exclusion
@@ -32,7 +33,7 @@ trajectory = RadiotherapyCompetitionSystem().prepare().simulate(dt=7.0, observer
 r1, r2, c1, c2, a2, epsilon = 0.008, 0.4, 0.01, 0.15, 0.2, 0.001
 kill = a2 * 5 / 7
 normal = (r1 - epsilon - c1 * (1 - kill / r2)) / (r1 - c1 * c2 / r2)
-untreated = RadiotherapyCompetitionSystem(a2=0.0, epsilon=0.0).prepare().simulate(dt=7.0)
+untreated = RadiotherapyCompetitionSystem(a2=0.0, epsilon=0.0).prepare().simulate(horizon=np.arange(201) * 7.0)
 treated = trajectory
 fig, (cells, tumour) = plt.subplots(1, 2, figsize=(10, 4))
 cells.plot(treated.times, treated.get_values('tissue.N'), label='irradiated')

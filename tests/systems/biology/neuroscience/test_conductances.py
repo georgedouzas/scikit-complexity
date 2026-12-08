@@ -21,7 +21,7 @@ def _spike_times(trajectory):
 
 def test_hodgkin_huxley_spikes():
     """Test that Hodgkin-Huxley fires periodically above a threshold current within 10% of the published 6.2."""
-    trajectory = HodgkinHuxleySystem(I=10.0).prepare().simulate(dt=0.5, until=100)
+    trajectory = HodgkinHuxleySystem(I=10.0).prepare().simulate(horizon=np.arange(201) * 0.5)
     intervals = np.diff(_spike_times(trajectory))[1:]
     assert len(intervals) >= 4
     assert np.ptp(intervals) < 0.01 * intervals.mean()
@@ -29,13 +29,13 @@ def test_hodgkin_huxley_spikes():
         HodgkinHuxleySystem(I=(1 - TOLERANCE) * HODGKIN_HUXLEY_THRESHOLD)
         .prepare()
         .system_.prepare()
-        .simulate(until=150, dt=0.5)
+        .simulate(horizon=np.arange(301) * 0.5)
     )
     above = (
         HodgkinHuxleySystem(I=(1 + TOLERANCE) * HODGKIN_HUXLEY_THRESHOLD)
         .prepare()
         .system_.prepare()
-        .simulate(until=150, dt=0.5)
+        .simulate(horizon=np.arange(301) * 0.5)
     )
     assert len(_spike_times(below)) <= 1
     assert len(_spike_times(above)) >= 6
@@ -45,7 +45,7 @@ def test_fitzhugh_nagumo_neuron_needs_current_to_oscillate():
     """Test that the FitzHugh-Nagumo neuron oscillates with current and rests without."""
     amplitudes = []
     for current in (0.0, 0.5):
-        trajectory = FitzhughNagumoSystem(I=current).prepare().simulate(dt=0.5, until=200)
+        trajectory = FitzhughNagumoSystem(I=current).prepare().simulate(horizon=np.arange(401) * 0.5)
         amplitudes.append(np.ptp(trajectory.get_values('neuron.v')[trajectory.times > 100]))
     assert amplitudes[0] < 0.01
     assert amplitudes[1] > 3
@@ -60,7 +60,7 @@ def test_fitzhugh_nagumo_spiral_keeps_medium_active():
         I=0.0,
         solver=RungeKuttaSolver(dt=0.05),
     )
-    trajectory = system.prepare().simulate(dt=5, until=400)
+    trajectory = system.prepare().simulate(horizon=np.arange(81) * 5)
     potential = trajectory.get_lattice('medium.v')
     probe = potential[:, 25, 75]
     excitations = np.sum((probe[1:] > 0) & (probe[:-1] <= 0))
@@ -72,8 +72,8 @@ def test_fitzhugh_nagumo_medium_reads_the_diffusion_of_its_interaction():
     """Test that the diffusion of the medium is a parameter of its interaction that `set_params` changes."""
     system = FitzhughNagumoSystem(shape=(8, 8), D=1.0).prepare()
     assert 'v_diffusion.D' in system.parameters_
-    spread = system.simulate(dt=1, until=5).get_lattice('medium.v')[-1]
-    still = system.set_params(D=0.0).prepare().simulate(dt=1, until=5).get_lattice('medium.v')[-1]
+    spread = system.simulate(horizon=np.arange(6.0)).get_lattice('medium.v')[-1]
+    still = system.set_params(D=0.0).prepare().simulate(horizon=np.arange(6.0)).get_lattice('medium.v')[-1]
     assert not np.allclose(spread, still)
 
 
@@ -96,7 +96,7 @@ def _run_membrane(current: float) -> np.ndarray:
     """Return the potential of a membrane under a current."""
     kinetics = FitzHughNagumoInteraction('kinetics', target='membrane', fast='u', slow='r', I=current)
     system = System(elements=[MembraneElement('membrane')], interactions=[kinetics])
-    trajectory = system.prepare().simulate(dt=0.1, until=200.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.1)
     return trajectory.get_values('membrane.u')[trajectory.times > 100.0]
 
 

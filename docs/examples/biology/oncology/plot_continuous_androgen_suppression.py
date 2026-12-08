@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import ContinuousAndrogenSuppressionSyst
 SYSTEM = 'continuous_androgen_suppression'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ContinuousAndrogenSuppressionSystem(until=900).prepare().simulate(observers=[observer])
+trajectory = ContinuousAndrogenSuppressionSystem().prepare().simulate(observers=[observer], horizon=900)
 
 # %%
 # Androgen and relapse

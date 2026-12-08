@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = EigenQuasispeciesSystem(u=0.3, sigma=0.5, until=40).prepare().simulate(observers=[observer])
+trajectory = EigenQuasispeciesSystem(u=0.3, sigma=0.5).prepare().simulate(observers=[observer], horizon=40)
 
 # %%
 # The error threshold
@@ -46,7 +46,7 @@ trajectory = EigenQuasispeciesSystem(u=0.3, sigma=0.5, until=40).prepare().simul
 
 rates = np.linspace(0.0, 0.7, 15)
 shares = [
-    EigenQuasispeciesSystem(u=rate, sigma=0.5, until=200).prepare().simulate().get_values('master.x')[-1]
+    EigenQuasispeciesSystem(u=rate, sigma=0.5).prepare().simulate(horizon=200).get_values('master.x')[-1]
     for rate in rates
 ]
 fig, ax = plt.subplots(figsize=(7, 4))

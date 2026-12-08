@@ -20,7 +20,7 @@ def test_colony_finds_a_short_path_and_heals_a_disruption():
     for seed in (0, 2):
         system = AntColonyOptimizationSystem(cut=50, random_state=seed).prepare().system_
         search = system.interactions[0]
-        trajectory = system.set_params(random_state=seed).prepare().simulate(until=100)
+        trajectory = system.set_params(random_state=seed).prepare().simulate(horizon=100)
         lengths = trajectory.get_values('search.shortest')
         assert lengths[49] < 1.1 * _shortest(search)
         is_open = trajectory.get_agents('roads', 100).values['passable']

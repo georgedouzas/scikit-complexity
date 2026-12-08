@@ -19,7 +19,7 @@ from skcomplex.systems.biology.physiology import CardiovascularSystem
 SYSTEM = 'cardiovascular'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = CardiovascularSystem(heart_rate=75.0, until=5).prepare().simulate(observers=[observer])
+trajectory = CardiovascularSystem(heart_rate=75.0).prepare().simulate(observers=[observer], horizon=5)
 
 # %%
 # Stroke volume and conservation

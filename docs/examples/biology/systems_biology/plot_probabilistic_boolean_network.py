@@ -33,10 +33,10 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    ProbabilisticBooleanNetworkSystem(active=('x1', 'x3'), until=30)
+    ProbabilisticBooleanNetworkSystem(active=('x1', 'x3'))
     .set_params(random_state=4)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(observers=[observer], horizon=30)
 )
 
 # %%
@@ -48,7 +48,7 @@ trajectory = (
 # of the tables give, and the share of runs in which `x1` used its first function, which should be its probability
 # 0.6 at every step.
 
-problem = ProbabilisticBooleanNetworkSystem(active=('x1', 'x3')).prepare().system_.simulate(until=0).problem
+problem = ProbabilisticBooleanNetworkSystem(active=('x1', 'x3')).prepare().system_.simulate(horizon=0).problem
 rng = np.random.default_rng(0)
 names = problem.states.names
 values = [names.index(f'{gene}.x') for gene in ('x1', 'x2', 'x3')]

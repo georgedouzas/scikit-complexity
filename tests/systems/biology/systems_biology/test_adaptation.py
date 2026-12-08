@@ -20,7 +20,7 @@ def _sensitivity_and_precision(links=None) -> tuple[float, float]:
         if links is None
         else EnzymeAdaptationCircuitSystem(links=links).prepare().system_
     )
-    trajectory = system.prepare().simulate(dt=0.1, until=800)
+    trajectory = system.prepare().simulate(horizon=np.arange(8001) * 0.1)
     output, times = trajectory.get_values('C.X'), trajectory.times
     before, after = output[times < 300][-1], output[times >= 300]
     peak = after[np.argmax(np.abs(after - before))]

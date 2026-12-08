@@ -65,8 +65,8 @@ def test_drug_resistance_switching_resensitizes_after_the_dose():
     assert treated.get_values('tumour.Rp')[-1] > 0.5
     after = (
         DrugResistanceSwitchingSystem(S=treated.get_values('tumour.S')[-1], u=0.0, **switching, solver=PRECISE)
-        .prepare()
-        .simulate(until=400.0, dt=1.0, initial_state={'tumour.Rp': treated.get_values('tumour.Rp')[-1]})
+        .prepare({'tumour.Rp': treated.get_values('tumour.Rp')[-1]})
+        .simulate(horizon=np.arange(401.0))
     )
     assert after.get_values('tumour.S')[-1] > 0.9
 

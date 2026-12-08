@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = ClosedContourCellExchangeSystem(r=2.5, random_state=0, until=40).prepare().simulate(observers=[observer])
+trajectory = ClosedContourCellExchangeSystem(r=2.5, random_state=0).prepare().simulate(observers=[observer], horizon=40)
 
 # %%
 # Stability domain and desynchronization

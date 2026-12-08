@@ -290,6 +290,8 @@ class RosenzweigMacarthurSystem(BaseSystem):
     solver therefore controls the relative error only, with `ScipyODESolver(rtol=1e-8, atol=1e-300)`. The system has the
     populations `prey` and `predators`.
 
+    `simulate()` runs to time 150 in frames 0.5 apart by default.
+
     Args:
         prey:
             The initial prey `x`, or `None` for the coexistence point.
@@ -318,17 +320,21 @@ class RosenzweigMacarthurSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -354,6 +360,8 @@ class RosenzweigMacarthurSystem(BaseSystem):
         5.0
     """
 
+    _horizon = np.arange(301) * 0.5
+
     _topics = ('predator-prey', 'ode', 'tipping', 'rate-induced tipping', 'slow-fast')
 
     def __init__(
@@ -368,10 +376,11 @@ class RosenzweigMacarthurSystem(BaseSystem):
         rate: float = 0.002,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = ROSENZWEIG_MACARTHUR_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -380,10 +389,11 @@ class RosenzweigMacarthurSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -436,6 +446,8 @@ class NicholsonBaileySystem(BaseSystem):
     The equilibrium is `H = k ln k / ((k - 1) a c)` and `P = ln k / a`. The system has the populations `hosts` and
     `parasitoids`.
 
+    `simulate()` runs to time 30 in frames 1 apart by default.
+
     Args:
         hosts:
             The initial number of hosts.
@@ -458,17 +470,21 @@ class NicholsonBaileySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -494,6 +510,8 @@ class NicholsonBaileySystem(BaseSystem):
         3.0
     """
 
+    _horizon = np.arange(31.0)
+
     _topics = ('host-parasitoid', 'discrete map', 'oscillation')
 
     def __init__(
@@ -506,10 +524,11 @@ class NicholsonBaileySystem(BaseSystem):
         c: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -518,10 +537,11 @@ class NicholsonBaileySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -560,6 +580,8 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
     also their averages over a cycle. Harvesting raises the average prey and lowers the average predators, and a prey
     harvest above `r` drives the predators extinct. The system has the populations `prey` and `predators`.
 
+    `simulate()` runs to time 50 in frames 0.1 apart by default.
+
     Args:
         prey:
             The initial number of prey.
@@ -591,17 +613,21 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -628,6 +654,8 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         ['prey_harvest', 'predator_harvest']
     """
 
+    _horizon = np.arange(501) * 0.1
+
     _topics = ('predator-prey', 'ode', 'harvesting', 'oscillation')
 
     def __init__(
@@ -643,10 +671,11 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         predator_harvest: float = 0.4,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -655,10 +684,11 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -700,6 +730,8 @@ class StochasticPredatorPreySystem(BaseSystem):
     and enriching the prey beyond that turns it into large cycles, which demographic noise drives to extinction. The
     system has the populations `prey` and `predators`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         prey:
             The initial number of prey.
@@ -735,17 +767,21 @@ class StochasticPredatorPreySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -771,6 +807,8 @@ class StochasticPredatorPreySystem(BaseSystem):
         1000.0
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('predator-prey', 'jump process', 'gillespie', 'paradox of enrichment')
 
     def __init__(
@@ -787,10 +825,11 @@ class StochasticPredatorPreySystem(BaseSystem):
         mode: str = 'jump',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -799,10 +838,11 @@ class StochasticPredatorPreySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

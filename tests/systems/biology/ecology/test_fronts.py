@@ -9,7 +9,7 @@ from skcomplex.systems.biology.ecology import FisherKPPSystem
 def test_fisher_front_speed():
     """Test that the Fisher-KPP front moves at a speed within 5% of 2 sqrt(r D)."""
     for r, diffusion in [(1.0, 1.0), (0.5, 2.0)]:
-        trajectory = FisherKPPSystem(D=diffusion, r=r).prepare().simulate(dt=2.0, until=80)
+        trajectory = FisherKPPSystem(D=diffusion, r=r).prepare().simulate(horizon=np.arange(41) * 2.0)
         positions = np.arange(800) * 0.25
         fronts = np.asarray([positions[np.argmax(values < 0.5)] for values in trajectory.get_values('line.u')])
         late = trajectory.times >= 40

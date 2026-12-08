@@ -33,7 +33,7 @@ def test_two_compartment_pharmacokinetics_matches_bi_exponential():
     """Test that one bolus gives the bi-exponential central concentration and that only elimination lowers the drug."""
     c0, k10, k12, k21 = 2.0, 0.082, 0.0475, 0.00125
     system = TwoCompartmentPharmacokineticsSystem(c0=c0, k10=k10, k12=k12, k21=k21).prepare().system_
-    trajectory = system.set_params(solver=PRECISE).prepare().simulate(dt=10.0, until=3000.0)
+    trajectory = system.set_params(solver=PRECISE).prepare().simulate(horizon=np.arange(301) * 10.0)
     times, central, peripheral = (
         trajectory.times,
         trajectory.get_values('patient.Uc'),
@@ -51,7 +51,7 @@ def test_two_compartment_pharmacokinetics_conserves_drug_without_elimination():
         .prepare()
         .system_.set_params(solver=PRECISE)
         .prepare()
-        .simulate(until=3000.0, dt=10.0)
+        .simulate(horizon=np.arange(301) * 10.0)
     )
     total = trajectory.get_values('patient.Uc') + trajectory.get_values('patient.Up')
     assert np.allclose(total, 1.0, rtol=1e-9)

@@ -149,6 +149,8 @@ class ActiveWalkersSystem(BaseSystem):
     emerge that bundle the ways between the corners, a compromise between short and comfortable routes. The system has
     the walkers `people/walkers`, the ground structure `land/ground.G`, and the trail potential `land/ground.V`.
 
+    `simulate()` runs to time 300 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the green.
@@ -183,17 +185,21 @@ class ActiveWalkersSystem(BaseSystem):
         random_state:
             The seed or generator of the starting corners and goals.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -219,6 +225,8 @@ class ActiveWalkersSystem(BaseSystem):
         ['people', 'land']
     """
 
+    _horizon = np.arange(301.0)
+
     _topics = ('agents', 'field', 'trail formation', 'co-simulation')
 
     def __init__(
@@ -235,10 +243,11 @@ class ActiveWalkersSystem(BaseSystem):
         G_max: Annotated[float, RealSet.open(0, oo)] = 5.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -247,10 +256,11 @@ class ActiveWalkersSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -16,7 +16,7 @@ STIFF = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 
 def _run(system, until, dt):
     """Return the trajectory of a system integrated with a stiff method."""
-    return system.set_params(solver=STIFF).prepare().simulate(dt=dt, until=until)
+    return system.set_params(solver=STIFF).prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _count_peaks(values):

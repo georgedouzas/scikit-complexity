@@ -12,6 +12,7 @@ cells hold down the adaptive response, which the vaccine starts only after the d
 # default blueprint, whose primary view is the time series of the nine populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -31,8 +32,10 @@ trajectory = DelayedDCVaccineSystem().set_params(solver=solver).prepare().simula
 
 vaccinated = trajectory
 unvaccinated = DelayedDCVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate()
-early = DelayedDCVaccineSystem(dt=0.02, until=2).set_params(solver=solver).prepare().simulate()
-early_unvaccinated = DelayedDCVaccineSystem(dose=0.0, dt=0.02, until=2).set_params(solver=solver).prepare().simulate()
+early = DelayedDCVaccineSystem().set_params(solver=solver).prepare().simulate(horizon=np.arange(101) * 0.02)
+early_unvaccinated = (
+    DelayedDCVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate(horizon=np.arange(101) * 0.02)
+)
 fig, (lag, cells) = plt.subplots(1, 2, figsize=(10, 4))
 lag.plot(
     early.times,

@@ -158,6 +158,8 @@ class BakSneppenSystem(BaseSystem):
     species drawn afresh, the random neighbour model of the mean field, whose fitnesses gather above `1 / k`. Every step
     is one extinction, so time counts the extinctions. The system has the fitnesses `species.fitness`.
 
+    `simulate()` runs to time 400000 in frames 2000 apart by default.
+
     Args:
         n_species:
             The number of species on the ring, unused on a graph.
@@ -179,17 +181,21 @@ class BakSneppenSystem(BaseSystem):
         random_state:
             The seed or generator of the initial fitnesses.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -214,11 +220,13 @@ class BakSneppenSystem(BaseSystem):
         >>> from skcomplex.systems.biology.evolution import BakSneppenSystem
         >>> BakSneppenSystem(n_species=50, random_state=0).prepare().system_.interactions[0].neighbors
         'ring'
-        >>> system = BakSneppenSystem(n_species=50, neighbors='random', k=2, random_state=0, until=2000)
-        >>> fitness = system.prepare().simulate()
+        >>> system = BakSneppenSystem(n_species=50, neighbors='random', k=2, random_state=0)
+        >>> fitness = system.prepare().simulate(horizon=2000)
         >>> bool(fitness.get_values('species.fitness')[-1].min() > 0.3)
         True
     """
+
+    _horizon = np.arange(201) * 2000.0
 
     _topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
 
@@ -231,10 +239,11 @@ class BakSneppenSystem(BaseSystem):
         k: int = 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 400000,
-        dt: float | None = 2000,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -243,10 +252,11 @@ class BakSneppenSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

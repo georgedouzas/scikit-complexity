@@ -316,6 +316,8 @@ class CouzinLeadershipSystem(BaseSystem):
     about 10% already steers a group of 50. The system has the group `shoal`, the unit headings `vx` and `vy` of its
     fish, while the turn `schooling` holds whether each is `informed` and the weight `omega`.
 
+    `simulate()` runs to time 300 in frames 1 apart by default.
+
     Args:
         n_fish:
             The number of fish.
@@ -353,17 +355,21 @@ class CouzinLeadershipSystem(BaseSystem):
         random_state:
             The seed or generator of the initial positions and headings.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -390,6 +396,8 @@ class CouzinLeadershipSystem(BaseSystem):
         4
     """
 
+    _horizon = np.arange(301.0)
+
     _topics = ('agents', 'schooling', 'leadership', 'collective decision', 'continuous space')
 
     def __init__(
@@ -407,10 +415,11 @@ class CouzinLeadershipSystem(BaseSystem):
         noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = COUZIN_LEADERSHIP_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -419,10 +428,11 @@ class CouzinLeadershipSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

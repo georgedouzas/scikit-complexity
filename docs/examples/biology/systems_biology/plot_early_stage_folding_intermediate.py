@@ -27,7 +27,10 @@ SYSTEM = 'early_stage_folding_intermediate'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    EarlyStageFoldingIntermediateSystem(until=299).set_params(random_state=0).prepare().simulate(observers=[observer])
+    EarlyStageFoldingIntermediateSystem()
+    .set_params(random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=299)
 )
 
 # %%

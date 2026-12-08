@@ -289,16 +289,15 @@ class GompertzGrowthInteraction(GrowthInteraction):
             The name of the state of the target that holds the population.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.oncology import GompertzGrowthInteraction
         >>> system = System(
         ...     elements=[CompartmentElement('tumour', x=1.0)],
         ...     interactions=[GompertzGrowthInteraction('growth', target='tumour', r=1.0, K=20.0)],
-        ...     until=30.0,
-        ...     dt=0.1,
         ... )
-        >>> trajectory = system.prepare().simulate()
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(301) * 0.1)
         >>> round(float(trajectory.get_values('tumour.x')[-1]), 3)
         20.0
     """
@@ -355,10 +354,8 @@ class PowerLawGrowthInteraction(GrowthInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('tumour', x=1.0)],
         ...     interactions=[PowerLawGrowthInteraction('growth', target='tumour', r=1.0, p=0.5)],
-        ...     until=2.0,
-        ...     dt=0.01,
         ... )
-        >>> trajectory = system.prepare().simulate()
+        >>> trajectory = system.prepare().simulate(horizon=2.0)
         >>> round(float(trajectory.get_values('tumour.x')[-1]), 3)
         4.0
     """
@@ -396,6 +393,8 @@ class ExponentialLinearGrowthSystem(BaseSystem):
     The defaults are the fit to breast cancer volumes in mm³ and days, which switches near day 15. The system has the
     volume `tumour.x`.
 
+    `simulate()` runs to time 40 in frames 0.2 apart by default.
+
     Args:
         n:
             The initial volume.
@@ -412,17 +411,21 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -448,6 +451,8 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         0.31
     """
 
+    _horizon = np.arange(201) * 0.2
+
     _topics = ('tumour growth', 'ode', 'piecewise')
 
     def __init__(
@@ -458,10 +463,11 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         r: float = 67.8,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -470,10 +476,11 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -500,6 +507,8 @@ class PowerLawGrowthSystem(BaseSystem):
     For `p < 1` the volume follows `(n0^(1-p) + (1-p) r t)^(1/(1-p))`, a growth slower than exponential. The defaults
     are the fit to breast cancer volumes in mm³ and days. The system has the volume `tumour.x`.
 
+    `simulate()` runs to time 40 in frames 0.2 apart by default.
+
     Args:
         n:
             The initial volume.
@@ -516,17 +525,21 @@ class PowerLawGrowthSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -552,6 +565,8 @@ class PowerLawGrowthSystem(BaseSystem):
         0.6666666666666666
     """
 
+    _horizon = np.arange(201) * 0.2
+
     _topics = ('tumour growth', 'ode', 'power law')
 
     def __init__(
@@ -562,10 +577,11 @@ class PowerLawGrowthSystem(BaseSystem):
         p: float = 0.58,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -574,10 +590,11 @@ class PowerLawGrowthSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -607,6 +624,8 @@ class VonBertalanffySystem(BaseSystem):
     The volume tends to `(r / d)^(1/(1-p))`. The defaults are the fit to breast cancer volumes in mm³ and days. The
     system has the volume `tumour.x`.
 
+    `simulate()` runs to time 80 in frames 0.4 apart by default.
+
     Args:
         n:
             The initial volume.
@@ -626,17 +645,21 @@ class VonBertalanffySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -663,6 +686,8 @@ class VonBertalanffySystem(BaseSystem):
         0.808
     """
 
+    _horizon = np.arange(201) * 0.4
+
     _topics = ('tumour growth', 'ode', 'allometry')
 
     def __init__(
@@ -674,10 +699,11 @@ class VonBertalanffySystem(BaseSystem):
         d: float = 0.808,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 80.0,
-        dt: float | None = 0.4,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -686,10 +712,11 @@ class VonBertalanffySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -723,6 +750,8 @@ class GeneralizedLogisticSystem(BaseSystem):
     The volume follows `n0 K / (n0^p + (K^p - n0^p) exp(-r p t))^(1/p)`. The defaults are the logistic fit to breast
     cancer volumes in mm³ and days. The system has the volume `tumour.x`.
 
+    `simulate()` runs to time 40 in frames 0.2 apart by default.
+
     Args:
         n:
             The initial volume.
@@ -742,17 +771,21 @@ class GeneralizedLogisticSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -779,6 +812,8 @@ class GeneralizedLogisticSystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(201) * 0.2
+
     _topics = ('tumour growth', 'ode', 'logistic', 'Richards')
 
     def __init__(
@@ -790,10 +825,11 @@ class GeneralizedLogisticSystem(BaseSystem):
         p: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -802,10 +838,11 @@ class GeneralizedLogisticSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -833,6 +870,8 @@ class GompertzSystem(BaseSystem):
     The volume follows `K exp(log(n0 / K) exp(-r t))` and tends to `K`. The rate is the fitted decay of the
     proliferation of breast cancer, per day, and the capacity is in mm³. The system has the volume `tumour.x`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         n:
             The initial volume.
@@ -849,17 +888,21 @@ class GompertzSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -886,6 +929,8 @@ class GompertzSystem(BaseSystem):
         1000.0
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('tumour growth', 'ode', 'sigmoid')
 
     def __init__(
@@ -896,10 +941,11 @@ class GompertzSystem(BaseSystem):
         K: float = 1964.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -908,10 +954,11 @@ class GompertzSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -942,6 +989,8 @@ class DynamicCarryingCapacitySystem(BaseSystem):
     initial capacity and then grows as fast as its vasculature, roughly as `t^3`. The defaults are the fit to breast
     cancer volumes in mm³ and days. The system has the volume `tumour.x` and the capacity `vessels.K`.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         n:
             The initial volume.
@@ -961,17 +1010,21 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -998,6 +1051,8 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         12.7
     """
 
+    _horizon = np.arange(401) * 0.05
+
     _topics = ('tumour growth', 'ode', 'angiogenesis', 'sigmoid')
 
     def __init__(
@@ -1009,10 +1064,11 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         d: float = 0.829,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1021,10 +1077,11 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1055,6 +1112,8 @@ class SkipperLogKillSystem(BaseSystem):
     Every dose lowers `log n` by `a dose width`, whatever the size, and the tumour regrows between doses. The growth
     rate is the exponential fit to breast cancer, per day. The system has the cells `tumour.x`.
 
+    `simulate()` runs to time 42 in frames 0.1 apart by default.
+
     Args:
         n:
             The initial number of cells.
@@ -1080,17 +1139,21 @@ class SkipperLogKillSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1116,6 +1179,8 @@ class SkipperLogKillSystem(BaseSystem):
         21.0
     """
 
+    _horizon = np.arange(421) * 0.1
+
     _topics = ('chemotherapy', 'ode', 'log kill', 'dosing')
 
     def __init__(
@@ -1129,10 +1194,11 @@ class SkipperLogKillSystem(BaseSystem):
         width: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 42.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1141,10 +1207,11 @@ class SkipperLogKillSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1185,6 +1252,8 @@ class NortonSimonSystem(BaseSystem):
     dose that shrinks it is followed by fast regrowth, and the schedule settles on a cycle below the capacity. The
     system has the volume `tumour.x`.
 
+    `simulate()` runs to time 150 in frames 0.5 apart by default.
+
     Args:
         n:
             The initial volume.
@@ -1216,17 +1285,21 @@ class NortonSimonSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1252,6 +1325,8 @@ class NortonSimonSystem(BaseSystem):
         42.0
     """
 
+    _horizon = np.arange(301) * 0.5
+
     _topics = ('chemotherapy', 'ode', 'log kill', 'Gompertz', 'dosing')
 
     def __init__(
@@ -1267,10 +1342,11 @@ class NortonSimonSystem(BaseSystem):
         start: float = 42.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1279,10 +1355,11 @@ class NortonSimonSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

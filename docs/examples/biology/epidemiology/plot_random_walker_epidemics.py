@@ -19,7 +19,9 @@ SYSTEM = 'random_walker_epidemics'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    RandomWalkerEpidemicsSystem(walkers=1000, random_state=0, dt=1, until=299).prepare().simulate(observers=[observer])
+    RandomWalkerEpidemicsSystem(walkers=1000, random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(300.0))
 )
 
 # %%
@@ -31,7 +33,7 @@ trajectory = (
 
 def dead_share(walkers, seed):
     """Return the share of walkers dead at the end of a run."""
-    run = RandomWalkerEpidemicsSystem(walkers=walkers, random_state=seed, until=300, dt=1).prepare().simulate()
+    run = RandomWalkerEpidemicsSystem(walkers=walkers, random_state=seed).prepare().simulate(horizon=np.arange(301.0))
     final = run.get_agents('walkers', len(run.times) - 1)
     return np.mean(final.values['health'] == 2)
 

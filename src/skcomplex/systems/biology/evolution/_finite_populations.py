@@ -584,6 +584,8 @@ class MoranProcessSystem(BaseSystem):
     selection`. With mutation the traits diffuse along the trait axis, in clusters rather than as a spreading Gaussian,
     which distinguishes evolutionary diffusion from a random walk. The system has the group `population`.
 
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
+
     Args:
         n_individuals:
             The number of individuals.
@@ -603,17 +605,21 @@ class MoranProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -640,6 +646,8 @@ class MoranProcessSystem(BaseSystem):
         3.0
     """
 
+    _horizon = 100
+
     _topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation')
 
     def __init__(
@@ -651,10 +659,11 @@ class MoranProcessSystem(BaseSystem):
         mutation: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -663,10 +672,11 @@ class MoranProcessSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -707,6 +717,8 @@ class TangledNatureSystem(BaseSystem):
     equilibrium. The trait of an organism holds the bits of its genome. A generation is `N / p_kill` visits to organisms
     drawn with replacement, where `N` is the population at its start. The system has the group `organisms`.
 
+    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
+
     Args:
         organisms:
             The initial number of organisms.
@@ -735,17 +747,21 @@ class TangledNatureSystem(BaseSystem):
         random_state:
             The seed or generator of the initial type.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -771,6 +787,8 @@ class TangledNatureSystem(BaseSystem):
         20
     """
 
+    _horizon = 50
+
     _topics = ('coevolution', 'agents', 'punctuated equilibrium', 'ecosystems')
 
     def __init__(
@@ -785,10 +803,11 @@ class TangledNatureSystem(BaseSystem):
         landscape_seed: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -797,10 +816,11 @@ class TangledNatureSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -844,6 +864,8 @@ class AdaptiveClimbingSystem(BaseSystem):
     mutates in the same generation, which is likely only in small populations with a large `u`, it escapes to a lower
     genome and starts a new walk, the wandering regime. The system has the group `population`.
 
+    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
+
     Args:
         n_individuals:
             The number of individuals.
@@ -863,17 +885,21 @@ class AdaptiveClimbingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -898,6 +924,8 @@ class AdaptiveClimbingSystem(BaseSystem):
         5
     """
 
+    _horizon = 200
+
     _topics = ('fitness landscape', 'agents', 'random energy system', 'stochastic escape')
 
     def __init__(
@@ -909,10 +937,11 @@ class AdaptiveClimbingSystem(BaseSystem):
         landscape_seed: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -921,10 +950,11 @@ class AdaptiveClimbingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -963,6 +993,8 @@ class NKLandscapeSystem(BaseSystem):
     The landscape grows more rugged with `k`, from a single peak at `k = 0` to a random landscape at `k = n - 1`, so the
     climbers end on more peaks of lower fitness. The system has the group `climbers`.
 
+    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
+
     Args:
         climbers:
             The number of agents.
@@ -982,17 +1014,21 @@ class NKLandscapeSystem(BaseSystem):
         random_state:
             The seed or generator of the initial genomes.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1019,6 +1055,8 @@ class NKLandscapeSystem(BaseSystem):
         5
     """
 
+    _horizon = 50
+
     _topics = ('fitness landscape', 'agents', 'NK system', 'hill climbing', 'ruggedness')
 
     def __init__(
@@ -1030,10 +1068,11 @@ class NKLandscapeSystem(BaseSystem):
         landscape_seed: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1042,10 +1081,11 @@ class NKLandscapeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -118,6 +118,8 @@ class KimuraDiffusionSystem(BaseSystem):
     an allele that starts at the frequency `x` fixes with the probability `(1 - exp(-N s x)) / (1 - exp(-N s))`, or `x`
     for a neutral allele. The system has the frequencies `alleles.x` of the replicates.
 
+    `simulate()` runs to time 10 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial frequency of the allele.
@@ -134,17 +136,21 @@ class KimuraDiffusionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -170,6 +176,8 @@ class KimuraDiffusionSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(201) * 0.05
+
     _topics = ('population genetics', 'genetic drift', 'fixation', 'sde', 'diffusion')
 
     def __init__(
@@ -180,10 +188,11 @@ class KimuraDiffusionSystem(BaseSystem):
         replicates: int = 500,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = KIMURA_DIFFUSION_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -192,10 +201,11 @@ class KimuraDiffusionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

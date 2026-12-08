@@ -17,7 +17,7 @@ def test_alleles_fix_with_kimuras_probability(Ns):
         solver=SDESolver(dt=0.002),
         random_state=0,
     ).prepare()
-    final = system.simulate(dt=1.0, until=12)
+    final = system.simulate(horizon=np.arange(13.0))
     frequencies = final.get_values('alleles.x')[-1]
     expected = 0.2 if Ns == 0 else (1 - np.exp(-Ns * 0.2)) / (1 - np.exp(-Ns))
     assert np.all((frequencies == 0) | (frequencies == 1) | (np.abs(frequencies - 0.5) < 0.5))

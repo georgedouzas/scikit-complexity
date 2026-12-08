@@ -56,7 +56,7 @@ def test_epidemic_stochastic_mode_is_jump_process():
         random_state=3,
     )
     assert PassCompiler().prepare(system).apply().problem_.form == FormKind.JUMP
-    states = system.prepare().simulate(dt=1.0, until=50).states
+    states = system.prepare().simulate(horizon=np.arange(51.0)).states
     assert np.all(states >= 0)
     assert np.all(states == np.round(states))
     assert np.allclose(states.sum(axis=1), 1000)
@@ -71,7 +71,7 @@ def test_epidemic_deterministic_mode_conserves_population():
             RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1),
         ],
     )
-    states = system.prepare().simulate(dt=1.0, until=50).states
+    states = system.prepare().simulate(horizon=np.arange(51.0)).states
     assert np.allclose(states.sum(axis=1), 1000)
 
 

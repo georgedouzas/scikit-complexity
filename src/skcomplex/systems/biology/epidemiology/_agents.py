@@ -160,6 +160,8 @@ class AgentBasedSIRSystem(BaseSystem):
     immunity `alpha`, an incubation of `incubation` steps, and a lockdown that lowers the probability of moving to
     `lockdown_d` extend it. The system has the group `people`.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -204,17 +206,21 @@ class AgentBasedSIRSystem(BaseSystem):
         random_state:
             The seed or generator of the initial cells and infections.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -240,6 +246,8 @@ class AgentBasedSIRSystem(BaseSystem):
         >>> int(system.elements[0].health.sum())
         6
     """
+
+    _horizon = 300
 
     _topics = ('compartments', 'agents', 'grid', 'lockdown', 'mortality')
 
@@ -267,10 +275,11 @@ class AgentBasedSIRSystem(BaseSystem):
         lockdown_d: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -279,10 +288,11 @@ class AgentBasedSIRSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -468,6 +478,8 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
     network, such as a small world of cities, walkers travel along edges and long links carry the disease far. The
     system has the group `walkers`.
 
+    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
+
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -493,17 +505,21 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         random_state:
             The seed or generator of the initial places and the first sick walker.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -527,6 +543,8 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         >>> float(RandomWalkerEpidemicsSystem(walkers=50, random_state=0).prepare().system_.elements[0].health.sum())
         1.0
     """
+
+    _horizon = 300
 
     _topics = ('agents', 'grid', 'network', 'random walk', 'percolation')
 
@@ -600,10 +618,11 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         graph: object = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -612,10 +631,11 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

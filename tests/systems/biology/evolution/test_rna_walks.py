@@ -40,7 +40,7 @@ def _sequences(trajectory):
 
 def _run(until=300, **arguments):
     """Return a trajectory of the system."""
-    return RNANeutralNetworksSystem(**arguments, random_state=0).prepare().simulate(until=until)
+    return RNANeutralNetworksSystem(**arguments, random_state=0).prepare().simulate(horizon=until)
 
 
 def test_fold_sequence_gives_the_hairpin():

@@ -15,7 +15,7 @@ def test_evaporation_decays_every_cell_at_its_rate():
     marks = Element('marks', values={'level': np.array([1.0, 2.0, 3.0, 4.0])}, space=LatticeSpace((4,)))
     evaporation = EvaporationInteraction('evaporation', target='marks', state='level', evaporation=0.5)
     system = System(elements=[marks], interactions=[evaporation])
-    trajectory = system.prepare().simulate(dt=0.001, until=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.001)
     expected = np.array([1.0, 2.0, 3.0, 4.0]) * np.exp(-0.5)
     np.testing.assert_allclose(np.asarray(trajectory.get_values('marks.level'))[-1], expected, rtol=1e-3)
 
@@ -27,7 +27,7 @@ def test_evaporation_follows_its_rate_after_set_params():
         interactions=[EvaporationInteraction('evaporation', target='marks', state='level')],
     )
     system.set_params(evaporation__evaporation=2.0)
-    trajectory = system.prepare().simulate(dt=0.001, until=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.001)
     np.testing.assert_allclose(float(trajectory.get_values('marks.level')[-1]), np.exp(-2.0), rtol=1e-3)
 
 

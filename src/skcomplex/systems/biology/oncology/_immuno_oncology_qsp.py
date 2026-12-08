@@ -57,6 +57,8 @@ class ImmunoOncologyQspSystem(BaseSystem):
     has the cells `cancer.x`, `effector.x`, and `treg.x`, the antibody `central.x` and `peripheral.x`, and the
     observables `diameter` and `effector_treg_ratio`.
 
+    `simulate()` runs to time 180 in frames 1 apart by default.
+
     Args:
         cancer:
             The initial cancer cells.
@@ -127,17 +129,21 @@ class ImmunoOncologyQspSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -160,12 +166,15 @@ class ImmunoOncologyQspSystem(BaseSystem):
 
     Examples:
         Treatment shrinks the tumour of the default patient within six months.
+        >>> import numpy as np
         >>> from skcomplex.systems.biology.oncology import ImmunoOncologyQspSystem
-        >>> treated = ImmunoOncologyQspSystem(until=180.0, dt=1.0).prepare().simulate()
-        >>> untreated = ImmunoOncologyQspSystem(dose=0.0, until=180.0, dt=1.0).prepare().simulate()
+        >>> treated = ImmunoOncologyQspSystem().prepare().simulate(horizon=np.arange(181.0))
+        >>> untreated = ImmunoOncologyQspSystem(dose=0.0).prepare().simulate(horizon=np.arange(181.0))
         >>> round(float(treated.get_values('diameter')[-1]), 2), round(float(untreated.get_values('diameter')[-1]), 2)
         (1.7, 3.85)
     """
+
+    _horizon = np.arange(181.0)
 
     _topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing', 'quantitative systems pharmacology')
 
@@ -195,13 +204,14 @@ class ImmunoOncologyQspSystem(BaseSystem):
         k21: float = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 180.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (
             Observable('diameter', _get_diameter),
             Observable('effector_treg_ratio', _get_effector_treg_ratio),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -210,10 +220,11 @@ class ImmunoOncologyQspSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

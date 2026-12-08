@@ -20,7 +20,9 @@ from skcomplex.systems.biology.neuroscience import LegionSystem
 SYSTEM = 'legion'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = LegionSystem(epsilon=0.1, random_state=0, dt=1.0, until=290).prepare().simulate(observers=[observer])
+trajectory = (
+    LegionSystem(epsilon=0.1, random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(291.0))
+)
 
 # %%
 # Synchrony within, alternation between

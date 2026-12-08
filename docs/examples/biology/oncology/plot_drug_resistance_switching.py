@@ -12,6 +12,7 @@ to fill the tumour's capacity.
 # default blueprint, whose primary view is the time series of the three populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import DrugResistanceSwitchingSystem
@@ -19,7 +20,7 @@ from skcomplex.systems.biology.oncology import DrugResistanceSwitchingSystem
 SYSTEM = 'drug_resistance_switching'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DrugResistanceSwitchingSystem(dt=0.5, until=120).prepare().simulate(observers=[observer])
+trajectory = DrugResistanceSwitchingSystem().prepare().simulate(observers=[observer], horizon=np.arange(241) * 0.5)
 
 # %%
 # Spontaneous and induced resistance
@@ -27,7 +28,7 @@ trajectory = DrugResistanceSwitchingSystem(dt=0.5, until=120).prepare().simulate
 # Without induction, resistance arises only from the rare spontaneous mutations and takes much longer to fill the
 # tumour. With induction the resistant cells should reach half the capacity in less than half the time.
 
-spontaneous = DrugResistanceSwitchingSystem(alpha_m=0.0, dt=0.5, until=120).prepare().simulate()
+spontaneous = DrugResistanceSwitchingSystem(alpha_m=0.0).prepare().simulate(horizon=np.arange(241) * 0.5)
 induced = trajectory
 fig, (resistant, sensitive) = plt.subplots(1, 2, figsize=(10, 4))
 resistant.plot(induced.times, induced.get_values('tumour.Rm'), label='induced, alpha_m = 0.01')

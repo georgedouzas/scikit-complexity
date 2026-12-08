@@ -46,6 +46,7 @@ class SpikeResetInteraction(Interaction):
             The direction is not -1, 0, or 1, or the guard or a new value is not a function.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.pharmacokinetics import DosingInteraction
@@ -53,9 +54,8 @@ class SpikeResetInteraction(Interaction):
         >>> drive = DosingInteraction('drive', target='neuron', state='x', dose=1.0)
         >>> spike = SpikeResetInteraction('spike', target='neuron', state='x', threshold=1.0, after=0.0)
         >>> system = System(
-        ...     elements=[Element('neuron', values={'x': 0.0})], interactions=[drive, spike], until=2.1, dt=0.25
-        ... )
-        >>> trajectory = system.prepare().simulate()
+        ...     elements=[Element('neuron', values={'x': 0.0})], interactions=[drive, spike])
+        >>> trajectory = system.prepare().simulate(horizon=np.append(np.arange(9) * 0.25, 2.1))
         >>> [round(event.time, 6) for event in trajectory.events]
         [1.0, 2.0]
     """

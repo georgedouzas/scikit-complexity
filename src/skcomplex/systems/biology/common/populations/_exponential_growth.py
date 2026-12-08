@@ -39,10 +39,8 @@ class ExponentialGrowthInteraction(GrowthInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('rabbits', x=1.0)],
         ...     interactions=[ExponentialGrowthInteraction('growth', target='rabbits', r=0.5)],
-        ...     until=2.0,
-        ...     dt=0.01,
         ... )
-        >>> trajectory = system.prepare().simulate()
+        >>> trajectory = system.prepare().simulate(horizon=2.0)
         >>> round(float(trajectory.get_values('rabbits.x')[-1]), 3)
         2.718
     """

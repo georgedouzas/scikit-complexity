@@ -10,6 +10,7 @@ strain that takes up glucose faster grows faster, so its share rises for as long
 # of the biomass of the strains and the glucose.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver
@@ -22,7 +23,9 @@ FRAME = 0.05
 blueprint = rrb.Blueprint(rrb.TimeSeriesView(origin='culture', name='culture'), collapse_panels=True)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 solver = CoSimulationSolver(sync_dt=FRAME, solvers={'culture': RungeKuttaSolver(dt=0.005)})
-trajectory = DynamicMultispeciesFBASystem(solver=solver).prepare().simulate(dt=FRAME, observers=[observer])
+trajectory = (
+    DynamicMultispeciesFBASystem(solver=solver).prepare().simulate(horizon=np.arange(161) * FRAME, observers=[observer])
+)
 
 # %%
 # The share of the faster strain

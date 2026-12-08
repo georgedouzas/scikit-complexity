@@ -68,16 +68,15 @@ class GrowthInteraction(Interaction):
             von Bertalanffy exponent is 1.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
         >>> from skcomplex.systems.biology.common.populations import GrowthInteraction
         >>> from skcomplex.core.systems import System
         >>> system = System(
         ...     elements=[CompartmentElement('population', x=1.0)],
         ...     interactions=[GrowthInteraction('growth', target='population', r=1.0, K=100.0, form='logistic')],
-        ...     until=30,
-        ...     dt=1.0,
         ... )
-        >>> trajectory = system.prepare().simulate()
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(31.0))
         >>> round(float(trajectory.get_values('population.x')[-1]), 2)
         100.0
     """

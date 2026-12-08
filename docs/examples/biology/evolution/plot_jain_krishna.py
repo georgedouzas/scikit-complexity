@@ -21,7 +21,7 @@ from skcomplex.systems.biology.evolution import JainKrishnaSystem
 SYSTEM = 'jain_krishna'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = JainKrishnaSystem(random_state=1, until=1490).prepare().simulate(observers=[observer])
+trajectory = JainKrishnaSystem(random_state=1).prepare().simulate(observers=[observer], horizon=1490)
 
 # %%
 # The rise of the autocatalytic set

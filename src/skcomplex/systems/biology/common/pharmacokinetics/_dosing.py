@@ -60,12 +60,13 @@ class DosingInteraction(Interaction):
             The state is not a name, the dose is neither a function nor a number, or the schedule is not positive.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.pharmacokinetics import DosingInteraction
         >>> dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, n_pulses=3)
-        >>> system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[dosing], until=40.0, dt=0.5)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[dosing])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(81) * 0.5)
         >>> round(float(trajectory.get_values('patient.x')[-1]), 3)
         6.0
     """

@@ -43,7 +43,7 @@ def _core_system(**values):
 
 def _objective(system):
     """Return the greatest growth of the only program of a static system."""
-    trajectory = system.prepare().simulate(until=0.0)
+    trajectory = system.prepare().simulate(horizon=0.0)
     return -float(trajectory.get_values('cell.objective_0')[0])
 
 
@@ -101,7 +101,7 @@ def test_default_install_stays_importable():
         'from skcomplex.systems.biology.systems_biology import DynamicFBASystem, FluxBalanceSystem\n'
         "names = {name for field in ('biology/systems_biology', 'biology/ecology') for name, _ in all_systems(field)}\n"
         "assert {'DynamicFBASystem', 'CometsSystem', 'CommunityFBASystem'} <= names\n"
-        "trajectory = FluxBalanceSystem().prepare().simulate(until=0.0)\n"
+        "trajectory = FluxBalanceSystem().prepare().simulate(horizon=0.0)\n"
         "assert abs(float(trajectory.get_values('cell.v_vbio')[0]) - 50) < 1e-9\n"
         "assert not {'cobra', 'straindesign', 'micom'} & set(sys.modules)\n"
         'from skcomplex.core.errors import MissingExtraError\n'

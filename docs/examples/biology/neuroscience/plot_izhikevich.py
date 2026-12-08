@@ -20,7 +20,7 @@ from skcomplex.systems.biology.neuroscience import IzhikevichSystem
 SYSTEM = 'izhikevich'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = IzhikevichSystem(c=-50.0, d=2.0, I=10.0, until=100).prepare().simulate(observers=[observer])
+trajectory = IzhikevichSystem(c=-50.0, d=2.0, I=10.0).prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Firing patterns

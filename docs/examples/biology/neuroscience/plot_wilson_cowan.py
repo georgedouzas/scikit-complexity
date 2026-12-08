@@ -18,7 +18,7 @@ from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
 SYSTEM = 'wilson_cowan'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = WilsonCowanSystem(P=1.25, until=50).prepare().simulate(observers=[observer])
+trajectory = WilsonCowanSystem(P=1.25).prepare().simulate(observers=[observer], horizon=50)
 
 # %%
 # Limit cycle against rest

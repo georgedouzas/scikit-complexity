@@ -30,7 +30,7 @@ fig, ax = plt.subplots(figsize=(8, 4.5))
 for mode in ('undirected', 'directed'):
     runs = []
     for seed in range(10):
-        run = PolymerAssemblyPoolSystem(mode=mode, random_state=seed, until=100).prepare().simulate()
+        run = PolymerAssemblyPoolSystem(mode=mode, random_state=seed).prepare().simulate(horizon=100)
         runs.append([np.log2(run.get_agents('pool', frame).values['length'].max()) for frame in range(101)])
     ax.plot(np.mean(runs, axis=0), label=mode)
 ax.set_xlabel('step')

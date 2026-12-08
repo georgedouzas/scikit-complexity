@@ -136,6 +136,8 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
     to both sides, after Konieczny et al. The time unit is about one hour, and the glucose is relative to its norm. The
     system has the glucose `organism.G`, the insulin `organism.I`, and the glucagon `organism.N`.
 
+    `simulate()` runs to time 24 in frames 0.05 apart by default.
+
     Args:
         glucagon:
             Whether the glucagon loop acts, `False` for insulin alone.
@@ -185,17 +187,21 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -220,6 +226,8 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(481) * 0.05
+
     _topics = ('homeostasis', 'hormones', 'insulin', 'glucagon', 'negative feedback', 'ode')
 
     def __init__(
@@ -241,10 +249,11 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         n: Annotated[float, RealSet.open(0, oo)] = 4.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 24.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -253,10 +262,11 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -372,6 +382,8 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
     follow Konieczny et al. The system has the thrombin `blood.T`, the protein C `blood.C`, the fibrin `blood.F`, and
     the plasmin `blood.P`.
 
+    `simulate()` runs to time 120 in frames 0.1 apart by default.
+
     Args:
         injury:
             The rate of thrombin activation by the injury.
@@ -418,17 +430,21 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -453,6 +469,8 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(1201) * 0.1
+
     _topics = ('coagulation', 'positive feedback', 'threshold', 'excitable', 'fibrinolysis', 'ode')
 
     def __init__(
@@ -473,10 +491,11 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         d_p: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 120.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -485,10 +504,11 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -596,6 +616,8 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
     regulation into sustained oscillations around the set point. The system has the product `loop.x` and the effector
     activity `loop.e`.
 
+    `simulate()` runs to time 60 in frames 0.1 apart by default.
+
     Args:
         v:
             The largest rate of synthesis.
@@ -630,17 +652,21 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -666,6 +692,8 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         3.0
     """
 
+    _horizon = np.arange(601) * 0.1
+
     _topics = ('negative feedback', 'homeostasis', 'set point', 'fever', 'delay')
 
     def __init__(
@@ -682,10 +710,11 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         duration: float = 20.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -695,10 +724,11 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
             element='loop',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

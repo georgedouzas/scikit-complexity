@@ -12,7 +12,7 @@ def _final_size(closed: bool, seed: int) -> float:
         .prepare()
         .system_.set_params(random_state=seed)
         .prepare()
-        .simulate(until=200)
+        .simulate(horizon=200)
     )
     return float((trajectory.get_agents('people', 200).values['health'] == 2).mean())
 
@@ -28,7 +28,7 @@ def test_workplaces_spread_the_disease_between_households():
 def test_people_alternate_between_home_and_work():
     """Test that people are at home in even half days and at the workplace in odd ones."""
     system = EpisimsCitySystem(people=50, random_state=0).prepare()
-    trajectory = system.simulate(until=4)
+    trajectory = system.simulate(horizon=4)
     params = system.system_.get_params()
     agents = trajectory.get_agents('people', 3)
     np.testing.assert_array_equal(np.asarray(agents.locations).ravel(), params['contacts__work'][agents.members])

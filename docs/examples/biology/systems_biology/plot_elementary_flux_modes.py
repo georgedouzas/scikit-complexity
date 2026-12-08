@@ -22,7 +22,7 @@ SYSTEM = 'elementary_flux_modes'
 
 system = ElementaryFluxModesSystem().prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer], until=0.0)
+trajectory = system.prepare().simulate(observers=[observer], horizon=0.0)
 
 # %%
 # The modes and the optimum

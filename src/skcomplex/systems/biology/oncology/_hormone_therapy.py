@@ -592,6 +592,8 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
     the upper end makes the dependent cells decline. The system has the cells `tumour.AD` and `tumour.AI` and the
     androgen `tumour.U`.
 
+    `simulate()` runs to time 1500 in frames 5 apart by default.
+
     Args:
         AD:
             The initial androgen-dependent cells.
@@ -638,17 +640,21 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -674,6 +680,8 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         0.6
     """
 
+    _horizon = np.arange(301) * 5.0
+
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen')
 
     def __init__(
@@ -694,10 +702,11 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         a: float = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1500.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -706,10 +715,11 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -803,6 +813,8 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
     days. The system has the cells `tumour.AD` and `tumour.AI`, the androgen `tumour.U`, the therapy `tumour.u`, and the
     switches as `on` and `off` events.
 
+    `simulate()` runs to time 600 in frames 2 apart by default.
+
     Args:
         AD:
             The initial androgen-dependent cells.
@@ -861,17 +873,21 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -896,6 +912,8 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         >>> IdetaIntermittentAndrogenSystem(h1=20.0).prepare().system_.interactions[-2].threshold
         20.0
     """
+
+    _horizon = np.arange(301) * 2.0
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'events', 'intermittent')
 
@@ -946,10 +964,11 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         x2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 600.0,
-        dt: float | None = 2.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -958,10 +977,11 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1073,6 +1093,8 @@ class ProstateCellQuotaSystem(BaseSystem):
     near its value for the initial quotas. The system has the cells `tumour.AD` and `tumour.AI`, the quotas `tumour.Q1`
     and `tumour.Q2`, the PSA `tumour.P`, and the androgen `tumour.U`.
 
+    `simulate()` runs to time 1500 in frames 5 apart by default.
+
     Args:
         AD:
             The initial androgen-dependent cells.
@@ -1164,17 +1186,21 @@ class ProstateCellQuotaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1199,6 +1225,8 @@ class ProstateCellQuotaSystem(BaseSystem):
         >>> ProstateCellQuotaSystem(q1=0.45).prepare().system_.get_params()['dependent_growth__q1']
         0.45
     """
+
+    _horizon = np.arange(301) * 5.0
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'cell quota', 'intermittent')
 
@@ -1235,10 +1263,11 @@ class ProstateCellQuotaSystem(BaseSystem):
         du: Annotated[float, RealSet.closed_open(0, oo)] = 0.08,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1500.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1247,10 +1276,11 @@ class ProstateCellQuotaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1440,6 +1470,8 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     and the PSA leak rate per million cells becomes `0.3125` per billion. The system has the cells `prostate.N`,
     `prostate.AD`, and `prostate.AI`, and the PSA `prostate.UIP` in the tissue and `prostate.UP` in the serum.
 
+    `simulate()` runs to time 26280 in frames 168 apart by default.
+
     Args:
         N:
             The initial normal epithelial cells.
@@ -1555,17 +1587,21 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -1590,6 +1626,8 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         >>> ProstateAndrogenReceptorSystem(UT=5.0).prepare().system_.get_params()['normal_growth__UT']
         5.0
     """
+
+    _horizon = np.append(np.arange(157) * 168.0, 26280.0)
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen receptor', 'PSA')
 
@@ -1634,10 +1672,11 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 26280.0,
-        dt: float | None = 168.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = PROSTATE_ANDROGEN_RECEPTOR_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1646,10 +1685,11 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1902,6 +1942,8 @@ class PiecewiseLinearIASSystem(BaseSystem):
     days. The system has the cells `tumour.AD`, `tumour.AIR`, and `tumour.AII`, the therapy `tumour.u`, and the switches
     as `on` and `off` events.
 
+    `simulate()` runs to time 1500 in frames 5 apart by default.
+
     Args:
         patient:
             The patient type, 1, 2, or 3, which sets the rates and the initial cells.
@@ -1927,17 +1969,21 @@ class PiecewiseLinearIASSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1967,6 +2013,8 @@ class PiecewiseLinearIASSystem(BaseSystem):
         11.02
     """
 
+    _horizon = np.arange(301) * 5.0
+
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'piecewise linear', 'events', 'intermittent')
 
     def __init__(
@@ -1980,10 +2028,11 @@ class PiecewiseLinearIASSystem(BaseSystem):
         x3: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1500.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1992,10 +2041,11 @@ class PiecewiseLinearIASSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -2071,6 +2121,8 @@ class TamoxifenCellCycleSystem(BaseSystem):
     lymphocytes in millions, and time in hours. The system has the phases `tumour.Ag`, `tumour.As`, and `tumour.Am`, the
     drug masses `tumour.X0` to `tumour.X3`, and the lymphocytes `tumour.E`.
 
+    `simulate()` runs to time 2400 in frames 8 apart by default.
+
     Args:
         Ag:
             The initial volume of cells in the growth phase.
@@ -2138,17 +2190,21 @@ class TamoxifenCellCycleSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
@@ -2173,6 +2229,8 @@ class TamoxifenCellCycleSystem(BaseSystem):
         >>> TamoxifenCellCycleSystem(u=0.0).prepare().system_.get_params()['dosing__dose']
         0.0
     """
+
+    _horizon = np.arange(301) * 8.0
 
     _topics = ('hormone therapy', 'ode', 'breast cancer', 'cell cycle', 'pharmacokinetics')
 
@@ -2201,10 +2259,11 @@ class TamoxifenCellCycleSystem(BaseSystem):
         d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.012,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2400.0,
-        dt: float | None = 8.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = TAMOXIFEN_CELL_CYCLE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -2213,10 +2272,11 @@ class TamoxifenCellCycleSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

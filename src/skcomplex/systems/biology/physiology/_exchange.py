@@ -178,8 +178,8 @@ class ContourUptakeInteraction(Interaction):
         >>> from skcomplex.systems.biology.physiology import ContourCellElement, ContourUptakeInteraction
         >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), n_members=2)
         >>> uptake = ContourUptakeInteraction('uptake', target='cells', c=0.5)
-        >>> system = System(elements=[cells], interactions=[uptake], until=1).prepare()
-        >>> system.simulate().get_values('cells.x')[-1].round(4).tolist()
+        >>> system = System(elements=[cells], interactions=[uptake]).prepare()
+        >>> system.simulate(horizon=1).get_values('cells.x')[-1].round(4).tolist()
         [0.7344, 0.25]
     """
 
@@ -226,6 +226,8 @@ class ClosedContourCellExchangeSystem(BaseSystem):
     and a chaotic environment, `r` near 4, desynchronizes them. The system has the concentrations `cells.x`, cell `i +
     1` next to cell `i`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_cells:
             The number of cells of the contour.
@@ -245,17 +247,21 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         random_state:
             The seed or generator of the initial concentrations, uniform between 0.2 and 0.8.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -280,6 +286,8 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         5
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
 
     def __init__(
@@ -291,10 +299,11 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         p: float | Sequence[float] = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -303,10 +312,11 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -347,6 +357,8 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
     communication and the concentrations grow. On a regular graph of degree `k`, `xi_crit = alpha / (beta k)`. The
     system has the concentrations `cells.x`, one value per node.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         graph:
             The NetworkX graph of the gap junctions, or `None` for a modular Erdős-Rényi network of 100 cells in ten
@@ -374,17 +386,21 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         random_state:
             The seed or generator of the default network and of the initial concentrations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -410,6 +426,8 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         >>> system.prepare().system_.elements[0].x.size
         6
     """
+
+    _horizon = np.arange(201) * 0.5
 
     _topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
 
@@ -443,10 +461,11 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         x: float | Sequence[float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -455,10 +474,11 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

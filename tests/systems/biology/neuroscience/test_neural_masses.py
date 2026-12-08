@@ -56,7 +56,7 @@ def test_mean_field_interaction_gives_the_montbrio_rates():
     population = NeuralMassElement('e', r=0.02, v=-1.5, s=0.01)
     mean_field = NeuralMassInteraction('mean_field', target='e', tau=20.0, delta=1.0, H=-5.0, tau_d=10.0)
     system = System(elements=[population], interactions=[mean_field])
-    problem = system.prepare().simulate(until=0).problem
+    problem = system.prepare().simulate(horizon=0).problem
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     expected = [
         1.0 / (20.0**2 * np.pi) + 2 * 0.02 * -1.5 / 20.0,

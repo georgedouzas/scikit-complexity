@@ -34,7 +34,7 @@ series.set_xlabel('generation')
 series.set_ylabel('population n')
 series.set_title('r = 14')
 for r in rates:
-    late = RickerSystem(r=r, until=200).prepare().simulate().get_values('population.x')[-60:]
+    late = RickerSystem(r=r).prepare().simulate(horizon=200).get_values('population.x')[-60:]
     diagram.plot(np.full(late.size, r), late, ',', color='black')
 diagram.plot(rates[rates < np.e**2], np.log(rates[rates < np.e**2]), color='tab:red', label='fixed point ln r')
 diagram.axvline(np.e**2, color='gray', linestyle='--', label='r = e^2')
