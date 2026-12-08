@@ -500,7 +500,7 @@ class _ModuleWriter:
         return f'{INDENT * 4}{name}(\n{INDENT * 5}{self.label!r},\n{arguments}\n{INDENT * 4}),'
 
     def _write_horizon(self) -> str:
-        """Return the source of the tuned horizon, the frames `SAVE_EVERY` apart up to the end time of the file.
+        """Return the source of the tuned horizon, frames `SAVE_EVERY` apart.
 
         A saving interval that is not positive gives the end time alone, since the translator rejects it afterwards.
         """

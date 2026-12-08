@@ -50,11 +50,10 @@ class ConservationObserver(BaseObserver):
         InvariantObserver: Checks that observables stay near their first value.
 
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.engine.runtime import ConservationObserver
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
         >>> observer = ConservationObserver()
-        >>> _ = BathtubSystem().prepare().simulate(np.arange(11.0), observers=[observer])
+        >>> _ = BathtubSystem().prepare().simulate(list(range(11)), observers=[observer])
         >>> round(observer.totals_['water'], 6)
         25.0
     """

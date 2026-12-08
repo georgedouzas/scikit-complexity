@@ -624,6 +624,8 @@ VERBS = frozenset(
         'switches',
         'tag',
         'take',
+        # `to_dataset` converts a result, as `to_numpy` of NumPy and pandas does.
+        'to',
         'trade',
         'transfer',
         'translate',

@@ -45,12 +45,11 @@ class SDESolver(Solver):
         RungeKuttaSolver: Steps rates without noise.
 
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.engine.solvers import SDESolver
         >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
         >>> solver = SDESolver('heun', dt=0.01)
         >>> system = GeometricBrownianMotionSystem(solver=solver, random_state=0).prepare()
-        >>> system.simulate(horizon=np.arange(2.0)).get_values('asset.price').round(2).tolist()
+        >>> system.simulate(horizon=[0.0, 1.0]).get_values('asset.price').round(2).tolist()
         [100.0, 131.01]
     """
 

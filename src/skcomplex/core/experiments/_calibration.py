@@ -150,10 +150,9 @@ class CalibrationResult:
         IndividualCalibrationResult: Holds one calibration per individual.
 
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.experiments import calibrate
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=np.arange(21.0))
+        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=list(range(21)))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).scores['r2'], 3)
         1.0
@@ -261,7 +260,7 @@ class _CalibrationObjective:
         values: Sequence[float] | Array,
         random_state: int | np.random.Generator | None = None,
     ) -> BaseSystem:
-        """Return the candidate system of a parameter vector and a seed, prepared with the data."""
+        """Return the candidate of a parameter vector and a seed, prepared with the data."""
         system = build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), random_state)
         return prepare_system(system, self.data)
 
@@ -548,7 +547,7 @@ def _check_settings(method: str, loss: str, data: object, bounds: Bounds, replic
         raise ValidationError(error_msg)
 
 
-def get_scalar_states(trajectory: TrajectoryResult) -> Series:
+def _get_scalar_states(trajectory: TrajectoryResult) -> Series:
     """Return the series of every scalar state of a trajectory at its frames, by path."""
     states = trajectory.problem.states
     return {
@@ -563,7 +562,7 @@ def _get_observations(
     data: Data | TrajectoryResult,
     loss: str,
 ) -> tuple[Series, xr.Dataset | None]:
-    """Return the observed series by path and the data every candidate is prepared with.
+    """Return the observed series by path and the data of every candidate.
 
     A trajectory recorded for the loss `'events'` gives its scalar states at its frames. Other data bind to the system
     as `prepare` binds them, and the variables they compare are the observed series.
@@ -573,7 +572,7 @@ def _get_observations(
             The data compare no variable of the system.
     """
     if loss == 'events' and isinstance(data, TrajectoryResult):
-        return get_scalar_states(data), None
+        return _get_scalar_states(data), None
     dataset = as_dataset(data)
     series = get_compared(prepare_system(build_system(source, {}), dataset), dataset)
     if not series:
@@ -1033,10 +1032,9 @@ def calibrate(
         posterior_coverage: Checks the intervals of a method that samples.
 
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.experiments import calibrate
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=np.arange(21.0))
+        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=list(range(21)))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'], 2)
         0.5

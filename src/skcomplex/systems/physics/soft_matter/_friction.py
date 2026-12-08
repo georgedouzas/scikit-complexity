@@ -251,7 +251,7 @@ class ShakenSpringBlockSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ShakenSpringBlockSystem
-        >>> ShakenSpringBlockSystem(n_blocks=5).prepare().simulate(horizon=10.0).get_values('chain.x').shape
+        >>> ShakenSpringBlockSystem(n_blocks=5).prepare().simulate(horizon=[0.0, 10.0]).get_values('chain.x').shape
         (2, 5)
     """
 

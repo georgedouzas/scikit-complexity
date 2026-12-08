@@ -479,7 +479,7 @@ class BudykoSellersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import BudykoSellersSystem
-        >>> trajectory = BudykoSellersSystem(n_bands=10).prepare().simulate(horizon=2.0)
+        >>> trajectory = BudykoSellersSystem(n_bands=10).prepare().simulate(horizon=[0.0, 2.0])
         >>> trajectory.get_values('bands.T').shape
         (2, 10)
     """

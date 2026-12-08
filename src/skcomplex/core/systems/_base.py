@@ -245,7 +245,7 @@ class BaseSystem(BaseComponent[None]):
         self.backend_params = backend_params
 
     def _check(self) -> None:
-        """Raise an error for a label, bindings, a learning option, a solver, or a backend the system cannot take.
+        """Raise an error for a setting the system cannot take.
 
         A solver or a backend given as an object or by name checks its own options too, so a bad option fails when the
         system is prepared, not when it simulates.
@@ -264,7 +264,7 @@ class BaseSystem(BaseComponent[None]):
         self._check_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
 
     def _check_bindings(self) -> None:
-        """Raise an error for bindings that are no dict of pairs of a dotted system variable and a role."""
+        """Raise an error for bindings that are no dict of variable and role pairs."""
         if self.bindings is None:
             return
         if not isinstance(self.bindings, Mapping):
@@ -528,7 +528,7 @@ class BaseSystem(BaseComponent[None]):
         return times, values
 
     def _check_members(self, name: str, target: str, values: npt.NDArray[np.generic]) -> None:
-        """Raise an error for values along `member` whose number differs from the size of the group."""
+        """Raise an error for values along `member` of another size than the group."""
         problem = self.system_._problem
         internal = Layout.get_internal_name(target)
         if not problem.states.has(internal) or np.ndim(values) == 0:
@@ -542,7 +542,7 @@ class BaseSystem(BaseComponent[None]):
             raise ValidationError(error_msg)
 
     def _get_start(self, name: str, target: str, variable: xr.DataArray) -> tuple[object, float | None]:
-        """Return the start value of a data variable and its time, or `None` for data without time."""
+        """Return the start value of a data variable and its time, or `None`."""
         times, values = self._get_series(variable)
         value = values[-1]
         if np.ndim(value) == 0 and isinstance(value.item() if hasattr(value, 'item') else value, str):
@@ -552,7 +552,7 @@ class BaseSystem(BaseComponent[None]):
         return (value.item() if np.ndim(value) == 0 else np.asarray(value)), start
 
     def _get_training(self, roles: Mapping[str, tuple[str, str]], dataset: xr.Dataset) -> BaseProblem:
-        """Return the problem of a system that trains, with the training data of its bindings."""
+        """Return the problem of a system that trains, with its training data."""
         problem = self.system_._problem
         if not isinstance(problem, LearningProblem):
             return problem
@@ -574,7 +574,7 @@ class BaseSystem(BaseComponent[None]):
         return problem.get_with_data(values, weights, times, prefix.rstrip('.'))
 
     def _set_history(self, data: Data | None) -> None:
-        """Convert and bind the data of `prepare`, and set the start values, the drive data, and the compare data."""
+        """Convert and bind the data of `prepare` and set the history."""
         source = self._get_default_data() if data is None else data
         dataset = xr.Dataset() if source is None else as_dataset(source)
         roles = {str(name): self._get_role(str(name), dataset[name]) for name in dataset.data_vars}
@@ -603,7 +603,7 @@ class BaseSystem(BaseComponent[None]):
             self._learn()
 
     def _get_history_times(self) -> npt.NDArray[np.float64]:
-        """Return the times of the history, those of the drive and compare data after the start time.
+        """Return the times of the drive and compare data after the start time.
 
         Raises:
             ValidationError:
@@ -621,7 +621,7 @@ class BaseSystem(BaseComponent[None]):
         return times
 
     def _get_nudged(self) -> tuple[BaseSystem, dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]]:
-        """Return the system with an interaction that pulls every compared state toward its data, and its drive data.
+        """Return the system that pulls compared states toward data, with its drive.
 
         Raises:
             ValidationError:
@@ -668,7 +668,7 @@ class BaseSystem(BaseComponent[None]):
         return get_laws
 
     def _learn(self) -> None:
-        """Run the system over the history and keep its end state and time as the start of later runs."""
+        """Run the system over the history and start later runs at its end."""
         times = self._get_history_times()
         runner, drive = (self, self._drive) if self.learning != NUDGING else self._get_nudged()
         trajectory = runner._run(
@@ -699,7 +699,7 @@ class BaseSystem(BaseComponent[None]):
         record_draws: bool = False,
         replay: TrajectoryResult | None = None,
     ) -> TrajectoryResult:
-        """Run the prepared system through a horizon from given start values and time, with drive data."""
+        """Run the prepared system through a horizon from given start values."""
         prepared = self.system_
         named = any(isinstance(value, str) for value in (initial_state or {}).values())
         compiled = None if named else (getattr(self, '_run_problem', prepared._problem), prepared.solver_)
@@ -723,7 +723,7 @@ class BaseSystem(BaseComponent[None]):
         )
 
     def _get_horizon(self, horizon: Horizon | None) -> Horizon:
-        """Return the horizon of a run, the given one, the tuned one of the class, or 0 for a static system.
+        """Return the horizon of a run, the given one or the tuned one.
 
         Raises:
             ValidationError:
@@ -742,7 +742,7 @@ class BaseSystem(BaseComponent[None]):
         raise ValidationError(error_msg)
 
     def _is_agent_value(self, name: str, target: str) -> bool:
-        """Return whether an unbound data variable names a value of agents, which drive data set on every agent.
+        """Return whether an unbound data variable names a value of agents.
 
         The values of a group of agents, such as the saving rate of savers, are held by the agents rather than by the
         state vector, so data of `simulate` set them as they set a parameter.
@@ -761,7 +761,7 @@ class BaseSystem(BaseComponent[None]):
         self,
         data: Data | None,
     ) -> dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]:
-        """Return the drive data of a run, those of `simulate` taking over those of `prepare` from their first time.
+        """Return the drive data of a run, from `prepare` and `simulate`.
 
         Raises:
             ValidationError:
@@ -884,7 +884,7 @@ class BaseSystem(BaseComponent[None]):
         record_draws: bool = False,
         replay: TrajectoryResult | None = None,
     ) -> TrajectoryResult:
-        """Simulate the prepared system through the frame times of a horizon and return its trajectory.
+        """Simulate the prepared system through the frame times of a horizon.
 
         A run starts from the prepared state, the start values of `prepare` at `start_time_`, and reuses the problem
         compiled by `prepare`, so a prepared system simulates many times with different horizons and drivers. The

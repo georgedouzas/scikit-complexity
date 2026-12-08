@@ -24,7 +24,7 @@ ACCEPTED = (
 
 
 def _get_dimensions(name: str, values: np.ndarray, leading: tuple[str, ...]) -> tuple[str, ...]:
-    """Return the dimensions of the values of a variable, `member` after the leading ones and numbered after it."""
+    """Return the dimensions of the values of a variable."""
     extra = values.ndim - len(leading)
     named = (MEMBER,)[:extra]
     return (*leading, *named, *(f'{name}_dim_{index}' for index in range(1, extra)))
@@ -60,7 +60,7 @@ def _get_variable(name: str, value: object) -> xr.DataArray:
 
 
 def _get_mapping_dataset(data: Mapping[str, object]) -> xr.Dataset:
-    """Return the dataset of a dict, whose series are joined on the union of their times."""
+    """Return the dataset of a dict, its series joined on their times."""
     for name in data:
         if not isinstance(name, str):
             error_msg = f'The names of data are strings, such as dotted state names, not {name!r}.'

@@ -911,7 +911,7 @@ class TonerTuSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import TonerTuSystem
-        >>> TonerTuSystem(shape=(8, 8)).prepare().simulate(horizon=1.0).get_values('flock.rho').shape
+        >>> TonerTuSystem(shape=(8, 8)).prepare().simulate(horizon=[0.0, 0.5, 1.0]).get_values('flock.rho').shape
         (3, 64)
     """
 

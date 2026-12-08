@@ -66,12 +66,11 @@ class SplitSolver(Solver):
         ScipyODESolver: Steps stiff fields with the implicit methods of SciPy.
 
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.engine.solvers import SplitSolver
         >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
         >>> solver = SplitSolver('etdrk4', dt=0.25)
         >>> system = SwiftHohenbergSystem(shape=(32, 32), solver=solver).prepare()
-        >>> system.simulate(horizon=np.arange(2.0)).get_values('cells.u').shape
+        >>> system.simulate(horizon=[0.0, 1.0]).get_values('cells.u').shape
         (2, 1024)
     """
 

@@ -130,7 +130,7 @@ class ReactionInteraction(Interaction):
         ...     elements=[NonnegativeElement('S', x=990), NonnegativeElement('I', x=10), NonnegativeElement('R')],
         ...     interactions=[infection, recovery],
         ... )
-        >>> states = system.prepare().simulate(horizon=np.arange(51.0)).states
+        >>> states = system.prepare().simulate(horizon=list(range(51))).states
         >>> round(float(states[-1].sum()), 6)
         1000.0
 

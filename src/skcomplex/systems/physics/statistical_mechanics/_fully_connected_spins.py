@@ -203,7 +203,7 @@ class CurieWeissSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
-        >>> trajectory = CurieWeissSystem(n_spins=10, random_state=0).prepare().simulate(horizon=2.0)
+        >>> trajectory = CurieWeissSystem(n_spins=10, random_state=0).prepare().simulate(horizon=[0.0, 1.0, 2.0])
         >>> trajectory.get_values('spins.spin').shape
         (3, 10)
     """

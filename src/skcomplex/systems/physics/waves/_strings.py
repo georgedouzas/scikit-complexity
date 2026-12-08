@@ -601,7 +601,7 @@ class StandingWavesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.waves import StandingWavesSystem
-        >>> trajectory = StandingWavesSystem(n_sites=9).prepare().simulate(horizon=0.1)
+        >>> trajectory = StandingWavesSystem(n_sites=9).prepare().simulate(horizon=[0.0, 0.05, 0.1])
         >>> trajectory.get_lattice('string.u').shape
         (3, 9)
     """

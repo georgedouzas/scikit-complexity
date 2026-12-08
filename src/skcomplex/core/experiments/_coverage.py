@@ -15,7 +15,7 @@ from .._tags import ExperimentTags, Tags, carry_tags
 from ..enums import CalibrationMethodKind
 from ..errors import ValidationError
 from ..types import Array, check_random_state
-from ._calibration import LOSSES, CalibrationResult, _check_priors, calibrate, get_scalar_states
+from ._calibration import LOSSES, CalibrationResult, _check_priors, _get_scalar_states, calibrate
 from ._runs import _check_count, _check_source
 from ._utils import (
     _check_experiment,
@@ -107,7 +107,7 @@ def _calibrate_truth(
     run_seed, noise_seed, calibration_seed = get_seeds(seed, 3)
     system = build_system(source, truth, run_seed)
     trajectory = simulate_system(system, times, random_state=run_seed)
-    names = list(paths) if paths is not None else list(get_scalar_states(trajectory))
+    names = list(paths) if paths is not None else list(_get_scalar_states(trajectory))
     rng = np.random.default_rng(noise_seed)
     data = {}
     for path in names:

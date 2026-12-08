@@ -91,7 +91,7 @@ class LearningProblem(BaseProblem):
     data: Mapping[str, object] = field(default_factory=dict, repr=False)
 
     def _check_values(self, values: Mapping[str, npt.ArrayLike], system: str) -> tuple[int, int]:
-        """Return the number of sequences and steps of the values after checking their paths and shapes."""
+        """Return the numbers of sequences and steps of checked training values."""
         inner = self.inner
         if inner is None or not values:
             error_msg = (
@@ -123,7 +123,7 @@ class LearningProblem(BaseProblem):
         times: npt.ArrayLike | None,
         system: str = 'the nested system',
     ) -> 'LearningProblem':
-        """Return the problem with training data, after checking them against the nested system.
+        """Return the problem with training data checked against the nested system.
 
         Args:
             values:

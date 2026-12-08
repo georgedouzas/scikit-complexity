@@ -305,10 +305,9 @@ def identifiability(
         calibrate: Fits the parameters of a system to data.
 
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.experiments import identifiability
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=np.arange(21.0))
+        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=list(range(21)))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> identifiability(LogisticGrowthSystem(), data, {'r': (0.1, 2.0), 'K': (50.0, 500.0)}).verdicts
         {'r': 'identifiable', 'K': 'identifiable'}

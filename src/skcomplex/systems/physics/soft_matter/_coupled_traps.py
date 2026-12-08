@@ -149,6 +149,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
             radius=radius,
             viscosity=viscosity,
             temperature=temperature,
+            dt=dt,
         )
         self.k = k
         self.on_time = on_time

@@ -232,7 +232,7 @@ class Simulation(BaseConfig[None, float]):
         return stepwise or problem.form == FormKind.LEARNING
 
     def _get_spaced_times(self, problem: BaseProblem, end: float, origin: float) -> npt.NDArray[np.float64]:
-        """Return the frame times after `origin` up to an end time, at the default spacing of the form.
+        """Return the frame times after `origin` up to an end time, at the default spacing.
 
         The frames lie at whole multiples of the spacing from the start time, and the last one is the end time.
         """
@@ -535,7 +535,7 @@ class Simulation(BaseConfig[None, float]):
         return None
 
     def _get_driven(self) -> list[tuple[str, npt.ArrayLike]]:
-        """Return every driven name with its value at the current time, leaving out those before their first time."""
+        """Return every driven name with its value at the current time."""
         driven = []
         for name, (times, values) in (self.drive or {}).items():
             index = int(np.searchsorted(np.asarray(times, dtype=float), self.time_ + TIME_TOLERANCE, side='right')) - 1
@@ -544,7 +544,7 @@ class Simulation(BaseConfig[None, float]):
         return driven
 
     def _apply_drive(self) -> None:
-        """Set every driven parameter to the value of its data at the last data time at or before the current time.
+        """Set every driven parameter to its value at the last data time up to now.
 
         A driven value of agents, such as `savers.rate`, is set on every agent of its group.
 
@@ -782,7 +782,7 @@ class Simulation(BaseConfig[None, float]):
         return super().prepare(context)
 
     def apply(self, horizon: Horizon | None = None, final: bool = False) -> Self:
-        """Run the prepared simulation from the start time through the frame times of a horizon.
+        """Run the prepared simulation through the frame times of a horizon.
 
         Args:
             horizon:
@@ -805,7 +805,7 @@ class Simulation(BaseConfig[None, float]):
         return self
 
     def _apply(self, inputs: Horizon | None) -> None:
-        """Run the prepared simulation from the start time through the frame times of a horizon.
+        """Run the prepared simulation through the frame times of a horizon.
 
         The run starts from the initial state and the initial parameter values.
 
@@ -827,7 +827,7 @@ class Simulation(BaseConfig[None, float]):
         self._advance_frames(times)
 
     def extend(self, horizon: Horizon) -> Self:
-        """Continue a finished run from its last frame through the frame times of a horizon.
+        """Continue a finished run through the frame times of a horizon.
 
         The run keeps its state, parameters, stepper, clock, observers, and drive data, and appends its frames to the
         trajectory. A solver that closes an external process at the end of a run, such as `LammpsSolver`, cannot

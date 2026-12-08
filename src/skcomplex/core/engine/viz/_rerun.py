@@ -141,11 +141,10 @@ class RerunObserver(BaseObserver):
         BaseVisual: Draws one element at every frame.
 
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.engine.viz import RerunObserver
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> observer = RerunObserver(interval=10)
-        >>> _ = LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
+        >>> _ = LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=[0.1 * k for k in range(11)])
         >>> observer.logged_frames_
         2
     """

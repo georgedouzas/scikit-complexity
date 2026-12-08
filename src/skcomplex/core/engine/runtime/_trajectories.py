@@ -249,7 +249,7 @@ class TrajectoryResult:
         return list(dict.fromkeys([*(Layout.get_display_name(name) for name in names), *self._get_agent_names()]))
 
     def _get_dataset_dimensions(self, name: str, values: AnyArray) -> tuple[tuple[str, ...], AnyArray]:
-        """Return the dimensions of the values of a variable over time, with the values in their shape.
+        """Return the dimensions and the values of a variable over time.
 
         A state of a lattice takes the space axes `x`, `y`, and `z`, the second axis of any other value is `member`,
         and further axes are numbered after the name.
@@ -263,7 +263,7 @@ class TrajectoryResult:
         return dimensions, values
 
     def to_dataset(self) -> xr.Dataset:
-        """Return the recorded values as named variables over `time`, so a run can be the data of another.
+        """Return the recorded values as named variables over `time`.
 
         Every state, parameter, observable, and reporter is a variable by its dotted name, with the dimension `member`
         for the values of a group and the space axes for a lattice. A state of agents whose members change over the

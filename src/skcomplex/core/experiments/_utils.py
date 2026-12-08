@@ -447,7 +447,7 @@ def get_problem(system: BaseSystem) -> BaseProblem:
 
 
 def prepare_system(system: BaseSystem, data: Data | None) -> BaseSystem:
-    """Return the prepared system with the history of a run, leaving the given system as it is.
+    """Return a prepared copy of a system with the history of a run.
 
     The first call prepares the system and compiles it, and every call returns a shallow copy that takes the data
     without compiling again, so the runs of an experiment that vary only start values or drivers share one problem, for
@@ -482,11 +482,13 @@ def prepare_system(system: BaseSystem, data: Data | None) -> BaseSystem:
 
 
 def get_compared(system: BaseSystem, dataset: xr.Dataset) -> dict[str, tuple[Array, Array]]:
-    """Return the series the data compare with a prepared system, by the path of the system variable.
+    """Return the series the data compare with a prepared system, by path.
 
     The bindings the system resolved when it was prepared with the data name the variables with the role compare, such
     as the observed sizes of a population or the counts of an epidemic, and the series keep the times at which they hold
     values.
+
+    Read more in the user guide, under Calibrate.
 
     Args:
         system:
@@ -499,8 +501,10 @@ def get_compared(system: BaseSystem, dataset: xr.Dataset) -> dict[str, tuple[Arr
         series:
             The observed `(times, values)` by path.
 
+    See Also:
+        prepare_system: Returns the prepared copy of a system with data.
+
     Examples:
-        >>> import numpy as np
         >>> from skcomplex.core.experiments._utils import get_compared, prepare_system
         >>> from skcomplex.core.systems import as_dataset
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
