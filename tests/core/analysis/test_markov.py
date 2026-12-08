@@ -43,8 +43,9 @@ def _chain(matrix: np.ndarray, steps: int, rng: np.random.Generator) -> np.ndarr
 
 
 def _double_well(rng: np.random.Generator) -> tuple[np.ndarray, float]:
-    """Return the bin of an overdamped particle in the well `(x² - 1)²` at temperature 0.25, every 0.1, and the
-    step.
+    """Return the bins of a double-well particle at temperature 0.25, and the step.
+
+    The particle is overdamped in the well `(x² - 1)²` and observed every 0.1.
     """
     dt, record, steps = 0.005, 20, 4_000_000
     noise = rng.standard_normal(steps) * np.sqrt(2 * 0.25 * dt)

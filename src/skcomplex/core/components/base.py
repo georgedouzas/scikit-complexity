@@ -351,7 +351,10 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _is_equal_array(old: np.ndarray, new: np.ndarray) -> bool:
-        """Return whether two arrays of the same shape hold equal entries, with NaN equal to NaN."""
+        """Return whether two arrays of the same shape hold equal entries.
+
+        NaN counts as equal to NaN.
+        """
         if np.dtype(object) in (old.dtype, new.dtype):
             return all(BaseComponent._is_equal(*pair) for pair in zip(old.ravel(), new.ravel(), strict=True))
         try:

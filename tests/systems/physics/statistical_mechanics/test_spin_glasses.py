@@ -38,8 +38,9 @@ def test_edwards_anderson_freezes_without_magnetization():
 
 
 def test_mattis_spin_glass_overlap_orders_like_ising():
-    """Test that the Mattis overlap follows the Onsager magnetization below `T_c` while the magnetization stays
-    zero.
+    """Test that the Mattis overlap follows the Onsager magnetization below `T_c`.
+
+    The magnetization itself stays zero.
     """
     for temperature in (1.5, 3.5):
         system = MattisSpinGlassSystem(shape=32, temperature=temperature, random_state=0)

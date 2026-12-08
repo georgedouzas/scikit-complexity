@@ -40,8 +40,9 @@ def _squared(member):
 
 
 def test_compile_a_system_that_trains_into_a_learning_problem():
-    """Test that a system that trains compiles into a learning problem of its trained parameters and
-    hyperparameters.
+    """Test that a system that trains compiles into a learning problem.
+
+    The problem holds its trained parameters and hyperparameters.
     """
     system = _elman()
     problem = PassCompiler(solver=system.solver).prepare(system).apply().problem_

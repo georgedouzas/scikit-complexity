@@ -39,7 +39,7 @@ def test_relaxation_follows_the_exponential_approach():
     np.testing.assert_allclose(trajectory.get_values('stock.x'), 2.0 * (1 - np.exp(-trajectory.times / 0.5)), rtol=1e-5)
 
 
-@pytest.mark.parametrize('interaction_class', (RelaxationInteraction, *FIELD_CLASSES))
+@pytest.mark.parametrize('interaction_class', [RelaxationInteraction, *FIELD_CLASSES])
 def test_relaxation_reads_a_number_goal_as_its_parameter(interaction_class):
     """Test that a sweep of the dotted path of a number goal changes the run, as `set_params` does."""
     system = _stock(interaction_class('relax', target='stock', goal=2.0, time=1.0))

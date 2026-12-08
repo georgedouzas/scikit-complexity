@@ -90,8 +90,9 @@ def test_distribute_operators_moves_numeric_factors_out():
 
 
 def test_leray_projection_is_divergence_free_in_three_dimensions():
-    """The projection of a random smooth vector field has a discrete divergence below 1e-10 of its largest
-    component.
+    """Test that the Leray projection of a random smooth field is divergence free.
+
+    Its discrete divergence is below 1e-10 of its largest component.
     """
     size = 16
     spacing = 2 * np.pi / size

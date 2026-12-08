@@ -7,8 +7,9 @@ from skcomplex.systems.physics.statistical_mechanics import AbsorbingBirthDeathS
 
 
 def test_absorbing_birth_death_metastable_and_absorbed():
-    """Test that the active state fluctuates around `rho_0` with the width of Bertin and that below `nu` it dies
-    out.
+    """Test that the active state fluctuates around `rho_0` and dies out below `nu`.
+
+    The width of the fluctuations is that of Bertin.
     """
     active = (
         AbsorbingBirthDeathSystem(kappa=2.0, backend=NumbaBackend(), random_state=0)

@@ -30,8 +30,9 @@ def tree_occupation_probabilities(*, n_levels, branches, nu, alpha, beta_ext, di
 
 
 def test_zero_range_process_condensation():
-    """Test that above the critical density `1 / (b - 2)` one site holds the excess particles and below it none
-    does.
+    """Test that one site holds the excess particles above the critical density.
+
+    The critical density is `1 / (b - 2)`, and below it no site holds the excess.
     """
     for density in (3.0, 0.25):
         system = ZeroRangeProcessSystem(n_sites=50, density=density, b=4.0, backend=NumbaBackend(), random_state=0)

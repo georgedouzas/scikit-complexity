@@ -129,8 +129,9 @@ def test_forced_toda_oscillator_shifts_its_mean_to_the_soft_side():
 
 
 def test_impulsive_oscillator_follows_the_exact_periodic_orbit():
-    """Test that the default kicked orbit repeats with the period `4 a` and the amplitude `arcsin(sin A sin(a /
-    q))`.
+    """Test that the default kicked orbit repeats with the period `4 a`.
+
+    Its amplitude is `arcsin(sin A sin(a / q))`.
     """
     amplitude, a = 1.2, 0.4165
     q = math.cos(amplitude)
@@ -145,8 +146,9 @@ def test_impulsive_oscillator_follows_the_exact_periodic_orbit():
 
 
 def test_impulsive_oscillator_shifts_and_scales_the_dipole_impulses():
-    """Test that the shift moves the impulses to `(1 - gamma) a` and `(3 + gamma) a` and scales them by `1 -
-    gamma²`.
+    """Test that the shift moves and scales the dipole impulses.
+
+    The impulses move to `(1 - gamma) a` and `(3 + gamma) a` and scale by `1 - gamma²`.
     """
     trajectory = _run(ImpulsiveOscillatorSystem(a=0.5, gamma=0.5, spring='linear'), 1.8, 0.01)
     pull, push = trajectory.events[:2]

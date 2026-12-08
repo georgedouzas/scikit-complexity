@@ -25,8 +25,9 @@ def test_deformable_particles_move_straight_at_the_published_speed_for_fast_rela
 
 
 def test_deformable_particles_circle_for_slow_relaxation():
-    """Test that for `kappa = 0.5` every particle circles at the speed and angular velocity of the circular
-    solution.
+    """Test that for `kappa = 0.5` every particle follows the circular solution.
+
+    Every particle circles at the speed and angular velocity of that solution.
     """
     speeds, directions = _velocities(0.5)
     np.testing.assert_allclose(speeds[-1], math.sqrt(0.75), rtol=2e-3)

@@ -101,8 +101,9 @@ def test_sweep_of_a_map_reuses_its_compiled_tangent_dynamics():
 
 
 def test_laws_with_absolute_values_have_a_spectrum():
-    """Test that the Sprott jerk system, whose law has an absolute value, has three finite exponents of negative
-    sum.
+    """Test that the Sprott jerk system, with an absolute value, has three exponents.
+
+    The three exponents of its law are finite and of negative sum.
     """
     exponents = _spectrum(SprottJerkSystem(), kind_params={'until': 200})
     assert exponents.shape == (3,)

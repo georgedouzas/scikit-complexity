@@ -561,8 +561,9 @@ class OligopolyEquilibriaSystem(BaseSystem):
         )
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters, with the observables of its
-        dynamics.
+        """Return the system of the components built from the model parameters.
+
+        The system carries the observables of its dynamics.
         """
         beta = 1 - self.n_firms * self.alpha
         prices = np.linspace(self.alpha / (self.alpha + beta), 1.0, self.n_prices)

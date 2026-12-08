@@ -120,8 +120,9 @@ def test_translated_memory_rejects_colorings_and_lookups_of_series():
 
 
 def test_function_rule_updates_a_power_series_state():
-    """Test that `x(n) - t x(n + 1)` acts on rows of coefficients, as the binomial coefficients of `(1 - t
-    sigma)^s`.
+    """Test that `x(n) - t x(n + 1)` acts on rows of coefficients of a power series.
+
+    The result is the binomial coefficients of `(1 - t sigma)^s`.
     """
     ring = PowerSeries(4)
     values = np.zeros((6, 4))

@@ -164,8 +164,9 @@ def test_check_compatible_reads_backends_analyses_and_joins():
 
 
 def test_analysis_tags_give_the_data_of_a_kind():
-    """Test that the kinds of an analysis that read other data name it, and the others read the data of the
-    analysis.
+    """Test that the analysis tags give the data each kind reads.
+
+    The kinds that read other data name it, and the others read the data of the analysis.
     """
     tags = AnalysisTags('system', kinds={'largest': 'series'})
     assert (tags.get_data('largest'), tags.get_data('flow'), tags.get_data()) == ('series', 'system', 'system')

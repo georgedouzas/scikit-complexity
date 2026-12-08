@@ -17,8 +17,9 @@ def test_creative_phase_transition_jumps_above_the_critical_rule_density(r, low)
 
 
 def test_combination_holds_the_rule_density():
-    """Test that the combination holds `r`, and the diversity jumps once `r` above the critical density is set on
-    it.
+    """Test that the combination holds the rule density `r`.
+
+    The diversity jumps once `r` above the critical density is set on it.
     """
     system = CreativePhaseTransitionSystem(x=0.1, r=2.0).prepare().system_
     assert system.get_params()['combination__r'] == 2.0

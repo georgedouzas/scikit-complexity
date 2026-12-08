@@ -9,8 +9,9 @@ from skcomplex.systems.mathematics.dynamical_systems import (
 
 
 def test_ou_driven_rossler_control_has_the_stationary_variance():
-    """Test that the control is an Ornstein-Uhlenbeck process of variance rho^2 / (2 tau) and the flow stays
-    bounded.
+    """Test that the control is an Ornstein-Uhlenbeck process of stationary variance.
+
+    The variance is rho^2 / (2 tau), and the flow stays bounded.
     """
     trajectory = (
         OUDrivenRosslerSystem(tau=1.0, rho=0.2, random_state=0).prepare().simulate(horizon=np.arange(20001) * 0.1)

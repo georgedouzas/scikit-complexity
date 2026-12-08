@@ -29,8 +29,9 @@ def test_labour_market_flow_balance():
 
 
 def test_offers_hold_the_parameters_of_firms_and_workers():
-    """Test that the offers hold the wage range and the separation rate, and that without separations no job is
-    lost.
+    """Test that the offers hold the wage range and the separation rate.
+
+    Without separations, no job is lost.
     """
     system = LabourMarketSystem(n_workers=40, n_firms=10, random_state=0).prepare().system_
     params = system.get_params()

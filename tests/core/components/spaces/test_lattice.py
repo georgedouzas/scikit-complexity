@@ -159,8 +159,9 @@ def test_lattice_space_checks_how_a_field_on_it_becomes_numbers(space, message):
 
 
 def test_lattice_space_with_the_edge_of_each_state_joins_its_members_periodically():
-    """Test that a lattice whose boundary names the edge of a state joins the neighbours of its members
-    periodically.
+    """Test that a lattice with the edge of a state as boundary is periodic.
+
+    The boundary names the edge of each state, and the lattice joins the neighbours of its members periodically.
     """
     space = LatticeSpace(5, boundary={'u': ('fixed', 1.0)}, discretization='spectral').prepare()
     box = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})

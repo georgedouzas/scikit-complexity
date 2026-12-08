@@ -197,8 +197,9 @@ def test_reaction_rejects_invalid_arguments(arguments, message):
 
 
 class ConversionInteraction(ReactionInteraction):
-    """Conversion `A -> B` at the rate `c A` between the states `x` of the elements of its roles `source` and
-    `sink`.
+    """Conversion `A -> B` at the rate `c A` between the states `x` of its roles.
+
+    The roles are `source` and `sink`, and the states are those of their elements.
     """
 
     def __init__(
