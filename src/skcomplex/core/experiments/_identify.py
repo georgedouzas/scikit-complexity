@@ -30,7 +30,7 @@ from ._utils import LOGGER, get_method_params, get_metrics, get_seeds, set_verbo
 from .types import Metric, ReservoirNodeProtocol, Runs
 
 METHOD_PARAMS: dict[str, dict[str, object]] = {
-    'sindy': {'degree': 2, 'threshold': 0.1, 'alpha': 0.05},
+    'sindy': {'degree': 2, 'threshold': 0.1, 'alpha': 0.05, 'discrete': False},
     'dmd': {'rank': None, 'dictionary': None, 'inputs': None},
     'reservoir': {
         'kind': 'next_generation',
@@ -50,6 +50,7 @@ SCORING: dict[str, Metric] = {'r2': r2_score, 'rmse': root_mean_squared_error, '
 RUNS_DIMENSIONS = 3
 STEP_TOLERANCE = 1e-6
 DIFFERENCE_POINTS = 3
+MAP_POINTS = 2
 ECHO_STATE_WARMUP = 100
 SMALL_EXPONENT = 1e-12
 RESERVED_NAMES = frozenset({'label', 'values', 'n_members', 'space', 'on', 'bounds'})
@@ -184,9 +185,12 @@ def identify(
         method:
             How to identify the system. `'sindy'` is the sparse identification of nonlinear dynamics of PySINDy, which
             writes the rate of every variable as a sum of few monomials of the variables, such as `x' = -2 x`, and
-            gives a system of rate laws that starts at the first sample of the first run. `'dmd'` is the exact dynamic
-            mode decomposition of PyDMD, which fits `g(t + dt) = A g(t) + B u(t)` and gives a system of the rate law
-            `dg/dt = L g + M u` with the same map over one sample, starting at the first sample of the first run.
+            gives a system of rate laws that starts at the first sample of the first run. With `discrete=True` it
+            writes the next sample of every variable as such a sum of the current sample, such as
+            `x_(t+1) = 3.7 x_t - 3.7 x_t^2`, and gives a system of update laws that steps once per sample. `'dmd'` is
+            the exact dynamic mode decomposition of PyDMD, which fits `g(t + dt) = A g(t) + B u(t)` and gives a system
+            of the rate law `dg/dt = L g + M u` with the same map over one sample, starting at the first sample of the
+            first run.
             `'reservoir'` fits the ridge readout of a reservoir of ReservoirPy from features of the recent past of the
             variables to their change over one sample, and gives a system of an update law that steps once per sample,
             holds the memory of the reservoir as states, and starts at the last sample of the last run, so a run of it
@@ -194,8 +198,11 @@ def identify(
 
         method_params:
             The settings of the method, or `None` for its defaults. `'sindy'` takes `degree`, the highest degree of
-            the monomials, 2 by default, `threshold`, the smallest kept coefficient, 0.1 by default, and `alpha`, the
-            ridge penalty, 0.05 by default. `'dmd'` takes `rank`, the rank of the truncated singular value
+            the monomials, 2 by default, `threshold`, the smallest kept coefficient, 0.1 by default, `alpha`, the
+            ridge penalty, 0.05 by default, and `discrete`, whether it fits a map of one sample rather than rates,
+            false by default. The threshold drops every coefficient below it in absolute value, so the default 0.1
+            drops the damping terms of 0.1 of the examples of Brunton et al. (2016), and a smaller threshold keeps
+            them. `'dmd'` takes `rank`, the rank of the truncated singular value
             decomposition, a number of modes, 0 for the optimal hard threshold, a share of the energy below 1, or
             `None` by default for every singular value, `dictionary`, a scikit-learn transformer that computes the
             observables `g` from the variables, such as `PolynomialFeatures(2)`, which is extended DMD, or `None` by
@@ -216,7 +223,8 @@ def identify(
             The metrics of the one-step predictions on the held-out samples by name, functions of the observed and the
             predicted values such as those of `sklearn.metrics`, or `None` for `r2_score`, `root_mean_squared_error`,
             and `mean_absolute_error` as `r2`, `rmse`, and `mae`. The values are the rates for `'sindy'`, estimated
-            by finite differences, and the changes over one sample for the other methods.
+            by finite differences, the next samples for `'sindy'` with `discrete=True`, and the changes over one
+            sample for the other methods.
 
         validation:
             The share of the samples of every run held out at its end for the scores, from 0 to below 1. With 0 every
@@ -260,12 +268,12 @@ def identify(
         calibrate: Fits the parameters of a known system to series.
 
     Examples:
-        >>> import numpy as np
+        >>> from itertools import accumulate
         >>> from skcomplex.core.experiments import identify
-        >>> times = np.arange(0.0, 2.0, 0.001)
-        >>> result = identify(np.exp(-2 * times), method_params={'degree': 1}, variables=['x'], dt=0.001)
-        >>> result['features'], result['coefficients'].round(3).tolist()
-        (['1', 'x'], [[0.0, -2.0]])
+        >>> logistic = list(accumulate(range(299), lambda x, _: 3.7 * x * (1 - x), initial=0.3))
+        >>> result = identify(logistic, method_params={'discrete': True}, variables=['x'])
+        >>> result['features'][1:], result['coefficients'][0, 1:].round(3).tolist()
+        (['x', 'x^2'], [3.7, -3.7])
     """
     with set_verbosity(verbose):
         settings = get_method_params('identify', method, method_params, METHOD_PARAMS)
@@ -486,7 +494,8 @@ def _identify_sparse(
     states = _state_names(labels)
     training, held = _split(series, validation)
     sindy = import_module('pysindy')
-    fitted = sindy.SINDy(
+    discrete = bool(settings['discrete'])
+    fitted = (sindy.DiscreteSINDy if discrete else sindy.SINDy)(
         optimizer=sindy.STLSQ(threshold=settings['threshold'], alpha=settings['alpha']),
         feature_library=sindy.PolynomialLibrary(degree=settings['degree']),
     ).fit(training, t=dt, feature_names=states)
@@ -495,11 +504,16 @@ def _identify_sparse(
     system = _build_system(
         label,
         dict(zip(states, map(float, series[0][0]), strict=True)),
-        _get_sparse_laws(states, coefficients, powers),
+        _get_sparse_laws(states, coefficients, powers, UpdateLaw if discrete else RateLaw),
     )
-    usable = [values for values in held if len(values) >= DIFFERENCE_POINTS]
-    observed = _join([fitted.differentiation_method(values, dt) for values in usable], len(states))
-    predicted = _join([fitted.predict(values) for values in usable], len(states))
+    if discrete:
+        pairs = [values for values in held if len(values) >= MAP_POINTS]
+        observed = _join([values[1:] for values in pairs], len(states))
+        predicted = _join([fitted.predict(values[:-1]) for values in pairs], len(states))
+    else:
+        usable = [values for values in held if len(values) >= DIFFERENCE_POINTS]
+        observed = _join([fitted.differentiation_method(values, dt) for values in usable], len(states))
+        predicted = _join([fitted.predict(values) for values in usable], len(states))
     result = {
         'system': system,
         'labels': labels,
@@ -514,14 +528,15 @@ def _get_sparse_laws(
     names: Sequence[str],
     coefficients: Array,
     powers: npt.NDArray[np.int_],
+    law_class: type[RateLaw] | type[UpdateLaw] = RateLaw,
 ) -> Callable[[SimpleNamespace], list[BaseLaw]]:
-    """Return the function that gives one rate law per state.
+    """Return the function that gives one rate law, or update law of a map, per state.
 
     Every law is the sum of the monomials of nonzero coefficients.
     """
 
     def laws(s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the sparse rate laws."""
+        """Return the sparse laws."""
         symbols = _symbols_of(s.target, names)
         terms = [
             np.prod([item ** int(power) for item, power in zip(symbols, row, strict=True) if power], initial=1)
@@ -530,7 +545,7 @@ def _get_sparse_laws(
         rates = [
             sum(float(value) * term for value, term in zip(row, terms, strict=True) if value) for row in coefficients
         ]
-        return [RateLaw(item, rate) for item, rate in zip(symbols, rates, strict=True)]
+        return [law_class(item, rate) for item, rate in zip(symbols, rates, strict=True)]
 
     return laws
 

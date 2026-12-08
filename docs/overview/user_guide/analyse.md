@@ -381,6 +381,21 @@ identification finds `dx/dt = -0.1 x - y` and `dy/dt = x - 0.1 y`. The reservoir
 its law is an update, and its run from the end of the spiral forecasts 50 samples of both variables after the first
 frame.
 
+A map, such as the logistic map, has no rates. The setting `discrete` of `'sindy'` fits the next sample of every
+variable as a sparse sum of monomials of the current one.
+
+```python continuation
+logistic = [0.3]
+for _ in range(299):
+    logistic.append(3.7 * logistic[-1] * (1 - logistic[-1]))
+fitted_map = identify(logistic, method_params={'discrete': True}, variables=['x'])
+iterates = fitted_map['system'].prepare().simulate(until=3).get_values('surrogate.x')
+fitted_map['coefficients'][0, 1:].round(3).tolist(), fitted_map['system'].prepare().form_, iterates.round(4).tolist()
+```
+
+The fit finds the map `x_(t+1) = 3.7 x_t - 3.7 x_t^2`, with no constant term, its system prepares as a discrete map, and its run repeats the
+iterates 0.3, 0.777, 0.6411, and 0.8513.
+
 `identify` takes one or more trajectories or arrays sampled at a uniform step `dt`, and the settings of its method in
 `method_params`. It returns a dict, as `cross_validate` does, with these entries:
 
@@ -402,7 +417,11 @@ The three methods differ in what they fit and add:
   takes every input as a parameter whose allowed values are its range in the samples, which a `schedule` of
   `simulate` drives. The system `koopman_model_predictive_control` uses these matrices to predict.
 - `'sindy'` fits sparse identification of nonlinear dynamics with PySINDy. It adds the monomials of the variables in
-  `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable.
+  `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable. With the
+  setting `discrete` it fits a map with the `DiscreteSINDy` of PySINDy, and its system holds one update law per
+  variable that steps once per sample. The setting `threshold` drops every coefficient below it in absolute value, so
+  the default 0.1 drops terms of 0.1, such as the damping of the examples of Brunton et al. (2016), and a smaller
+  threshold keeps them.
 - `'reservoir'` fits a next-generation reservoir or an echo state network from ReservoirPy, with a ridge readout of
   the increments over one sample. It works on standardized variables unless the setting `standardize` is false, and
   adds the fitted `node` and `readout`. Its system is an update law that steps once per sample, holds the memory of the
@@ -503,10 +522,35 @@ phase. The second series copies the first with a lag of one, so 1.0 bit flows fr
   market crashes, a climate shifts, or a seizure starts.
 - `information` measures structure and information flow by its `kind`, such as `'mutual'` and `'transfer'`, as
   in Lindgren's information theory of complex systems.
+- The setting `conditions` of `'transfer'` names series whose past the transfer entropy also conditions on, the
+  conditional transfer entropy of Jensen. A flow that a common driver or an intermediate series explains then drops
+  to zero, while a direct link keeps its value.
 - `entropy` gives the Shannon, block, rate, excess, permutation, and Lempel-Ziv entropies by its `kind`. Its
   setting `symbols` turns real series into symbols first: bins of equal width, equally populated bins, or ordinal
   patterns. Ordinal patterns are coded by the lexicographic rank of their permutation with `ordpy`, with a delay and of
   any length. The Lempel-Ziv parsing comes from `antropy`.
+
+Two series that follow a common driver one step late seem to pass information to each other, until the driver is
+named as a condition.
+
+```python continuation
+import math
+
+rng = np.random.default_rng(3)
+z = np.zeros(5000)
+for t in range(1, 5000):
+    z[t] = 0.9 * z[t - 1] + rng.standard_normal()
+lagged = np.concatenate([[0.0], z[:-1]])
+followers = np.column_stack([lagged + 0.5 * rng.standard_normal(5000) for _ in range(2)])
+driven = np.column_stack([followers, z])
+settings = {'kind': 'transfer', 'variables': ['x', 'y', 'z'], 'base': math.e}
+plain = information(driven, kind_params={'method': 'knn'}, **settings).information[0, 1]
+direct = information(driven, kind_params={'method': 'knn', 'conditions': ['z']}, **settings).information[0, 1]
+round(plain, 2), bool(abs(direct) < 0.01)
+```
+
+About 0.04 nats seem to flow from `x` to `y`, since the past of `x` tells about the driver that `y` follows. Once the
+past of `z` is a condition, the flow is within 0.01 of zero, the error of the nearest-neighbour estimate on 5000 samples.
 
 ## Space and networks
 
@@ -617,7 +661,9 @@ Among the kinds of `information`:
 - `'o-information-gradients'` gives the share of every variable.
 
 They take the `'plugin'` estimator of `dit` for symbols, `'gaussian'` for the closed form of a fitted Gaussian, or
-`'knn'` for chains of `ennemi` estimates.
+`'knn'` for chains of `ennemi` estimates. The kind `'mutual'` takes the same `method`, and on real series gives the
+total correlation of every pair. The information of a real series with itself is infinite, so the diagonal holds `inf`
+for `'gaussian'` and `'knn'`.
 
 - `partial_information` splits what two sources of symbols tell about a target into redundant, unique, and
   synergistic parts, with a redundancy measure of `dit`.

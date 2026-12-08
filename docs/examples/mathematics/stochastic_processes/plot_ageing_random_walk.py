@@ -3,7 +3,8 @@
 
 Each walker steps up with a probability that falls with the number of up steps it has already taken, so the walk
 remembers its history: after a few early up steps the walkers drift downward almost like straight lines, their rare
-up steps growing only as a power of time below 1.
+up steps growing only as a power of time below 1. This decaying up probability is not the ageing walk of Thurner et
+al., which keeps a direction for longer and longer and is shown in the persistent ageing walk example.
 """
 
 # %%
