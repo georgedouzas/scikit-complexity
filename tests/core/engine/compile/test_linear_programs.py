@@ -184,7 +184,7 @@ def _culture_cell(biomass=1.0, glucose=10.0):
 
 def _toy_values(system):
     """Return the values of the program of a system at its first frame."""
-    trajectory = system.prepare().simulate(until=1.0)
+    trajectory = system.prepare().simulate(horizon=1.0)
     return {name: float(trajectory.get_values(f'net.{name}')[0]) for name in TOY_NAMES}, trajectory
 
 
@@ -217,7 +217,7 @@ def test_lowered_flow_network_equals_the_maximum_flow_of_networkx():
         elements=[Element('n', values={'sa': 0.0, 'ab': 0.0, 'sb': 0.0})],
         interactions=[_one_off('routes', 'n', routes)],
     )
-    trajectory = system.prepare().simulate(until=1.0)
+    trajectory = system.prepare().simulate(horizon=1.0)
     expected, _ = nx.maximum_flow(graph, 's', 'b')
     assert -float(trajectory.get_values('n.objective_0')[0]) == pytest.approx(expected)
 
@@ -295,7 +295,7 @@ def test_issues_name_a_variable_that_no_constraint_bounds():
 def test_merged_laws_use_the_smaller_of_two_upper_bounds():
     """Test that two interactions that bound one variable by 8 and 6 leave the bound 6."""
     bounds = (UpperBoundInteraction('a', bound=8.0), UpperBoundInteraction('b', bound=6.0))
-    trajectory = _flows(FlowsElement('flows', capacity=100.0), *bounds).prepare().simulate(until=1.0)
+    trajectory = _flows(FlowsElement('flows', capacity=100.0), *bounds).prepare().simulate(horizon=1.0)
     assert float(trajectory.get_values('flows.v')[0]) == pytest.approx(6)
 
 
@@ -310,8 +310,8 @@ def test_switches_keep_a_reaction_with_one_isozyme():
     """Test that a reaction bounded through two genes keeps its bound with one off, and is zero with both off."""
     one_off = _flows(FlowsElement('flows', capacity=20.0, g1=0.0))
     both_off = _flows(FlowsElement('flows', capacity=20.0, g1=0.0, g2=0.0))
-    kept = one_off.prepare().simulate(until=1.0).get_values('flows.v')[0]
-    gone = both_off.prepare().simulate(until=1.0).get_values('flows.v')[0]
+    kept = one_off.prepare().simulate(horizon=1.0).get_values('flows.v')[0]
+    gone = both_off.prepare().simulate(horizon=1.0).get_values('flows.v')[0]
     assert float(kept) == pytest.approx(20)
     assert float(gone) == pytest.approx(0)
 
@@ -319,9 +319,9 @@ def test_switches_keep_a_reaction_with_one_isozyme():
 def test_switches_set_between_two_runs_change_the_objective():
     """Test that switching off an essential reaction between two runs makes the second objective zero."""
     system = _flows()
-    first = -float(system.prepare().simulate(until=1.0).get_values('flows.objective_0')[0])
+    first = -float(system.prepare().simulate(horizon=1.0).get_values('flows.objective_0')[0])
     system.set_params(flows__g1=0.0, flows__g2=0.0)
-    second = -float(system.prepare().simulate(until=1.0).get_values('flows.objective_0')[0])
+    second = -float(system.prepare().simulate(horizon=1.0).get_values('flows.objective_0')[0])
     assert first == pytest.approx(10)
     assert second == pytest.approx(0, abs=1e-9)
 
@@ -345,7 +345,7 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
             Interaction('r', roles={'node': 'node', 'target': 'cell'}, laws=repression),
         ],
     )
-    values = system.prepare().simulate(until=3).get_values('cell.v')
+    values = system.prepare().simulate(horizon=3).get_values('cell.v')
     assert float(values[0]) == pytest.approx(0)
     assert float(values[-1]) == pytest.approx(5)
 
@@ -370,8 +370,8 @@ def test_infeasible_program_raises_with_the_program_time_and_subset():
         )
 
     with pytest.raises(InfeasibleError, match=r'cell.*time 0\.0.*cell\.maintenance.*cell\.uptake'):
-        maintenance('raise').prepare().simulate(until=1.0)
-    trajectory = maintenance('zero').prepare().simulate(until=1.0)
+        maintenance('raise').prepare().simulate(horizon=1.0)
+    trajectory = maintenance('zero').prepare().simulate(horizon=1.0)
     assert float(trajectory.get_values('cell.maintenance')[0]) == 0.0
     assert float(trajectory.get_values('cell.objective_0')[0]) == 0.0
 
@@ -391,7 +391,7 @@ def test_infeasible_program_with_the_hold_policy_keeps_the_last_values():
 def test_recorded_duals_give_the_change_of_the_objective():
     """Test that the dual of the binding constraint is the change of the minimised `-vbio` with its right side."""
     system = _toy_network(duals=True).prepare()
-    trajectory = system.simulate(until=1.0)
+    trajectory = system.simulate(horizon=1.0)
     relations = list(system._problem.programs[0].program.relations)
     shared = [relations.index(f'{name}_net <= 1000') for name in ('v6', 'b2')]
     assert sum(float(trajectory.get_values(f'net.dual_{item}')[0]) for item in shared) == pytest.approx(-0.05)
@@ -456,7 +456,7 @@ def test_drift_solves_the_program_once_per_evaluation(backend):
 
 def test_static_program_solves_once_per_frame():
     """Test that a program alone solves once for its one frame."""
-    trajectory = _flows().prepare().simulate(until=1.0)
+    trajectory = _flows().prepare().simulate(horizon=1.0)
     assert trajectory.problem.programs[0].solves_ == 1
 
 
@@ -549,7 +549,11 @@ def test_cosimulated_program_matches_the_closed_form_of_raman():
     """
     interval = 0.1
     solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RungeKuttaSolver(dt=0.001)})
-    trajectory = _culture(nested=True, solver=solver).prepare().simulate(until=interval, dt=interval)
+    trajectory = (
+        _culture(nested=True, solver=solver)
+        .prepare()
+        .simulate(horizon=np.arange(0.0, interval + interval / 2, interval))
+    )
     uptake = 10 * 10.0 / (0.015 + 10.0)
     mu = 0.1 * uptake
     biomass = 0.01 * np.exp(mu * interval)
@@ -564,9 +568,11 @@ def test_cosimulated_program_approaches_the_direct_approach():
     for interval in (0.1, 0.05, 0.025):
         solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RungeKuttaSolver(dt=0.001)})
         system = _culture(nested=True, glucose=0.5, solver=solver).prepare()
-        errors.append(system.simulate(until=0.5, dt=0.1).get_values('medium/culture.x')[-1])
+        errors.append(system.simulate(horizon=np.arange(6) * 0.1).get_values('medium/culture.x')[-1])
     direct = (
-        _culture(nested=False, glucose=0.5, solver=RungeKuttaSolver(dt=0.001)).prepare().simulate(until=0.5, dt=0.1)
+        _culture(nested=False, glucose=0.5, solver=RungeKuttaSolver(dt=0.001))
+        .prepare()
+        .simulate(horizon=np.arange(6) * 0.1)
     )
     reference = float(direct.get_values('culture.x')[-1])
     gaps = [abs(float(item) - reference) for item in errors]
@@ -609,8 +615,8 @@ def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
         solver=RungeKuttaSolver(dt=0.01),
     )
     single = _lattice_system(1, np.array([0]), solver=RungeKuttaSolver(dt=0.01))
-    first = mixed.prepare().simulate(until=0.5, dt=0.1)
-    second = single.prepare().simulate(until=0.5, dt=0.1)
+    first = mixed.prepare().simulate(horizon=np.arange(6) * 0.1)
+    second = single.prepare().simulate(horizon=np.arange(6) * 0.1)
     assert float(np.ravel(second.get_values('cells.biomass'))[-1]) == pytest.approx(
         float(first.get_values('cell.biomass')[-1]),
         rel=1e-6,
@@ -620,7 +626,7 @@ def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
 def test_recorded_exchange_is_zero_after_depletion():
     """Test that a trajectory holds the uptake at every frame, and that it is zero once the substrate is gone."""
     system = _culture(nested=False, biomass=1.0, glucose=0.1, solver=RungeKuttaSolver(dt=0.001))
-    trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
     uptake = trajectory.get_values('fluxes.uptake')
     assert len(uptake) == len(trajectory.times)
     assert float(uptake[0]) > 0

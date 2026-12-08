@@ -470,7 +470,7 @@ def test_observable_read_in_its_own_partition():
         interactions=[saving, ReaderInteraction('reader', target='account', source='mean_wealth')],
     )
     observables = [Observable('mean_wealth', group='savers', variable='W')]
-    simulation = system.set_params(observables=observables).prepare().simulate(until=5, dt=0.5)
+    simulation = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(11) * 0.5)
     problem, trajectory = simulation.problem, simulation
     assert not problem.partitions
     index = problem.states.get_entry('account.x').start
@@ -516,7 +516,7 @@ def test_propensity_after_event(backend):
         np.testing.assert_allclose(rates, expected, atol=1e-12)
         if rates[channel] > 0:
             state = state + problem.stoichiometry[channel]
-    trajectory = system.prepare().simulate(until=2)
+    trajectory = system.prepare().simulate(horizon=2)
     assert set(np.unique(trajectory.get_values('units.x'))) <= {0.0, 1.0}
 
 

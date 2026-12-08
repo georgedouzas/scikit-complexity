@@ -81,7 +81,7 @@ def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> Non
     walkers = Element('walkers', values={'x': [0, 1], 'y': [0, 1]}, n_members=2)
     census = Interaction('census', roles={'walkers': 'walkers'}, laws=lambda s: [UpdateLaw(s, read)])
     system = System(elements=[walkers], interactions=[census], space=LatticeSpace((3, 3)), random_state=0)
-    system.prepare().simulate(until=1)
+    system.prepare().simulate(horizon=1)
     assert readings == [(True, True, 0, 2, 'walkers', [0.0, 0.0], {}, {}, True)]
 
 

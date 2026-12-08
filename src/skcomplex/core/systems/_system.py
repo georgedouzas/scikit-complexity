@@ -36,8 +36,9 @@ class System(BaseSystem):
 
     It holds the components of a model and runs them, such as a falling ball made of the element
     `Element('ball', values={'x': 10.0, 'm': 1.0})` and an interaction whose law says how its height changes. `prepare`
-    checks every component, turns the laws of the interactions into one problem, and chooses the solver and the backend,
-    and `simulate` solves the problem and returns the trajectory. The arguments of the components are reached by nested
+    checks every component, turns the laws of the interactions into one problem, chooses the solver and the backend, and
+    takes the history of its data, and `simulate(horizon)` solves the problem through the frame times of the horizon and
+    returns the trajectory. The arguments of the components are reached by nested
     names, `<label>__<name>`, as the steps of a scikit-learn `Pipeline` are, so `set_params(gravity__g=1.62)` sets `g`
     of the component labelled `gravity`. A solver or backend left as `'auto'` follows from the problem. It models an
     ecosystem of populations, a network of reactions, a circuit, or a market, and a system nests in another one as a
@@ -70,8 +71,8 @@ class System(BaseSystem):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = System(systems=[LotkaVolterraSystem(label='meadow')], until=5.0).set_params(meadow__r=1.5)
-        >>> system.get_params()['meadow__r'], float(system.prepare().simulate().times[-1])
+        >>> system = System(systems=[LotkaVolterraSystem(label='meadow')]).set_params(meadow__r=1.5)
+        >>> system.get_params()['meadow__r'], float(system.prepare().simulate(horizon=5.0).times[-1])
         (1.5, 5.0)
     """
 
@@ -84,10 +85,11 @@ class System(BaseSystem):
         systems: Sequence[BaseComponent] = (),
         space: BaseSpace | None = None,
         random_state: int | np.random.Generator | None = None,
-        until: float | None = None,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = AUTO,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = AUTO,
@@ -117,19 +119,25 @@ class System(BaseSystem):
                 starts the stream of a run spawned from `np.random.SeedSequence(random_state)`, and a generator is used
                 as it is. What a nested ready-made system draws when it is built comes from its own `random_state`.
 
-            until:
-                The end time of a run, or `None` for none. A static system, which only solves its objectives and
-                constraints, needs none.
-
-            dt:
-                The time between frames, or `None` for the default of the form of the problem.
-
             observables:
                 The observables compiled with the problem and recorded at every frame, such as the total of two
                 populations.
 
             invariants:
                 The tolerance of each observable that must stay constant, or `None` for none.
+
+            bindings:
+                The system variable and the role, `'start'`, `'drive'`, or `'compare'`, of data variables, by the name
+                of the data variable, such as `{'temperature': ('forcing.F', 'drive')}`, or `None` to bind every data
+                variable to the system variable of its name.
+
+            learning:
+                What `prepare` learns from the history of its data: `None` for nothing, `'run'` to run the system over
+                the history, or `'nudging'` to also pull every compared state toward its data.
+
+            learning_params:
+                The settings of the learning option, such as `{'strength': 2.0}` for nudging, or `None` for its
+                defaults.
 
             solver:
                 The solver of the problem: `'auto'` for the default solver of the problem, the name of a solver, such
@@ -148,10 +156,11 @@ class System(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

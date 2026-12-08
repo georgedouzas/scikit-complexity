@@ -53,7 +53,7 @@ def _system(phases: dict | None = None, count: str | None = 'count', copy: str |
 
 def _run(system: System, until: int, backend: NumpyBackend | NumbaBackend) -> np.ndarray:
     """Return the count and the copy at every frame of a run."""
-    trajectory = system.set_params(backend=backend).prepare().simulate(until=until)
+    trajectory = system.set_params(backend=backend).prepare().simulate(horizon=until)
     return np.stack([trajectory.get_values('c.count'), trajectory.get_values('c.copy')], axis=1)
 
 
@@ -116,5 +116,5 @@ def test_lower_rejects_undeclared_and_repeated_phases_of_update_laws(phases, mat
 def test_lower_reads_the_phases_of_a_nested_system():
     """Test that the phases of the schedule of a nested system order its update laws in a system without one."""
     nested = _system({'count': {}, 'copy': {}}).set_params(label='counter')
-    trajectory = System(systems=[nested]).prepare().simulate(until=1)
+    trajectory = System(systems=[nested]).prepare().simulate(horizon=1)
     assert trajectory.get_values('counter/c.copy')[1] == 1.0

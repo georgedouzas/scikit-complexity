@@ -311,9 +311,14 @@ to fill in as the project takes shape.
   cloning, and the interactions hold their laws in `laws_`. Elements and groups derive from
   `BaseElement`, and interactions from `BaseInteraction`, which both take the label and the values of the declared
   states, parameters, and roles in one explicit constructor and list them in `get_params`, through the declaration
-  helpers they share. A system holds its elements, interactions, and nested systems, and is none of them. The
-  settings of its runs, the seed, the end time, the time between frames, and what a run records or checks, such as
-  observables and invariants, are constructor parameters of the system, so `set_params` and `clone` see them. An element or interaction
+  helpers they share. A system holds its elements, interactions, and nested systems, and is none of them. A
+  system takes each value in one place, as an estimator takes its parameters, `fit(X, y)`, and `predict(X)`. Its
+  constructor holds the model and how it is computed, the model parameters, `solver`, `solver_params`, `backend`,
+  `backend_params`, `random_state`, `observables`, `invariants`, `bindings`, `learning`, and `learning_params`, so
+  `set_params` and `clone` see them. `prepare(data)` takes the history, such as start values, drivers, observations,
+  and training data. `simulate(horizon, data)` takes the query, the frame times and the drivers over them. A ready-made
+  system keeps its tuned horizon in the private class attribute `_horizon`, which `simulate` reads when it is given
+  none. An element or interaction
   type declares its fields with `state`, `parameter`, and `role`, and a constructor setting
   that is not a declaration is taken by an explicit keyword-only `__init__` of the type. No element class is turned
   into a dataclass or given generated attributes. Every law derives from `BaseLaw` in `skcomplex.core.components.laws`
@@ -337,8 +342,9 @@ to fill in as the project takes shape.
   optimizers of the learning solver, `diffrax` for differentiable ODE solves of the learning solver, `highspy` for linear programs, `lammps` for the LAMMPS backend, `mesa` for agent-based models, `networkx`
   for networks, which Mesa 3.5 imports without declaring it, `xgi` for hypergraphs and simplicial complexes, `rerun-sdk` for visualization, `qutip` for operator dynamics, `SALib` for sensitivity
   analysis, `scikit-fem` for finite-element assembly on unstructured meshes, `shapely` 2.2 or later for the geometry of
-  rewriting systems and the regions of agent spaces, `python-sat` for incremental satisfiability, `pymoo` for population optimisers, and `scikit-learn` for the
-  estimator contract. The analysis layer adds `antropy` for regularity entropies and Lempel-Ziv complexity, `ordpy`
+  rewriting systems and the regions of agent spaces, `python-sat` for incremental satisfiability, `pymoo` for population optimisers, `scikit-learn` for the
+  estimator contract, and `xarray` for the labelled data that systems take and trajectories convert to.
+  The analysis layer adds `antropy` for regularity entropies and Lempel-Ziv complexity, `ordpy`
   for ordinal patterns, `nolds` for fluctuation analyses and Rosenstein's exponent, `powerlaw` for power-law fits,
   `ennemi` for nearest-neighbour transfer entropy, `mrestimator` for branching
   ratios, `pydtmc` for Markov state models, `dit` for discrete
@@ -416,4 +422,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.17.1 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-30
+**Version**: 1.18.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-12-07

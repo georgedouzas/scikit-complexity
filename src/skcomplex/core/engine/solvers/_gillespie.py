@@ -30,11 +30,12 @@ class GillespieSolver(Solver):
         RenewalSolver: Runs jumps whose waiting times have memory.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.engine.solvers import GillespieSolver
         >>> from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
         >>> solver = GillespieSolver()
-        >>> system = PoissonProcessSystem(n_processes=3, solver=solver, random_state=0, until=10, dt=10).prepare()
-        >>> system.simulate().get_values('counters.count')[-1].tolist()
+        >>> system = PoissonProcessSystem(n_processes=3, solver=solver, random_state=0).prepare()
+        >>> system.simulate(horizon=np.arange(2) * 10.0).get_values('counters.count')[-1].tolist()
         [6.0, 11.0, 5.0]
     """
 

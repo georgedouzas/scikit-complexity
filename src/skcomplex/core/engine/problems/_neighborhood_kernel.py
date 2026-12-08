@@ -152,7 +152,7 @@ class NeighborhoodKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> problem = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem
+        >>> problem = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=0).problem
         >>> kernel = problem.topology.reductions.neighbourhoods[0]
         >>> kernel.kind, kernel.group
         ('sum', 'nodes')
@@ -845,7 +845,7 @@ class _ReductionSchedule:
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> schedule = KuramotoSystem(until=0).prepare().simulate().problem.jacobian.reductions
+        >>> schedule = KuramotoSystem().prepare().simulate(horizon=0).problem.jacobian.reductions
         >>> [kernel.kind for kernel in schedule.reductions]
         ['count', 'sum', 'sum']
     """

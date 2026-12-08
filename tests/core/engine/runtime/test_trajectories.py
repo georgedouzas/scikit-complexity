@@ -17,7 +17,7 @@ from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 def test_trajectory_reads_values_by_name():
     """Test that a trajectory returns the values of a state by name and is not indexed."""
-    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(until=1.0, dt=0.1)
+    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(horizon=np.arange(11) * 0.1)
     values = trajectory.get_values('prey.x')
     assert values.shape[0] == trajectory.times.size
     with pytest.raises(TypeError):
@@ -32,7 +32,7 @@ def test_member_keeps_the_parameters_of_interactions():
         interactions=lotka.interactions,
     )
     ensemble = _replicate_prepared(plain, 2, {'prey.x': [20.0, 40.0]})
-    trajectory = ensemble.prepare().simulate(until=1.0, dt=0.1)
+    trajectory = ensemble.prepare().simulate(horizon=np.arange(11) * 0.1)
     member = trajectory.get_member(1, LotkaVolterraSystem().prepare())
     assert float(member.get_values('prey.x')[0]) == 40.0
     assert float(member.get_values('growth.r')[0]) == 1.1
@@ -42,7 +42,7 @@ def _falling_trajectory() -> TrajectoryResult:
     """Return the trajectory of a body falling for one second."""
     gravity = Interaction('gravity', roles={'target': 'body'}, laws=lambda s: [RateLaw(s.target.h.diff(s.t, 2), -9.81)])
     system = System(elements=[Element('body', values={'h': 1.0})], interactions=[gravity]).prepare()
-    return system.simulate(until=1.0, dt=0.5, initial_state={"body.h'": 2.0})
+    return system.prepare({"body.h'": 2.0}).simulate(horizon=np.arange(3) * 0.5)
 
 
 def test_names_show_derivatives_with_primes():
@@ -78,7 +78,7 @@ def _herd(rule) -> TrajectoryResult:
     """Return the trajectory of two agents that follow a rule for two steps."""
     rules = Interaction('rules', roles={'target': 'herd'}, laws=lambda s: [UpdateLaw(s.target, rule)])
     system = System(elements=[Element('herd', values={'age': 0.0}, n_members=2)], interactions=[rules])
-    return system.prepare().simulate(until=2)
+    return system.prepare().simulate(horizon=2)
 
 
 def test_get_values_reads_a_state_of_a_growing_group_per_frame():
@@ -98,9 +98,36 @@ def test_get_values_reads_a_state_of_a_fixed_group_as_rows():
     assert 'herd.age' in trajectory.names
 
 
+def test_to_dataset_holds_the_states_and_parameters_of_an_ode_run_over_time():
+    """The dataset of an ODE run holds every state and parameter over `time`, with the times of the frames."""
+    trajectory = LotkaVolterraSystem().prepare().simulate(np.arange(11) * 0.1)
+    dataset = trajectory.to_dataset()
+    assert dataset['time'].values.tolist() == trajectory.times.tolist()
+    assert dataset['prey.x'].dims == ('time',)
+    np.testing.assert_array_equal(dataset['prey.x'].values, trajectory.get_values('prey.x'))
+    np.testing.assert_array_equal(dataset['growth.r'].values, trajectory.get_values('growth.r'))
+
+
+def test_to_dataset_gives_a_group_of_agents_the_member_dimension():
+    """A state of a group whose members stay is a variable over `time` and `member`, and a growing one is left out."""
+    dataset = _herd(_age).to_dataset()
+    assert dataset['herd.age'].dims == ('time', 'member')
+    assert dataset['herd.age'].values.tolist() == [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]]
+    assert 'herd.age' not in _herd(_age_and_breed).to_dataset()
+
+
+def test_to_dataset_gives_a_lattice_field_its_space_axes():
+    """A state of a lattice is a variable over `time` and the space axes, in the shape of the lattice."""
+    trajectory = GameOfLifeSystem(shape=(6, 4), random_state=0).prepare().simulate(2)
+    variable = trajectory.to_dataset()['cells.alive']
+    assert variable.dims == ('time', 'x', 'y')
+    assert variable.shape == (3, 6, 4)
+    np.testing.assert_array_equal(variable.values, trajectory.get_lattice('cells.alive'))
+
+
 def test_get_network_reads_the_von_neumann_pairs_of_an_ising_lattice():
     """The network of an Ising lattice joins every site to its four von Neumann neighbours."""
-    network = IsingSystem(shape=5, random_state=0).prepare().simulate(until=1).get_network(0)
+    network = IsingSystem(shape=5, random_state=0).prepare().simulate(horizon=1).get_network(0)
     graph = network.get_graph()
     assert (graph.number_of_nodes(), graph.number_of_edges()) == (25, 50)
     assert {degree for _, degree in graph.degree()} == {4}
@@ -109,7 +136,7 @@ def test_get_network_reads_the_von_neumann_pairs_of_an_ising_lattice():
 
 def test_get_network_reads_the_moore_pairs_of_life():
     """The network of Life joins every cell to its eight Moore neighbours."""
-    network = GameOfLifeSystem(shape=(6, 6), random_state=0).prepare().simulate(until=1).get_network(0)
+    network = GameOfLifeSystem(shape=(6, 6), random_state=0).prepare().simulate(horizon=1).get_network(0)
     graph = network.get_graph()
     assert (graph.number_of_nodes(), graph.number_of_edges()) == (36, 144)
     assert graph.has_edge(0, 7)
@@ -117,7 +144,7 @@ def test_get_network_reads_the_moore_pairs_of_life():
 
 def test_get_network_reads_the_agents_within_the_radius_of_a_flock():
     """The network of a Vicsek flock joins agents within the interaction radius, and changes with the frame."""
-    trajectory = VicsekSystem(n_particles=100, size=5.0, random_state=0).prepare().simulate(until=3)
+    trajectory = VicsekSystem(n_particles=100, size=5.0, random_state=0).prepare().simulate(horizon=3)
     positions = trajectory.get_values('flock.x')
     edges = []
     for frame in (0, 3):
@@ -132,6 +159,6 @@ def test_get_network_reads_the_agents_within_the_radius_of_a_flock():
 
 def test_get_network_names_both_cases_without_a_network():
     """A system with neither a changing network nor a fixed neighbourhood raises an error naming both."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(until=1.0)
+    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=1.0)
     with pytest.raises(KeyError, match=r'variable=True.*within a radius'):
         trajectory.get_network(0)

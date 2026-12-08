@@ -40,8 +40,8 @@ class IterationSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import IterationSolver
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> system = LogisticMapSystem(solver=IterationSolver(), until=2).prepare()
-        >>> system.simulate().get_values('map.x').round(3).tolist()
+        >>> system = LogisticMapSystem(solver=IterationSolver()).prepare()
+        >>> system.simulate(horizon=2).get_values('map.x').round(3).tolist()
         [0.2, 0.592, 0.894]
     """
 

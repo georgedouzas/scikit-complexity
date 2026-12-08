@@ -545,7 +545,7 @@ def test_composition_runs_in_a_simulation():
     composition = _automaton('compose', shift, kind_params={'second': back}).composition
     start = np.array([1, 0, 1, 1, 0, 0, 0, 1])
     assert isinstance(composition, System)
-    trajectory = composition.prepare().simulate(until=1, dt=1, initial_state={'cells.alive': start})
+    trajectory = composition.prepare({'cells.alive': start}).simulate(horizon=np.arange(2.0))
     np.testing.assert_array_equal(trajectory.get_values('cells.alive')[-1].astype(int), start)
 
 

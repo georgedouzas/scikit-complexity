@@ -161,7 +161,7 @@ def test_named_law_boltzmann_law_on_two_domains():
 
 def test_maxwell_law_of_the_speeds_of_an_ideal_gas():
     """Test that the speeds of a three-dimensional ideal gas follow the Maxwell law of its kinetic temperature."""
-    trajectory = IdealGasSystem(n_dim=3, random_state=0).prepare().simulate(until=1.0)
+    trajectory = IdealGasSystem(n_dim=3, random_state=0).prepare().simulate(horizon=1.0)
     velocities = np.asarray(trajectory.get_values("gas.x'"), dtype=float)
     pooled = fit_law(trajectory, kind='maxwell', group='gas', random_state=0)
     speeds = _fit('maxwell', np.linalg.norm(velocities, axis=-1).ravel())

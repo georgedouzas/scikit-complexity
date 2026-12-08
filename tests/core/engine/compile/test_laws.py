@@ -98,7 +98,7 @@ def test_drive_replays_an_ensemble_by_the_time_of_the_step():
     chain = Element('chain', values={'x': ensemble[0]}, space=LatticeSpace((20, 3), boundary='fixed'))
     replay = ReplayInteraction('replay', target='chain', ensemble=ensemble)
     system = System(elements=[chain], interactions=[replay], random_state=0).prepare()
-    frames = system.simulate(until=40).get_lattice('chain.x')
+    frames = system.simulate(horizon=40).get_lattice('chain.x')
     assert frames[10] == pytest.approx(ensemble[10])
     assert frames[40] == pytest.approx(ensemble[37])
 
@@ -117,7 +117,7 @@ def test_drive_receives_the_keywords_of_every_rule(stochastic):
     space = LatticeSpace((2, 3), boundary='fixed')
     chain = Element('chain', values={'x': 0.0}, space=space)
     interaction = _DriveInteraction('drive', target='chain', function=drive, stochastic=stochastic)
-    System(elements=[chain], interactions=[interaction], random_state=0).prepare().simulate(until=1)
+    System(elements=[chain], interactions=[interaction], random_state=0).prepare().simulate(horizon=1)
     assert set(seen) == {'time', 'space', 'degree', 'random'}
     assert (seen['time'], seen['space'], seen['degree']) == (0.0, space, None)
     assert isinstance(seen['random'], np.random.Generator) if stochastic else seen['random'] is None
@@ -180,7 +180,7 @@ def test_drive_of_a_matrix_state_receives_the_components_on_a_last_axis_and_the_
         interactions=[RotationInteraction('turn', target='links')],
         random_state=0,
     ).prepare()
-    values = system.simulate(until=1).get_values('links.U')
+    values = system.simulate(horizon=1).get_values('links.U')
     faces = (space.cofaces_[1] < space.boundaries_.shape[0]).sum(axis=1)
     assert values.shape == (2, 12, 2)
     assert np.allclose(values[1, :, 0] + 1j * values[1, :, 1], np.exp(1j * faces))
@@ -209,7 +209,7 @@ def test_drive_of_one_component_of_a_matrix_state_raises_an_error():
     )
     system = System(elements=[links], interactions=[PartialInteraction('part', target='links')])
     with pytest.raises(ValidationError, match='Target the whole state'):
-        system.prepare().simulate(until=0)
+        system.prepare().simulate(horizon=0)
 
 
 def test_lowered_law_runs_into_its_signed_rate_and_outcomes():
@@ -780,7 +780,7 @@ def test_increment_flow_steps_in_discrete_time_and_records_its_amount():
         laws=lambda s: [UpdateLaw({s.target.level: -1}, s.target.level / 2, increment=True, label='drain')],
     )
     system = System(elements=[Element('tank', values={'level': 8.0})], interactions=[drain]).prepare()
-    trajectory = system.simulate(until=3)
+    trajectory = system.simulate(horizon=3)
     assert system.form_ == 'discrete map'
     np.testing.assert_allclose(trajectory.get_values('tank.level'), [8.0, 4.0, 2.0, 1.0])
     np.testing.assert_allclose(trajectory.get_values('tank.drain'), [4.0, 2.0, 1.0, 0.5])
@@ -796,7 +796,7 @@ def test_increment_flow_to_the_next_member_moves_every_amount_along_the_group(bo
 
     hops = Interaction('hops', roles={'target': 'sites'}, laws=laws)
     sites = Element('sites', values={'n': np.array([2.0, 1.0, 3.0])}, space=LatticeSpace(3, boundary=boundary))
-    trajectory = System(elements=[sites], interactions=[hops]).prepare().simulate(until=1)
+    trajectory = System(elements=[sites], interactions=[hops]).prepare().simulate(horizon=1)
     np.testing.assert_allclose(trajectory.get_values('sites.n')[-1], expected)
     assert np.sum(trajectory.get_values('sites.hops')[0]) == pytest.approx(6.0 if boundary == 'periodic' else 3.0)
 
@@ -816,7 +816,9 @@ def test_increment_flow_moves_a_value_of_a_finite_set():
         roles={'off': 'off', 'on': 'on'},
         laws=lambda s: [UpdateLaw({s.off.lit: -1, s.on.lit: 1}, s.off.lit, increment=True, label='flip')],
     )
-    trajectory = System(elements=[Switch('off', lit=1), Switch('on')], interactions=[flip]).prepare().simulate(until=1)
+    trajectory = (
+        System(elements=[Switch('off', lit=1), Switch('on')], interactions=[flip]).prepare().simulate(horizon=1)
+    )
     assert [trajectory.get_values('off.lit')[-1], trajectory.get_values('on.lit')[-1]] == [0, 1]
 
 
@@ -850,7 +852,9 @@ def _book(s):
 def test_discrete_flows_are_per_step_and_join_the_updates():
     """Test that in a discrete map a flow moves its amount once per step and money changes only by lending."""
     book = Interaction('book', roles={'target': 'ledger'}, laws=_book)
-    trajectory = System(elements=[LedgerElement('ledger')], interactions=[book]).prepare().simulate(until=5, dt=1)
+    trajectory = (
+        System(elements=[LedgerElement('ledger')], interactions=[book]).prepare().simulate(horizon=np.arange(6.0))
+    )
     assert trajectory.get_values('ledger.a').tolist() == pytest.approx([10.0] * 6)
     assert trajectory.get_values('ledger.b').tolist() == pytest.approx([0.0, 1.0, 2.0, 3.0, 4.0, 5.0])
     assert trajectory.get_values('__boundary.money')[-1] == pytest.approx(5.0)
@@ -886,7 +890,7 @@ def test_population_births_dominate_and_set_the_net_inflow():
         elements=[PeopleElement('pop')],
         interactions=[Interaction('life', roles={'target': 'pop'}, laws=_life)],
     )
-    dominance = loops(system.prepare().simulate(until=5, dt=1), kind='dominance')
+    dominance = loops(system.prepare().simulate(horizon=np.arange(6.0)), kind='dominance')
     assert dominance.gains[-1] == pytest.approx([0.03, -0.01])
     assert dominance.polarities[int(dominance.dominant[-1])] == 'reinforcing'
     assert str(symbolic(system, kind='conservation').inflows['people']) == 'b_pop*n_pop - d_pop*n_pop'
@@ -911,4 +915,4 @@ def test_conservation_observer_detects_drift_beyond_the_flows():
     clip = Interaction('clip', roles={'target': 'tub'}, laws=_clipped)
     system = System(elements=[TubElement('tub')], interactions=[clip]).prepare()
     with pytest.raises(ConservationError, match="'water' drifted"):
-        system.simulate(until=5, dt=1, observers=[ConservationObserver()])
+        system.simulate(observers=[ConservationObserver()], horizon=np.arange(6.0))

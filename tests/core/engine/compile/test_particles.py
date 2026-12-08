@@ -32,18 +32,14 @@ def _get_walkers(boundary, order):
 
 def test_periodic_boundary_wraps_scalar_positions_named_after_the_axes():
     """Test that walkers crossing a periodic wall come back on the opposite side, along `x` and along `y`."""
-    trajectory = _get_walkers('periodic', 1).simulate(until=4.0, dt=1.0)
+    trajectory = _get_walkers('periodic', 1).simulate(horizon=np.arange(5.0))
     assert trajectory.get_values('walkers.x')[-1].tolist() == pytest.approx([3.0, 5.0])
     assert trajectory.get_values('walkers.y')[-1].tolist() == pytest.approx([7.0, 7.0])
 
 
 def test_reflecting_boundary_mirrors_scalar_positions_and_reverses_their_velocity():
     """Test that a walker moving at speed 2 bounces off the wall at 10 and comes back."""
-    trajectory = _get_walkers('reflecting', 2).simulate(
-        until=2.0,
-        dt=1.0,
-        initial_state={"walkers.x'": [2.0, 2.0]},
-    )
+    trajectory = _get_walkers('reflecting', 2).prepare({"walkers.x'": [2.0, 2.0]}).simulate(horizon=np.arange(3.0))
     np.testing.assert_allclose(trajectory.get_values('walkers.x'), [[9.0, 1.0], [9.0, 3.0], [7.0, 5.0]])
     assert trajectory.get_values("walkers.x'")[-1].tolist() == pytest.approx([-2.0, 2.0])
 
@@ -53,5 +49,5 @@ def test_periodic_boundary_leaves_agents_to_their_space():
     box = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
     walkers = Element('walkers', values={'x': [8.5, 1.0], 'y': [5.0, 5.0]}, n_members=2, space=box)
     walk = Interaction('walk', roles={'target': 'walkers'}, laws=lambda s: [UpdateLaw(s.target, _step)])
-    trajectory = System(elements=[walkers], interactions=[walk], space=box).prepare().simulate(until=2)
+    trajectory = System(elements=[walkers], interactions=[walk], space=box).prepare().simulate(horizon=2)
     np.testing.assert_allclose(trajectory.get_agents('walkers', 2).locations, [[0.5, 5.0], [3.0, 5.0]])

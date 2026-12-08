@@ -313,9 +313,10 @@ def loops(
         elementary_modes: Finds the simplest steady routes through a network of flows.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.analysis import loops
         >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
-        >>> trajectory = BassDiffusionSystem(until=2, dt=1).prepare().simulate()
+        >>> trajectory = BassDiffusionSystem().prepare().simulate(horizon=np.arange(3.0))
         >>> loops(trajectory, kind='dominance').gains.shape
         (3, 2)
     """

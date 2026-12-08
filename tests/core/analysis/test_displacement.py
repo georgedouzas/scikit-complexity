@@ -57,7 +57,7 @@ def test_displacement_keeps_its_reference_values():
 
 def test_displacement_refuses_states_that_are_no_positions():
     """Test that a group whose states are series has no displacement, and the error names what it holds."""
-    trajectory = ReplicatorDynamicsSystem().prepare().simulate(until=1.0)
+    trajectory = ReplicatorDynamicsSystem().prepare().simulate(horizon=1.0)
     with pytest.raises(AnalysisError, match='Its data kinds are: series'):
         _displacement(trajectory)
 
@@ -115,7 +115,7 @@ def test_mean_squared_displacement_diffusion_on_two_kinds_of_space():
     continuous = _walkers('particles', ContinuousSpace(extent=(20.0, 20.0), boundary='periodic'), _gaussian_step)
     grid = _walkers('walkers', LatticeSpace((20, 20), boundary='periodic', metric='manhattan'), _grid_step)
     for system in (continuous, grid):
-        trajectory = system.set_params(random_state=0).prepare().simulate(until=600, dt=1)
+        trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(601.0))
         displacement = _displacement(trajectory, fit_range=(1, 150))
         assert displacement.exponent == pytest.approx(1, abs=0.05)
         assert displacement.msd[-1] > 20.0**2

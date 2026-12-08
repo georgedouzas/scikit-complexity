@@ -231,8 +231,8 @@ class OptimalControlSolver(Solver):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
-        >>> system = SIRVaccinationSystem(until=5.0).prepare()
-        >>> trajectory = system.simulate()
+        >>> system = SIRVaccinationSystem().prepare()
+        >>> trajectory = system.simulate(horizon=5.0)
         >>> system.system_.solver_.method, float(trajectory.get_values('population.u')[0].round(3))
         ('pontryagin', 0.153)
     """
@@ -387,7 +387,10 @@ class OptimalControlSolver(Solver):
         problem = self.problem_
         control_problem = self._get_control_problem(problem)
         if not math.isfinite(problem.until):
-            error_msg = 'An optimal control run needs a finite horizon. Run the simulation with `apply(until=...)`.'
+            error_msg = (
+                'An optimal control run needs a finite horizon. Run the simulation with a finite horizon, such as '
+                '`simulate(horizon=10)`.'
+            )
             raise SolverError(error_msg)
         self.control_problem_ = control_problem
         self.horizon_ = float(problem.until)

@@ -113,12 +113,12 @@ def test_invariant_of_agents_names_the_observable_and_the_change():
     losses = Interaction('losses', roles={'target': 'banks'}, laws=lambda s: [UpdateLaw(s.target, _lose)])
     system = System(elements=[banks], interactions=[losses]).prepare()
     with pytest.raises(ConservationError, match='invariant balance changed from 0 to -1 at frame 1'):
-        system.set_params(observables=[balance], invariants={'balance': 1e-9}).prepare().simulate(until=2)
+        system.set_params(observables=[balance], invariants={'balance': 1e-9}).prepare().simulate(horizon=2)
 
 
 def test_bankrupt_firm_writes_off_its_debt_against_its_lender():
     """Test that removed firms settle their debt with transfers and total loans stay zero."""
-    trajectory = _credit_system(settles=True).prepare().simulate(until=1)
+    trajectory = _credit_system(settles=True).prepare().simulate(horizon=1)
     assert trajectory.get_agents('lenders', 1).values['loans'].tolist() == [0.0]
     assert len(trajectory.get_agents('firms', 1).values['loans']) == 0
 
@@ -126,7 +126,7 @@ def test_bankrupt_firm_writes_off_its_debt_against_its_lender():
 def test_removing_an_unsettled_agent_destroys_its_holdings():
     """Test that removing a firm that still owes raises a conservation error."""
     with pytest.raises(ConservationError, match='Settle its holdings'):
-        _credit_system(settles=False).prepare().simulate(until=1)
+        _credit_system(settles=False).prepare().simulate(horizon=1)
 
 
 def test_transfer_moves_between_states_and_checks_names():
@@ -151,7 +151,7 @@ def test_interaction_invariant_checks_the_total_of_its_agents(creates, violated)
     system.set_params(observables=[total], invariants={'total_money': 1e-9}).prepare()
     if violated:
         with pytest.raises(ConservationError, match='invariant total_money'):
-            system.simulate(until=3)
+            system.simulate(horizon=3)
         return
-    trajectory = system.simulate(until=3)
+    trajectory = system.simulate(horizon=3)
     assert trajectory.get_agents('holders', 3).values['money'].sum() == pytest.approx(15.0)

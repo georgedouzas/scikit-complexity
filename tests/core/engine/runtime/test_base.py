@@ -3,6 +3,7 @@
 import inspect
 import time
 
+import numpy as np
 from skcomplex.core.base import BaseConfig
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -50,7 +51,7 @@ def test_verbs_take_one_input():
 def test_observer_receives_every_frame_and_the_end_of_the_run():
     """Test that a simulation prepares an observer, runs it at every frame, and releases it at the end."""
     observer = _TimesObserver()
-    _held().prepare().simulate(until=3, dt=1, observers=[observer])
+    _held().prepare().simulate(observers=[observer], horizon=np.arange(4.0))
     assert observer.times_ == [0.0, 1.0, 2.0, 3.0]
     assert observer.ended_
 
@@ -58,7 +59,7 @@ def test_observer_receives_every_frame_and_the_end_of_the_run():
 def test_observer_verbs_return_the_observer():
     """Test that preparing and running an observer return it."""
     observer = _TimesObserver()
-    problem = _held().prepare().simulate(until=0).problem
+    problem = _held().prepare().simulate(horizon=0).problem
     assert observer.prepare(problem) is observer
     assert observer.apply(final=True) is observer
     assert observer.ended_

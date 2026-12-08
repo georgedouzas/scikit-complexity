@@ -55,7 +55,7 @@ class SoftSphereInteraction(Interaction):
 def test_a_free_ball_moves_at_its_constant_speed():
     """A ball without forces keeps its speed."""
     ball = Element('ball', values={'x': [0.0], "x'": [2.0]}, space=ContinuousSpace(n_dim=1))
-    problem = System(elements=[ball]).prepare().simulate(until=0).problem
+    problem = System(elements=[ball]).prepare().simulate(horizon=0).problem
     stepper = SymplecticSolver(dt=0.1).prepare(dataclasses.replace(problem, random_state=0))
     step = Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)
     assert stepper.apply(step).state_.round(10).tolist() == [2.0, 2.0]
@@ -74,7 +74,7 @@ def test_interacting_gas_of_100000_runs_in_real_time():
         space=ContinuousSpace(extent=(size, size), boundary='reflecting'),
         solver=SymplecticSolver(dt=0.01),
     )
-    problem = system.prepare().simulate(until=0).problem
+    problem = system.prepare().simulate(horizon=0).problem
     solver = SymplecticSolver(dt=0.01).prepare(dataclasses.replace(problem, until=2.0))
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
@@ -119,7 +119,7 @@ def _oscillator() -> System:
 def _final_error(backend: type, dt: float) -> float:
     """Return the error of the oscillator at time 10 for an internal step."""
     system = _oscillator().set_params(backend=backend(), solver=SymplecticSolver(order=4, dt=dt)).prepare()
-    trajectory = system.simulate(until=10.0, dt=10.0)
+    trajectory = system.simulate(horizon=np.arange(2) * 10.0)
     return float(abs(trajectory.get_values('mass.x')[-1] - np.cos(10.0)))
 
 
@@ -133,7 +133,7 @@ def test_run_converges_at_fourth_order(backend):
 def test_run_bounds_the_energy_of_a_long_run():
     """Test that the energy of the oscillator drifts by less than 1e-6 over a thousand periods."""
     system = _oscillator().set_params(solver=SymplecticSolver(order=4, dt=0.05)).prepare()
-    trajectory = system.simulate(until=6000.0, dt=100.0)
+    trajectory = system.simulate(horizon=np.arange(61) * 100.0)
     energy = sum(trajectory.get_values(f'mass.{name}') ** 2 for name in ('x', 'y', 'px', 'py')) / 2
     assert np.ptp(energy) < 1e-6
 

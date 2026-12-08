@@ -119,7 +119,7 @@ def test_prepare_reads_the_last_frame_of_a_trajectory_with_its_node_states():
     request = {'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),)}
     growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
     system = System(elements=[nodes, links], interactions=[growth], random_state=0)
-    trajectory = system.prepare().simulate(until=6)
+    trajectory = system.prepare().simulate(horizon=6)
     analysis = renormalization(trajectory, kind='geometric', n_steps=1)
     assert analysis.graphs[0].number_of_nodes() == 8
     assert analysis.graphs[1].number_of_nodes() == 4

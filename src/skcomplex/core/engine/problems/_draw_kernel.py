@@ -84,7 +84,7 @@ class DrawKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> kernel = VicsekSystem(until=0).prepare().simulate().problem.draws
+        >>> kernel = VicsekSystem().prepare().simulate(horizon=0).problem.draws
         >>> type(kernel).__name__, kernel.sampled
         ('DrawKernel', ())
     """

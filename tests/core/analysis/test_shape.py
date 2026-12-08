@@ -90,13 +90,13 @@ def test_shape_reads_a_lattice_state_of_a_trajectory():
         roles={'target': 'chain'},
         laws=lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.stretch)],
     )
-    trajectory = System(elements=[_chain()], interactions=[drive], random_state=0).prepare().simulate(until=2)
+    trajectory = System(elements=[_chain()], interactions=[drive], random_state=0).prepare().simulate(horizon=2)
     values = chain_shape(trajectory, kind='end-to-end', group='chain.x').values
     assert values.tolist() == [0.0, 3.0, 6.0]
 
 
 def test_shape_reports_a_group_it_cannot_find():
     """Test that a trajectory without the group raises an error."""
-    trajectory = System(elements=[_chain()], random_state=0).prepare().simulate(until=1)
+    trajectory = System(elements=[_chain()], random_state=0).prepare().simulate(horizon=1)
     with pytest.raises(AnalysisError):
         chain_shape(trajectory, group='nothing')

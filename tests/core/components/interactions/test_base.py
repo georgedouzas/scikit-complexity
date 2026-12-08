@@ -149,7 +149,7 @@ def _run_agents(interaction):
     values = {'s': np.array([0.0, 1.0, 0.0, 1.0]), 'x': [0, 0, 1, 1], 'y': [0, 1, 0, 1]}
     agents = Element('nodes', values=values, n_members=4, space=LatticeSpace((2, 2)))
     system = System(elements=[agents], interactions=[interaction], random_state=0).prepare()
-    return system.simulate(until=5).get_agents('nodes', 5).values['s']
+    return system.simulate(horizon=5).get_agents('nodes', 5).values['s']
 
 
 def _get_renamed(interaction):
@@ -173,7 +173,7 @@ def _run_nodes(interaction):
     """Return the trajectory of the state `s` of four lattice nodes driven by an interaction in discrete time."""
     nodes = Element('nodes', values={'s': np.array([0.0, 1.0, 0.0, 1.0])}, space=LatticeSpace((2, 2)))
     system = System(elements=[nodes], interactions=[interaction], random_state=0).prepare()
-    return system.simulate(until=5, dt=1).get_values('nodes.s')
+    return system.simulate(horizon=np.arange(6.0)).get_values('nodes.s')
 
 
 def test_interaction_stores_its_roles_and_parameters():
@@ -316,7 +316,7 @@ def test_dispatch_method_of_a_subclass_runs_its_dataclass_variant():
         rule=FixedVariant(2.0),
         schedule='synchronous',
     )
-    trajectory = System(elements=[group], interactions=[choice], random_state=0).prepare().simulate(until=1)
+    trajectory = System(elements=[group], interactions=[choice], random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_agents('members', 1).values['s'].tolist() == [2.0, 2.0, 2.0]
 
 
@@ -324,7 +324,7 @@ def _run_variant(*interactions):
     """Run three members under interactions, on a lattice of three sites."""
     group = Element('nodes', values={'s': np.zeros(3)}, n_members=3)
     system = System(elements=[group], interactions=list(interactions), space=LatticeSpace((3,)), random_state=0)
-    system.prepare().simulate(until=2)
+    system.prepare().simulate(horizon=2)
 
 
 def _choice(schedule):
@@ -505,7 +505,7 @@ def test_prepare_leaves_the_user_interaction_unchanged():
     """The engine prepares a clone of an interaction for every binding, so the object the user gave has no laws."""
     pull = PullInteraction('pull', target='bodies')
     bodies = Element('bodies', values={'x': [1.0, 2.0]}, n_members=2)
-    System(elements=[bodies], interactions=[pull]).prepare().simulate(until=1.0, dt=0.5)
+    System(elements=[bodies], interactions=[pull]).prepare().simulate(horizon=np.arange(3) * 0.5)
     assert not hasattr(pull, 'laws_')
 
 
@@ -588,7 +588,7 @@ def _halve(t, x):
 def test_call_of_a_function_reads_the_states_of_its_arguments():
     """Test that the arguments of a `Call` in a law read the states, as the rest of the law does."""
     system = System(elements=[Element('p', values={'x': 8.0})], interactions=[HalvingInteraction('halve')]).prepare()
-    assert system.simulate(until=2, dt=1).get_values('p.x').tolist() == [8.0, 4.0, 2.0]
+    assert system.simulate(horizon=np.arange(3.0)).get_values('p.x').tolist() == [8.0, 4.0, 2.0]
 
 
 class TrapInteraction(Interaction):
@@ -616,9 +616,12 @@ def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
     bead = Element('bead', values={'x': [1.0, 1.0]})
     system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
     assert system.parameters_ == ('trap.k[0]', 'trap.k[1]')
-    final = system.simulate(until=1.0, dt=0.5).get_values('bead.x')[-1]
+    final = system.simulate(horizon=np.arange(3) * 0.5).get_values('bead.x')[-1]
     assert final == pytest.approx(np.exp([-1.0, -2.0]), rel=1e-4)
-    driven = system.simulate(until=1.0, dt=0.5, schedule={'trap.k': lambda t: [3.0, 0.0]})
+    driven = system.simulate(
+        np.arange(3) * 0.5,
+        data={'trap.k[0]': (np.array([0.0]), np.array([3.0])), 'trap.k[1]': (np.array([0.0]), np.array([0.0]))},
+    )
     assert driven.get_values('bead.x')[-1] == pytest.approx(np.exp([-3.0, 0.0]), rel=1e-4)
 
 
@@ -668,7 +671,7 @@ def test_noise_on_a_derivative_is_written_in_sage():
         langevin(lambda x, t: NoiseLaw(x.diff(t, 2), 0.5))
         .set_params(random_state=0)
         .prepare()
-        .simulate(until=1.0, dt=0.1)
+        .simulate(horizon=np.arange(11) * 0.1)
     )
 
     def laws(s):
@@ -677,7 +680,7 @@ def test_noise_on_a_derivative_is_written_in_sage():
 
     kick = Interaction('kick', roles={'target': 'p'}, laws=laws)
     first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick], random_state=0).prepare()
-    explicit = first.simulate(until=1.0, dt=0.1)
+    explicit = first.simulate(horizon=np.arange(11) * 0.1)
     assert np.ptp(sage.get_values("p.x'")) > 0
     assert sage.get_values("p.x'") == pytest.approx(explicit.get_values('p.v'))
 
@@ -712,7 +715,7 @@ def test_an_argument_holding_wiener_processes_binds_them():
         ],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=0.1)
+    trajectory = system.prepare().simulate(horizon=np.arange(11) * 0.1)
     assert np.ptp(trajectory.get_values('a.x')) > 0
     np.testing.assert_allclose(trajectory.get_values('a.x'), trajectory.get_values('b.x'))
 
@@ -729,7 +732,7 @@ def _get_delayed_decay(shift):
     )
     neuron = Element('n', values={'x': 1.0, 'tau': 0.5})
     system = System(elements=[neuron], interactions=[decay], solver=RungeKuttaSolver(dt=0.01)).prepare()
-    return system, system.simulate(until=2.0).get_values('n.x')
+    return system, system.simulate(horizon=2.0).get_values('n.x')
 
 
 def test_a_delay_that_reads_the_state_is_bounded_by_its_clip():
@@ -748,7 +751,7 @@ def _get_rotated(target: Callable[[SimpleNamespace], object]) -> object:
         laws=lambda s: [RateLaw(target(s), I * s.point.z)],
     )
     system = System(elements=[Element('point', values={'z': 1.0 + 0.0j})], interactions=[rotate]).prepare()
-    return system.simulate(until=1.0).get_values('point.z')[-1]
+    return system.simulate(horizon=1.0).get_values('point.z')[-1]
 
 
 def test_rate_of_the_derivative_of_a_complex_state_is_its_rate():
@@ -777,7 +780,7 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
             laws=lambda s: [law(s.target.x.diff(s.t), -s.target.x)],
         )
         system = System(elements=[Element('hares', values={'x': 1.0})], interactions=[harvest]).prepare()
-        return system.simulate(until=1.0, dt=0.5).get_values('hares.x')
+        return system.simulate(horizon=np.arange(3) * 0.5).get_values('hares.x')
 
     np.testing.assert_allclose(run(HarvestLaw), run(RateLaw))
     assert run(HarvestLaw)[-1] == pytest.approx(np.exp(-1.0), rel=1e-4)
@@ -842,7 +845,7 @@ def _lennard_jones_gas(laws, backend, masses=None):
     )
     solver = SymplecticSolver(dt=0.005)
     system = System(elements=[gas], interactions=[pairs], space=space, solver=solver, backend=backend())
-    return system.prepare().simulate(until=0.5, dt=0.05).get_values('gas.x')
+    return system.prepare().simulate(horizon=np.arange(11) * 0.05).get_values('gas.x')
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
@@ -900,9 +903,9 @@ def _falling(gravity: str = 'field.g') -> System:
 def test_read_parameter_reads_the_parameter_a_path_names():
     """Test that an interaction reads the parameter of another interaction by its path, also after `set_params`."""
     system = _falling()
-    fallen = system.prepare().simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]
+    fallen = system.prepare().simulate(horizon=np.arange(2.0)).get_values('ball.x')[-1]
     assert fallen == pytest.approx(10.0 - 9.81 / 2, rel=1e-3)
-    moon = system.set_params(field__g=1.62).prepare().simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]
+    moon = system.set_params(field__g=1.62).prepare().simulate(horizon=np.arange(2.0)).get_values('ball.x')[-1]
     assert moon == pytest.approx(10.0 - 1.62 / 2, rel=1e-3)
 
 

@@ -45,7 +45,7 @@ class OperatorKernel(BaseKernel):
         >>> from skcomplex.core.engine.problems import OperatorKernel
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')], until=0).prepare().simulate().problem
+        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(horizon=0).problem
         >>> isinstance(problem.generator[0], OperatorKernel)
         True
     """

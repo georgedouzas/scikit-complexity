@@ -58,11 +58,12 @@ class FractionalSolver(Solver):
         FractionalEulerMaruyamaSolver: Steps noise with long memory.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.engine.solvers import FractionalSolver
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
         >>> solver = FractionalSolver('l1', dt=0.001)
-        >>> system = FractionalRelaxationSystem(order=0.5, solver=solver, until=1, dt=1).prepare()
-        >>> system.simulate().get_values('relaxation.x').round(2).tolist()
+        >>> system = FractionalRelaxationSystem(order=0.5, solver=solver).prepare()
+        >>> system.simulate(horizon=np.arange(2.0)).get_values('relaxation.x').round(2).tolist()
         [1.0, 0.43]
     """
 

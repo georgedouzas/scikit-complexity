@@ -195,7 +195,7 @@ class _LinearProgram:
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> program = FluxBalanceSystem(until=0).prepare().simulate().problem.programs[0].program
+        >>> program = FluxBalanceSystem().prepare().simulate(horizon=0).problem.programs[0].program
         >>> program.path, program.members
         ('cell', 1)
     """
@@ -276,7 +276,7 @@ class LinearProgramKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> kernel = FluxBalanceSystem(until=0).prepare().simulate().problem.programs[0]
+        >>> kernel = FluxBalanceSystem().prepare().simulate(horizon=0).problem.programs[0]
         >>> kernel.program.path, kernel.solves_
         ('cell', 1)
     """

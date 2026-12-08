@@ -85,7 +85,7 @@ def test_fractional_rejects_a_target_that_is_not_a_state():
 def test_relaxation_follows_the_mittag_leffler_solution_of_order_one_half():
     """Test that `D^0.5 x = -k x` follows `E_0.5(-k t^0.5) = erfcx(k t^0.5)`."""
     system = relaxation(k=0.8, alpha=0.5).prepare()
-    trajectory = system.simulate(5.0, dt=0.5)
+    trajectory = system.simulate(horizon=np.arange(11) * 0.5)
     exact = erfcx(0.8 * np.sqrt(trajectory.times))
     np.testing.assert_allclose(trajectory.get_values('cell.x'), exact, atol=1e-4)
 
@@ -99,7 +99,7 @@ def test_relaxation_follows_the_mittag_leffler_series():
             interactions=[AnomalousRelaxation('relax', k=1.0, alpha=0.7)],
             solver=solver,
         )
-        trajectory = system.prepare().simulate(3.0, dt=0.5)
+        trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
         np.testing.assert_allclose(trajectory.get_values('cell.x'), exact, atol=1e-3)
 
 
@@ -114,7 +114,7 @@ def test_prepare_picks_the_caputo_solver():
 def test_order_one_is_the_ordinary_derivative():
     """Test that the order 1 makes ordinary equations of exponential decay."""
     system = relaxation(alpha=1.0).prepare()
-    trajectory = system.simulate(2.0, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(3.0))
     assert system.form_ == 'ordinary differential equations'
     np.testing.assert_allclose(trajectory.get_values('cell.x'), np.exp(-trajectory.times), rtol=1e-4)
 

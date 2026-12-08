@@ -61,11 +61,12 @@ class SymplecticSolver(Solver):
         LammpsSolver: Runs large systems of particles in LAMMPS.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.engine.solvers import SymplecticSolver
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
         >>> solver = SymplecticSolver(order=4, dt=0.01)
-        >>> system = HarmonicOscillatorSystem(solver=solver, until=3.1416, dt=3.1416).prepare()
-        >>> system.simulate().get_values('mass.x').round(3).tolist()
+        >>> system = HarmonicOscillatorSystem(solver=solver).prepare()
+        >>> system.simulate(horizon=np.arange(2) * 3.1416).get_values('mass.x').round(3).tolist()
         [1.0, -1.0]
     """
 

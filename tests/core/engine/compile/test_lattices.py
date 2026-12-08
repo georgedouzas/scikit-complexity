@@ -108,7 +108,9 @@ def test_triangular_rule_spreads_as_hexagons(backend):
         LatticeSpace((40, 40), geometry='triangular'),
         fire=fire,
     )
-    burning = system.set_params(backend=backend()).prepare().simulate(until=10, dt=1).get_lattice('forest.fire')
+    burning = (
+        system.set_params(backend=backend()).prepare().simulate(horizon=np.arange(11.0)).get_lattice('forest.fire')
+    )
     assert [int(item.sum()) for item in burning] == [3 * k * (k + 1) + 1 for k in range(11)]
 
 
@@ -140,8 +142,8 @@ def test_grid_graph_matches_square_lattice():
         rule='outer-totalistic',
         alive=glider.ravel(),
     )
-    expected = on_lattice.prepare().simulate(until=40, dt=1).get_values('cells.alive')
-    found = on_graph.prepare().simulate(until=40, dt=1).get_values('cells.alive')
+    expected = on_lattice.prepare().simulate(horizon=np.arange(41.0)).get_values('cells.alive')
+    found = on_graph.prepare().simulate(horizon=np.arange(41.0)).get_values('cells.alive')
     assert np.array_equal(found, expected)
     assert expected[-1].sum() == 5
 
@@ -159,7 +161,7 @@ def test_totalistic_rule_counts_real_neighbours_on_star():
         rule='totalistic',
         value=values,
     )
-    assert system.prepare().simulate(until=1, dt=1).states[-1].tolist() == [2, 1, 1, 1, 1, 1]
+    assert system.prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [2, 1, 1, 1, 1, 1]
 
 
 def test_function_rule_reads_degrees_on_star():
@@ -171,7 +173,7 @@ def test_function_rule_reads_degrees_on_star():
         Neighborhood('adjacency', {'center': True}),
         NetworkSpace(nx.star_graph(5)),
     )
-    assert system.prepare().simulate(until=1, dt=1).states[-1].tolist() == [5, 1, 1, 1, 1, 1]
+    assert system.prepare().simulate(horizon=np.arange(2.0)).states[-1].tolist() == [5, 1, 1, 1, 1, 1]
 
 
 def test_lattice_groups_on_networks_reject_tables_and_capacities():
@@ -223,10 +225,9 @@ def test_ising_on_grid_graph_has_transition():
         lambda temperature: IsingSystem(graph=graph, temperature=temperature, initial='up'),
         {'temperature': temperatures},
         replicates=4,
-        until=1000,
-        dt=50,
         scoring={'magnetization': _ising_magnetization},
         random_state=0,
+        horizon=np.arange(21) * 50.0,
     )
     means = {
         temperature: float(np.mean(result['score_magnetization'][result['param_temperature'] == temperature]))
@@ -268,7 +269,7 @@ def test_colored_schedule_partitions_triangular_lattice():
     assert np.array_equal(np.sort(sites), np.arange(144))
     for members in sampling.classes:
         assert not np.isin(sampling.table[members], members).any()
-    _hexagonal_spins(space).prepare().simulate(until=2, dt=1)
+    _hexagonal_spins(space).prepare().simulate(horizon=np.arange(3.0))
 
 
 @pytest.mark.parametrize('space', [LatticeSpace((6, 6), geometry='triangular'), NetworkSpace(nx.cycle_graph(6))])
@@ -297,7 +298,7 @@ def test_checkerboard_rejected_where_it_does_not_apply(space):
 
 def test_triangular_forest_fire_streams_hexagonal_cells(tmp_path):
     """Test that a triangular forest fire logs one colored cell per site at its position at every logged step."""
-    trajectory = HexagonalForestFireSystem(shape=(12, 10)).prepare().simulate(until=1, dt=1)
+    trajectory = HexagonalForestFireSystem(shape=(12, 10)).prepare().simulate(horizon=np.arange(2.0))
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = Recording()
     (SiteVisual(path=trajectory.problem.elements[0].path, recording=recording).prepare(trajectory.problem).apply(frame))
@@ -308,14 +309,14 @@ def test_triangular_forest_fire_streams_hexagonal_cells(tmp_path):
     assert np.allclose(positions, LatticeSpace((12, 10), geometry='triangular').prepare().positions_)
     assert len(points.colors.as_arrow_array()) == 120
     observer = RerunObserver('forest', save_path=tmp_path / 'forest.rrd')
-    HexagonalForestFireSystem(shape=(12, 10)).prepare().simulate(until=3, dt=1, observers=[observer])
+    HexagonalForestFireSystem(shape=(12, 10)).prepare().simulate(observers=[observer], horizon=np.arange(4.0))
     assert observer.logged_frames_ == 4
     assert (tmp_path / 'forest.rrd').stat().st_size > 0
 
 
 def test_graph_lattices_stream_nodes_and_static_edges():
     """Test that a lattice group on a graph logs its edges once and its nodes at every frame."""
-    trajectory = IsingSystem(graph=nx.cycle_graph(8), random_state=0).prepare().simulate(until=1, dt=1)
+    trajectory = IsingSystem(graph=nx.cycle_graph(8), random_state=0).prepare().simulate(horizon=np.arange(2.0))
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = Recording()
     visual = SiteVisual(low=-1, high=1, path=trajectory.problem.elements[0].path, recording=recording)
@@ -331,7 +332,7 @@ def test_linear_rule_runs_as_its_law_steps():
     start = np.array([0, 0, 1, 0, 0, 0])
     pair = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
     system = _local('cells', 'alive', (1, 1), pair, LatticeSpace(6), rule='linear', alive=start)
-    trajectory = system.prepare().simulate(until=2, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(3.0))
     values = trajectory.get_values('cells.alive')
     assert values[1].astype(int).tolist() == [0, 1, 0, 1, 0, 0]
     assert values[2].astype(int).tolist() == [1, 0, 0, 0, 1, 0]
@@ -343,7 +344,7 @@ def test_life_simulation_agrees_with_the_run_of_its_law():
     start[[1, 7, 10, 11, 12]] = 1
     space, moore = LatticeSpace((5, 5)), Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
     system = _local('cells', 'alive', LIFE, moore, space, rule='outer-totalistic', alive=start)
-    trajectory = system.prepare().simulate(until=1, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     law = UpdateLaw(var('alive'), LIFE, neighborhood=moore, rule='outer-totalistic')
     image = LocalRuleLaw._get_local_rule_of(law)._get_value({'space': space, 'alive': start.astype(int)})
     np.testing.assert_array_equal(trajectory.get_values('cells.alive')[-1].astype(int), image)
@@ -387,7 +388,7 @@ def test_update_with_a_neighborhood_lowers_to_the_kernel_of_a_local_rule():
     for _ in range(20):
         expected.append(_life_step(expected[-1]))
     np.testing.assert_array_equal(
-        new.simulate(until=20, dt=1).get_values('cells.alive'),
+        new.simulate(horizon=np.arange(21.0)).get_values('cells.alive'),
         np.reshape(expected, (21, 1600)),
     )
 
@@ -425,5 +426,5 @@ def test_local_rule_reads_a_parameter_per_member_of_its_interaction_at_the_neigh
     weight = np.arange(5.0)
     ring = Element('ring', values={'x': 0.0}, space=LatticeSpace(5))
     system = System(elements=[ring], interactions=[CarryInteraction('carry', weight=weight)])
-    final = system.prepare().simulate(until=1, dt=1).get_values('ring.x')[-1]
+    final = system.prepare().simulate(horizon=np.arange(2.0)).get_values('ring.x')[-1]
     np.testing.assert_array_equal(final, np.roll(weight, 1))

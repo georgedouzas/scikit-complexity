@@ -53,9 +53,10 @@ class FractionalEulerMaruyamaSolver(Solver):
         SDESolver: Steps noise without memory.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
-        >>> system = FractionalBrownianMotionSystem(n_walkers=10, until=1, dt=1).prepare()
-        >>> type(system.system_.solver_).__name__, system.simulate().get_values('walkers.x').shape
+        >>> system = FractionalBrownianMotionSystem(n_walkers=10).prepare()
+        >>> type(system.system_.solver_).__name__, system.simulate(horizon=np.arange(2.0)).get_values('walkers.x').shape
         ('FractionalEulerMaruyamaSolver', (2, 10, 2))
     """
 

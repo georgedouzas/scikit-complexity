@@ -143,7 +143,7 @@ def _wealth_system(table=None, space=None):
 
 def test_conservative_encounters_keep_the_density():
     """Test that conservative encounters keep the total density within 1e-10 over 100 time units."""
-    trajectory = _wealth_system().prepare().simulate(until=100, dt=1.0)
+    trajectory = _wealth_system().prepare().simulate(horizon=np.arange(101.0))
     totals = np.asarray(trajectory.get_values('wealth.x')).sum(axis=1)
     np.testing.assert_allclose(totals, totals[0], rtol=1e-10)
     assert not np.allclose(trajectory.get_values('wealth.x')[-1], _profile())
@@ -169,7 +169,7 @@ def test_conserved_bilinear_law_without_a_second_density_redistributes_linearly(
         space=space,
         solver=RungeKuttaSolver(dt=1e-3),
     )
-    trajectory = system.prepare().simulate(until=3, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
     values = np.asarray(trajectory.get_values('mass.x'))
     np.testing.assert_allclose(values[:, 0], np.exp(-np.asarray(trajectory.times)), atol=1e-6)
     np.testing.assert_allclose(values.sum(axis=1), 1.0, atol=1e-12)
@@ -287,8 +287,8 @@ def test_invalid_transition_is_reported_before_compilation():
 
 def test_rk4_runs_encounters():
     """Test that a fixed-step Runge-Kutta solver runs encounters like the default solver."""
-    first = _wealth_system().prepare().simulate(until=5, dt=1.0).get_values('wealth.x')[-1]
-    second = _wealth_system().set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(until=5, dt=1.0)
+    first = _wealth_system().prepare().simulate(horizon=np.arange(6.0)).get_values('wealth.x')[-1]
+    second = _wealth_system().set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(horizon=np.arange(6.0))
     second = second.get_values('wealth.x')[-1]
     np.testing.assert_allclose(first, second, atol=1e-5)
 

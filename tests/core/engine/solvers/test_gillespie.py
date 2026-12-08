@@ -55,9 +55,9 @@ def _epidemic(backend):
 
 def _gillespie_run(backend):
     """Return the duration and the trajectory of a compiled Gillespie run after a warm-up run."""
-    _epidemic(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0)
+    _epidemic(backend).set_params(random_state=0).prepare().simulate(horizon=np.arange(51.0))
     start = time.perf_counter()
-    trajectory = _epidemic(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0)
+    trajectory = _epidemic(backend).set_params(random_state=0).prepare().simulate(horizon=np.arange(51.0))
     return time.perf_counter() - start, trajectory
 
 
@@ -72,7 +72,7 @@ def test_compiled_gillespie_runs_serial_kernels():
 
 def _sir_firings():
     """Return a recorded Gillespie run of the stochastic SIR system and the law of infection."""
-    trajectory = SIRSystem(mode='jump', random_state=1).prepare().simulate(until=60, record_draws=True)
+    trajectory = SIRSystem(mode='jump', random_state=1).prepare().simulate(record_draws=True, horizon=60)
     problem = trajectory.problem
     rates = problem.propensities(0.0, problem.initial_state, problem.initial_parameters)
     infection = int(np.argmax(np.isclose(rates, 0.0003 * 990 * 10)))
@@ -97,7 +97,7 @@ def test_gillespie_replay_gives_the_path_log_likelihood_at_other_rates():
     """Test the replayed log-likelihood against the closed form of a jump process path."""
     trajectory, infection = _sir_firings()
     beta, gamma = 0.0004, 0.15
-    replayed = SIRSystem(mode='jump', beta=beta, gamma=gamma).prepare().simulate(until=60, replay=trajectory)
+    replayed = SIRSystem(mode='jump', beta=beta, gamma=gamma).prepare().simulate(replay=trajectory, horizon=60)
     np.testing.assert_array_equal(replayed.states, trajectory.states)
     susceptible, infected, last, expected = 990.0, 10.0, 0.0, 0.0
     for fired_at, law in zip(trajectory.draws.firing_times, trajectory.draws.firing_laws, strict=True):

@@ -52,7 +52,7 @@ def _heat_kernel(backend):
     initial = np.zeros(n)
     initial[n // 2] = 1 / spacing
     rod = _heat('rod', LatticeSpace(n, spacing=spacing), u=initial, solver=RungeKuttaSolver(dt=0.001), backend=backend)
-    values = rod.prepare().simulate(until=0.5, dt=0.5).states[-1]
+    values = rod.prepare().simulate(horizon=np.arange(2) * 0.5).states[-1]
     kernel = np.exp(-((positions - positions[n // 2]) ** 2) / 2) / np.sqrt(2 * np.pi)
     return values, kernel
 
@@ -60,7 +60,7 @@ def _heat_kernel(backend):
 def test_uniform_decay():
     """Test that every site of a 50 x 50 field follows the exponential decay of the single-site equation."""
     grid = _field('grid', lambda m: [RateLaw(m.u, -m.k * m.u)], LatticeSpace((50, 50)), u=2.0, k=0.5)
-    trajectory = grid.prepare().simulate(until=2, dt=0.5)
+    trajectory = grid.prepare().simulate(horizon=np.arange(5) * 0.5)
     expected = 2 * np.exp(-0.5 * trajectory.times)[:, None] * np.ones(2500)
     assert trajectory.get_values('grid.u') == pytest.approx(expected, rel=1e-5)
 
@@ -76,7 +76,9 @@ def test_diffusion_on_network():
     """Test that a field diffusing on a connected network keeps its sum and converges to the mean."""
     graph = nx.connected_watts_strogatz_graph(50, 4, 0.2, seed=1)
     initial = np.random.default_rng(0).random(50)
-    values = _heat('net', NetworkSpace(graph), u=initial).prepare().simulate(until=60, dt=1).get_values('net.u')
+    values = (
+        _heat('net', NetworkSpace(graph), u=initial).prepare().simulate(horizon=np.arange(61.0)).get_values('net.u')
+    )
     assert values.sum(axis=1) == pytest.approx(np.full(len(values), initial.sum()))
     assert np.abs(values[-1] - initial.mean()).max() < 1e-4
 
@@ -85,7 +87,7 @@ def test_diffusion_on_network_without_edges():
     """Test that a field on nodes without edges compiles, with no diffusive step limit, and stays put."""
     initial = np.array([0.2, 0.7])
     system = _heat('net', NetworkSpace(nx.empty_graph(2)), u=initial)
-    values = system.prepare().simulate(until=3, dt=1).get_values('net.u')
+    values = system.prepare().simulate(horizon=np.arange(4.0)).get_values('net.u')
     assert values[-1] == pytest.approx(initial)
 
 
@@ -94,7 +96,7 @@ def test_zero_flux_conserves_mass(backend):
     """Test that a field diffusing with zero-flux edges keeps its total within 1e-10."""
     initial = np.random.default_rng(0).random((30, 40))
     plate = _heat('plate', LatticeSpace((30, 40), boundary={'u': 'zero-flux'}), u=initial, backend=backend())
-    totals = plate.prepare().simulate(until=30, dt=1).get_values('plate.u').sum(1)
+    totals = plate.prepare().simulate(horizon=np.arange(31.0)).get_values('plate.u').sum(1)
     assert np.abs(totals - initial.sum()).max() < 1e-10 * initial.sum()
     assert totals.std() < 1e-10 * initial.sum()
 
@@ -102,7 +104,7 @@ def test_zero_flux_conserves_mass(backend):
 def test_fixed_boundary_holds_edge_value():
     """Test that a fixed boundary drives a line towards the linear profile between its two edge values."""
     rod = _heat('rod', LatticeSpace(20, boundary={'u': ('fixed', 1.0)}))
-    values = rod.prepare().simulate(until=500, dt=50).states[-1]
+    values = rod.prepare().simulate(horizon=np.arange(11) * 50).states[-1]
     assert values == pytest.approx(np.ones(20), abs=1e-3)
 
 
@@ -112,11 +114,11 @@ def test_advection_and_divergence():
     profile = np.exp(-((positions - 3) ** 2))
     space = LatticeSpace(200, spacing=0.05)
     drift = _field('a', lambda m: [RateLaw(m.u, -advection(m.u, [1.0]))], space, u=profile)
-    moved = drift.prepare().simulate(until=2, dt=1).states[-1]
+    moved = drift.prepare().simulate(horizon=np.arange(3.0)).states[-1]
     assert positions[np.argmax(moved)] == pytest.approx(5.0)
     assert moved.sum() == pytest.approx(profile.sum())
     diffusion = _field('d', lambda m: [RateLaw(m.u, divergence(gradient(m.u, 1)))], space, u=profile)
-    spread = diffusion.prepare().simulate(until=1, dt=1).states[-1]
+    spread = diffusion.prepare().simulate(horizon=np.arange(2.0)).states[-1]
     assert spread.max() < profile.max()
     assert spread.sum() == pytest.approx(profile.sum())
 
@@ -144,10 +146,10 @@ def test_too_large_step_warns():
     system = _heat('plate', LatticeSpace((20, 20)))
     assert system.prepare()._problem.stable_step == pytest.approx(0.25)
     with pytest.warns(UserWarning, match='stability limit 0.25'):
-        system.set_params(solver=RungeKuttaSolver(dt=1.0)).prepare().simulate(until=0, dt=1.0)
+        system.set_params(solver=RungeKuttaSolver(dt=1.0)).prepare().simulate(horizon=np.arange(1.0))
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        system.set_params(solver=RungeKuttaSolver(dt=0.2)).prepare().simulate(until=1, dt=1.0)
+        system.set_params(solver=RungeKuttaSolver(dt=0.2)).prepare().simulate(horizon=np.arange(2.0))
 
 
 def _mark(agent, system):
@@ -166,7 +168,7 @@ def test_agents_read_and_deposit_fields():
         interactions=[Interaction('marking', roles={'target': 'markers'}, laws=lambda s: [UpdateLaw(s.target, _mark)])],
     )
     ground = _field('level', lambda m: [RateLaw(m.u, 0 * laplacian(m.u))], LatticeSpace((4, 3)), u=0.0)
-    trajectory = System(systems=[walkers, ground.set_params(label='ground')]).prepare().simulate(until=5, dt=1)
+    trajectory = System(systems=[walkers, ground.set_params(label='ground')]).prepare().simulate(horizon=np.arange(6.0))
     level = trajectory.get_lattice('ground/level.u')[-1]
     assert level[1, 2] == pytest.approx(5.0)
     assert level.sum() == pytest.approx(5.0)
@@ -180,7 +182,7 @@ def test_laplacian_damps_the_checkerboard_mode(discretization):
     checkerboard = 0.01 * np.cos(np.pi * (rows + columns))
     space = LatticeSpace((16, 16), spacing=1.0, discretization=discretization)
     field = _field('m', lambda m: [RateLaw(m.u, m.u + laplacian(m.u))], space, u=checkerboard)
-    final = np.asarray(field.prepare().simulate(until=0.5, dt=0.01).get_values('m.u'))[-1]
+    final = np.asarray(field.prepare().simulate(horizon=np.arange(51) * 0.01).get_values('m.u'))[-1]
     expected = (
         0.01 * np.exp((1 - 8) * 0.5)
         if discretization == 'finite-difference'

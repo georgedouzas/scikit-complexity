@@ -58,7 +58,7 @@ def test_pearson_correlations_and_p_values_match_scipy():
 def test_labels_of_a_trajectory_follow_the_variables():
     """Test that the labels and the nodes of a trajectory network are the three named series in their order."""
     names = ['lorenz.z', 'lorenz.x', 'lorenz.y']
-    result = correlation_network(LorenzSystem().prepare().simulate(until=5.0), variables=names)
+    result = correlation_network(LorenzSystem().prepare().simulate(horizon=5.0), variables=names)
     assert result.labels == names
     assert list(result.graph.nodes) == names
 

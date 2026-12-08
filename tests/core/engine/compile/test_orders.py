@@ -38,7 +38,7 @@ def test_derivative_of_a_parameter_is_zero():
     body = Element('body', values={'v': 1.0, 'm': 2.0})
     system = System(elements=[body], interactions=[_Drag('drag')]).prepare()
     assert system.equations_ == {'body.v': '-drag.c*body.v/body.m'}
-    speeds = system.simulate(until=1.0, dt=1.0).get_values('body.v')
+    speeds = system.simulate(horizon=np.arange(2.0)).get_values('body.v')
     assert speeds[-1] == pytest.approx(np.exp(-0.5), rel=1e-4)
 
 
@@ -66,7 +66,7 @@ def test_hyperedges_read_the_derivatives_of_their_other_members():
         space=ContinuousSpace(n_dim=2),
     )
     align = Interaction('align', roles={'target': 'birds'}, laws=_velocity_alignment)
-    trajectory = System(elements=[birds], interactions=[align]).prepare().simulate(until=0.01, dt=0.01)
+    trajectory = System(elements=[birds], interactions=[align]).prepare().simulate(horizon=np.arange(2) * 0.01)
     velocities = trajectory.get_values("birds.x'")[-1]
     assert velocities[0, 0] == pytest.approx(1.0 - 2.0 * 0.01, abs=1e-3)
     assert velocities[1, 0] == pytest.approx(-1.0 + 2.0 * 0.01, abs=1e-3)

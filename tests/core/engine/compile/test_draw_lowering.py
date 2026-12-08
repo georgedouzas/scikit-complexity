@@ -125,7 +125,7 @@ def _run(system, until, backend=None, random_state=0, **settings):
     """Return the trajectory of a system run with frames at every step."""
     if backend is not None:
         system.set_params(backend=backend)
-    return system.set_params(random_state=random_state).prepare().simulate(until=until, dt=1.0, **settings)
+    return system.set_params(random_state=random_state).prepare().simulate(np.arange(until + 1.0), **settings)
 
 
 def _codes(values):
@@ -219,8 +219,8 @@ def test_transition_reaches_the_stationary_distribution():
 
 def test_transition_follows_a_live_matrix_change():
     """Test that the run lengths of the first symbol fall from mean 10 to mean 2 after a live change."""
-    schedule = {'chain.stay': lambda t: 0.5 if t >= 50000 else 0.9}
-    x = _codes(_run(_chain(), 150000, schedule=schedule).get_values('c.x'))
+    data = {'chain.stay': (np.array([0.0, 50000.0]), np.array([0.9, 0.5]))}
+    x = _codes(_run(_chain(), 150000, data=data).get_values('c.x'))
     assert _run_lengths(x[:50000], 0).mean() == pytest.approx(10, rel=0.1)
     assert _run_lengths(x[50002:], 0).mean() == pytest.approx(2, rel=0.1)
 

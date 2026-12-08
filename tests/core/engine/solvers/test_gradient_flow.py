@@ -18,7 +18,7 @@ def test_gradient_flow_descends_like_its_exact_solution():
         interactions=[Well('well')],
         solver=GradientFlowSolver(dt=1e-3),
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=0.25)
+    trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.25)
     assert system.form_ == 'static solution'
     assert trajectory.get_values('ball.x') == pytest.approx(2.0 * (1 - np.exp(-2 * trajectory.times)), abs=1e-2)
 
@@ -31,4 +31,4 @@ def test_gradient_flow_rejects_a_step_that_is_not_positive():
         solver=GradientFlowSolver(dt=0.0),
     )
     with pytest.raises(ValidationError, match='step dt of GradientFlowSolver must be positive'):
-        system.prepare().simulate(until=1.0)
+        system.prepare().simulate(horizon=1.0)

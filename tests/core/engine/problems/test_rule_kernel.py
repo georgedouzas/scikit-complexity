@@ -49,7 +49,11 @@ def _translated(space, values, schedule='synchronous', rule=lambda value, **kwar
 
 def _values(system, until, schedule_random_state=0):
     """Return the values of the cells at every step of a run."""
-    trajectory = system.set_params(random_state=schedule_random_state).prepare().simulate(until=until, dt=1)
+    trajectory = (
+        system.set_params(random_state=schedule_random_state)
+        .prepare()
+        .simulate(horizon=np.arange(0.0, until + 1 / 2, 1))
+    )
     return trajectory.get_values('cells.value')
 
 
@@ -112,7 +116,7 @@ def test_translated_memory_rejects_colorings_and_lookups_of_series():
     """Test that a colored schedule, which needs a fixed table, is rejected with a translated memory."""
     space = CayleySpace(SYMMETRIC).prepare()
     with pytest.raises(ValidationError, match='has no coloring'):
-        _translated(space, np.zeros(space.size_), schedule='colored').prepare().simulate(until=0)
+        _translated(space, np.zeros(space.size_), schedule='colored').prepare().simulate(horizon=0)
 
 
 def test_function_rule_updates_a_power_series_state():
@@ -133,7 +137,7 @@ def test_function_rule_updates_a_power_series_state():
         laws=lambda s: [UpdateLaw(s.target.value, difference, neighborhood=FORWARD)],
     )
     system = System(elements=[cells], interactions=[rule], random_state=0).prepare()
-    final = system.simulate(until=3, dt=1).get_values('cells.value')[-1]
+    final = system.simulate(horizon=np.arange(4.0)).get_values('cells.value')[-1]
     expected = np.zeros((6, 4))
     expected[3, 0], expected[2, 1], expected[1, 2], expected[0, 3] = 1, -3, 3, -1
     np.testing.assert_array_equal(final, expected)
@@ -148,4 +152,4 @@ def test_lookup_rules_reject_power_series_states():
         laws=lambda s: [UpdateLaw(s.target.value, {1: 1}, neighborhood=FORWARD, rule='totalistic')],
     )
     with pytest.raises(ValidationError, match='one component'):
-        System(elements=[cells], interactions=[rule]).prepare().simulate(until=1)
+        System(elements=[cells], interactions=[rule]).prepare().simulate(horizon=1)

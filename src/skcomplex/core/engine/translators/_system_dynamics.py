@@ -36,13 +36,13 @@ SYSTEM_NAMES = (
     'simulate',
     'system_',
     'random_state',
-    'until',
-    'dt',
     'observables',
     'invariants',
+    'bindings',
+    'learning',
+    'learning_params',
     'solver',
     'backend',
-    'schedule',
 )
 RESERVED_NAMES = frozenset(
     {'t', 'time', 'member', 'label', *CONTROL_NAMES, *dir(Element), *SYSTEM_NAMES},

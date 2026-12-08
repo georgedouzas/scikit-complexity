@@ -12,7 +12,6 @@ from typing import cast
 
 import jax.numpy as jnp
 import numpy as np
-import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
@@ -47,17 +46,15 @@ type TracedRead = Callable[[TracedArray, TracedArray], TracedArray]
 class _Training:
     """The settings of a solver that trains a nested system, read from its parameters.
 
-    They are the path of the nested system, the trained parameters, the loss and the metrics, the dataset, the value and
-    the domain of every setting of the optimizer, and the number of sequences and of inner steps of the dataset.
+    They are the path of the nested system, the trained parameters, the loss and the metrics, and the value and the
+    domain of every setting of the optimizer.
     """
 
     system: str
     trained: tuple[str, ...]
     loss: Observable
     metrics: tuple[Observable, ...]
-    data: Mapping[str, object]
     hyperparameters: dict[str, tuple[float, RealSet]]
-    shape: tuple[int, int]
 
 
 class _LearningCompiler(BaseCompiler):
@@ -65,7 +62,7 @@ class _LearningCompiler(BaseCompiler):
 
     It compiles into a `LearningProblem`. It reads the settings of the training from the parameters of the solver,
     compiles the nested system with the compiler `inner` on the JAX backend, checks the trained parameters, the
-    dataset, the loss, and the metrics against the problem of that system, and lowers the loss and the metrics to pure
+    loss, and the metrics against the problem of that system, and lowers the loss and the metrics to pure
     JAX functions of its states and parameters.
 
     Args:
@@ -129,17 +126,12 @@ class _LearningCompiler(BaseCompiler):
         params = solver.get_params(deep=False)
         optimizer = OptimizerKind(params['optimizer'])
         settings = {**OPTIMIZERS[optimizer], **(params['optimizer_params'] or {})}
-        data = cast(Mapping[str, object], params['data'])
-        values = cast(Mapping[str, object], data['values'])
-        shape = np.shape(cast(npt.ArrayLike, next(iter(values.values()))))
         return _Training(
             params['system'],
             tuple(params['trained']),
             params['loss'],
             tuple(params['metrics']),
-            data,
             {name: (float(value), SETTING_DOMAINS[name]) for name, value in settings.items()},
-            (int(shape[0]), int(shape[1])),
         )
 
     @staticmethod
@@ -260,46 +252,6 @@ class _LearningCompiler(BaseCompiler):
             )
             fix = 'Name a parameter of the nested system by its dotted path.'
             issues.append(Issue('learning-trained-path', SOLVER_PATH, message, fix))
-        return issues
-
-    @staticmethod
-    def _get_shape_issue(training: _Training, path: str, expected: object, given: object) -> Issue:
-        """Return the issue of a dataset array whose shape does not fit."""
-        message = f'The dataset of the solver gives {path} the shape {given}, but it needs {expected}.'
-        fix = 'Give every array the shape (sequences, steps) followed by the shape of its parameter.'
-        return Issue('learning-data-shape', SOLVER_PATH, message, fix)
-
-    def _get_data_issues(self, problem: Problem, training: _Training) -> list[Issue]:
-        """Return the dataset arrays that do not fit.
-
-        An array does not fit by its path, number of sequences and steps, or trailing shape.
-        """
-        data = cast(Mapping[str, npt.ArrayLike], training.data['values'])
-        sequences, steps = training.shape
-        times = cast(npt.ArrayLike | None, training.data.get('times'))
-        issues = []
-        for path, values in data.items():
-            if not problem.parameters.has(path):
-                message = f'The dataset of the solver sets {path}, which is no parameter of {training.system}.'
-                fix = f'Set parameters of the nested system, such as {", ".join(problem.parameters.names[:3])}.'
-                issues.append(Issue('learning-data-shape', SOLVER_PATH, message, fix))
-                continue
-            expected = (sequences, steps, *problem.parameters.get_entry(path).shape)
-            if np.shape(values) != expected:
-                issues.append(self._get_shape_issue(training, path, expected, np.shape(values)))
-        weighted = cast(npt.ArrayLike | Mapping[str, npt.ArrayLike] | None, training.data.get('weights'))
-        weights = weighted if isinstance(weighted, Mapping) else {'loss': weighted}
-        labels = {'loss', *(item.label for item in training.metrics)}
-        for label, array in weights.items():
-            if label not in labels:
-                message = f'The dataset of the solver weights {label}, which is neither the loss nor a metric.'
-                issues.append(Issue('learning-data-shape', SOLVER_PATH, message, 'Weight the loss or a metric.'))
-            elif array is not None and np.shape(array) != (sequences, steps):
-                issues.append(
-                    self._get_shape_issue(training, f'the weights of {label}', (sequences, steps), np.shape(array)),
-                )
-        if times is not None and (np.shape(times) != (steps,) or not np.all(np.diff(times) > 0)):
-            issues.append(self._get_shape_issue(training, 'the times', f'({steps},) increasing', np.shape(times)))
         return issues
 
     @staticmethod
@@ -461,7 +413,6 @@ class _LearningCompiler(BaseCompiler):
         if stops or self.inner_ is None:
             return [*issues, *stops]
         issues += self._get_trained_issues(self.inner_, training)
-        issues += self._get_data_issues(self.inner_, training)
         return issues + self._measure_issues(self.inner_, training)
 
     def _get_layouts(
@@ -516,7 +467,6 @@ class _LearningCompiler(BaseCompiler):
             symbol('t'),
             system=self.system_,
             inner=problem,
-            shape=training.shape,
             trained=trained,
             hyperparameters=hyperparameters,
             step=step,

@@ -21,7 +21,7 @@ def _held(x: float = 1.0) -> System:
 def test_recorder_builds_the_trajectory_of_its_frames():
     """Test that a recorder keeps every frame of a run and reads them as a trajectory."""
     recorder = RecorderObserver()
-    _held(2.0).prepare().simulate(until=2, dt=1, observers=[recorder])
+    _held(2.0).prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
     assert len(recorder.frames_) == 3
     assert recorder.trajectory_.times.tolist() == [0.0, 1.0, 2.0]
     assert recorder.trajectory_.get_values('a.x').tolist() == [2.0, 2.0, 2.0]
@@ -30,7 +30,7 @@ def test_recorder_builds_the_trajectory_of_its_frames():
 def test_recorder_keeps_one_row_of_parameters_that_stay_the_same():
     """Test that frames share unchanged parameters, so large constant parameters take no memory per frame."""
     recorder = RecorderObserver()
-    SIRSystem().prepare().simulate(until=2, dt=1, observers=[recorder])
+    SIRSystem().prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
     parameters = recorder.trajectory_.parameters
     assert parameters.shape[0] == 3
     assert parameters.shape[1] > 0

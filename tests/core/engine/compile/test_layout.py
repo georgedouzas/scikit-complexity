@@ -94,10 +94,10 @@ def test_complex_parameter_per_site_is_read_and_updated():
     """Test that every site reads its own complex parameter, and that an update changes the next step."""
     c = np.arange(16).reshape(4, 4) * (1 + 1j)
     system = quadratic_system(QuadraticElement('grid', c=c, space=LatticeSpace((4, 4))))
-    trajectory = system.prepare().simulate(until=1, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert np.allclose(trajectory.get_lattice('grid.z')[1], c)
     system.set_params(grid__c=np.full((4, 4), 2j))
-    trajectory = system.prepare().simulate(until=1, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert np.allclose(trajectory.get_lattice('grid.z')[1], 2j)
 
 
@@ -126,7 +126,7 @@ def test_a_square_matrix_of_an_interaction_is_laid_out_as_its_entries():
     """Test that a square matrix setting of an interaction, such as weights, is laid out as its entries."""
     nodes = Element('nodes', values={'x': [1.0, 2.0]}, n_members=2)
     spread = SpreadInteraction('spread', weights=[[0.0, 1.0], [1.0, 0.0]])
-    trajectory = System(elements=[nodes], interactions=[spread], random_state=0).prepare().simulate(until=1)
+    trajectory = System(elements=[nodes], interactions=[spread], random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_agents('nodes', 1).values['x'].tolist() == [2.0, 1.0]
 
 
@@ -181,14 +181,14 @@ def _species(**arguments):
 def test_parameter_per_member_gives_every_member_its_own_value(resources, taken):
     """Test that each species grows at its own rate, read from one parameter of the growth, after `set_params` too."""
     system = _species(resources=resources, r=[0.5, 1.0, 1.5])
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(
         trajectory.get_values('species.x')[-1],
         np.exp([0.5 - taken, 1 - taken, 1.5 - taken]),
         rtol=1e-4,
     )
     assert 'growth.r[i]' in system.parameters_
-    trajectory = system.set_params(growth__r=2.0).prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.set_params(growth__r=2.0).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('species.x')[-1], np.exp(2.0 - taken), rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('growth.r')[-1], [2.0] * 3)
 
@@ -200,7 +200,7 @@ def test_parameter_per_member_gives_every_member_its_own_value(resources, taken)
 def test_parameter_per_member_rejects_values_outside_its_domain_or_shape(r, message):
     """Test that a rate per member below zero, or one rate too few, is rejected."""
     with pytest.raises(ValidationError, match=message):
-        _species(r=r).prepare().simulate(until=1.0)
+        _species(r=r).prepare().simulate(horizon=1.0)
 
 
 class DriftInteraction(Interaction):
@@ -227,22 +227,22 @@ def _drifting(v, n_members=3):
 def test_parameter_per_member_holds_a_vector_per_member():
     """Test that every particle drifts by its own row of a parameter per member, also after `set_params`."""
     system = _drifting(np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]))
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [1.0, 2.0, 3.0])
     np.testing.assert_allclose(trajectory.get_values('drift.v')[-1], [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
-    trajectory = system.set_params(drift__v=np.ones((3, 2))).prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.set_params(drift__v=np.ones((3, 2))).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [3.0, 3.0, 3.0])
 
 
 def test_parameter_per_member_holds_square_rows_as_vectors():
     """Test that a square array per member holds a row per particle, not a matrix that couples the particles."""
-    trajectory = _drifting(np.eye(3)).prepare().simulate(until=1.0, dt=1.0)
+    trajectory = _drifting(np.eye(3)).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [1.0, 2.0, 0.0])
 
 
 def test_parameter_per_member_of_one_element_holds_its_vector():
     """Test that a parameter per member whose role binds one element holds the one vector of that element."""
-    trajectory = _drifting([1.0, 2.0], n_members=None).prepare().simulate(until=1.0, dt=1.0)
+    trajectory = _drifting([1.0, 2.0], n_members=None).prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('particles.x')[-1] == pytest.approx(5.0)
 
 
@@ -258,7 +258,7 @@ def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_parameter(
     matrix = np.arange(size * size, dtype=float).reshape(size, size) / 10
     nodes = Element('nodes', values={'x': np.arange(1.0, size + 1)}, n_members=size)
     system = System(elements=[nodes], interactions=[Coupling('coupling', a=matrix)]).prepare()
-    trajectory = system.simulate(until=1)
+    trajectory = system.simulate(horizon=1)
     np.testing.assert_allclose(trajectory.get_values('nodes.x')[-1], matrix @ np.arange(1.0, size + 1))
     np.testing.assert_allclose(trajectory.get_values('coupling.a')[-1], matrix)
 
@@ -284,7 +284,7 @@ def test_a_law_counts_the_members_of_a_group_with_no_values():
         space=space,
         random_state=0,
     ).prepare()
-    assert len(system.simulate(until=50).get_network(-1).nodes) == 5
+    assert len(system.simulate(horizon=50).get_network(-1).nodes) == 5
 
 
 def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
@@ -298,4 +298,4 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
         elements=[Element('stock', values={'x': 0.0}), Element('cells', n_members=4)],
         interactions=[counting],
     )
-    assert system.prepare().simulate(until=1).get_values('stock.x')[-1] == pytest.approx(4.0)
+    assert system.prepare().simulate(horizon=1).get_values('stock.x')[-1] == pytest.approx(4.0)

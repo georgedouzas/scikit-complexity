@@ -94,8 +94,8 @@ class NumbaBackend(BaseBackend):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.backends import NumbaBackend
         >>> from skcomplex.core.systems import System
-        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend(), until=0)
-        >>> system.prepare().simulate().problem.backend
+        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend())
+        >>> system.prepare().simulate(horizon=0).problem.backend
         'numba'
     """
 

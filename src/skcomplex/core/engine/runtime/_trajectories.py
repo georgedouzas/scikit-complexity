@@ -9,6 +9,7 @@ from dataclasses import KW_ONLY, dataclass
 
 import numpy as np
 import numpy.typing as npt
+import xarray as xr
 from scipy.spatial import cKDTree
 
 from ...components.spaces import LatticeSpace
@@ -25,6 +26,9 @@ from ..problems._draw_recorder import _DrawLog
 from ..problems._monte_carlo_kernel import MonteCarloKernel
 from ..problems._rule_kernel import RuleKernel
 from .types import SimulatorProtocol
+
+FRAME_ROWS = 2
+SPACE_AXES = ('x', 'y', 'z')
 
 
 @dataclass(frozen=True)
@@ -209,7 +213,7 @@ class TrajectoryResult:
             >>> trajectory.get_member(1, single.prepare()).get_values('map.x').round(3).tolist()
             [0.2, 0.592, 0.894]
         """
-        problem = system.simulate(until=0.0).problem
+        problem = system.simulate(horizon=0.0).problem
         frames = len(self.times)
         states = np.zeros((frames, problem.states.size))
         parameters = np.zeros((frames, problem.parameters.size))
@@ -243,6 +247,49 @@ class TrajectoryResult:
         observables = list(self.observables[0]) if self.observables else []
         names = [*self.problem.states.names, *self.problem.parameters.names, *reporters, *observables]
         return list(dict.fromkeys([*(Layout.get_display_name(name) for name in names), *self._get_agent_names()]))
+
+    def _get_dataset_dimensions(self, name: str, values: AnyArray) -> tuple[tuple[str, ...], AnyArray]:
+        """Return the dimensions of the values of a variable over time, with the values in their shape.
+
+        A state of a lattice takes the space axes `x`, `y`, and `z`, the second axis of any other value is `member`,
+        and further axes are numbered after the name.
+        """
+        frames = len(self.times)
+        shape = self.problem.get_lattice_shape(Layout.get_internal_name(name))
+        if shape is not None and values.ndim == FRAME_ROWS and int(np.prod(shape)) == values.shape[1]:
+            return ('time', *SPACE_AXES[: len(shape)]), values.reshape(frames, *shape)
+        extra = values.ndim - 1
+        dimensions = ('time', *('member',)[:extra], *(f'{name}_dim_{index}' for index in range(1, extra)))
+        return dimensions, values
+
+    def to_dataset(self) -> xr.Dataset:
+        """Return the recorded values as named variables over `time`, so a run can be the data of another.
+
+        Every state, parameter, observable, and reporter is a variable by its dotted name, with the dimension `member`
+        for the values of a group and the space axes for a lattice. A state of agents whose members change over the
+        run, and a value that is no number, are left out.
+
+        Returns:
+            dataset:
+                The values of the run as an `xarray.Dataset` with the coordinate `time`.
+
+        Examples:
+            >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+            >>> dataset = LogisticGrowthSystem().prepare().simulate(horizon=[1.0, 2.0]).to_dataset()
+            >>> dataset['population.x'].dims, dataset['time'].values.tolist()
+            (('time',), [0.0, 1.0, 2.0])
+        """
+        times = np.asarray(self.times, dtype=float)
+        variables: dict[str, tuple[tuple[str, ...], AnyArray]] = {}
+        for name in self.names:
+            found = self.get_values(name)
+            if isinstance(found, list):
+                continue
+            values = np.asarray(found)
+            if values.dtype == object or values.ndim == 0 or values.shape[0] != len(times):
+                continue
+            variables[name] = self._get_dataset_dimensions(name, values)
+        return xr.Dataset(variables, coords={'time': times})
 
     def get_agent_locations(self, group: str) -> list[AnyArray]:
         """Return the locations of the agents of a group.

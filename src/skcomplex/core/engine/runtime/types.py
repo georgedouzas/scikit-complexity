@@ -3,9 +3,17 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
 from typing import Protocol
 
+import numpy.typing as npt
+import pandas as pd
+import xarray as xr
+
 from ..problems import BaseProblem
+
+type Data = Mapping[str, object] | pd.DataFrame | xr.Dataset | DatasetSourceProtocol
+type Horizon = float | npt.ArrayLike
 
 
 class ProblemRecordProtocol(Protocol):
@@ -22,7 +30,7 @@ class ProblemRecordProtocol(Protocol):
     Examples:
         >>> from skcomplex.core.engine.runtime.types import ProblemRecordProtocol
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> record: ProblemRecordProtocol = LogisticGrowthSystem(until=0).prepare().simulate()
+        >>> record: ProblemRecordProtocol = LogisticGrowthSystem().prepare().simulate(horizon=0)
         >>> record.problem.states.names
         ['population.x']
     """
@@ -30,6 +38,35 @@ class ProblemRecordProtocol(Protocol):
     @property
     def problem(self) -> BaseProblem:
         """The compiled problem of the run."""
+        ...
+
+
+class DatasetSourceProtocol(Protocol):
+    """A protocol of a record that converts to labelled data, such as a trajectory.
+
+    A record such as `TrajectoryResult` turns its values over time into an `xarray.Dataset`, so the output of one run
+    is the data of another, for the size of a population, the opinions of voters, or the prices of a market.
+
+    Read more in the user guide, under Simulate.
+
+    See Also:
+        TrajectoryResult: The record of a run that `simulate` returns.
+
+    Examples:
+        >>> from skcomplex.core.engine.runtime.types import DatasetSourceProtocol
+        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> record: DatasetSourceProtocol = LogisticGrowthSystem().prepare().simulate(horizon=1)
+        >>> list(record.to_dataset().data_vars)
+        ['population.x']
+    """
+
+    def to_dataset(self) -> xr.Dataset:
+        """Return the values of the record as named variables over named dimensions.
+
+        Returns:
+            dataset:
+                The labelled data.
+        """
         ...
 
 
@@ -47,20 +84,21 @@ class SimulatorProtocol(Protocol):
     Examples:
         >>> from skcomplex.core.engine.runtime.types import SimulatorProtocol
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system: SimulatorProtocol = LogisticGrowthSystem(until=0).prepare()
-        >>> system.simulate().problem.states.names
+        >>> system: SimulatorProtocol = LogisticGrowthSystem().prepare()
+        >>> system.simulate(horizon=0).problem.states.names
         ['population.x']
     """
 
-    def simulate(self, until: float | None = None) -> ProblemRecordProtocol:
-        """Simulate the prepared system until a time.
+    def simulate(self, horizon: float | npt.ArrayLike | None = None) -> ProblemRecordProtocol:
+        """Simulate the prepared system through the times of a horizon.
 
         Args:
-            until:
-                The end time.
+            horizon:
+                The end time, or the frame times.
 
         Returns:
             record:
                 The record of the run.
         """
         ...
+
