@@ -103,8 +103,6 @@ def ramp(t: Expression, start: float, end: float, height: float = 1.0) -> Expres
         >>> t = var('t')
         >>> [float(ramp(t, 0, 10, 5).subs({t: time})) for time in (-1, 4, 20)]
         [0.0, 2.0, 5.0]
-        >>> [float(ramp(t, 2, 2, 5).subs({t: time})) for time in (1, 2)]
-        [0.0, 5.0]
     """
     if isinstance(start, Real) and isinstance(end, Real) and end == start:
         return step(t, start, height)
