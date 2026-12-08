@@ -26,7 +26,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Indices, Observable, Role, check_random_state
+from ....core.types import AnyArray, Array, Indices, Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, EvolutionInteraction
 
 MAX_LANDSCAPE_BITS = 20
@@ -34,7 +34,7 @@ ORGANISMS = 'organisms'
 MIN_PAYOFF_INDIVIDUALS = 2
 
 
-def _count_mutants(traits: Array) -> float:
+def _count_mutants(traits: AnyArray) -> float:
     """Return the number of individuals of trait 1."""
     return float(np.sum(np.asarray(traits) == 1))
 

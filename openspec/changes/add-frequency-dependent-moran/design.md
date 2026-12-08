@@ -46,17 +46,23 @@ replace the generation at once, so the end-of-generation evaluation is already c
   The cost is `N` evaluations of `N` rows per generation, so `'offspring'` stays the default.
 - **Vectorised payoff.** `MoranStepInteraction._evaluate` counts `i = sum(trait == 1)` and returns `1 - w + w pi_A(i)`
   for trait 1 and `1 - w + w pi_B(i)` for trait 0, with the formulas of the proposal. At `i = 0` or `i = N` the
-  undefined payoff of the absent type is never read.
-- **The count as an observable.** `MoranProcessSystem` adds the default observable `mutants`, the sum of
-  `population.trait`, to its `observables` default, as `DNAComputationSystem` declares its default `_observables`.
-  With mutation the traits leave `{0, 1}`, and `mutants` then counts trait 1 exactly.
+  undefined payoff of the absent type is never read. The formulas live once, in the static method
+  `MoranStepInteraction._get_type_fitness(payoff, w, n_individuals, mutants)`, vectorised over the count, which
+  `_evaluate`, the initial fitness of `_build_system`, the negative-fitness check, and the fixation helper all call.
+- **The count as an observable.** `MoranProcessSystem` adds the default observable `mutants` to its `observables`
+  default, as `DNAComputationSystem` declares its default `_observables`. It reduces `population.trait` by the module
+  function `_count_mutants`, the number of members of trait 1, rather than by a sum, so with mutation, when the traits
+  leave `{0, 1}`, `mutants` still counts trait 1 exactly.
 - **Exact fixation by the product formula.** `get_fixation_probability()` reads `n_individuals`, `mutants`,
   `selection`, `payoff`, and `w` and returns a float from the products `prod_{j<=k} g_j / f_j` computed in NumPy in log
-  space, so large `N` does not overflow. It raises `ValidationError` when `mutation > 0`, because the process then has
-  no absorbing state. The name follows the constitution, a method that returns a value it names begins with `get_`.
+  space, so large `N` does not overflow. One formula serves both models: without a payoff the ratio `g_j / f_j` is
+  `1 / (1 + selection)` at every `j`, which gives the closed form `(1 - r^-m) / (1 - r^-N)` and `m / N` when neutral.
+  It runs `_check` first, and raises `ValidationError` when `mutation > 0`, because the process then has no absorbing
+  state. The name follows the constitution, a method that returns a value it names begins with `get_`.
 - **Checks.** `_check` of `MoranProcessSystem` raises `ValidationError` naming the system and the parameter for a
   `payoff` that is not 2 by 2 or has a negative fitness at some `i`, for `w` outside `[0, 1]`, and for a payoff given
-  with nonzero `selection` or `mutation`.
+  with nonzero `selection` or `mutation`. It also rejects a payoff with `n_individuals` below 2, where the payoffs
+  divide by `N - 1 = 0`.
 
 ## Risks / Trade-offs
 
