@@ -222,6 +222,29 @@ The kind `'phase'` reads the period of a phase state from the state itself, `2π
 population, one frequency per oscillator. The kind `'plane'` measures the angle of a pair `(x, v)`, such as a state
 and its derivative, around its mean, clockwise, so an oscillator turning in its phase plane has a positive frequency.
 
+### Master stability function
+
+Identical systems coupled on a network synchronise when the synchronised orbit is stable against differences
+between the copies. The master stability function of Pecora and Carroll (1998), the kind `'master-stability'` of
+`lyapunov`, gives the largest exponent of those differences for every value `alpha` of the coupling strength times an
+eigenvalue of the Laplacian of the network. Here Rössler flows are coupled through `x` on a ring of six.
+
+```python continuation
+import networkx as nx
+
+from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
+
+alphas = 0.4 * nx.laplacian_spectrum(nx.cycle_graph(6))[1:]
+settings = {'coupling': ['rossler.x'], 'alphas': alphas, 'until': 200, 'transient': 20}
+master = lyapunov(RosslerSystem(), kind='master-stability', kind_params=settings)
+master.alphas.round(1).tolist(), bool((master.exponents < 0).all())
+```
+
+All five nonzero eigenvalues of the ring, times the coupling 0.4, fall where the function is negative, so the ring
+synchronises. The function of the Rössler flow is negative only on a bounded interval of `alpha`, so a much stronger
+coupling desynchronises the ring again. Exponents near zero need long runs, since their error falls as one over the
+square root of `until`.
+
 ## Sections
 
 A section reduces a flow to a map by keeping the states at chosen moments. A [Poincaré section](glossary.md#section) keeps the moments when a

@@ -3,6 +3,7 @@
 import math
 import time
 
+import numba
 import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
@@ -17,6 +18,7 @@ from skcomplex.systems.mathematics.dynamical_systems import (
     HenonMapSystem,
     LogisticMapSystem,
     LorenzSystem,
+    RosslerSystem,
     SprottJerkSystem,
 )
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
@@ -171,3 +173,79 @@ def test_settings_the_kind_ignores_are_rejected():
     """Test that an embedding setting of the spectrum is rejected, with the settings it reads."""
     with pytest.raises(AnalysisError, match="does not read 'dimension'"):
         lyapunov([0.5, 0.0], kind_params={'dimension': 4})
+
+
+def _master_stability(source, **settings):
+    """Return the master stability function of a system."""
+    return lyapunov(source, kind='master-stability', kind_params=settings)
+
+
+def test_lyapunov_master_stability_missing_settings():
+    """Test that the master stability function without a coupling or without values of it names the missing one."""
+    with pytest.raises(AnalysisError, match="'coupling'"):
+        _master_stability(LorenzSystem(), alphas=[0.0])
+    with pytest.raises(AnalysisError, match="'alphas'"):
+        _master_stability(LorenzSystem(), coupling=np.eye(3))
+
+
+def test_lyapunov_master_stability_names_and_matrix_agree():
+    """Test that the names of the coupled components give the matrix with ones on them."""
+    settings = {'alphas': [0.0, 1.0], 'until': 50, 'transient': 5}
+    named = _master_stability(RosslerSystem(), coupling=['rossler.x'], **settings)
+    matrix = _master_stability(RosslerSystem(), coupling=np.diag([1, 0, 0]), **settings)
+    np.testing.assert_allclose(named.exponents, matrix.exponents, atol=1e-12)
+    assert named.alphas.tolist() == [0.0, 1.0]
+
+
+def test_lyapunov_master_stability_rejects_matrix_of_the_wrong_size():
+    """Test that a coupling matrix of another size names the size and the components it needs."""
+    with pytest.raises(AnalysisError, match=r'3 by 3.*rossler\.x, rossler\.y, rossler\.z'):
+        _master_stability(RosslerSystem(), coupling=np.eye(2), alphas=[0.0])
+    with pytest.raises(AnalysisError, match=r'rossler\.w'):
+        _master_stability(RosslerSystem(), coupling=['rossler.w'], alphas=[0.0])
+
+
+def test_lyapunov_master_stability_identity_shifts_the_spectrum():
+    """Test that the identity coupling of the Lorenz flow shifts its largest exponent by the coupling."""
+    result = _master_stability(LorenzSystem(), coupling=np.eye(3), alphas=[0.0, 1.0, 2.0])
+    assert result.exponents == pytest.approx([0.906, -0.094, -1.094], abs=0.05)
+    assert result.kaplan_yorke_dimension is None
+    assert result.kolmogorov_sinai_entropy is None
+
+
+def test_lyapunov_master_stability_compiles_once(monkeypatch):
+    """Test that a sweep of 50 couplings after one call compiles nothing and matches single calls."""
+    settings = {'coupling': ['rossler.x'], 'until': 20, 'transient': 2}
+    _master_stability(RosslerSystem(), alphas=[0.0], **settings)
+    compiled = []
+    original = numba.njit
+    monkeypatch.setattr(numba, 'njit', lambda *args, **kwargs: compiled.append(args) or original(*args, **kwargs))
+    alphas = np.linspace(0.0, 10.0, 50)
+    sweep = _master_stability(RosslerSystem(), alphas=alphas, **settings)
+    assert not compiled
+    for index in (0, 17, 49):
+        single = _master_stability(RosslerSystem(), alphas=[alphas[index]], **settings)
+        assert sweep.exponents[index] == pytest.approx(single.exponents[0], abs=1e-12)
+
+
+@pytest.mark.slow
+def test_lyapunov_master_stability_of_coupled_maps():
+    """Test that the logistic map coupled through its own derivative loses the logarithm of one minus the coupling."""
+    result = _master_stability(
+        LogisticMapSystem(r=4.0),
+        coupling=lambda x: [[4 - 8 * x[0]]],
+        alphas=[0.0, 0.5],
+        until=100_000,
+    )
+    assert result.exponents == pytest.approx([np.log(2), 0.0], abs=0.01)
+
+
+@pytest.mark.slow
+def test_lyapunov_master_stability_of_the_rossler_flow():
+    """Test that the Rössler flow coupled through x is stable at coupling 1 and unstable at 0 and 10."""
+    settings = {'until': 300, 'transient': 50}
+    largest = _spectrum(RosslerSystem(), kind_params={'n_exponents': 1, **settings})[0]
+    result = _master_stability(RosslerSystem(), coupling=['rossler.x'], alphas=[0.0, 1.0, 10.0], **settings)
+    assert result.exponents[0] == pytest.approx(largest, abs=0.03)
+    assert result.exponents[1] < -0.2
+    assert result.exponents[2] > 0.05

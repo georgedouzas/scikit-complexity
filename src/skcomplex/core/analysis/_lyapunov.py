@@ -5,12 +5,14 @@
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import jax
 import jax.numpy as jnp
 import nolds
 import numba
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, dirac_delta, sgn
 
 from .._tags import AnalysisTags, Tags, carry_tags
@@ -37,6 +39,14 @@ KINDS: dict[str, dict[str, object]] = {
         'min_separation': None,
         'trajectory_length': 20,
         'skip': 0,
+    },
+    'master-stability': {
+        'coupling': None,
+        'alphas': None,
+        'until': None,
+        'dt': None,
+        'transient': None,
+        'parameters': None,
     },
 }
 FUNCTIONS: dict[str, Callable[..., Array]] = {}
@@ -119,32 +129,40 @@ class LyapunovResult:
     Args:
         exponents:
             The exponents of the spectrum in decreasing order, per unit of time for flows and per iteration for maps,
-            for `'spectrum'`, or the largest exponent per unit time of every series for `'largest'`.
+            for `'spectrum'`, the largest exponent per unit time of every series for `'largest'`, or the largest
+            transverse exponent at every value of `alphas` for `'master-stability'`.
 
         kaplan_yorke_dimension:
             The Kaplan-Yorke dimension of the spectrum, with `j` the largest number of exponents whose sum is
-            nonnegative, or `None` for `'largest'`.
+            nonnegative, or `None` for the other kinds.
 
         kolmogorov_sinai_entropy:
-            The entropy rate of the dynamics in nats per unit time, the sum of the positive exponents, or `None` for
-            `'largest'`.
+            The entropy rate of the dynamics in nats per unit time, the sum of the positive exponents, or `None` for the
+            other kinds.
 
         labels:
-            The label of every series of `'largest'`, or `None` for `'spectrum'`.
+            The label of every series of `'largest'`, or `None` for the other kinds.
+
+        alphas:
+            The values of the coupling `alpha` of `'master-stability'`, one per exponent, or `None` for the other kinds.
 
     See Also:
         lyapunov: Returns this result.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.analysis import lyapunov
-        >>> round(lyapunov([0.906, 0.0, -14.572]).kaplan_yorke_dimension, 2)
-        2.06
+        >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
+        >>> settings = {'coupling': np.eye(3), 'alphas': [0.0, 2.0]}
+        >>> lyapunov(LorenzSystem(), kind='master-stability', kind_params=settings).exponents.round(1).tolist()
+        [0.9, -1.1]
     """
 
     exponents: Array
     kaplan_yorke_dimension: float | None = None
     kolmogorov_sinai_entropy: float | None = None
     labels: list[str] | None = None
+    alphas: Array | None = None
 
 
 @carry_tags(
@@ -183,7 +201,13 @@ def lyapunov(
             dimension and the Kolmogorov-Sinai entropy, by the identity of Pesin the sum of the positive exponents,
             follow from the spectrum, and an array of exponents passes through as the spectrum. `'largest'` gives the
             estimate of Rosenstein of the largest exponent of every series, from the divergence of neighbours of its
-            delay embedding.
+            delay embedding. `'master-stability'` gives the master stability function of Pecora and Carroll (1998),
+            the largest exponent of the tangent dynamics `J_g - alpha J_h` along the orbit of one uncoupled copy of a
+            flow or a map from its initial state, for every `alpha` of `alphas`, with `J_g` the Jacobian of the system
+            and `J_h` that of the coupling. In a network of identical copies coupled by `sigma` times a Laplacian,
+            `alpha` runs over `sigma` times its nonzero eigenvalues, and synchrony is stable where every exponent is
+            negative. The compiled tangent dynamics take `alpha` as a parameter, so a sweep over `alphas` compiles them
+            once. Exponents near zero need long runs, since their error falls as one over the square root of `until`.
 
         kind_params:
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. The spectrum
@@ -196,18 +220,24 @@ def lyapunov(
             the fewest steps between neighbours or `None` for the mean period from the spectrum,
             `trajectory_length`, the number of steps over which the divergence of neighbours is followed and fitted,
             and `skip`, the number of first steps of the divergence left out of the fit, while neighbours align with
-            the unstable direction.
+            the unstable direction. The master stability function reads `until`, `dt`, `transient`, and `parameters`
+            as the spectrum does, `alphas`, the values of `alpha`, and `coupling`, the Jacobian `J_h` of the coupling,
+            as a square matrix over the state components in the order of the state, as the dotted names of the coupled
+            components, which stand for a diagonal matrix with ones on them, or as a function of the state vector that
+            returns the matrix. Both are required. A function runs the tangent dynamics in Python.
 
         variables:
             The variables of a trajectory to read for `'largest'`, or `None` for every scalar series.
 
     Returns:
         result:
-            The spectrum with its dimension and entropy, or the largest exponent of every series.
+            The spectrum with its dimension and entropy, the largest exponent of every series, or the master stability
+            function at every `alpha`.
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is given, or a setting is not positive.
+            The kind is unknown, a setting the kind does not read is given, a setting is not positive, or the coupling
+            or the values of `alpha` of the master stability function are missing or do not fit the state.
 
         TagError:
             The system of the source is stochastic, since the exponents need a deterministic system.
@@ -248,6 +278,8 @@ def lyapunov(
             dtype=float,
         )
         return LyapunovResult(exponents=largest, labels=series.labels)
+    if kind == 'master-stability':
+        return _get_master_stability(source, params)
     if isinstance(source, CompositeSystem | BaseProblem | TrajectoryResult):
         parameters = params['parameters']
         problem, values = _Dynamics._get_problem_of(_read_system(source), parameters)
@@ -406,16 +438,18 @@ def _function(
     dynamics: _Dynamics,
     expressions: list[Expression],
     shape: tuple[int, ...],
+    extra: Sequence[Expression] = (),
 ) -> Callable[..., Array]:
     """Return a Numba function `f(t, x, p)` that fills an array of a shape.
 
     A square array is the Jacobian, and its function `f(t, x, p, q)` returns the Jacobian times `q`. It is compiled once
-    per printed source. The parameters are read from `p` in the order of `dynamics.parameters`, so systems of one
-    structure share the compiled function whatever their parameter values.
+    per printed source. The parameters are read from `p` in the order of `dynamics.parameters`, followed by the extra
+    symbols, so systems of one structure share the compiled function whatever their parameter values.
     """
+    parameters = [*dynamics.parameters, *extra]
     names = (
         {item: f'x[{index}]' for index, item in enumerate(dynamics.symbols)}
-        | {item: f'p[{index}]' for index, item in enumerate(dynamics.parameters)}
+        | {item: f'p[{index}]' for index, item in enumerate(parameters)}
         | {dynamics.time: 't'}
     )
     printer = ExpressionPrinter('scalar', names=lambda item: names[item]).prepare()
@@ -438,6 +472,138 @@ def _function(
         module = SourceLoader('skcomplex_lyapunov').prepare().apply(source).module_
         FUNCTIONS[source] = numba.njit(getattr(module, name))
     return FUNCTIONS[source]
+
+
+def _get_coupling(coupling: object, components: list[str], start: Array) -> Array | Callable[[Array], Array]:
+    """Return the Jacobian of the coupling, a matrix or a function of the state."""
+    size = len(components)
+    listed = ', '.join(components)
+    if callable(coupling):
+        shape = np.shape(np.asarray(coupling(np.asarray(start, dtype=float)), dtype=float))
+        if shape != (size, size):
+            error_msg = (
+                f'The coupling function returns a matrix of shape {shape}. Return a {size} by {size} matrix over the '
+                f'components {listed}.'
+            )
+            raise AnalysisError(error_msg)
+        return lambda state: np.asarray(coupling(state), dtype=float)
+    names = [coupling] if isinstance(coupling, str) else coupling
+    if isinstance(names, Sequence) and names and all(isinstance(name, str) for name in names):
+        unknown = [name for name in names if name not in components]
+        if unknown:
+            error_msg = f'The coupling names {", ".join(unknown)}, which are no state components. Use {listed}.'
+            raise AnalysisError(error_msg)
+        return np.diag([1.0 if name in names else 0.0 for name in components])
+    matrix = np.asarray(coupling, dtype=float)
+    if matrix.shape != (size, size):
+        error_msg = (
+            f'The coupling matrix has shape {matrix.shape}. Give a {size} by {size} matrix over the components '
+            f'{listed}.'
+        )
+        raise AnalysisError(error_msg)
+    return matrix
+
+
+def _get_coupled_tangent(
+    tangent: TangentFunction,
+    coupling: Array | Callable[[Array], Array],
+    alpha: float,
+    order: npt.NDArray[np.intp],
+) -> TangentFunction:
+    """Return the tangent dynamics `J_g q - alpha J_h q`, run in Python.
+
+    The order gives the position in the state of every variable of the tangent dynamics.
+    """
+
+    def coupled(t: float, x: Array, p: Array, q: Array) -> Array:
+        state = np.empty(order.size)
+        state[order] = x
+        matrix = coupling(state) if callable(coupling) else coupling
+        return np.ascontiguousarray(tangent(t, x, p, q) - alpha * matrix[np.ix_(order, order)] @ q)
+
+    return coupled
+
+
+def _get_symbolic_master_stability(
+    problem: Problem,
+    dynamics: _Dynamics,
+    coupling: Array | Callable[[Array], Array],
+    alphas: Array,
+    settings: tuple[int | None, float | None, float | None, float | None],
+) -> Array:
+    """Return the master stability function of written out equations.
+
+    A constant coupling joins the compiled tangent dynamics with `alpha` as their last parameter, and a coupling
+    function runs them in Python.
+    """
+    f, tangent, start, values = _get_symbolic_functions(dynamics)
+    components = problem.states.component_names
+    order = np.asarray([components.index(name) for name in dynamics.names], dtype=np.intp)
+    if callable(coupling):
+        return np.asarray(
+            [
+                _compute_spectrum(
+                    problem,
+                    f,
+                    _get_coupled_tangent(tangent, coupling, alpha, order),
+                    start,
+                    values,
+                    settings,
+                    compiled=False,
+                )[0]
+                for alpha in alphas
+            ],
+        )
+    alpha_symbol = SR.symbol()
+    matrix = coupling[np.ix_(order, order)]
+    entries = [
+        entry - alpha_symbol * float(value) for entry, value in zip(_jacobian(dynamics), matrix.ravel(), strict=True)
+    ]
+    size = len(dynamics.symbols)
+    coupled = _function('tangent', dynamics, entries, (size, size), (alpha_symbol,))
+    return np.asarray(
+        [
+            _compute_spectrum(problem, f, coupled, start, np.append(values, alpha), settings, compiled=True)[0]
+            for alpha in alphas
+        ],
+    )
+
+
+def _get_master_stability(source: DataSource, params: Mapping[str, Any]) -> LyapunovResult:
+    """Return the largest transverse exponent of a system at every coupling."""
+    for name in ('coupling', 'alphas'):
+        if params[name] is None:
+            error_msg = f"lyapunov of kind 'master-stability' has no {name!r} in kind_params. Give it."
+            raise AnalysisError(error_msg)
+    if not isinstance(source, CompositeSystem | BaseProblem | TrajectoryResult):
+        error_msg = 'The master stability function reads a system, its compiled problem, or a trajectory of it.'
+        raise AnalysisError(error_msg)
+    parameters = params['parameters']
+    problem, values = _Dynamics._get_problem_of(_read_system(source), parameters)
+    coupling = _get_coupling(params['coupling'], problem.states.component_names, problem.initial_state)
+    alphas = np.asarray(params['alphas'], dtype=float).ravel()
+    settings = (1, params['until'], params['dt'], params['transient'])
+    if _Dynamics._is_expandable(problem):
+        dynamics = _Dynamics._get_dynamics_of(problem, parameters)
+        exponents = _get_symbolic_master_stability(problem, dynamics, coupling, alphas, settings)
+    else:
+        f, tangent = _get_numeric_functions(problem)
+        order = np.arange(problem.initial_state.size)
+        exponents = np.asarray(
+            [
+                _compute_spectrum(
+                    problem,
+                    f,
+                    _get_coupled_tangent(tangent, coupling, alpha, order),
+                    problem.initial_state,
+                    values,
+                    settings,
+                    compiled=False,
+                )[0]
+                for alpha in alphas
+            ],
+        )
+    return LyapunovResult(exponents=exponents, alphas=alphas)
 
 
 def _kaplan_yorke(exponents: Array) -> float:
