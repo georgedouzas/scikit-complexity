@@ -32,9 +32,10 @@
 
 - [x] 3.1 Update `docs/examples/physics/active_matter/plot_active_passive_flocking.py` to read the kinds from the
   first `n_active` members instead of `propulsion.active`, and verify the gallery check runs it
-- [x] 3.2 Add the gallery example `docs/examples/physics/active_matter/plot_panicking_crowd.py` of section 10.5 with
-  calm `(1, 0.02, 0.1)` and panicked `(0.1, 0.05, 10)` agents, add its entry under `physics.active_matter` with source
-  `Ch 10.5` and status `implemented` to `docs/overview/inventory.toml`, and verify the inventory and gallery checks pass
+- [x] 3.2 Add a section on the panicked crowd of section 10.5 to `plot_active_passive_flocking.py`, with calm
+  `(1, 0.02, 0.1)` and panicked `(0.1, 0.05, 10)` agents, add the source `Ch 10.5` to the `active_passive_flocking`
+  entry of `docs/overview/inventory.toml`, and verify the inventory and gallery checks pass (the gallery allows one
+  example per system, so the crowd is not its own example)
 - [ ] 3.3 Commit as a conventional `feat` commit with a `BREAKING CHANGE` footer that names the removed `active` and
   `activity`, and verify `nox -s changelog` lists it
 - [ ] 3.4 Run `nox -s checks`, the tests of `tests/systems/physics/active_matter`, and the strict docs build, and fix

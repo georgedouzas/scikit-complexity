@@ -49,9 +49,10 @@ None.
 
 - Code: `src/skcomplex/systems/physics/active_matter/_active_passive.py`.
 - Tests: `tests/systems/physics/active_matter/test_active_passive.py`.
-- Docs: `docs/examples/physics/active_matter/plot_active_passive_flocking.py` (reads `propulsion.active` today), a new
-  example `docs/examples/physics/active_matter/plot_panicking_crowd.py`, and an inventory entry for section 10.5 in
-  `docs/overview/inventory.toml`.
+- Docs: `docs/examples/physics/active_matter/plot_active_passive_flocking.py` (reads `propulsion.active` today) with a new
+  section on the panicked crowd of section 10.5, and the source `Ch 10.5` on the `active_passive_flocking` entry of
+  `docs/overview/inventory.toml`. The gallery allows one example per system, so the crowd is a section, not its own
+  example.
 - Breaking for code that builds `TargetSpeedInteraction(active=...)` or `VelocityFlockingInteraction(activity=...)`
   directly, or reads `propulsion.active` from a trajectory. The system's own results with its defaults are unchanged.
 - No new dependencies.
