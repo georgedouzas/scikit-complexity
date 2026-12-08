@@ -3,6 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import itertools
+import math
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -12,7 +14,7 @@ from typing import Self
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
+from sage.all__sagemath_symbolics import SR, Expression, matrix, pi, solve
 from sage.structure.element import Matrix
 from sage.symbolic.operators import add_vararg
 from scipy import optimize
@@ -45,6 +47,8 @@ DERIVATIVE = '_derivative_{}_'
 ZERO = 1e-9
 MEMBER_LIMIT = 64
 SOLVE_LIMIT = 32
+BRANCH_LIMIT = 8
+ROOT_TOLERANCE = 1e-6
 
 
 @dataclass(frozen=True)
@@ -400,7 +404,9 @@ def stability(
             Jacobian, nullclines, and divergence. Sage solves the equations symbolically, and when it finds no closed
             form, roots are searched numerically from a grid of starting points with the parameters at their values.
             The fixed points found are those real at the parameter values, so a root whose imaginary part there exceeds
-            `1e-9` relative to its size is dropped, and the given `points` are analysed as given.
+            `1e-9` relative to its size is dropped, and the given `points` are analysed as given. The fixed points of a
+            periodic state, one with a declared period or whose rates are unchanged by a shift of `2 pi`, cover one
+            period, with points that differ by whole periods reported once.
             `'dispersion'` gives the growth rate of every Fourier mode of a system of one field, a site group on a
             periodic lattice whose laws are rate laws. The laws are linearised symbolically around a uniform state,
             and every Laplacian, nested ones included, becomes its eigenvalue on a Fourier mode of the lattice,
@@ -526,21 +532,103 @@ def _split_point(dynamics: _Dynamics, point: Mapping[str, object]) -> dict[str, 
     return split
 
 
-def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Expression | float]]:
-    """Return the fixed points, solved symbolically or else searched numerically.
+def _is_periodic(item: Expression, sides: list[Expression]) -> bool:
+    """Check that a state enters the equations, all unchanged by a shift of `2 pi`."""
+    reading = [side for side in sides if item in SR(side).variables()]
+    shift = {item: item + 2 * pi}
+    return bool(reading) and all(
+        not side.is_polynomial(item) and (side.subs(shift) - side).simplify_full().is_trivial_zero() for side in reading
+    )
 
-    The parameters take their values before solving when `substitute` is set, and stay symbols otherwise.
-    """
+
+def _get_periods(dynamics: _Dynamics, sides: list[Expression]) -> dict[int, Expression]:
+    """Return the period of every periodic state by index, declared or else `2 pi`."""
+    declared = {
+        name: entry.period
+        for entry in dynamics.problem.states.entries
+        if entry.period is not None
+        for name in entry.component_names
+    }
+    periods = {}
+    for index, (name, item) in enumerate(zip(dynamics.names, dynamics.symbols, strict=True)):
+        if name in declared:
+            period = declared[name]
+            periods[index] = 2 * pi if math.isclose(period, 2 * math.pi) else SR(period)
+        elif _is_periodic(item, sides):
+            periods[index] = 2 * pi
+    return periods
+
+
+def _is_root(dynamics: _Dynamics, sides: list[Expression], values: Sequence[Expression]) -> bool:
+    """Check that every equation vanishes at values, symbolically or numerically."""
+    location = dict(zip(dynamics.symbols, values, strict=True))
+    for side in sides:
+        value = SR(side).subs(location)
+        if value.simplify_full().is_trivial_zero():
+            continue
+        try:
+            number = complex(value.subs(dynamics.parameters))
+        except TypeError:
+            return False
+        if abs(number) > ZERO:
+            return False
+    return True
+
+
+def _get_branches(
+    dynamics: _Dynamics,
+    sides: list[Expression],
+    point: Mapping[str, Expression | float],
+    periods: Mapping[int, Expression],
+) -> list[dict[str, Expression | float]]:
+    """Return a point and its reflections in the periodic states that are roots."""
+    values = [SR(point[name]) for name in dynamics.names]
+    choices = [
+        [value, periods[index] / 2 - value, -value, periods[index] / 2 + value] if index in periods else [value]
+        for index, value in enumerate(values)
+    ]
+    return [
+        dict(zip(dynamics.names, candidate, strict=True))
+        for candidate in itertools.product(*choices)
+        if _is_root(dynamics, sides, candidate)
+    ]
+
+
+def _is_same(
+    dynamics: _Dynamics,
+    point: Mapping[str, Expression | float],
+    other: Mapping[str, Expression | float],
+    periods: Mapping[int, Expression],
+) -> bool:
+    """Check that two points are equal, periodic states up to whole periods."""
+    for index, name in enumerate(dynamics.names):
+        difference = SR(point[name]) - SR(other[name])
+        try:
+            number = float(difference.subs(dynamics.parameters))
+        except TypeError:
+            if not difference.simplify_full().is_trivial_zero():
+                return False
+            continue
+        if index in periods:
+            period = float(periods[index])
+            number -= period * round(number / period)
+        if abs(number) > ROOT_TOLERANCE:
+            return False
+    return True
+
+
+def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Expression | float]]:
+    """Return the real fixed points, over one period of periodic states."""
     substitution = {item: value for item, value in dynamics.parameters.items() if substitute}
     _declare_domains([*dynamics.symbols, *dynamics.parameters], dynamics.parameters)
-    equations = [
-        (rate - item if dynamics.discrete else rate).subs(substitution) == 0
+    sides = [
+        (rate - item if dynamics.discrete else rate).subs(substitution)
         for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)
     ]
     bound = _get_bezout_bound(dynamics.rates, dynamics.symbols)
     try:
         solved = bound is None or bound <= SOLVE_LIMIT
-        solutions = solve(equations, dynamics.symbols, solution_dict=True) if solved else []
+        solutions = solve([side == 0 for side in sides], dynamics.symbols, solution_dict=True) if solved else []
     except (TypeError, ValueError, NotImplementedError):
         solutions = []
     found = [
@@ -548,7 +636,16 @@ def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Exp
         for solution in solutions
         if _is_point(solution, dynamics.symbols) and _is_real(solution.values(), dynamics.parameters)
     ]
-    return found or _numeric_points(dynamics)
+    periods = _get_periods(dynamics, sides)
+    if not periods:
+        return found or _numeric_points(dynamics, periods)
+    if len(periods) <= BRANCH_LIMIT:
+        found = [branch for point in found for branch in _get_branches(dynamics, sides, point, periods)]
+    distinct: list[dict[str, Expression | float]] = []
+    for point in [*found, *_numeric_points(dynamics, periods)]:
+        if not any(_is_same(dynamics, point, other, periods) for other in distinct):
+            distinct.append(point)
+    return distinct
 
 
 def _sort_points(
@@ -637,8 +734,8 @@ def _get_bezout_bound(rates: list[Expression], symbols: list[Expression]) -> int
     return bound
 
 
-def _numeric_points(dynamics: _Dynamics) -> list[dict[str, Expression | float]]:
-    """Return fixed points found numerically from a grid of starting points."""
+def _numeric_points(dynamics: _Dynamics, periods: Mapping[int, Expression]) -> list[dict[str, Expression | float]]:
+    """Return fixed points found numerically, periodic states within one period."""
     values = [
         rate.subs(dynamics.parameters) - (item if dynamics.discrete else 0)
         for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)
@@ -646,10 +743,17 @@ def _numeric_points(dynamics: _Dynamics) -> list[dict[str, Expression | float]]:
     functions = [value.function(*dynamics.symbols) for value in values]
     found: list[npt.NDArray[np.float64]] = []
     rng = np.random.default_rng(0)
-    for start in rng.uniform(-10, 10, (50, len(dynamics.symbols))):
+    starts = rng.uniform(-10, 10, (50, len(dynamics.symbols)))
+    lengths = {index: float(period) for index, period in periods.items()}
+    for index, length in lengths.items():
+        starts[:, index] = rng.uniform(-length / 2, length / 2, len(starts))
+    for start in starts:
         result = optimize.root(lambda point: [float(function(*point)) for function in functions], start)
-        if result.success and not any(np.allclose(result.x, other, atol=1e-6) for other in found):
-            found.append(result.x)
+        root = result.x
+        for index, length in lengths.items():
+            root[index] = (root[index] + length / 2) % length - length / 2
+        if result.success and not any(np.allclose(root, other, atol=ROOT_TOLERANCE) for other in found):
+            found.append(root)
     return [dict(zip(dynamics.names, map(float, point), strict=True)) for point in found]
 
 

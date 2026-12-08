@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import SR
+from sage.all__sagemath_symbolics import SR, sin
 
 from skcomplex.core.analysis import stability
 from skcomplex.core.analysis._stability import _Dynamics, _read_system
@@ -17,7 +17,7 @@ from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem, LotkaVolterraSystem
+from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem, LogisticGrowthSystem, LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
 from skcomplex.systems.general.dynamics import DynamicalSystem
@@ -29,6 +29,7 @@ from skcomplex.systems.physics.climate import (
 )
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
 from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
+from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
 from skcomplex.systems.physics.synchronization import LogisticCouplingInteraction, LogisticNodeElement
 
 CASCADE_POINT = [1.199, -0.633, -0.967, -0.997]
@@ -481,3 +482,45 @@ def test_stability_returns_no_fixed_points_when_every_root_is_complex():
     result = stability(system)
     assert result.fixed_points == []
     assert result.classifications == []
+
+
+@pytest.mark.parametrize(
+    ('parameters', 'expected'),
+    [
+        (None, ['-arcsin(detuning_locking/epsilon_locking)', 'pi + arcsin(detuning_locking/epsilon_locking)']),
+        ({'locking.detuning': 0.5}, ['-1/6*pi', '7/6*pi']),
+    ],
+)
+def test_stability_finds_both_branches_of_a_periodic_equation(parameters, expected):
+    """Test that the Adler equation has the unstable branch `-arcsin(Δω/ε)` and the stable branch `π + arcsin(Δω/ε)`."""
+    result = stability(
+        AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0),
+        kind_params={'parameters': parameters},
+    )
+    assert [str(point['difference.phi']) for point in result.fixed_points] == expected
+    assert result.classifications == ['unstable node', 'stable node']
+
+
+def test_stability_has_no_fixed_points_outside_the_locking_range():
+    """Test that the Adler equation with a detuning above the coupling has no fixed points."""
+    result = stability(AdlerEquationSystem(phi=0.0, detuning=2.0, epsilon=1.0))
+    assert result.fixed_points == []
+
+
+def test_stability_reads_periodic_states():
+    """Test that the Adler phase is periodic, while the logistic population keeps its two fixed points 0 and K."""
+    adler = stability(AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0))
+    values = {SR.var('detuning_locking'): 0.5, SR.var('epsilon_locking'): 1.0}
+    phases = [float(SR(point['difference.phi']).subs(values)) for point in adler.fixed_points]
+    assert phases == pytest.approx([-np.pi / 6, 7 * np.pi / 6])
+    logistic = stability(LogisticGrowthSystem())
+    assert [str(point['population.x']) for point in logistic.fixed_points] == ['0', 'K_growth']
+
+
+def test_stability_finds_every_fixed_point_in_one_period():
+    """Test that `x' = sin(2 x)` has four fixed points in one period, alternately stable and unstable."""
+    system = DynamicalSystem(states={'x': 0.1}, equations={'x': lambda s: sin(2 * s.target.x)})
+    result = stability(system)
+    values = [float(SR(point['state.x'])) for point in result.fixed_points]
+    assert values == pytest.approx([-np.pi / 2, 0.0, np.pi / 2, np.pi], abs=1e-6)
+    assert result.classifications == ['stable node', 'unstable node', 'stable node', 'unstable node']
