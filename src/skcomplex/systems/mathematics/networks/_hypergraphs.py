@@ -1,6 +1,7 @@
 """Hypergraphs.
 
-The module covers the size-biased random walk across hyperedges, and the simplicial complex that grows by triangles.
+The module covers the random uniform hypergraph and its projection, the size-biased random walk across hyperedges, and
+the simplicial complex that grows by triangles.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -13,7 +14,7 @@ from typing import Annotated
 import networkx as nx
 import numpy as np
 import xgi
-from sage.all__sagemath_symbolics import oo
+from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -23,9 +24,12 @@ from ....core.components.laws.utils import neighbors, reduction
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
-from ..common.networks import VertexElement
+from ....core.types import Observable, Role, check_random_state
+from ..common.networks import NetworkNodeElement, VertexElement
+
+MIN_SIZE = 2
 
 
 class SimplexElement(Element):
@@ -427,3 +431,227 @@ class GrowingSimplicialComplexSystem(BaseSystem):
             interactions=[growth, ageing, *self._get_bookkeeping()],
             space=space,
         )
+
+
+class HypergraphNodeElement(NetworkNodeElement):
+    """Nodes of a hypergraph, each with its degree and clustering in the projection and its hyperedge degree.
+
+    The projection links two nodes when they share a hyperedge, and the hyperedge degree of a node is the number of
+    hyperedges it belongs to.
+
+    Args:
+        label:
+            The label of the nodes.
+
+        hyperdegree:
+            The number of hyperedges of every node, one per node or shared.
+
+        degree:
+            The degree of every node in the projection, one per node or shared.
+
+        clustering:
+            The clustering coefficient of every node in the projection, one per node or shared.
+
+        betweenness:
+            The normalized betweenness centrality of every node, one per node or shared.
+
+        community:
+            The index of the community of every node, one per node or shared.
+
+        n_members:
+            The number of nodes, or `None` for one.
+
+        space:
+            The network with one node per site, or `None`.
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.networks import HypergraphNodeElement
+        >>> HypergraphNodeElement('nodes', hyperdegree=[1.0, 2.0, 1.0], n_members=3).hyperdegree
+        [1.0, 2.0, 1.0]
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        hyperdegree: Annotated[object, NN] = 0.0,
+        degree: Annotated[object, NN] = 0.0,
+        clustering: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        betweenness: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        community: Annotated[object, NN] = 0.0,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            degree=degree,
+            clustering=clustering,
+            betweenness=betweenness,
+            community=community,
+            n_members=n_members,
+            space=space,
+        )
+        self.hyperdegree = hyperdegree
+
+
+class RandomUniformHypergraphSystem(BaseSystem):
+    """The random uniform hypergraph and its projection.
+
+    Every hyperedge joins `size` distinct nodes chosen uniformly at random.
+
+    The `n_hyperedges` hyperedges are drawn independently, so the same set of nodes can repeat as two hyperedges, and
+    the hypergraph holds every node from 0 to `n_nodes - 1`, isolated ones included. It is the higher-order analogue of
+    the Erdős-Rényi graph. Its projection links two nodes when they share a hyperedge, and a node lies in a Poisson
+    number of hyperedges of mean `c = size n_hyperedges / n_nodes` for many nodes. For 3-uniform hyperedges a node in
+    `h` hyperedges has the local clustering `1 / (2h - 1)` and the projection the transitivity `1 / (1 + 2c)`, far above
+    an Erdős-Rényi graph of the same mean degree, and a branching process over hyperedges gives the giant component
+    `1 - u` with `u = exp(-c (1 - u^2))`. The system is static: the network space of its `system_` holds the
+    projection as `system_.space.graph` and the `xgi.Hypergraph` as `system_.space.hyperedges`, which the systems that
+    take a hypergraph, such as `HypergraphRandomWalkSystem`, accept. The system has the group `nodes` and their states
+    `degree` and `clustering` in the projection and `hyperdegree`.
+
+    Args:
+        n_nodes:
+            The number of nodes.
+
+        n_hyperedges:
+            The number of hyperedges.
+
+        size:
+            The number of nodes of every hyperedge, from 2 to `n_nodes`.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the hyperedges, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ghoshal et al. 2009
+        - Newman 2009
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.networks import RandomUniformHypergraphSystem
+        >>> system = RandomUniformHypergraphSystem(n_nodes=10, n_hyperedges=4, size=3, random_state=0).prepare()
+        >>> hypergraph = system.system_.space.hyperedges
+        >>> hypergraph.num_nodes, hypergraph.num_edges
+        (10, 4)
+        >>> float(system.system_.elements[0].hyperdegree.sum())
+        12.0
+    """
+
+    _topics = ('network', 'hypergraph', 'random graph', 'clustering', 'percolation')
+
+    def __init__(
+        self,
+        *,
+        n_nodes: int = 1000,
+        n_hyperedges: int = 333,
+        size: int = 3,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_nodes = n_nodes
+        self.n_hyperedges = n_hyperedges
+        self.size = size
+
+    def _check(self) -> None:
+        """Raise an error for a size outside 2 to `n_nodes` or a negative number of hyperedges.
+
+        Raises:
+            ValidationError:
+                The size is below 2 or above the number of nodes, or the number of hyperedges is negative, named in
+                the message.
+        """
+        super()._check()
+        if not MIN_SIZE <= self.size <= self.n_nodes:
+            error_msg = (
+                f'The size of the system RandomUniformHypergraphSystem {self.label!r} must be from {MIN_SIZE} to '
+                f'n_nodes {self.n_nodes}, not {self.size!r}.'
+            )
+            raise ValidationError(error_msg)
+        if self.n_hyperedges < 0:
+            error_msg = (
+                f'The n_hyperedges of the system RandomUniformHypergraphSystem {self.label!r} must not be negative, '
+                f'not {self.n_hyperedges!r}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _draw_hyperedges(self) -> np.ndarray:
+        """Return the hyperedges, one row of `size` distinct nodes each.
+
+        Rows that repeat a node are drawn again until none does, which is uniform over the sets of distinct nodes.
+        """
+        rng = check_random_state(self.random_state)
+        hyperedges = rng.integers(self.n_nodes, size=(self.n_hyperedges, self.size))
+        while True:
+            ordered = np.sort(hyperedges, axis=1)
+            repeated = (ordered[:, 1:] == ordered[:, :-1]).any(axis=1)
+            if not repeated.any():
+                return hyperedges
+            hyperedges[repeated] = rng.integers(self.n_nodes, size=(int(repeated.sum()), self.size))
+
+    def _build_system(self) -> System:
+        """Return the static system of the projection of a random uniform hypergraph and its nodes."""
+        hyperedges = self._draw_hyperedges()
+        hypergraph = xgi.Hypergraph()
+        hypergraph.add_nodes_from(range(self.n_nodes))
+        hypergraph.add_edges_from(hyperedges.tolist())
+        projection = nx.Graph()
+        projection.add_nodes_from(range(self.n_nodes))
+        projection.add_edges_from(xgi.to_graph(hypergraph).edges)
+        clustering = nx.clustering(projection)
+        nodes = HypergraphNodeElement(
+            'nodes',
+            hyperdegree=np.bincount(hyperedges.ravel(), minlength=self.n_nodes).astype(float),
+            degree=np.asarray([projection.degree(node) for node in projection], dtype=float),
+            clustering=np.asarray([clustering[node] for node in projection], dtype=float),
+            n_members=self.n_nodes,
+        )
+        return System(self.label, elements=[nodes], space=NetworkSpace(projection, hyperedges=hypergraph))
