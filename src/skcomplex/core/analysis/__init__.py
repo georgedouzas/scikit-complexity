@@ -46,6 +46,7 @@ from ._passage import PassageResult, passage
 from ._recurrence import RecurrenceResult, recurrence
 from ._renormalization import RenormalizationResult, renormalization
 from ._rolling import RollingResult, rolling
+from ._rotation import RotationNumberResult, rotation_number
 from ._scaling import ScalingResult, scaling
 from ._sections import SectionResult, section
 from ._shape import ChainShapeResult, chain_shape
@@ -98,6 +99,7 @@ __all__: list[str] = [
     'RecurrenceResult',
     'RenormalizationResult',
     'RollingResult',
+    'RotationNumberResult',
     'ScalingResult',
     'SectionResult',
     'SignatureResult',
@@ -149,6 +151,7 @@ __all__: list[str] = [
     'recurrence',
     'renormalization',
     'rolling',
+    'rotation_number',
     'scaling',
     'section',
     'signatures',

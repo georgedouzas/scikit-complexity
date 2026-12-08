@@ -216,6 +216,54 @@ The Lorenz system has the exponents 0.9, 0.0, and -14.57. The positive one makes
 period doublings. The experiments `orbit_diagram` and `basin_stability` run a system over parameters or initial
 conditions, as the tutorial [Run experiments](run_experiments.md) shows.
 
+### Rotation numbers
+
+`rotation_number` gives the mean frequency of a phase, the slope of the unwrapped phase against time, and its winding
+number, the turns per unit time or per iteration. The sine circle map `θ -> θ + Ω - K / (2π) sin 2πθ (mod 1)` locks
+its winding number to rational values over intervals of `Ω`, the Arnold tongues.
+
+```python continuation
+from skcomplex.core.analysis import rotation_number
+from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
+
+windings = []
+for Omega in (0.1, 0.3, 0.5):
+    circle = CircleMapSystem(theta=0.1, Omega=Omega, K=0.9, until=1000).prepare().simulate()
+    settings = {'period': 1.0, 'expected_step': Omega}
+    windings.append(rotation_number(circle, variables=['map.theta'], kind_params=settings).winding_numbers[0])
+np.round(windings, 3).tolist()
+```
+
+The map locks at the winding numbers 0 and 1/2 for `Ω` of 0.1 and 0.5, and winds 0.276 turns per iteration for `Ω`
+of 0.3, between those two tongues. The angle wraps around the period 1, so the
+setting `period` gives it, and `expected_step` tells the unwrapping that the map turns by about `Ω` per iteration.
+The kind `'phase'` reads the period of a phase state from the state itself, `2π` for the phases of a Kuramoto
+population, one frequency per oscillator. The kind `'plane'` measures the angle of a pair `(x, v)`, such as a state
+and its derivative, around its mean, clockwise, so an oscillator turning in its phase plane has a positive frequency.
+
+### Master stability function
+
+Identical systems coupled on a network synchronise when the synchronised orbit is stable against differences
+between the copies. The master stability function of Pecora and Carroll (1998), the kind `'master-stability'` of
+`lyapunov`, gives the largest exponent of those differences for every value `alpha` of the coupling strength times an
+eigenvalue of the Laplacian of the network. Here Rössler flows are coupled through `x` on a ring of six.
+
+```python continuation
+import networkx as nx
+
+from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
+
+alphas = 0.4 * nx.laplacian_spectrum(nx.cycle_graph(6))[1:]
+settings = {'coupling': ['rossler.x'], 'alphas': alphas, 'until': 200, 'transient': 20}
+master = lyapunov(RosslerSystem(), kind='master-stability', kind_params=settings)
+master.alphas.round(1).tolist(), bool((master.exponents < 0).all())
+```
+
+All five nonzero eigenvalues of the ring, times the coupling 0.4, fall where the function is negative, so the ring
+synchronises. The function of the Rössler flow is negative only on a bounded interval of `alpha`, so a much stronger
+coupling desynchronises the ring again. Exponents near zero need long runs, since their error falls as one over the
+square root of `until`.
+
 ## Sections
 
 A section reduces a flow to a map by keeping the states at chosen moments. A [Poincaré section](glossary.md#section) keeps the moments when a
@@ -552,6 +600,38 @@ round(plain, 2), bool(abs(direct) < 0.01)
 About 0.04 nats seem to flow from `x` to `y`, since the past of `x` tells about the driver that `y` follows. Once the
 past of `z` is a condition, the flow is within 0.01 of zero, the error of the nearest-neighbour estimate on 5000 samples.
 
+The delay embedding of a series also predicts it and tells which of two series drives the other. The kind
+`'prediction'` of `embedding` predicts the later half of a series from the earlier half by the simplex projection of
+Sugihara and May (1990), and `'cross-mapping'` estimates every series from the embedding of every other, the
+convergent cross mapping of Sugihara et al. (2012). Both come from kEDM. Here a logistic map `x` drives a logistic
+map `y`.
+
+```python continuation
+from skcomplex.core.analysis import embedding
+
+coupled = np.empty((1000, 2))
+coupled[0] = 0.4, 0.2
+for step in range(1, 1000):
+    x, y = coupled[step - 1]
+    coupled[step] = x * (3.8 - 3.8 * x), y * (3.5 - 3.5 * y - 0.1 * x)
+prediction = embedding(coupled[:, 0], kind='prediction', delay=1, kind_params={'dimension': 2, 'horizons': 10})
+mapping = embedding(
+    coupled,
+    kind='cross-mapping',
+    delay=1,
+    kind_params={'dimension': 2, 'library_sizes': [20, 900]},
+    random_state=0,
+)
+prediction.skill[[0, 9]].round(2).tolist(), mapping.skill[0, 1].round(2).tolist(), mapping.skill[1, 0].round(2).tolist()
+```
+
+The chaotic map is predicted almost perfectly one step ahead, and the skill falls to 0.76 ten steps ahead. Entry `[i, j]` of the
+skill of cross mapping is the skill of estimating series `i` from the embedding of series `j`, at every library size.
+The result follows the reading of Sugihara et al., in which a skill that grows with the library size and ends high
+means that `i` drives `j`, since the response carries the drive in its orbit. Here `y` estimates `x` better and better as the library
+grows, while `x` does not estimate `y`, so `x` drives `y`. Strong coupling synchronises the two series, and then both
+directions cross map well.
+
 ## Space and networks
 
 Clusters, fractals, and graphs are measured from grids, point sets, and NetworkX graphs.
@@ -758,8 +838,42 @@ for `'gaussian'` and `'knn'`.
   synergistic parts, with a redundancy measure of `dit`.
 - `local_information` returns the entropy, the mutual information, or the transfer entropy at every sample. Their
   means equal the global measures.
-- `surrogate_test` compares the attribute of any of these analyses with its values on copies of the data whose
-  variables are shuffled independently.
+- `surrogate_test` compares the attribute of any of these analyses with its values on surrogates, copies of the data
+  that keep some of its properties and break the rest. The `kind` of surrogate states the null hypothesis:
+  - `'shuffle'`, the default, permutes every variable on its own, which keeps its values and breaks its
+    autocorrelation and its links to the others.
+  - `'fourier'` keeps the amplitude of every Fourier coefficient and draws its phase, so a surrogate keeps the power
+    spectrum and the autocorrelation, as a linear Gaussian process does (Theiler et al., 1992).
+  - `'aaft'` puts the values of the data in the order of a phase-randomised Gaussian copy, so a surrogate keeps the
+    values exactly and the spectrum approximately.
+  - `'iaaft'` alternates the exact spectrum and the exact values `n_iterations` times, so a surrogate keeps both
+    closely (Schreiber and Schmitz, 1996).
+
+  The setting `joint=True` of the Fourier kinds draws one set of phases for every variable, which keeps their
+  cross-spectra, so a test of coupling keeps the autocorrelation of each variable. The Fourier kinds assume a
+  stationary series, and a large jump between its first and last value adds spurious power at high frequencies.
+
+IAAFT surrogates test a series for nonlinearity. The logistic map runs forward differently from backward, and its mean
+cubed increment measures that asymmetry, which no linear Gaussian process has.
+
+```python continuation
+from types import SimpleNamespace
+
+logistic = [0.3]
+for _ in range(999):
+    logistic.append(4 * logistic[-1] * (1 - logistic[-1]))
+
+
+def asymmetry(values):
+    return SimpleNamespace(value=float(np.mean(np.diff(values[:, 0]) ** 3)))
+
+
+nonlinearity = surrogate_test(logistic, analysis=asymmetry, attribute='value', kind='iaaft', random_state=0)
+nonlinearity.p_value
+```
+
+The asymmetry of the logistic map lies outside all 99 surrogates, which share its values and its spectrum, so the
+p-value is 0.01, the smallest that 99 surrogates allow, and the series is nonlinear.
 
 A macro feature, such as the parity of several bits, may have a life of its own, predicting its own future beyond what
 the bits predict.
