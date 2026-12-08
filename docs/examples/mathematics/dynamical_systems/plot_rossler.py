@@ -16,7 +16,7 @@ import rerun as rr
 import rerun.blueprint as rrb
 from scipy.signal import find_peaks
 
-from skcomplex.core.analysis import spectrum
+from skcomplex.core.analysis import lyapunov, spectrum
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
 
@@ -97,4 +97,29 @@ ax.set_xlabel('time')
 ax.set_ylabel('phase difference (turns)')
 ax.set_title('Phase locking of two chaotic copies')
 ax.legend()
+plt.show()
+
+
+# %%
+# Master stability function
+# -------------------------
+# Identical copies coupled through `x` on a network synchronise when every nonzero eigenvalue of the Laplacian, times
+# the coupling strength, gives a value `alpha` where the master stability function, the largest Lyapunov exponent of
+# the differences between the copies, is negative. The kind `'master-stability'` of `lyapunov` computes it. As in
+# figure 10.4 of Datseris and Parlitz (2022), it should be positive at `alpha = 0`, where the copies separate as the
+# chaotic flow does, negative on a bounded interval from about 0.2 to about 4, and positive again beyond it, where a
+# strong coupling desynchronises the copies.
+
+alphas = np.linspace(0.0, 6.0, 31)
+settings = {'coupling': ['rossler.x'], 'alphas': alphas, 'until': 200, 'transient': 20}
+master = lyapunov(RosslerSystem(), kind='master-stability', kind_params=settings)
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot(master.alphas, master.exponents, 'o-', markersize=4)
+ax.axhline(0.0, color='black', linewidth=0.5)
+ax.fill_between(master.alphas, master.exponents, 0.0, where=master.exponents < 0, alpha=0.2, label='synchronises')
+ax.set_xlabel(r'$\alpha$, coupling times Laplacian eigenvalue')
+ax.set_ylabel('largest exponent of the differences')
+ax.set_title('Master stability function, coupling through x')
+ax.legend()
+fig.tight_layout()
 plt.show()

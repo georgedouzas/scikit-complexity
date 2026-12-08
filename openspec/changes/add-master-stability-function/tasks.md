@@ -35,8 +35,8 @@
 - [x] 3.1 Add a master stability subsection to Chaos and long-term behaviour in `docs/overview/user_guide/analyse.md`,
   with the Laplacian eigenvalues of a network as `alphas`, and verify the page's Python blocks run under
   `pytest-markdown-docs`
-- [ ] 3.2 Add the gallery example `docs/examples/physics/synchronization/plot_master_stability.py`, which plots the
-  master stability function of the Rössler flow coupled through `x` against `α`, as Fig. 10.4 of Datseris and
+- [x] 3.2 Add a section to the gallery example `docs/examples/mathematics/dynamical_systems/plot_rossler.py`, since
+  the gallery keeps one example per system, which plots the master stability function of the Rössler flow coupled through `x` against `α`, as Fig. 10.4 of Datseris and
   Parlitz, and verify the gallery check passes
 - [ ] 3.3 Commit the kind and the option as conventional `feat` commits that reference #112, and verify
   `nox -s changelog` lists them

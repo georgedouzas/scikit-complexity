@@ -32,8 +32,9 @@
   verify the doctest runs
 - [x] 4.3 Add a rotation number subsection to Chaos and long-term behaviour in `docs/overview/user_guide/analyse.md`,
   and verify the page's Python blocks run under `pytest-markdown-docs`
-- [ ] 4.4 Add the gallery example `docs/examples/mathematics/dynamical_systems/plot_devils_staircase.py`, which plots
-  the winding number of the circle map at `K = 1` against `Omega`, and verify the gallery check passes
+- [x] 4.4 Add a section to the gallery example `docs/examples/mathematics/dynamical_systems/plot_circle_map.py`,
+  since the gallery keeps one example per system, which plots the winding number of the circle map at `K = 1` against
+  `Omega` read by `rotation_number`, and verify the gallery check passes
 - [ ] 4.5 Commit the analysis as a conventional `feat(analysis)` commit that references #110, and verify
   `nox -s changelog` lists it
 
