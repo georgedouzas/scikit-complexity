@@ -5,6 +5,7 @@
 
 import itertools
 from collections.abc import Sequence
+from numbers import Real
 
 from sage.all__sagemath_symbolics import SR, Expression, pi, sin
 
@@ -71,7 +72,8 @@ def ramp(t: Expression, start: float, end: float, height: float = 1.0) -> Expres
     """Return an input that rises in a straight line from 0 to a height.
 
     It is 0 before `start`, rises evenly to `height` at `end`, and stays there, such as `ramp(t, 0, 10, 5)` that is 2 at
-    time 4. It phases in a subsidy, warms an oven to its setting, and raises the load on a bridge.
+    time 4. A ramp whose end is a number equal to its start is the step `step(t, start, height)`. It phases in a
+    subsidy, warms an oven to its setting, and raises the load on a bridge.
 
     Read more in the user guide, under Laws.
 
@@ -102,6 +104,8 @@ def ramp(t: Expression, start: float, end: float, height: float = 1.0) -> Expres
         >>> [float(ramp(t, 0, 10, 5).subs({t: time})) for time in (-1, 4, 20)]
         [0.0, 2.0, 5.0]
     """
+    if isinstance(start, Real) and isinstance(end, Real) and end == start:
+        return step(t, start, height)
     return where(t < start, 0, where(t < end, height * (t - start) / (end - start), height))
 
 
