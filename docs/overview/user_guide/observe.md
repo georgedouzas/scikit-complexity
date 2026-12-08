@@ -10,10 +10,12 @@ matplotlib. It follows the hare and lynx model of the tutorial [Build a custom s
 with the rates of Carpenter (2018). It starts from the pelt records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
-system.prepare().simulate().get_values('prey.x').round(1)[:6].tolist()
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system.prepare().simulate(horizon=np.arange(21.0)).get_values('prey.x').round(1)[:6].tolist()
 ```
 
 The hares rise from 30.0 to 81.2 thousand in 1903 and fall to 18.6 thousand in 1905, as in the build tutorial.
@@ -44,7 +46,7 @@ def conserved(s):
 
 
 observables = [Observable('total', total), Observable('V', conserved)]
-observed = system.set_params(observables=observables, until=20, dt=1.0).prepare().simulate()
+observed = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(21.0))
 observed.get_values('total').round(1)[:4].tolist(), np.ptp(observed.get_values('V')) < 1e-4
 ```
 
@@ -58,9 +60,9 @@ An observable must pickle with its system, so its functions are module-level fun
 from skcomplex.core.errors import ValidationError
 
 try:
-    system.set_params(
-        observables=[Observable('total', lambda s: s.prey.x + s.predators.x)], until=1
-    ).prepare().simulate()
+    system.set_params(observables=[Observable('total', lambda s: s.prey.x + s.predators.x)]).prepare().simulate(
+        horizon=1
+    )
 except ValidationError as error:
     message = str(error)
 message.splitlines()[1][:80]
@@ -124,7 +126,7 @@ oscillators = System(
     interactions=[Interaction('turn', roles={'target': 'phases'}, laws=turn)],
 ).prepare()
 observables = [Observable('z', phase_vector, group='phases'), Observable('order', order_parameter)]
-order = oscillators.set_params(observables=observables, until=50, dt=1.0).prepare().simulate().get_values('order')
+order = oscillators.set_params(observables=observables).prepare().simulate(horizon=np.arange(51.0)).get_values('order')
 round(float(order[0]), 3), round(float(order[-1]), 3)
 ```
 
@@ -148,10 +150,9 @@ spun = System(
     elements=[Element('phases', values=values, n_members=100)],
     interactions=[Interaction('spin', roles={'target': 'phases'}, params={'speed': 2.0}, laws=spin)],
     observables=[Observable('velocity', angular_velocity, group='phases')],
-    until=1,
 )
-slow = spun.prepare().simulate().get_values('velocity')
-fast = spun.set_params(spin__speed=3.0).prepare().simulate().get_values('velocity')
+slow = spun.prepare().simulate(horizon=1).get_values('velocity')
+fast = spun.set_params(spin__speed=3.0).prepare().simulate(horizon=1).get_values('velocity')
 round(float(slow[0]), 2), round(float(fast[0]), 2)
 ```
 
@@ -202,7 +203,7 @@ coupled = System(
     ],
 )
 observables = [Observable('X', cosine, group='phases'), Observable('Y', sine, group='phases')]
-synchronised = coupled.set_params(observables=observables, until=20, dt=1.0).prepare().simulate()
+synchronised = coupled.set_params(observables=observables).prepare().simulate(horizon=np.arange(21.0))
 X, Y = synchronised.get_values('X'), synchronised.get_values('Y')
 round(float(np.hypot(X[0], Y[0])), 2), round(float(np.hypot(X[-1], Y[-1])), 2)
 ```
@@ -230,13 +231,15 @@ save to a temporary file, so they run without a viewer.
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 folder = Path(tempfile.mkdtemp())
 observer = RerunObserver('pelts', save_path=folder / 'pelts.rrd', interval=5)
-system.set_params(until=20, dt=0.1).prepare().simulate(observers=[observer])
+system.prepare().simulate(np.arange(201) * 0.1, observers=[observer])
 (folder / 'pelts.rrd').exists(), observer.logged_frames_
 ```
 
@@ -322,11 +325,9 @@ molecule = System(
     ],
     interactions=[Interaction('spring', roles={'a': 'a', 'b': 'b'}, laws=spring)],
     space=ContinuousSpace(n_dim=3),
-    until=5,
-    dt=0.02,
 )
 atoms = RerunObserver('molecule', save_path=folder / 'molecule.rrd', visuals={'b': speed})
-molecule.prepare().simulate(observers=[atoms])
+molecule.prepare().simulate(np.arange(251) * 0.02, observers=[atoms])
 [type(visual).__name__ for visual in atoms.visuals_], type(atoms.views_[0]).__name__
 ```
 
@@ -356,7 +357,7 @@ A Rerun blueprint arranges the views of the viewer. Every visual declares the vi
 an observer on a compiled problem builds the blueprint without sending it anywhere, so it can be inspected first.
 
 ```python continuation
-problem = system.set_params(until=0).prepare().simulate().problem
+problem = system.prepare().simulate(horizon=0.0).problem
 layout = RerunObserver(blueprint='default').prepare(problem)
 [type(view).__name__ for view in layout.views_], [str(view.origin) for view in layout.views_]
 ```
@@ -386,7 +387,7 @@ import rerun.blueprint as rrb
 
 hares_only = rrb.Blueprint(rrb.TimeSeriesView(origin='/prey', name='hares'), collapse_panels=True)
 custom = RerunObserver('pelts', save_path=folder / 'hares.rrd', blueprint=hares_only)
-system.set_params(until=20).prepare().simulate(observers=[custom])
+system.prepare().simulate(np.arange(201) * 0.1, observers=[custom])
 sorted(file.name for file in folder.glob('hares.*'))
 ```
 
@@ -422,8 +423,8 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=0.1)
-trajectory = system.prepare().simulate()
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.1)
 times = 1900 + np.asarray(trajectory.times)
 
 figure, (left, right) = plt.subplots(1, 2, figsize=(10, 4))
@@ -460,7 +461,7 @@ def hare_peak(trajectory):
 
 
 rates = np.linspace(0.4, 0.7, 7)
-swept = sweep(system, {'r': rates}, until=20, dt=0.5, scoring={'peak': hare_peak})
+swept = sweep(system, {'r': rates}, scoring={'peak': hare_peak}, horizon=np.arange(41) * 0.5)
 figure, axes = plt.subplots(figsize=(5, 4))
 axes.plot(swept['param_r'], swept['score_peak'], 'o-')
 axes.set(xlabel='growth rate of the hares (per year)', ylabel='highest count of hares (thousands)')

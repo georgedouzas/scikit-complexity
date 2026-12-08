@@ -39,10 +39,8 @@ class MackeyGlass(Interaction):
 cells = System(
     elements=[Element('cells', values={'x': 0.5})],
     interactions=[MackeyGlass('feedback', target='cells')],
-    until=300,
-    dt=0.5,
 )
-round(float(cells.prepare().simulate().get_values('cells.x')[-1]), 3)
+round(float(cells.prepare().simulate(horizon=300).get_values('cells.x')[-1]), 3)
 ```
 
 The count is 1.004 at the day 300. With this delay the model is chaotic, so the value depends on the history before the
@@ -72,8 +70,8 @@ def bouncing(s):
 
 
 fall = Interaction('fall', roles={'target': 'ball'}, laws=bouncing)
-ball = System(elements=[Element('ball', values={'h': 1.0})], interactions=[fall], until=3, dt=0.01)
-trajectory = ball.prepare().simulate()
+ball = System(elements=[Element('ball', values={'h': 1.0})], interactions=[fall])
+trajectory = ball.prepare().simulate(horizon=3)
 [round(event.time, 6) for event in trajectory.events]
 ```
 
@@ -95,6 +93,8 @@ Here a system follows an input that switches or bends in time, such as a step, a
 A first-order filter receives a unit step at the time 5.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -111,10 +111,8 @@ lowpass = Element('filter', values={'y': 0.0, 'k': 1.0})
 system = System(
     elements=[lowpass],
     interactions=[Interaction('response', roles={'target': 'filter'}, laws=respond)],
-    until=10,
-    dt=0.5,
 )
-filtered = system.prepare().simulate()
+filtered = system.prepare().simulate(horizon=np.arange(21) * 0.5)
 round(float(filtered.get_values('filter.y')[-1]), 4)
 ```
 
@@ -147,9 +145,8 @@ def grow(s):
 asset = Element('asset', values={'x': 1.0, 'mu': 0.5, 'sigma': 0.8})
 growing = Interaction('growth', roles={'target': 'asset'}, laws=grow)
 growth = System(
-    elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0, until=1
-)
-round(float(growth.prepare().simulate().states[-1][0]), 3)
+    elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0)
+round(float(growth.prepare().simulate(horizon=1).states[-1][0]), 3)
 ```
 
 The asset is worth 4.235 after one time unit on this draw. The compiler adds the drift correction `α g ∂g/∂x`, with
@@ -196,10 +193,8 @@ market = System(
     interactions=[CorrelatedNoise('drive', first='a', second='b', noise=processes)],
     solver=SDESolver(dt=1.0),
     random_state=0,
-    until=2000,
-    dt=1.0,
 )
-trajectory = market.prepare().simulate()
+trajectory = market.prepare().simulate(horizon=np.arange(2001.0))
 round(float(np.corrcoef(np.diff(trajectory.get_values('a.n')), np.diff(trajectory.get_values('b.n')))[0, 1]), 1)
 ```
 
@@ -251,8 +246,8 @@ def diffuse(s):
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
 diffusion = Interaction('diffusion', roles={'target': 'gas'}, laws=diffuse)
-system = System(elements=[gas], interactions=[diffusion], solver=SDESolver(dt=0.01), random_state=0, until=5)
-density = system.prepare().simulate().get_values('gas.rho')
+system = System(elements=[gas], interactions=[diffusion], solver=SDESolver(dt=0.01), random_state=0)
+density = system.prepare().simulate(horizon=5).get_values('gas.rho')
 round(float(density[-1].sum()), 6), bool(density[-1].std() > 0)
 ```
 

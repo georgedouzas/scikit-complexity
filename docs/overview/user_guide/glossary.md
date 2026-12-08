@@ -37,6 +37,12 @@ systems, and JAX writes functions that can be differentiated. See [Simulate](sim
 Basin stability is the share of random initial states whose runs reach a given behaviour. It measures how stable the
 behaviour is against large disturbances. See [Run experiments](run_experiments.md#basin-stability).
 
+## Binding
+
+A binding maps a variable of the data of a system to a system variable and a role of data, such as
+`bindings={'temperature': ('forcing.F', 'drive')}`. A data variable without one binds to the system variable of its
+name, with the role its kind and its times imply. See [Simulate](simulate.md#data-and-its-roles).
+
 ## Calibration
 
 Calibration estimates the parameters of a system from data. A point fit returns one value per parameter, and a
@@ -73,6 +79,13 @@ A component of a vector or a connected component of a network keeps its usual me
 A credible interval of level 90% holds the parameter with probability 0.9 under the posterior. A calibrated method
 covers the true value at about that rate over many studies. See [Evaluate](evaluate.md#posterior-coverage).
 
+## Data
+
+Data are named variables over named dimensions, such as `time`, `member`, `sample`, and `step`, the model of xarray. A
+dict of `name: (times, values)` or `name: value`, a pandas DataFrame indexed by time, an `xarray.Dataset`, and a
+trajectory are all data. `prepare` takes the history of a run as data, and `simulate` takes the drivers of its
+horizon. See [Simulate](simulate.md#data-and-its-roles).
+
 ## Deterministic
 
 A deterministic system draws no random numbers, so one initial state gives one run. Its tag `randomness` is
@@ -87,7 +100,7 @@ zero up. A role names the domains it accepts, and a state of another domain does
 ## Dotted name
 
 A dotted name joins the label of a component and the name of one of its values, such as `prey.x` or `predation.a`. A
-trajectory, a schedule, and an experiment name states and parameters this way. See
+trajectory, data, and an experiment name states and parameters this way. See
 [Simulate](simulate.md#the-trajectory).
 
 ## Element
@@ -114,8 +127,8 @@ nearby states move toward it, away from it, or around it. See [Analyse](analyse.
 
 ## Frame
 
-A frame is one recorded instant of a run, with the time, the states, and the parameters. The time between frames is
-`dt`, while the solver may take smaller steps inside it. See [Simulate](simulate.md#the-trajectory).
+A frame is one recorded instant of a run, with the time, the states, and the parameters. The horizon of the run gives
+the frame times, while the solver may take smaller steps between them. See [Simulate](simulate.md#the-trajectory).
 
 ## Gillespie algorithm
 
@@ -127,6 +140,12 @@ total rate and picks the event in proportion to its rate. See [Simulate](simulat
 A group holds many members of one element class, such as `Element('walkers', values={'x': 0.0}, n_members=1000)`, or one
 per site of a lattice or node of a network with `space=`. Rules may add and remove members as the run goes. See
 [Element](core_components/elements.md#element).
+
+## Horizon
+
+The horizon of a run is its end time, with frames at the default spacing of its form, or the array of its frame
+times, such as `np.arange(21.0)`. `simulate` takes it, and a ready-made system tunes the one it runs without it. See
+[Simulate](simulate.md#run-settings).
 
 ## Identifiability
 
@@ -313,20 +332,23 @@ fit are built from residuals. See [Evaluate](evaluate.md#a-run-against-the-recor
 A role is a named slot of an interaction, such as `predator` or `prey`, bound to an element by its label. It names the
 kinds of element and the states it reads. See [Check a system](check.md#what-an-interaction-needs).
 
+## Role of data
+
+The role of a data variable says what it does to a run. Start data set a state before the run, drive data set a
+variable as the run goes, and compare data hold observations that calibration scores and the learning option pulls the
+run toward. A parameter drives by default, a state given at one time starts, and a state or an observable given over
+time compares. See [Simulate](simulate.md#data-and-its-roles).
+
 ## Run settings
 
-The run settings are the parameters of a system that set its runs, such as `random_state`, `until`, and `dt`, which
-`simulate` reads for those a call leaves out. See [Simulate](simulate.md#run-settings).
+The run settings are the parameters of a system that set how it runs, such as `random_state`, `observables`,
+`bindings`, `learning`, and `solver`. The history goes to `prepare` and the horizon to `simulate`, not to the
+constructor. See [Simulate](simulate.md#run-settings).
 
 ## Scenario
 
 A scenario is a named variant of a system, such as an intervention, run under the same random draws as the baseline.
 See [Run experiments](run_experiments.md#scenarios).
-
-## Schedule
-
-A schedule sets parameters from functions of time at every frame of a run, such as a slow ramp of a birth rate. See
-[Simulate](simulate.md#changing-a-run).
 
 ## Section
 
@@ -396,7 +418,7 @@ builds its components from model parameters. See [Systems](core_components/syste
 ## System class
 
 A system class is a subclass of `BaseSystem` that builds its components from model parameters and tunes its run
-settings. The catalog holds ready-made system classes. See [System classes](system_classes.md).
+settings and its horizon. The catalog holds ready-made system classes. See [System classes](system_classes.md).
 
 ## Tag
 

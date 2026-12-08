@@ -16,6 +16,8 @@ from a symmetric stable law of index 1.5 on every step, through an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) of a one-off interaction.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
@@ -33,10 +35,8 @@ system = System(
     elements=[fliers],
     interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)],
     random_state=0,
-    until=20,
-    dt=1.0,
 )
-flight = system.prepare().simulate()
+flight = system.prepare().simulate(horizon=np.arange(21.0))
 flight.get_values('fliers.x').shape
 ```
 
@@ -70,6 +70,8 @@ reset. A renewal is one such firing.
 Here 1000 walkers wait a Pareto time of index 0.5, which has no finite mean, and then jump by a normal step.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
@@ -92,9 +94,8 @@ class Trapping(Interaction):
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
 system = System(
-    elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0, until=1000, dt=100.0
-).prepare()
-walk = system.simulate()
+    elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0).prepare()
+walk = system.simulate(horizon=np.arange(11) * 100.0)
 system.form_, bool(walk.get_values('jumps.renewals')[-1] > 1000)
 ```
 
@@ -128,6 +129,8 @@ Brownian motion of Hurst index `0 < H < 1`. The Hurst index sets how the increme
 Here 500 walkers follow rough paths of index 0.3 with amplitude 1 up to time 1.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw
@@ -141,10 +144,8 @@ system = System(
     interactions=[roughness],
     solver=FractionalEulerMaruyamaSolver(dt=0.01),
     random_state=0,
-    until=1,
-    dt=0.1,
 )
-rough = system.prepare().simulate()
+rough = system.prepare().simulate(horizon=np.arange(11) * 0.1)
 round(float(rough.get_values('walkers.x')[-1].var()), 1)
 ```
 
@@ -174,6 +175,8 @@ Here a state relaxes under the [`RateLaw`](../core_components/laws.md#ratelaw) `
 equation `D^0.6 x = -x`, from 1.0, and the run compares with the exact solution at time 20.
 
 ```python
+import numpy as np
+
 from skcomplex.core.analysis import symbolic
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -190,8 +193,8 @@ def relax(s):
 
 relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)
 solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
-system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver, until=20, dt=1.0)
-relaxing = system.prepare().simulate()
+system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver)
+relaxing = system.prepare().simulate(horizon=np.arange(21.0))
 solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['a.x'].rhs()
 exact = solution.subs({solution.variables()[0]: 20.0})
 system.form_, abs(float(relaxing.get_values('a.x')[-1]) - float(exact)) < 1e-3
@@ -218,7 +221,7 @@ The two explicit schemes are of order 1. All three keep the whole history, so a 
 operations. `memory` bounds that cost. The history of the last `memory` time units enters with its exact weights, and
 the older history enters through about 40 exponential modes fitted to the weights, so every step costs the same. For
 fractional relaxation of order 0.6, a window of 10 time units stays within `1e-8` of the whole history at time 20. A
-change of a fractional state between frames, such as one a `schedule` makes, starts a new history from
+change of a fractional state between frames, such as one that drive data make, starts a new history from
 the changed state.
 
 `prepare` reports the misuses of fractional orders before compiling, each with the path of the state and a fix.

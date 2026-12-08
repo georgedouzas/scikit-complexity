@@ -58,6 +58,8 @@ The example is a tank that drains at a rate proportional to its level, written w
 [`Interaction`](core_components/interactions.md#interaction) that drains it.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -65,6 +67,8 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class DrainingTankSystem(BaseSystem):
+    _horizon = np.arange(101) * 0.1
+
     def __init__(
         self,
         *,
@@ -72,10 +76,11 @@ class DrainingTankSystem(BaseSystem):
         k=0.5,
         label='system',
         random_state=None,
-        until=10.0,
-        dt=0.1,
         observables=(),
         invariants=None,
+        bindings=None,
+        learning=None,
+        learning_params=None,
         solver='auto',
         solver_params=None,
         backend='auto',
@@ -84,10 +89,11 @@ class DrainingTankSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -122,8 +128,9 @@ The level falls to 0.135 at time 10, which is `exp(-0.2 * 10)`. `prepare` builds
 parameters, keeps them as `system_`, and compiles them once. After `set_params(k=0.4)` the system must be prepared
 again before it simulates, and the next `prepare` builds the components with the new rate.
 
-The parameters `until` and `dt` above default to tuned run settings, which `simulate` reads when a call leaves them
-out. The solver and the backend are the settings `solver=` and `backend=` of a system, as for `System`.
+The class attribute `_horizon` above holds the tuned frame times, which `simulate` reads when a call gives no horizon.
+The solver and the backend are the settings `solver=` and `backend=` of a system, as for `System`, and the data of a
+run go to `prepare` and `simulate`, not to the constructor.
 
 ## Field realizations
 
@@ -140,11 +147,15 @@ vaccinates susceptible people at the rate `nu` adds one parameter and one reacti
 [`ReactionInteraction`](core_components/general.md#reactioninteraction) moves people from `S` to `R` at that rate.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.general.reactions import ReactionInteraction
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 
 class VaccinatedSIRSystem(SIRSystem):
+    _horizon = np.arange(101.0)
+
     def __init__(
         self,
         *,
@@ -158,12 +169,15 @@ class VaccinatedSIRSystem(SIRSystem):
         mode_params=None,
         label='system',
         random_state=None,
-        until=100.0,
-        dt=1.0,
         observables=(),
         invariants=None,
+        bindings=None,
+        learning=None,
+        learning_params=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             susceptible=susceptible,
@@ -175,12 +189,15 @@ class VaccinatedSIRSystem(SIRSystem):
             mode_params=mode_params,
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.nu = nu
 
@@ -201,8 +218,8 @@ vaccinated = VaccinatedSIRSystem()
 
 The components hold the interactions `infection`, `recovery`, and `vaccination`. The subclass repeats the arguments of
 its parent in its `__init__`, since `get_params` reads the signature of the class, as in scikit-learn. It overrides one
-hook and calls the parent for the rest, so the infection, the recovery, the modes `rate`, `jump` and `langevin`, and the tuned time step
-keep working.
+hook and calls the parent for the rest, so the infection, the recovery, the modes `rate`, `jump` and `langevin`,
+and the tuned frames keep working. Its own `_horizon` runs a hundred days instead of the hundred and sixty of its parent.
 
 ```python continuation
 SIRSystem().prepare().simulate().get_values('I.x').max().round(), vaccinated.prepare().simulate().get_values('I.x').max().round()

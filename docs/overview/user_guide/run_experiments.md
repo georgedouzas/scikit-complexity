@@ -7,7 +7,8 @@ often the lynx fall to a dangerous level, and finds where the cycles settle. Eve
 `cross_validate` of scikit-learn does, or a frozen result, as the model selection functions of scikit-learn take an
 estimator. As `cross_val_score` fits clones of an estimator, an experiment
 clones the system, sets the values of a run with `set_params`, prepares the clone, and simulates it, so the system you
-pass in never changes.
+pass in never changes. As `cross_validate` routes the arguments of `fit`, an experiment routes its `data` to `prepare`
+and its `horizon` to `simulate`, the end time or the frame times of every run.
 
 ## The running example
 
@@ -18,6 +19,8 @@ hares, the rate `b` at which eating hares feeds the lynx, and the death rate `d`
 start from the pelt records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -50,7 +53,7 @@ def lynx(trajectory):
 
 
 scoring = {'peak': hare_peak, 'lynx': lynx, 'last_lynx': 'predators.x'}
-swept = sweep(system, {'r': [0.45, 0.55, 0.65]}, until=20, dt=1.0, scoring=scoring)
+swept = sweep(system, {'r': [0.45, 0.55, 0.65]}, scoring=scoring, horizon=np.arange(21.0))
 swept['param_r'].tolist(), swept['score_peak'].round(1).tolist()
 ```
 
@@ -80,7 +83,7 @@ import pandas as pd
 
 bounds = {'growth.r': (0.4, 0.7), 'death.d': (0.6, 1.0)}
 sampled = sweep(
-    system, bounds, design='latin_hypercube', n=8, until=20, dt=1.0, scoring={'peak': hare_peak}, random_state=0
+    system, bounds, design='latin_hypercube', n=8, horizon=np.arange(21.0), scoring={'peak': hare_peak}, random_state=0
 )
 frame = pd.DataFrame({name: values for name, values in sampled.items() if name != 'params'})
 frame[['param_growth.r', 'param_death.d', 'score_peak']].round(2).head(3).values.tolist()
@@ -104,7 +107,7 @@ systems, such as the [system class](glossary.md#system-class) itself, which take
 ```python continuation
 records = {'prey': 30.0, 'predators': 4.0, 'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80}
 rows = [records, {**records, 'predators': 8.0}]
-given = sweep(LotkaVolterraSystem, rows, until=20, dt=1.0, scoring={'peak': hare_peak})
+given = sweep(LotkaVolterraSystem, rows, scoring={'peak': hare_peak}, horizon=np.arange(21.0))
 given['score_peak'].round(1).tolist()
 ```
 
@@ -128,7 +131,7 @@ def nested_peak(trajectory):
     return float(trajectory.get_values('pelts/prey.x').max())
 
 
-nested = sweep(records, {'pelts__r': [0.45, 0.65]}, until=20, dt=1.0, scoring={'peak': nested_peak})
+nested = sweep(records, {'pelts__r': [0.45, 0.65]}, scoring={'peak': nested_peak}, horizon=np.arange(21.0))
 nested['score_peak'].round(1).tolist(), records.get_params() == before
 ```
 
@@ -151,7 +154,7 @@ def period(trajectory):
     return float(1 / power.frequencies[power.power[0].argmax()])
 
 
-cycles = sweep(system, {'r': [0.45, 0.65]}, until=60, dt=0.5, scoring={'period': period})
+cycles = sweep(system, {'r': [0.45, 0.65]}, scoring={'period': period}, horizon=np.arange(121) * 0.5)
 cycles['score_period'].round(1).tolist()
 ```
 
@@ -170,7 +173,7 @@ from skcomplex.core.errors import TagError
 from skcomplex.core.experiments import ensemble
 
 try:
-    ensemble(system, replicates=5, until=10)
+    ensemble(system, replicates=5, horizon=10)
 except TagError as error:
     message = str(error)
 message
@@ -196,7 +199,7 @@ reactions = {
     'deaths': ({'predators': 1}, {}, 0.80),
 }
 island = ReactionNetworkSystem(species={'prey': 30, 'predators': 4}, reactions=reactions, mode='jump')
-runs = ensemble(island, replicates=20, until=10, dt=1.0, scoring={'lynx': lynx}, random_state=0)
+runs = ensemble(island, replicates=20, scoring={'lynx': lynx}, random_state=0, horizon=np.arange(11.0))
 values = runs['score_lynx']
 values.shape, int((values[:, -1] == 0).sum())
 ```
@@ -232,22 +235,21 @@ error, so `ensemble(system, replicates=50, verbose=1)` prints `1 of 50 calls don
 
 A scenario is a named variant of a system, such as an intervention, compared with the baseline under the same random
 draws. The settings of a scenario, a dict in the dict `scenarios` keyed by its name, change values before the
-run with `overrides`, change parameters during the run with `schedule`, or replace the system with `system` for a
-change of structure. Here
-trappers raise the death rate of the lynx from 0.80 to 1.0 from year 10 on, and
+run with `overrides`, drive parameters during the run with `data`, or replace the system with `system` for a change
+of structure. Here trappers raise the death rate of the lynx from 0.80 to 1.0 from year 10 on, and
 [`compare_scenarios`][skcomplex.core.experiments.compare_scenarios] runs both scenarios.
 
 ```python continuation
 from skcomplex.core.experiments import compare_scenarios
 
-scenarios = {'baseline': {}, 'trapping': {'schedule': [(10.0, 'death.d', 1.0)]}}
+scenarios = {'baseline': {}, 'trapping': {'data': {'death.d': ([10.0], [1.0])}}}
 
 
 def hares_after_trapping(trajectory):
     return float(trajectory.get_values('prey.x')[trajectory.times >= 10].mean())
 
 
-compared = compare_scenarios(system, scenarios, until=60, dt=0.1, scoring={'hares': hares_after_trapping})
+compared = compare_scenarios(system, scenarios, scoring={'hares': hares_after_trapping}, horizon=60)
 compared['scenario'].tolist(), compared['score_hares'].round(1).tolist()
 ```
 
@@ -269,7 +271,7 @@ path given as `scoring`, so the runs stop at year 3.
 from skcomplex.core.experiments import sensitivity
 
 rates = {'growth.r': (0.45, 0.65), 'predation.a': (0.023, 0.033), 'predation.b': (0.019, 0.029), 'death.d': (0.7, 0.9)}
-one_at_a_time = sensitivity(system, rates, scoring='prey.x', method='oat', until=3, dt=1.0)
+one_at_a_time = sensitivity(system, rates, scoring='prey.x', method='oat', horizon=np.arange(4.0))
 one_at_a_time.ranking, {name: round(effect, 1) for name, effect in one_at_a_time.effects.items()}
 ```
 
@@ -284,7 +286,7 @@ into shares, with SALib. A method takes its settings in `method_params`, as a so
 `n_trajectories` for Morris and the number of base points `n_samples` for Sobol.
 
 ```python continuation
-settings = {'scoring': 'prey.x', 'until': 3, 'dt': 1.0, 'random_state': 0}
+settings = {'scoring': 'prey.x', 'horizon': np.arange(4.0), 'random_state': 0}
 screening = sensitivity(system, rates, method='morris', method_params={'n_trajectories': 10}, **settings)
 variance = sensitivity(system, rates, method='sobol', method_params={'n_samples': 64}, **settings)
 screening.ranking, {name: round(index, 2) for name, index in variance.total_order.items()}
@@ -314,7 +316,7 @@ def lynx_fate(trajectory):
 
 
 starts = {'prey.x': (5.0, 100.0), 'predators.x': (1.0, 40.0)}
-basins = basin_stability(system, starts, lynx_fate, n=100, until=20, dt=0.5, random_state=0)
+basins = basin_stability(system, starts, lynx_fate, n=100, random_state=0, horizon=np.arange(41) * 0.5)
 {label: round(share, 2) for label, share in basins.fractions.items()}, round(basins.errors['below one thousand'], 2)
 ```
 
@@ -335,7 +337,14 @@ from skcomplex.core.experiments import orbit_diagram
 
 crowded = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, K=200.0)
 diagram = orbit_diagram(
-    crowded, 'growth.K', [40.0, 200.0, 2000.0], 'predators.x', transient=200, keep=20, dt=1.0, decimals=1
+    crowded,
+    'growth.K',
+    [40.0, 200.0, 2000.0],
+    'predators.x',
+    transient=200,
+    keep=20,
+    horizon=np.arange(220.0),
+    decimals=1,
 )
 diagram.periods.tolist(), [round(float(points.max() - points.min()), 1) for points in diagram.points]
 ```

@@ -13,8 +13,8 @@ It takes its model parameters as arguments, stores each under its own name, and 
 prepares as `system_`. Its field path, a field and a subfield of the catalog such as `'biology/ecology'`, is the package
 of its module, which `get_field()` returns. Its docstring ends with a References section, which lists the works the
 model comes from, each an author and a year. The private class variable `_topics` holds the words that `all_systems`
-filters by, such as `'predator-prey'`, and the parameters `until` and `dt` default to the tuned run settings, which
-`simulate` reads when a call leaves them out.
+filters by, such as `'predator-prey'`, and the private class variable `_horizon` holds the tuned frame times, which
+`simulate` reads when a call gives no horizon and which the docstring states.
 
 The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
 components. The class below builds it from the same core components. A class of the catalog would build it from the
@@ -24,6 +24,8 @@ of Carpenter (2018) and the pelt records of 1900, and its docstring follows the 
 paragraph on what the model shows, the arguments, the references, and an example.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -36,6 +38,8 @@ class HareLynxSystem(BaseSystem):
     The defaults are the posterior means that Carpenter (2018) fitted to the pelt records of the Hudson's Bay Company,
     and the initial populations are the records of 1900, in thousands of pelts. The system has the populations `hares`
     and `lynx`.
+
+    `simulate()` runs to year 20 in frames 1 apart by default.
 
     Args:
         hares:
@@ -62,17 +66,20 @@ class HareLynxSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run, in years.
-
-        dt:
-            The time between frames, in years.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of every data variable whose name or role differs from the default.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -89,6 +96,8 @@ class HareLynxSystem(BaseSystem):
         'hares'
     """
 
+    _horizon = np.arange(21.0)
+
     _topics = ('predator-prey', 'ode', 'oscillation', 'data')
 
     def __init__(
@@ -102,10 +111,11 @@ class HareLynxSystem(BaseSystem):
         delta=0.024,
         label='system',
         random_state=None,
-        until=20.0,
-        dt=1.0,
         observables=(),
         invariants=None,
+        bindings=None,
+        learning=None,
+        learning_params=None,
         solver='auto',
         solver_params=None,
         backend='auto',
@@ -114,10 +124,11 @@ class HareLynxSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -167,16 +178,16 @@ from sklearn.base import clone
 
 from skcomplex.core.engine.viz import RerunObserver
 
-system = HareLynxSystem(until=10.0).prepare()
+system = HareLynxSystem().prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
-trajectory = system.simulate(observers=[observer])
+trajectory = system.simulate(np.arange(11.0), observers=[observer])
 copy = clone(system)
 hares = trajectory.get_values('hares.x').round(1)[:4].tolist()
 observer.logged_frames_ == len(trajectory.times), copy is not system, hares
 ```
 
 The observer logged all eleven frames, the clone is a new object, and the hares rise from 30.0 to 81.2 thousand in
-1903, as in the build tutorial. The end time `until=10.0` and the tuned `dt` of one year give the ten steps.
+1903, as in the build tutorial. The horizon `np.arange(11.0)`, frames one year apart, gives the ten steps.
 
 A class of the catalog must also run like the same components put together by hand, and it must say what it is, such as
 the kind of problem it is. The block below compares the states of a run with those of `LotkaVolterraSystem`, which holds
@@ -187,8 +198,8 @@ import numpy as np
 
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
-difference = HareLynxSystem().prepare().simulate().states - reference.prepare().simulate().states
+reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+difference = HareLynxSystem().prepare().simulate().states - reference.prepare().simulate(np.arange(21.0)).states
 bool(np.abs(difference).max() < 1e-9), system.form_
 ```
 

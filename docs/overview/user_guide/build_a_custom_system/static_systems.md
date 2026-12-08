@@ -32,7 +32,7 @@ def dose_response(dose=2.0):
     return System(elements=[cells], interactions=[Interaction('radiation', roles={'target': 'cells'}, laws=survive)])
 
 
-result = sweep(dose_response, {'dose': [0.0, 2.0]}, until=0.0, scoring={'survival': 'cells.survival'})
+result = sweep(dose_response, {'dose': [0.0, 2.0]}, scoring={'survival': 'cells.survival'}, horizon=0.0)
 result['score_survival'].round(4).tolist()
 ```
 
@@ -64,7 +64,7 @@ its entropy this way, from the energies of all the configurations of its spins.
 ```python
 from skcomplex.systems.physics.statistical_mechanics import RandomEnergySystem
 
-trajectory = RandomEnergySystem(n_spins=12, temperature=2.0, random_state=0, until=1.0).prepare().simulate()
+trajectory = RandomEnergySystem(n_spins=12, temperature=2.0, random_state=0).prepare().simulate(horizon=1.0)
 round(float(trajectory.get_values('ensemble.entropy')[0]), 4)
 ```
 

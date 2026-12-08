@@ -17,6 +17,8 @@ through `series(x, points, values)`, a table function that is piecewise linear b
 them.
 
 ```python
+import numpy as np
+
 from skcomplex.core.types import Observable
 from skcomplex.core.components.laws.utils import series
 from skcomplex.core.systems import System
@@ -43,7 +45,7 @@ flows = FlowInteraction(
 )
 crowd = System(elements=[people], interactions=[flows]).prepare()
 observed = [Observable('birth_rate', observed_birth_rate)]
-trajectory = crowd.set_params(observables=observed, until=10, dt=1.0).prepare().simulate()
+trajectory = crowd.set_params(observables=observed).prepare().simulate(horizon=np.arange(11.0))
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
 
@@ -83,7 +85,7 @@ and the observer `ConservationObserver` checks at every frame that each total ch
 trajectory, with one row per flow and one column per holder.
 
 ```python continuation
-monitored = crowd.simulate(observers=[ConservationObserver()])
+monitored = crowd.simulate(np.arange(11.0), observers=[ConservationObserver()])
 loops(monitored, kind='flow-matrix').matrix.sum(axis=1).tolist()
 ```
 
@@ -190,7 +192,7 @@ class Trader(Element):
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
 balance = Observable('net_worth', net_worth, group='traders', kind='sum')
 market = System(elements=[Trader('traders', n_members=3)], interactions=[lending]).prepare()
-traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}, until=3).prepare().simulate()
+traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}).prepare().simulate(horizon=3)
 float(traders.get_agents('traders', 3).values['cash'].sum())
 ```
 
@@ -212,6 +214,8 @@ import importlib
 import sys
 import tempfile
 from pathlib import Path
+
+import numpy as np
 
 from skcomplex.core.analysis import loops
 from skcomplex.core.engine.solvers import RungeKuttaSolver
@@ -244,8 +248,8 @@ the population are its only flows, so the module defines two things.
 - The system class `PeopleSystem`, named after the file, a subclass of
   [`StockFlowSystem`](../core_components/general.md#stockflowsystem) from `skcomplex.systems.general.dynamics`. Its
   keyword arguments are the constants, with the values of the file as defaults. It returns the stocks from
-  `_get_stocks`, the constants from `_get_parameters`, and the flows from `_get_flows`. Its tuned run settings are the
-  length of the run, the saving interval, and one observable per auxiliary.
+  `_get_stocks`, the constants from `_get_parameters`, and the flows from `_get_flows`. Its tuned horizon `_horizon`
+  runs the length of the run in frames of the saving interval, and its tuned observables are one per auxiliary.
 - The constants `START`, `UNTIL`, `DT`, and `SAVE_EVERY`.
 
 The class runs like any system, with its constants as model parameters.
@@ -272,7 +276,7 @@ from skcomplex.systems.general.dynamics import StockFlowSystem
 issubclass(module.PeopleSystem, StockFlowSystem), list(system.get_params())
 ```
 
-The block returns `True` and the parameters `birth_fraction`, `label`, and `lifetime`, with the settings `backend`
+The block returns `True` and the parameters `birth_fraction`, `label`, and `lifetime`, with settings such as `backend`
 and `solver`. A file whose stocks also change outside flow variables, or are subscripted, keeps the shape of a custom
 system. It gets one element class, whose states
 are the stocks and whose parameters are the constants, and a system class on
@@ -298,15 +302,13 @@ Time in the module runs from zero, and `Time` in the file becomes `t + START`. T
   over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with
-`solver=RungeKuttaSolver(method='euler', dt=module.DT)` and `dt=module.DT` reproduces their run step by step. A run with the default solver
+`solver=RungeKuttaSolver(method='euler', dt=module.DT)` and frames at every step of `module.DT` reproduces their run
+step by step. A run with the default solver
 differs from it by the Euler error of the time step of the file.
 
 ```python continuation
-stepped = (
-    system.set_params(solver=RungeKuttaSolver(method='euler', dt=module.DT), until=module.UNTIL, dt=module.DT)
-    .prepare()
-    .simulate()
-)
+steps = np.arange(round(module.UNTIL / module.DT) + 1) * module.DT
+stepped = system.set_params(solver=RungeKuttaSolver(method='euler', dt=module.DT)).prepare().simulate(horizon=steps)
 final = stepped.get_values('people.population')[-1]
 round(float(final), 3)
 ```
