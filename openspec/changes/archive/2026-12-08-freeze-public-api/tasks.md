@@ -9,4 +9,5 @@
       in each version, through the template `.github/changelog.md.jinja` that `nox -s changelog` uses
 - [x] 1.6 Add the convention check that public names match the API reference, with a planted self-check, and make
       `docs/generate_api.py` document exactly the `__all__` of each public module
-- [ ] 1.7 Record the freeze in the changelog for the next release
+- [x] 1.7 Record the freeze in the changelog for the next release, through the breaking commit 1769ca4ae, whose
+      `Made-private` trailer lists the names made private
