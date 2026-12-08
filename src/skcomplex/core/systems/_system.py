@@ -364,7 +364,7 @@ class System(BaseSystem):
         self.backend_ = self._backend or self._get_backend_of(self._problem)
         self._set_learned(self._problem)
         self.system_ = self
-        self._prepared_from = self._get_values()
+        self._prepared_from = self._get_snapshot()
 
     def get_params(self, deep: bool = True) -> dict[str, object]:
         """Return the parameters of the system and of its components by nested names.
