@@ -183,8 +183,9 @@ def test_collocation_matches_riccati_solution():
 
 
 def test_collocation_trapezoidal_matches_riccati_solution_inside_the_run():
-    """Test that the trapezoidal control matches the Riccati solution between the end nodes, where it is least
-    exact.
+    """Test that the trapezoidal control matches the Riccati solution inside the run.
+
+    The match holds between the end nodes, where the control is least exact.
     """
     solver = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
     trajectory = _linear_quadratic(solver).simulate(horizon=np.arange(21) * 0.05)

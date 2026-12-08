@@ -35,8 +35,9 @@ def test_koopman_model_predictive_control_tracks_reference(plant, until):
 
 
 def test_koopman_model_predictive_control_duffing_reads_the_input_through_its_gain():
-    """Test that the input of the forced Duffing oscillator enters through `(3 + cos(x)) u`, as the review writes
-    it.
+    """Test that the input of the forced Duffing oscillator enters through its gain.
+
+    The input enters through `(3 + cos(x)) u`, as the review writes it.
     """
     x, y, control = 0.7, -0.2, 0.5
     namespace = SimpleNamespace(

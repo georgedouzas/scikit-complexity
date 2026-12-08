@@ -8,8 +8,9 @@ from skcomplex.systems.engineering.circuits import VibrationEnergyHarvesterSyste
 
 
 def test_vibration_energy_harvester_steady_response():
-    """Test that the sprung mass settles on the amplitude of the linear response, and the voltage follows the
-    stroke.
+    """Test that the sprung mass settles on the amplitude of the linear response.
+
+    The voltage follows the stroke.
     """
     trajectory = VibrationEnergyHarvesterSystem().prepare().simulate(horizon=np.arange(3001) * 0.01)
     m1, m2, k1, k2, b, A, omega = 40.0, 400.0, 2.0e5, 2.0e4, 1500.0, 0.01, 9.42

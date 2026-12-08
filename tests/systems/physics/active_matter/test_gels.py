@@ -38,8 +38,9 @@ def test_active_viscoelastic_gel_stays_uniform_below_the_contractile_threshold()
 
 
 def test_active_viscoelastic_gel_velocity_follows_the_stress_after_set_params():
-    """Test that the recorded velocity of the gel reads the stiffness of the interaction `stress` after
-    `set_params`.
+    """Test that the gel velocity reads the stiffness of `stress` after `set_params`.
+
+    The recorded velocity reads the stiffness of the interaction `stress`.
     """
     system = ActiveViscoelasticGelSystem(n_sites=32, random_state=0).prepare()
     built = system.system_.set_params(stress__E=0.5).prepare()

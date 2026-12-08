@@ -208,8 +208,9 @@ def test_contact_energy_between_labels_sorts_them():
 
 
 def test_surface_constraint_holds_the_surface_of_a_region():
-    """Test that a strong surface constraint holds the weighted number of outer contacts of a region near its
-    target.
+    """Test that a strong surface constraint holds a region surface near its target.
+
+    The surface is the weighted number of outer contacts of the region.
     """
 
     def surface(labels):

@@ -210,8 +210,9 @@ class ReactionInteraction(Interaction):
 
 
 def test_get_declarations_reads_roles_from_type_hints():
-    """Test that `tuple[Role, ...]` and a mapping keyed by roles bind several elements and `Role | None` is
-    optional.
+    """Test that the type hints of roles bind several elements or an optional one.
+
+    `tuple[Role, ...]` and a mapping keyed by roles bind several elements, and `Role | None` is optional.
     """
     declarations = ReactionInteraction('reaction').get_declarations()
     assert declarations['reactants'] == _role(variadic=True)

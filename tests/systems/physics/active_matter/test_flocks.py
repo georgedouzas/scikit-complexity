@@ -77,8 +77,9 @@ def _neighbors_within_unit_distance(system, until):
 
 
 def test_topological_vicsek_orders_more_with_more_neighbours():
-    """Test that aligning with the 8 nearest particles orders a sparse flock more than aligning with the nearest
-    one.
+    """Test that aligning with 8 nearest particles orders a flock more than with one.
+
+    The flock is sparse, and the comparison is with aligning to the nearest particle.
     """
     orders = [
         np.asarray(

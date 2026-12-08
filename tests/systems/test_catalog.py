@@ -233,8 +233,9 @@ def test_system_gives_its_tags_before_prepare(system: type[BaseSystem]):
 
 @pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
 def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
-    """Test that the Jacobian pattern of every system with an ODE form holds its finite differences at random
-    states.
+    """Test that the Jacobian pattern of every ODE system holds finite differences.
+
+    The finite differences are taken at random states.
     """
     built = system()
     problem = built.prepare().system_._problem

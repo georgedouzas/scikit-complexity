@@ -177,8 +177,9 @@ def test_inverse_on_a_group_space():
 
 
 def test_laplacian_over_gf2_matches_its_circulant():
-    """Test that the discrete Laplacian on the cycle of length 5 over GF(2) is invertible as its circulant matrix
-    is.
+    """Test that the Laplacian of a 5-cycle over GF(2) is invertible as its circulant.
+
+    The Laplacian is the discrete Laplacian on the cycle of length 5.
     """
     space = _cycle(5)
     laplacian = _automaton_system(

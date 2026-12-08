@@ -226,8 +226,9 @@ def test_run_sir_flows_are_named_flows(translate):
 
 
 def test_run_invariant_catches_a_total_that_changes(translate):
-    """Test that an invariant on a stock with births and deaths fails, so the conserved total of SIR means
-    something.
+    """Test that an invariant on a stock with births and deaths fails.
+
+    The failure shows that the conserved total of SIR means something.
     """
     module = translate('population.mdl')
     with pytest.raises(ConservationError, match=r'population\.people'):

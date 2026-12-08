@@ -412,8 +412,9 @@ class StockFlowConsistentEconomySystem(BaseSystem):
 
     @staticmethod
     def _get_next_sales(s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the sales of the firms of a period, the consumption of the households at the shares of the
-        circuit.
+        """Return the sales of the firms of a period.
+
+        The sales are the consumption of the households at the shares of the circuit.
         """
         return [UpdateLaw(s.target.sales, CircuitInteraction._get_consumption(s.circuit, s.households, s.target))]
 

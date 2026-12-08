@@ -691,8 +691,9 @@ class WasteSystemInteraction(Interaction):
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], holder: str, s: SimpleNamespace) -> Expression:
-    """Return a function of the stocks of a holder of the namespace of the system and of the parameters of its
-    flows.
+    """Return a function of the stocks of a holder and the parameters of its flows.
+
+    The holder is read from the namespace of the system.
     """
     return function(SimpleNamespace(**vars(s.flows), **vars(vars(s)[holder]), t=s.t))
 

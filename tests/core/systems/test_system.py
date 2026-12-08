@@ -506,8 +506,9 @@ class _Lookup(Interaction):
 
 
 def test_prepare_keeps_the_breakpoints_of_a_lookup_table():
-    """Test that a table read through an interaction keeps its breakpoints, so the state falls at the rate 2 above
-    1.
+    """Test that a table read through an interaction keeps its breakpoints.
+
+    The state therefore falls at the rate 2 above 1.
     """
     system = System(elements=[Element('stock', values={'x': 2.0})], interactions=[_Lookup('lookup')]).prepare()
     assert '< 0.25' in system.equations_['stock.x']

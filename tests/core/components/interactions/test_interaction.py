@@ -425,8 +425,9 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
     ],
 )
 def test_interaction_along_with_a_wrong_setting_is_refused(along, params, match):
-    """Test that an unknown `along`, an unknown setting, or a size that is no whole number of two or more is
-    refused.
+    """Test that an unknown `along` or setting, or a wrong size, is refused.
+
+    A size must be a whole number of two or more.
     """
     with pytest.raises(ValidationError, match=match):
         Interaction('push', among='nodes', along=along, along_params=params).prepare()
@@ -593,8 +594,9 @@ def test_an_interaction_without_a_class_reads_its_params_as_parameters():
 
 
 def test_an_interaction_without_a_class_sets_its_params_in_a_new_mapping():
-    """Test that setting an entry of `params` leaves the given mapping unchanged, and that a clone keeps the
-    entries.
+    """Test that setting an entry of `params` leaves the given mapping unchanged.
+
+    A clone keeps the entries.
     """
     rates = {'r': 0.5}
     growth = Interaction('growth', params=rates).set_params(r=2.0)

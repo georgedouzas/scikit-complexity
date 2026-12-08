@@ -21,8 +21,9 @@ def test_keplerian_dumbbell_conserves_energy_and_angular_momentum():
 
 
 def test_short_keplerian_dumbbell_follows_a_kepler_orbit():
-    """Test that a very short dumbbell on the unit circle orbits with the Kepler period `2π` to the order
-    `epsilon²`.
+    """Test that a very short dumbbell on the unit circle follows a Kepler orbit.
+
+    The period is `2π` to the order `epsilon²`.
     """
     trajectory = _run(KeplerianDumbbellSystem(epsilon=1e-3, spin=1.0), 2 * math.pi, 0.01)
     u, theta = _series(trajectory, 'dumbbell.u', 'dumbbell.theta')

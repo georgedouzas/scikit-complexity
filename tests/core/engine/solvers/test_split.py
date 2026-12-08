@@ -148,8 +148,9 @@ def test_kuramoto_sivashinsky_is_fourth_order():
     [SplitSolver(dt=1e-3), SplitSolver(method='imex2', dt=1e-3), SplitSolver(method='crank-nicolson', dt=1e-3)],
 )
 def test_implicit_explicit_steppers_agree(stepper):
-    """Test that the implicit-explicit steppers converge to the ETDRK4 solution of the Kuramoto-Sivashinsky
-    equation.
+    """Test that the implicit-explicit steppers converge to the ETDRK4 solution.
+
+    The solution is that of the Kuramoto-Sivashinsky equation.
     """
     reference = (
         KuramotoSivashinskySystem(solver=SplitSolver(method='etdrk4', dt=1 / 64))

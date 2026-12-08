@@ -196,8 +196,9 @@ class VotingInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
-        """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random
-        order.
+        """Set the opinion of one uniformly drawn voter, or of every voter in turn.
+
+        Every voter is updated one after the other in a new random order.
         """
         agents = cast(list[VoterView], system.get_agents('target'))
         if self.update == 'single':

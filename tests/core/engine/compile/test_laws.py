@@ -105,8 +105,9 @@ def test_drive_replays_an_ensemble_by_the_time_of_the_step():
 
 @pytest.mark.parametrize('stochastic', [False, True])
 def test_drive_receives_the_keywords_of_every_rule(stochastic):
-    """Test that a drive receives the start time of its step, space, degree, and random, the generator if
-    stochastic.
+    """Test that a drive receives the keywords of every rule.
+
+    The keywords are the start time of its step, space, degree, and random, and the generator if stochastic.
     """
     seen = {}
 
