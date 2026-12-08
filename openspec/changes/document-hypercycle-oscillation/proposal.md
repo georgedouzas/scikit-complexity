@@ -14,6 +14,8 @@ second half of the run are:
 - `alpha = 0.0`: every member keeps oscillating between `0.0014` and `0.783`; none dies out.
 - `alpha = 0.1`: the members settle at `[0.3, 0.2, 0.1, 0.0, 0.4]`, so one member dies out and the others settle at
   a fixed point, as the docstring says.
+- `alpha = 0.01` with six members, the gallery's setting, run until 20000: every member still returns to above `0.84`
+  over the last tenth, so a small difference in the rates keeps the oscillation.
 
 With equal rates the interior fixed point `x_i = 1 / n` is a saddle from `n = 5` on: the largest eigenvalue of its
 Jacobian on the simplex has real part `omega cos(2 pi / n) / n > 0`, and the hypercycle oscillates with all members
@@ -25,7 +27,8 @@ a fixed point. The docstring must distinguish the two cases.
 - The docstring of `HypercyclesSystem` states the behaviour of the `'cycle'` topology for both cases: up to four
   members the interior fixed point is stable; from five members, with `alpha = 0` the interior fixed point is a saddle
   whose leading eigenvalue has real part `omega cos(2 pi / n) / n` and all members oscillate on a stable limit cycle,
-  and with `alpha > 0` some members can die out and the others settle at a fixed point.
+  and with `alpha > 0` the cycle can break, so that some members die out and the others settle at a fixed point, as
+  for five members with `alpha = 0.1`, while six with `alpha = 0.01` keep oscillating.
 - A test pins both cases, so the documented behaviour cannot drift again.
 - The gallery example of hypercycles names the oscillating case where it describes large cycles.
 - No behaviour of the system changes.
