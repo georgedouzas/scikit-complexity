@@ -95,8 +95,9 @@ class ScalingResult:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import scaling
-        >>> round(scaling(np.ones((256, 256)), kind='box-counting').exponent, 2)
-        2.0
+        >>> sizes = np.arange(10, 1001)
+        >>> scaling(sizes * np.log(2), kind='entropy-class', kind_params={'sizes': sizes}).exponent.round(2).tolist()
+        [[1.0, 0.99]]
     """
 
     labels: list[str]
@@ -215,10 +216,6 @@ def scaling(
         >>> walk = np.cumsum(np.random.default_rng(0).standard_normal(5000))
         >>> scaling(walk).exponent.round(1).tolist()
         [1.5]
-        >>> sizes = np.arange(10, 1001)
-        >>> exponents = scaling(sizes * np.log(2), kind='entropy-class', kind_params={'sizes': sizes}).exponent
-        >>> exponents.round(2).tolist()
-        [[1.0, 0.99]]
     """
     _validate_source(scaling, source)
     params = _get_kind_params('scaling', kind, kind_params, KINDS)
@@ -293,7 +290,7 @@ def _check(kind: str, params: dict[str, Any]) -> None:
 
 
 def _check_sizes(sizes: npt.ArrayLike | None) -> None:
-    """Raise an error for sizes of the entropy class that are missing, too few, or not growing."""
+    """Raise an error for missing, too few, or not growing sizes of the entropy class."""
     if sizes is None:
         error_msg = "scaling of kind entropy-class needs the size of every row. Set kind_params={'sizes': ...}."
         raise AnalysisError(error_msg)
@@ -362,7 +359,10 @@ def _entropy_class(
     log_volumes: Array,
     fit_sizes: tuple[float | None, float | None] | None,
 ) -> tuple[Array, Array]:
-    """Return the ratios `W / (N W')` of every series and the exponents `(c, d)` of their line against `1 / ln W`."""
+    """Return the ratios `W / (N W')` and the exponents `(c, d)` of series of `ln W`.
+
+    The exponents come from the line of the ratios of every series against `1 / ln W`.
+    """
     if log_volumes.shape[0] != sizes.size:
         error_msg = f'scaling of kind entropy-class reads {sizes.size} sizes and {log_volumes.shape[0]} rows of ln W.'
         raise AnalysisError(error_msg)
@@ -389,7 +389,10 @@ def _fit_size_law(
     params: dict[str, Any],
     random_state: int | np.random.Generator | None,
 ) -> ScalingResult:
-    """Return the allometric exponent of pairs of sizes and samples, or the entropy class of series of `ln W`."""
+    """Return the allometric exponent, or the entropy class of series of `ln W`.
+
+    The allometric exponent is read from pairs of sizes and samples.
+    """
     if kind == 'entropy-class':
         sizes = np.asarray(params['sizes'], dtype=float)
         ratios, exponents = _entropy_class(sizes, values, params['fit_sizes'])

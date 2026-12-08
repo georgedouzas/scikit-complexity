@@ -186,9 +186,9 @@ def _history_counts(codes: IntArray, length: int, size: int) -> dict[IntTuple, I
 
 
 def _same_law_pvalue(first: IntArray, second: IntArray) -> float:
-    """Return the p-value of a chi-square test of homogeneity of two counts of next symbols.
+    """Return the p-value of a chi-square test that two counts share one law.
 
-    It is 1 when the counts share at most one symbol.
+    The counts are those of the next symbols, and the p-value is 1 when they share at most one symbol.
     """
     table = np.vstack([first, second])
     table = table[:, table.sum(axis=0) > 0]
@@ -252,7 +252,10 @@ def _synchronizes(
     counts: list[dict[IntTuple, IntArray]],
     alpha: float,
 ) -> bool:
-    """Return whether every observed older extension of a history shares the law of the next symbol of its state."""
+    """Return whether every older extension of a history shares the law of its state.
+
+    The law is that of the next symbol, and only the extensions observed are tested.
+    """
     law = _pooled(state, counts)
     longer = counts[len(history) + 1]
     extensions = [longer[(symbol, *history)] for symbol in range(law.size) if (symbol, *history) in longer]
@@ -264,7 +267,10 @@ def _synchronize(
     counts: list[dict[IntTuple, IntArray]],
     alpha: float,
 ) -> list[list[IntTuple]]:
-    """Return the states without the histories that do not synchronize, or all states when none synchronizes."""
+    """Return the states without the histories that do not synchronize.
+
+    Every state is kept when no history synchronizes.
+    """
     kept = [[history for history in state if _synchronizes(history, state, counts, alpha)] for state in states]
     kept = [state for state in kept if state]
     return kept or states

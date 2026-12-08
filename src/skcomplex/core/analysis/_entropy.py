@@ -163,13 +163,9 @@ def entropy(
 
     Examples:
         >>> from skcomplex.core.analysis import entropy
-        >>> entropy([0, 1, 0, 1]).entropy.tolist()
-        [1.0]
-        >>> cd = entropy([0.5, 0.25, 0.125, 0.125], kind='cd', kind_params={'probabilities': True})
-        >>> round(float(cd.entropy[0]), 4)
-        2.213
-        >>> collision = {'dimension': 4, 'measure': 'renyi', 'order': 2}
-        >>> entropy([0, 1] * 500, kind='rate', kind_params=collision).entropy.round(6).tolist()
+        >>> entropy([0.5, 0.25, 0.125, 0.125], kind='cd', kind_params={'probabilities': True}).entropy.round(3).tolist()
+        [2.213]
+        >>> entropy([0, 1] * 500, kind='rate', kind_params={'measure': 'renyi', 'order': 2}).entropy.round(3).tolist()
         [0.0]
     """
     _validate_source(entropy, source)
@@ -251,7 +247,10 @@ def _compute(
 
 
 def _compute_distribution(values: npt.NDArray[np.generic], kind: str, params: dict[str, Any]) -> float:
-    """Return the Shannon, Rényi, Tsallis, or (c, d) entropy of symbols or probabilities."""
+    """Return the Shannon, Rényi, Tsallis, or (c, d) entropy of symbols.
+
+    The symbols may be a probability vector.
+    """
     if kind == 'cd':
         return _cd_entropy(values, params['c'], params['d'], probabilities=params['probabilities'])
     if kind == 'renyi':
@@ -362,7 +361,7 @@ def _check_cd_exponents(c: float, d: float) -> None:
 
 
 def _check_block_measure(measure: str, order: float) -> None:
-    """Raise an error for a measure of the blocks other than Shannon and Rényi, or a negative order."""
+    """Raise an error for a block measure or a Rényi order the block kinds do not read."""
     if measure not in BLOCK_MEASURES:
         error_msg = (
             f'entropy of the block kinds has measure={measure!r}. Use one of {", ".join(BLOCK_MEASURES)}, since the '
@@ -375,7 +374,10 @@ def _check_block_measure(measure: str, order: float) -> None:
 
 
 def _cd_entropy(values: npt.ArrayLike, c: float, d: float, *, probabilities: bool = False) -> float:
-    """Return the (c, d)-entropy `(e r / c) Σ Γ(1 + d, 1 - c ln p) - r` in nats with `r = 1 / (1 - c + c d)`."""
+    """Return the (c, d)-entropy of symbols or of probabilities in nats.
+
+    It is `(e r / c) Σ Γ(1 + d, 1 - c ln p) - r` with `r = 1 / (1 - c + c d)`.
+    """
     p = _distribution(values, probabilities=probabilities)
     r = 1 / (1 - c + c * d)
     upper = special.gamma(1 + d) * special.gammaincc(1 + d, 1 - c * np.log(p))
