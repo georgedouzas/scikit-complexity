@@ -13,6 +13,7 @@ fluctuating at its warm level and then falling abruptly to the cold state.
 # saves every second year. The blueprint shows the temperature over the whole run.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.viz import RerunObserver
@@ -35,18 +36,22 @@ simulation = system.prepare().simulate(observers=[observer])
 # Three types of tipping
 # ----------------------
 # In bifurcation-induced tipping, the control `mu` falls at `4e-4` per year, and the warm state should track its
-# equilibrium until the equilibrium meets the unstable one at the fold `mu = 4 a2 / (c1 b2^2) = 0.76`, then fall. In
+# equilibrium until the equilibrium meets the unstable one at the fold `mu = 4 a2 / (c1 b2^2) = 0.76`, then fall. The
+# coalbedo `b2 T^2 - a2` has the floor `ice_coalbedo` of an ice-covered planet, 0.05 for this type, so the tipped
+# state falls to the cold equilibrium `(c1 mu ice_coalbedo)^(1/4)`, near 135 K at the end of the run in year 800. In
 # rate-induced tipping, the controls ramp to values that keep a warm equilibrium, and a slow ramp at `rho = 0.16`
 # should follow it to 303 K while a fast ramp at `rho = 0.2` should lose it and tip. Fang et al. put the critical
 # rate near 0.175.
 
-bifurcation = SuteraFraedrichTippingSystem(tipping='bifurcation').prepare().simulate(until=720, dt=1.0)
+bifurcation = SuteraFraedrichTippingSystem(tipping='bifurcation').prepare().simulate(until=800, dt=2.0)
 fold = 4 * 0.2 / (9.7137e9 * 1.04e-5**2)
+controls = np.asarray(bifurcation.get_values('earth.mu'))
 fig, (ramped, rates) = plt.subplots(1, 2, figsize=(10, 4))
-ramped.plot(bifurcation.get_values('earth.mu'), bifurcation.get_values('earth.T'))
+ramped.plot(controls, bifurcation.get_values('earth.T'), label='temperature')
+ramped.plot(controls, (9.7137e9 * controls * 0.05) ** 0.25, color='gray', linestyle='--', label='cold equilibrium')
 ramped.axvline(fold, color='black', linestyle=':', label=f'fold at mu = {fold:.3f}')
-ramped.set_xlim(1.0, 0.7)
-ramped.set_ylim(150, 300)
+ramped.set_xlim(1.0, 0.68)
+ramped.set_ylim(100, 300)
 ramped.set_xlabel('control mu, falling over time')
 ramped.set_ylabel('temperature (K)')
 ramped.set_title('B-tipping past the fold')

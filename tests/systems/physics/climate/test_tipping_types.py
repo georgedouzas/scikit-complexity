@@ -41,7 +41,57 @@ def test_sutera_fraedrich_tipping_has_a_critical_rate():
     )
     assert slow.min() > 290
     assert slow[-1] > 300
-    assert fast[-1] < 0
+    assert 240 < fast[-1] < 260
+
+
+def _temperatures(system):
+    """Return the temperatures and the controls of a run of a tipping system."""
+    trajectory = system.prepare().simulate()
+    return np.ravel(trajectory.get_values('earth.T')), np.ravel(trajectory.get_values('earth.mu'))
+
+
+@pytest.mark.parametrize(
+    ('params', 'final'),
+    [
+        ({'tipping': 'noise', 'until': 3000.0, 'random_state': 0}, 249.7),
+        ({'tipping': 'rate', 'rho': 0.25, 'until': 300.0}, 249.7),
+    ],
+    ids=['noise', 'rate'],
+)
+def test_sutera_fraedrich_tipping_settles_at_the_cold_equilibrium(params, final):
+    """Test that a noise- or rate-tipped state stays finite and above 100 K and ends near the cold equilibrium."""
+    temperatures, _ = _temperatures(SuteraFraedrichTippingSystem(**params))
+    assert np.isfinite(temperatures).all()
+    assert temperatures.min() > 100
+    assert temperatures[-1] == pytest.approx(final, abs=5.0)
+
+
+def test_sutera_fraedrich_bifurcation_falls_to_the_ice_covered_equilibrium():
+    """Test that the state past the fold stays above 100 K and ends near `(c1 mu ice_coalbedo)^(1/4)`."""
+    system = SuteraFraedrichTippingSystem(tipping='bifurcation', until=800.0, dt=2.0)
+    temperatures, controls = _temperatures(system)
+    balance = system.prepare().system_.interactions[0]
+    assert np.isfinite(temperatures).all()
+    assert temperatures.min() > 100
+    cold = (balance.c1 * controls[-1] * balance.ice_coalbedo) ** 0.25
+    assert temperatures[-1] == pytest.approx(cold, abs=5.0)
+
+
+@pytest.mark.parametrize(
+    ('params', 'floor'),
+    [({'tipping': 'bifurcation'}, 0.05), ({'tipping': 'rate'}, 0.4), ({'tipping': 'rate', 'ice_coalbedo': 0.3}, 0.3)],
+    ids=['bifurcation', 'rate', 'given'],
+)
+def test_sutera_fraedrich_tipping_passes_the_ice_coalbedo_to_its_balance(params, floor):
+    """Test that the floor of the coalbedo is the value of the type of tipping unless one is given."""
+    system = SuteraFraedrichTippingSystem(**params).prepare()
+    assert system.system_.interactions[0].ice_coalbedo == floor
+
+
+def test_sutera_fraedrich_rate_tipping_starts_at_the_warm_equilibrium():
+    """Test that the floor leaves the warm start of rate-induced tipping at 291.6 K."""
+    system = SuteraFraedrichTippingSystem(tipping='rate').prepare()
+    assert round(system.system_.elements[0].values['T'], 1) == 291.6
 
 
 def test_ramped_stochastic_fold_tips_late_for_fast_ramps():
@@ -76,6 +126,27 @@ def test_hopf_follower_oscillates_after_the_leader_tips():
     times = np.asarray(trajectory.times)
     assert radius[times < 50].max() < 0.15
     assert radius[-50:].mean() == pytest.approx(math.sqrt(0.4 * leader[-50:].mean()), abs=0.03)
+
+
+def test_ramped_stochastic_fold_with_equal_controls_keeps_a_constant_control():
+    """Test that a ramp from `phi0` to the same `phi1` holds the state on the lower branch at `phi0`."""
+    system = RampedStochasticFoldSystem(phi0=0.2, phi1=0.2, sigma=0.0, until=50.0)
+    x = np.ravel(system.prepare().simulate().get_values('system.x'))
+    roots = np.roots([-1.0, 0.0, 1.0, 0.2])
+    lower = min(root.real for root in roots if abs(root.imag) < 1e-9)
+    np.testing.assert_allclose(x, lower, rtol=0, atol=1e-6)
+
+
+def test_leading_following_cascade_with_equal_controls_prepares():
+    """Test that a cascade whose leader has equal initial and final controls prepares."""
+    system = LeadingFollowingCascadeSystem(phi0=0.2, phi1=0.2).prepare()
+    assert system.system_.interactions[0].phi1 == 0.2
+
+
+def test_ramped_stochastic_fold_refuses_a_zero_rate():
+    """Test that a rate of the ramp that is not positive is refused with the name of the rate."""
+    with pytest.raises(ValidationError, match='rate'):
+        RampedStochasticFoldSystem(rate=0).prepare()
 
 
 def test_unknown_follower_is_refused():

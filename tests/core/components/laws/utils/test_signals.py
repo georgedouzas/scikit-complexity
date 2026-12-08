@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import var
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import periodic_guard, pulse_train, series
+from skcomplex.core.components.laws.utils import periodic_guard, pulse_train, ramp, series
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -117,3 +117,17 @@ def test_series_rejects_bad_points_or_kind(points, values, kind, message):
     """Test that points that do not increase, a missing value, or an unknown kind raise an error in plain words."""
     with pytest.raises(ValueError, match=message):
         series(var('t'), points, values, kind)
+
+
+def test_ramp_of_zero_width_is_a_step():
+    """Test that a ramp whose end equals its start is 0 before the start and its height from the start on."""
+    t = var('t')
+    assert [float(ramp(t, 2, 2, 5).subs({t: time})) for time in (1, 2, 3)] == [0.0, 5.0, 5.0]
+
+
+def test_ramp_with_a_symbolic_end_compiles():
+    """Test that a ramp that ends at a state compiles and rises in a straight line to its height."""
+    system = _rate_system('d', 'y', lambda s: ramp(s.t, 0, s.target.width, 4.0), y=0.0, width=2.0)
+    problem = system.prepare()._problem
+    rates = [problem.drift(time, problem.initial_state, problem.initial_parameters)[0] for time in (-1.0, 1.0, 3.0)]
+    np.testing.assert_allclose(rates, [0.0, 2.0, 4.0], rtol=0, atol=1e-12)
