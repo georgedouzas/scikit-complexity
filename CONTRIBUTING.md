@@ -49,7 +49,11 @@ file mirrors a module this way. `pdm checks conventions` checks it.
 
 ### Changelog
 
-- `pdm changelog`: build the changelog.
+- `pdm changelog`: preview the changelog. It prints the unreleased commits under "Unreleased", with the breaking
+  changes first, and changes no file, so it is the way to verify that a commit appears.
+- `nox -s changelog -- --write`: write the preview to `CHANGELOG.md`, for the rare case the file itself is wanted.
+
+Only `pdm release` gives the unreleased commits a version.
 
 ### Release
 
@@ -73,7 +77,7 @@ for requirement in tomllib.load(open('pyproject.toml', 'rb'))['project']['depend
 EOF
 ```
 
-- `pdm release`: release a new version of the package. It writes the changelog, merges a release branch into `main`,
+- `pdm release`: release a new version of the package. It writes `CHANGELOG.md` with the bumped version, merges a release branch into `main`,
   and pushes the tag that starts the release pipeline.
 
 ## Development
