@@ -322,6 +322,28 @@ Of 100 initial states, 96 keep the lynx above one thousand and 4 drive them belo
 each share. The initial states sit in `rows` and their labels in `labels`. With `vectorized=True` all initial states run
 as the [members](glossary.md#member) of one simulation, which is faster for many small runs. A study would draw thousands of initial states.
 
+A state that is not a scalar, such as a vector or the states of the nodes of a network, is drawn one component at a
+time, so the initial states fill the whole box and not only its diagonal. Every row records one entry per component,
+named by an indexed path such as `elements.x[0]`. An indexed path also gives one component bounds of its own, and a
+component that no path names keeps the initial value of the system. Every experiment that takes dotted paths, a sweep
+included, takes indexed paths. Below, two tipping elements in a chain start with the first anywhere in its range and
+the second already tipped.
+
+```python continuation
+import networkx as nx
+from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
+
+chain = TippingCascadeNetworkSystem(graph=nx.path_graph(2))
+bounds = {'elements.x': (-2.0, 2.0), 'elements.x[1]': (0.5, 1.5)}
+first = basin_stability(chain, bounds, lambda run: 'any', n=3, until=1, random_state=0).rows[0]
+sorted(first), bool(0.5 <= first['elements.x[1]'] <= 1.5)
+```
+
+A range on the vector `elements.x` of two nodes gives the two entries `elements.x[0]` and `elements.x[1]`, and the
+indexed path keeps the second node within its own range. With `executor='process'`, the classifier must be defined at
+module level, since a lambda or a local function cannot be sent to another process, and `basin_stability` says so
+before any run. A classifier may return any hashable label, a string, a number, or a tuple.
+
 ## Orbit diagrams
 
 An [orbit diagram](glossary.md#orbit-diagram) shows the values a state visits after a transient, for every value of a parameter. A single value

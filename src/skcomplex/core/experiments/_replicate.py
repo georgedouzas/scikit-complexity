@@ -12,13 +12,13 @@ from sklearn.base import clone
 from ..components.elements import BaseElement, Element
 from ..components.interactions import BaseInteraction
 from ..engine._utils import declared_variables
-from ..engine.problems import DeclaredElement, GroupElement
+from ..engine.problems import BaseProblem, DeclaredElement, GroupElement
 from ..engine.runtime import TrajectoryResult
 from ..enums import VariableKind
 from ..errors import ValidationError
 from ..systems import System
-from ._runs import _check_source
-from ._utils import build_system
+from ._runs import _check_source, _find_layout, _gather_indexed
+from ._utils import build_system, get_problem
 from .types import SystemSource
 
 
@@ -109,6 +109,38 @@ def _get_member_parameters(interaction: BaseInteraction) -> set[str]:
     }
 
 
+def _check_member_shapes(problem: BaseProblem, values: Mapping[str, npt.ArrayLike], size: int) -> None:
+    """Raise an error for per-member values of the wrong shape.
+
+    The values of a path need one row per member of the shape of the path.
+
+    Args:
+        problem:
+            The compiled problem of the original system.
+
+        values:
+            The per-member values by dotted path without indices.
+
+        size:
+            The number of members.
+
+    Raises:
+        ValidationError:
+            The values of a state or a parameter do not have the shape `(size, *shape)` of its path.
+    """
+    for path, value in values.items():
+        layout = _find_layout(problem, path)
+        if layout is None:
+            continue
+        shape, needed = np.shape(value), (size, *layout.get_entry(path).shape)
+        if shape != needed:
+            error_msg = (
+                f'The values of {path} have shape {shape}, but {size} members of shape {needed[1:]} need shape '
+                f'{needed}. Name the components of a vector state by indexed paths, such as {path}[0].'
+            )
+            raise ValidationError(error_msg)
+
+
 def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.ArrayLike] | None = None) -> System:
     """Return a system whose single elements become elements of many members.
 
@@ -194,7 +226,8 @@ def _run_replicated(
             The system, or the factory of systems.
 
         values:
-            The per-member values by dotted path.
+            The per-member values by dotted path, where an indexed path such as `bob.x[1]` gives one component of the
+            values of its base path.
 
         until:
             The end time of the run, or `None` for the tuned end time of the system.
@@ -214,7 +247,8 @@ def _run_replicated(
 
     Raises:
         ValidationError:
-            The system has no tuned end time and none is given.
+            The system has no tuned end time and none is given, an indexed path names no component, or the values of a
+            path do not have one row per member of its shape.
     """
     system = build_system(_check_source(source), {})
     size = len(np.asarray(next(iter(values.values()))))
@@ -226,6 +260,9 @@ def _run_replicated(
     if not isinstance(original, System):
         error_msg = f'{type(system).__name__} prepares no System, so it does not replicate.'
         raise ValidationError(error_msg)
-    replicated = _replicate_prepared(original, size, values)
+    problem = get_problem(original)
+    columns = _gather_indexed(problem, values, size=size)
+    _check_member_shapes(problem, columns, size)
+    replicated = _replicate_prepared(original, size, columns)
     trajectory = replicated.set_params(random_state=random_state).prepare().simulate(end, dt=step)
     return trajectory, original

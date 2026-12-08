@@ -26,6 +26,7 @@ from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
+from ...general.dynamics import RelaxationInteraction
 from ..common.networks import NodeRankElement, PagerankInteraction
 
 TIMES = ('continuous', 'discrete')
@@ -1136,6 +1137,121 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         particles = WeakeningParticleElement('particles', n_members=self.n_particles, space=ContinuousSpace(n_dim=1))
         restoring = WeakeningForceInteraction('restoring', target='particles', k=self.k, ell=self.ell, D=self.D)
         return System(self.label, elements=[particles], interactions=[restoring])
+
+
+class OrnsteinUhlenbeckSystem(BaseSystem):
+    """Brownian particles pulled back to a mean, sampled exactly at the time between frames.
+
+    The particles follow the Ornstein-Uhlenbeck process `dx = -k (x - mu) dt + √(2D) dW`, each on its own, from `mu`.
+    Over a time `h` the process moves exactly to a Gaussian of mean `mu + a (x - mu)` and variance `D (1 - a²) / k`,
+    with `a = e^(-k h)`, so the default solver, `ExactLinearSDESolver`, draws every frame from this law and the time
+    between frames is the sampling step and nothing else. The variance settles at `D / k`, and the autocorrelation of
+    a particle decays as `e^(-k |t|)`. The system has the positions `particles.x`.
+
+    Args:
+        n_particles:
+            The number of independent particles, all started at `mu`.
+
+        k:
+            The rate at which a particle returns to the mean.
+
+        mu:
+            The mean the particles return to.
+
+        D:
+            The diffusion coefficient.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, which is the sampling step of the exact solver.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        solver:
+            The solver of the problem: `'exact_linear_sde'`, the default, for exact samples, `'auto'` for the one the
+            system chooses, the name of another solver, such as `'sde'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Uhlenbeck and Ornstein 1930
+        - Gillespie 1996
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
+        >>> system = OrnsteinUhlenbeckSystem(n_particles=2000, random_state=2, until=50, dt=5).prepare()
+        >>> round(float(system.simulate().get_values('particles.x')[-1].var()), 2)
+        0.25
+    """
+
+    _topics = ('random walk', 'sde', 'mean reversion')
+
+    def __init__(
+        self,
+        *,
+        n_particles: int = 200,
+        k: float = 1.0,
+        mu: float = 0.0,
+        D: float = 0.25,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = 'exact_linear_sde',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_particles = n_particles
+        self.k = k
+        self.mu = mu
+        self.D = D
+
+    def _build_system(self) -> System:
+        """Return the system of the particles and the relaxation that pulls them to the mean with noise."""
+        particles = Element('particles', values={'x': self.mu}, n_members=self.n_particles)
+        relaxation = RelaxationInteraction(
+            'relaxation',
+            target='particles',
+            goal=self.mu,
+            time=1 / self.k,
+            noise=float(np.sqrt(2 * self.D)),
+        )
+        return System(self.label, elements=[particles], interactions=[relaxation])
 
 
 class AgeingRandomWalkSystem(BaseSystem):

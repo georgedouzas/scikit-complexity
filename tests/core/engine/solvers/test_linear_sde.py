@@ -1,0 +1,143 @@
+"""Test the solver that samples linear stochastic differential equations exactly."""
+
+import numpy as np
+import pytest
+import scipy.linalg
+from sage.all__sagemath_symbolics import sin
+
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import EventLaw, NoiseLaw, RateLaw
+from skcomplex.core.engine.solvers import ExactLinearSDESolver, SDESolver
+from skcomplex.core.errors import SolverError, TagError
+from skcomplex.core.systems import System
+from skcomplex.systems.mathematics.stochastic_processes import WeakeningOrnsteinUhlenbeckSystem
+
+ROTATION = np.array([[-1.0, -2.0], [2.0, -1.0]])
+
+
+def _system(laws, solver=None, n_members=None, **values):
+    """Return one element `o` of values whose interaction `laws` sets the laws, with the exact solver."""
+    interaction = Interaction('laws', roles={'target': 'o'}, laws=laws)
+    return System(
+        elements=[Element('o', values=values, n_members=n_members)],
+        interactions=[interaction],
+        solver=ExactLinearSDESolver() if solver is None else solver,
+    )
+
+
+def _ornstein_uhlenbeck(s):
+    """Return the Ornstein-Uhlenbeck process `dx = -x dt + sqrt(0.5) dW`."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, float(np.sqrt(0.5)))]
+
+
+def _rotation(s):
+    """Return the rotating linear flow `dx/dt = A x` without noise."""
+    x, y = s.target.x, s.target.y
+    return [
+        RateLaw(x.diff(s.t), ROTATION[0, 0] * x + ROTATION[0, 1] * y),
+        RateLaw(y.diff(s.t), ROTATION[1, 0] * x + ROTATION[1, 1] * y),
+    ]
+
+
+def _shared(s):
+    """Return two states that relax at rate 1 and share one unit noise."""
+    x, y = s.target.x, s.target.y
+    return [
+        RateLaw(x.diff(s.t), -x),
+        RateLaw(y.diff(s.t), -y),
+        NoiseLaw(x, 1.0, process='common'),
+        NoiseLaw(y, 1.0, process='common'),
+    ]
+
+
+def _forced(s):
+    """Return a rate that depends on time, `-x + sin(t)`, with noise."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t), -x + sin(s.t)), NoiseLaw(x, 0.5)]
+
+
+def _multiplicative(s):
+    """Return the rate `-x` with the noise amplitude `0.3 x`."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 0.3 * x)]
+
+
+def _clock(s):
+    """Return a rate with an event."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 0.5), EventLaw(x - 3.0)]
+
+
+def _lag_one(series):
+    """Return the lag-1 autocorrelation of a series."""
+    centred = series - series.mean()
+    return float(np.dot(centred[:-1], centred[1:]) / np.dot(centred, centred))
+
+
+def test_validation_rejects_an_event_law():
+    """Test that validation of a system with an event law under the exact solver reports an error."""
+    with pytest.raises(TagError, match='ExactLinearSDESolver'):
+        _system(_clock, x=0.0).prepare()
+
+
+def test_a_nonlinear_drift_is_refused():
+    """Test that the weakening restoring force is refused, naming the state and suggesting SDESolver."""
+    system = WeakeningOrnsteinUhlenbeckSystem(n_particles=5, solver=ExactLinearSDESolver(), until=1, dt=1)
+    with pytest.raises(SolverError, match=r'particles\.x.*SDESolver'):
+        system.set_params(random_state=0).prepare().simulate()
+
+
+def test_a_rate_that_depends_on_time_is_refused():
+    """Test that the rate `-x + sin(t)` is refused, naming the state."""
+    with pytest.raises(SolverError, match=r'o\.x.*SDESolver'):
+        _system(_forced, x=0.0).prepare().simulate(until=1, dt=1)
+
+
+def test_a_noise_amplitude_that_depends_on_the_state_is_refused():
+    """Test that the noise amplitude `0.3 x` is refused, naming the state."""
+    with pytest.raises(SolverError, match=r'noise amplitude of o\.x'):
+        _system(_multiplicative, x=1.0).prepare().simulate(until=1, dt=1)
+
+
+def test_a_linear_flow_matches_its_matrix_exponential():
+    """Test that every frame of the rotating flow equals the exponential of 0.7 A applied to the previous frame."""
+    trajectory = _system(_rotation, x=1.0, y=0.5).prepare().simulate(until=3.5, dt=0.7)
+    frames = np.column_stack([trajectory.get_values('o.x'), trajectory.get_values('o.y')])
+    propagator = scipy.linalg.expm(0.7 * ROTATION)
+    np.testing.assert_allclose(frames[1:], frames[:-1] @ propagator.T, rtol=0, atol=1e-12)
+
+
+def test_the_variance_after_one_coarse_frame_is_exact():
+    """Test that 20000 members started at 0 have the exact variance after one frame of length 1."""
+    system = _system(_ornstein_uhlenbeck, n_members=20000, x=0.0).set_params(random_state=0)
+    values = system.prepare().simulate(until=1, dt=1).get_values('o.x')
+    assert float(np.var(values[-1])) == pytest.approx(0.25 * (1 - np.exp(-2)), rel=0.03)
+
+
+def test_a_stationary_series_has_the_exact_autocorrelation():
+    """Test that the lag-1 autocorrelation of a coarse series is e^-1, while Euler-Maruyama at the same step gives 0."""
+    exact = _system(_ornstein_uhlenbeck, x=0.0).set_params(random_state=0)
+    series = exact.prepare().simulate(until=20000, dt=1).get_values('o.x')[100:]
+    assert _lag_one(series) == pytest.approx(np.exp(-1), abs=0.02)
+    numerical = _system(_ornstein_uhlenbeck, SDESolver(dt=1.0), x=0.0).set_params(random_state=0)
+    series = numerical.prepare().simulate(until=20000, dt=1).get_values('o.x')[100:]
+    assert _lag_one(series) == pytest.approx(0.0, abs=0.02)
+
+
+def test_runs_with_the_same_seed_are_equal():
+    """Test that two runs of a linear SDE with random state 0 are equal."""
+    first = _system(_ornstein_uhlenbeck, n_members=5, x=0.0).set_params(random_state=0)
+    second = _system(_ornstein_uhlenbeck, n_members=5, x=0.0).set_params(random_state=0)
+    np.testing.assert_array_equal(
+        first.prepare().simulate(until=5, dt=1).get_values('o.x'),
+        second.prepare().simulate(until=5, dt=1).get_values('o.x'),
+    )
+
+
+def test_shared_noise_enters_the_covariance():
+    """Test that two states driven by one shared process keep their initial difference times e^-t."""
+    trajectory = _system(_shared, x=1.0, y=-1.0).set_params(random_state=0).prepare().simulate(until=4, dt=0.5)
+    difference = trajectory.get_values('o.x') - trajectory.get_values('o.y')
+    np.testing.assert_allclose(difference, 2.0 * np.exp(-trajectory.times), rtol=0, atol=1e-12)

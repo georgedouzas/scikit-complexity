@@ -13,6 +13,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.errors import ExperimentError, ValidationError
 from skcomplex.core.experiments import calibrate, ensemble, orbit_diagram, sweep
+from skcomplex.core.experiments._runs import _parse_index
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
@@ -208,3 +209,18 @@ def test_runs_of_one_structure_compile_once_per_call(monkeypatch):
     assert len(calls) == 3
     sweep(SIRSystem(), [{'beta': 0.2}, {'beta': 0.4}, {'beta': 0.2}], until=5)
     assert len(calls) == 5
+
+
+@pytest.mark.parametrize(
+    ('path', 'parsed'),
+    [('bob.x[1]', ('bob.x', (1,))), ('grid.u[2, 3]', ('grid.u', (2, 3))), ('bob.x', ('bob.x', None))],
+)
+def test_indexed_paths_split_into_base_path_and_index(path, parsed):
+    """Test that an indexed path splits into its base path and the tuple of its indices."""
+    assert _parse_index(path) == parsed
+
+
+def test_an_index_that_is_not_an_integer_is_rejected():
+    """Test that an index that is not an integer raises an error naming the path."""
+    with pytest.raises(ValidationError, match=r'bob\.x\[a\]'):
+        _parse_index('bob.x[a]')
