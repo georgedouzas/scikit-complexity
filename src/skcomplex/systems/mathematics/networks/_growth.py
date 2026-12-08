@@ -797,6 +797,10 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return popularity-similarity growth, scale-free and clustered, by hyperbolic distance.
 
+        Returns:
+            system:
+                The system of the popularity-similarity growth.
+
         Raises:
             ValidationError:
                 The exponent is not above 2, or the temperature is not between 0 and 1.

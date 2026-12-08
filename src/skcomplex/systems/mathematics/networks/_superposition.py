@@ -209,6 +209,10 @@ class NetworkSuperpositionSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the nodes of the union of the subgraphs.
 
+        Returns:
+            system:
+                The system of the nodes of the union of the subgraphs.
+
         Raises:
             ValidationError:
                 The bounds of the linking probabilities are not `0 < low <= high <= 1`.

@@ -312,9 +312,6 @@ class FrictionOscillatorSystem(BaseSystem):
         m:
             The mass.
 
-        m:
-            The mass.
-
         k:
             The stiffness of the spring.
 

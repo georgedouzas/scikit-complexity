@@ -442,6 +442,13 @@ class IsingSystem(systems.BaseSystem):
     def _check_shape(owner: str, shape: object) -> None:
         """Raise an error for a shape that is not a positive side or a sequence of positive sides.
 
+        Args:
+            owner:
+                The name of the system, named in the message.
+
+            shape:
+                The shape of the lattice.
+
         Raises:
             ValidationError:
                 The shape is invalid, named in the message.
@@ -454,6 +461,19 @@ class IsingSystem(systems.BaseSystem):
     @staticmethod
     def _check_choice(owner: str, name: str, value: object, choices: Sequence[str]) -> None:
         """Raise an error for a string option that is none of its choices.
+
+        Args:
+            owner:
+                The name of the system, named in the message.
+
+            name:
+                The name of the option.
+
+            value:
+                The value of the option.
+
+            choices:
+                The values the option takes.
 
         Raises:
             ValidationError:

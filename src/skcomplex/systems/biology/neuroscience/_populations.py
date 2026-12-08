@@ -109,6 +109,12 @@ class SaturatingGrowthInteraction(Interaction):
         target:
             The path of the unit.
 
+        I:
+            The input of the unit.
+
+        tau:
+            The time constant of the growth.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import SaturatingGrowthInteraction
         >>> SaturatingGrowthInteraction('growth', target='unit', I=1.2).I

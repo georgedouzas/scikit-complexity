@@ -342,6 +342,26 @@ class BaseSystem(BaseComponent[None]):
     ) -> BaseSolver | BaseBackend | None:
         """Return the solver or the backend given as an object or a name, or `None`.
 
+        Args:
+            name:
+                The setting, `'solver'` or `'backend'`, named in the message.
+
+            value:
+                The solver or the backend, an object, a name, or another value.
+
+            params:
+                The arguments of the class that the name gives, or `None` for none.
+
+            named:
+                The class of every name.
+
+            kind:
+                The base class of the setting.
+
+        Returns:
+            setting:
+                The solver or the backend, or `None` for a value that is neither an object of the kind nor a name.
+
         Raises:
             ValidationError:
                 The arguments do not fit the class that the name gives, named in the message.
@@ -499,6 +519,17 @@ class BaseSystem(BaseComponent[None]):
         An explicit binding wins. Otherwise the variable binds to the system variable of its name, and its role follows
         the kind of that variable and whether the data run over time.
 
+        Args:
+            name:
+                The name of the data variable.
+
+            variable:
+                The values of the data variable.
+
+        Returns:
+            binding:
+                The name of the system variable and the role of the data variable.
+
         Raises:
             ValidationError:
                 The data variable names no variable of the system, or a binding names an unknown system variable,
@@ -617,6 +648,10 @@ class BaseSystem(BaseComponent[None]):
     def _get_history_times(self) -> npt.NDArray[np.float64]:
         """Return the times of the drive and compare data after the start time.
 
+        Returns:
+            times:
+                The finite times of the drive and compare data after the start time, in increasing order.
+
         Raises:
             ValidationError:
                 The data of `prepare` hold no series over time to learn from.
@@ -634,6 +669,11 @@ class BaseSystem(BaseComponent[None]):
 
     def _get_nudged(self) -> tuple[BaseSystem, dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]]:
         """Return the system that pulls compared states toward data, with its drive.
+
+        Returns:
+            nudged:
+                The system with a nudging interaction per compared state, and the `(times, values)` that drive it by
+                name.
 
         Raises:
             ValidationError:
@@ -737,6 +777,14 @@ class BaseSystem(BaseComponent[None]):
     def _get_horizon(self, horizon: Horizon | None) -> Horizon:
         """Return the horizon of a run, the given one or the tuned one.
 
+        Args:
+            horizon:
+                The horizon of the call, or `None` for the tuned horizon `_horizon` of the class.
+
+        Returns:
+            horizon:
+                The given horizon, else the tuned one, else the start time of a static system.
+
         Raises:
             ValidationError:
                 The call gives no horizon, the class tunes none, and the system is not static.
@@ -774,6 +822,15 @@ class BaseSystem(BaseComponent[None]):
         data: Data | None,
     ) -> dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]:
         """Return the drive data of a run, from `prepare` and `simulate`.
+
+        Args:
+            data:
+                The drivers over the horizon given to `simulate`, or `None` for none.
+
+        Returns:
+            drive:
+                The `(times, values)` that drive the run by name, the data of `simulate` taking over from their first
+                time on.
 
         Raises:
             ValidationError:

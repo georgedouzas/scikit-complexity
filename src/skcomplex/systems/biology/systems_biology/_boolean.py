@@ -426,6 +426,10 @@ class RandomBooleanNetworkSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of a Kauffman random Boolean network.
 
+        Returns:
+            system:
+                The system of the random Boolean network.
+
         Raises:
             ValidationError:
                 `k` is not between 1 and the number of nodes.

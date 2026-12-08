@@ -693,6 +693,20 @@ class LatticeProblemPass(BasePass):
         A parameter per member of the interaction, such as the potential of every state of a master equation, is read
         on the lattice of the target, so the rule receives its value at every neighbour as it does for a state.
 
+        Args:
+            context:
+                The lattice states and symbols of its component.
+
+            item:
+                The symbol the rule reads.
+
+            target:
+                The lattice state of the target of the rule.
+
+        Returns:
+            state:
+                The lattice state of the symbol.
+
         Raises:
             ValidationError:
                 The symbol is neither a state of a lattice group nor a parameter with one value per member of the

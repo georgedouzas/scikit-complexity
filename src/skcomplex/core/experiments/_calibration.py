@@ -184,11 +184,11 @@ class _CalibrationObjective:
         series:
             The observed `(times, values)` by path, those the data compare.
 
-        data:
-            The data every candidate is prepared with, which drive it and give its start values, or `None` for none.
-
         priors:
             The prior of every parameter, a frozen SciPy distribution.
+
+        data:
+            The data every candidate is prepared with, which drive it and give its start values, or `None` for none.
 
         seeds:
             The seeds of the runs averaged per evaluation, fixed so the loss is smooth in the parameters.
@@ -566,6 +566,21 @@ def _get_observations(
 
     A trajectory recorded for the loss `'events'` gives its scalar states at its frames. Other data bind to the system
     as `prepare` binds them, and the variables they compare are the observed series.
+
+    Args:
+        source:
+            The system or the factory of systems.
+
+        data:
+            The observed data, or the trajectory recorded for the loss `'events'`.
+
+        loss:
+            The loss of the calibration.
+
+    Returns:
+        observations:
+            The observed `(times, values)` by path, and the data every candidate is prepared with, or `None` for a
+            recorded trajectory.
 
     Raises:
         ValidationError:

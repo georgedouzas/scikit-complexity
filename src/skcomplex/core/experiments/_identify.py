@@ -341,6 +341,23 @@ def _get_runs(data: Data | Sequence[Data]) -> list[TrajectoryResult | xr.Dataset
 def _get_step(times: Array, labels: list[str], index: int, method: str) -> float:
     """Return the even spacing of the times of a run.
 
+    Args:
+        times:
+            The times of the samples of the run.
+
+        labels:
+            The labels of the values of the run, named in the error.
+
+        index:
+            The position of the run among the runs, named in the error.
+
+        method:
+            The method of the identification, named in the error.
+
+    Returns:
+        step:
+            The time between two samples of the run.
+
     Raises:
         ValidationError:
             The run has fewer than two samples or uneven times, named with the method.
@@ -365,6 +382,24 @@ def _read_run(
     """Return the values of a run, their labels, and the time between samples.
 
     A vector variable gives one column per component, labelled `name[i]`.
+
+    Args:
+        run:
+            The run, a trajectory or a dataset.
+
+        variables:
+            The variables of the run, or `None` for every scalar state of a trajectory and every variable of a
+            dataset.
+
+        index:
+            The position of the run among the runs, named in the errors.
+
+        method:
+            The method of the identification, named in the errors.
+
+    Returns:
+        read:
+            The values of the run, one column per label, their labels, and the time between samples.
 
     Raises:
         ValidationError:
@@ -404,6 +439,21 @@ def _read_series(
     method: str,
 ) -> tuple[list[Array], list[str], float]:
     """Return the values of every run, their labels, and the step.
+
+    Args:
+        runs:
+            The runs, each a trajectory or a dataset.
+
+        variables:
+            The variables of every run, or `None` for every scalar state of a trajectory and every variable of a
+            dataset.
+
+        method:
+            The method of the identification, named in the errors.
+
+    Returns:
+        read:
+            The values of every run, their labels, and the time between samples.
 
     Raises:
         ValidationError:
@@ -741,6 +791,29 @@ def _identify_reservoir(
     random_state: int,
 ) -> tuple[dict[str, Any], Array, Array]:
     """Return the result of a reservoir, and its held-out changes and predictions.
+
+    Args:
+        series:
+            The values of every run, one column per label.
+
+        labels:
+            The labels of the columns of the values.
+
+        validation:
+            The share of the samples of every run held out at its end.
+
+        label:
+            The label of the identified system.
+
+        settings:
+            The settings of the reservoir, such as its kind, its size, and its warmup.
+
+        random_state:
+            The seed of the random weights of an echo state network.
+
+    Returns:
+        identified:
+            The result of the reservoir by name, the held-out changes of the values, and their predictions.
 
     Raises:
         ValidationError:

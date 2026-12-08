@@ -162,6 +162,17 @@ class ScopesPass(BasePass):
         `s.edge.a` of a group on the edges, such as the weight of every link of a network or the capacity of every
         line of a power grid.
 
+        Args:
+            block:
+                The block of the interaction.
+
+            elements:
+                The block of every element, by its path.
+
+        Returns:
+            elements:
+                The block of every element, by its path, with the parameters per member on the groups of the roles.
+
         Raises:
             LabelError:
                 The group holds a value named like a parameter per member of the interaction.

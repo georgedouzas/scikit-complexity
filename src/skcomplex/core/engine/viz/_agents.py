@@ -104,6 +104,10 @@ class AgentsVisual(BaseVisual):
         What earlier runs left is the styled series and the color range. It then raises an error for a value to color
         by that is neither a state of the agents nor a parameter.
 
+        Args:
+            context:
+                The compiled problem.
+
         Raises:
             ValidationError:
                 The value to color by names neither a state of the agents nor a parameter of the problem.
@@ -115,6 +119,10 @@ class AgentsVisual(BaseVisual):
 
     def _check_color_by(self, problem: BaseProblem | None) -> None:
         """Raise an error for a value to color by that is no state nor parameter.
+
+        Args:
+            problem:
+                The compiled problem, or `None` for none.
 
         Raises:
             ValidationError:
@@ -137,6 +145,17 @@ class AgentsVisual(BaseVisual):
 
         A state gives the value of the agent. A parameter per member gives the value at the place of the agent among
         the members its group starts with, and a parameter of one value gives it to every agent.
+
+        Args:
+            snapshot:
+                The agents of the frame.
+
+            frame:
+                The frame.
+
+        Returns:
+            values:
+                The value of every agent that colors it.
 
         Raises:
             ValidationError:

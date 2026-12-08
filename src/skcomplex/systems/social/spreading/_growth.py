@@ -73,11 +73,11 @@ class WritingInteraction(Interaction):
         target:
             The path of the group of words.
 
-        innovation:
-            The probability that the next word of the text is new.
-
         words_per_step:
             The number of words written per step.
+
+        innovation:
+            The probability that the next word of the text is new.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import WritingInteraction

@@ -71,11 +71,11 @@ class NagelSchreckenbergInteraction(Interaction):
         target:
             The cells of the road whose state `velocity` the rules update.
 
-        slowdown:
-            The probability of random braking.
-
         vmax:
             The largest velocity, in cells per step.
+
+        slowdown:
+            The probability of random braking.
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import NagelSchreckenbergInteraction
