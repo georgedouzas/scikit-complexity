@@ -15,7 +15,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
-from scipy.special import expit
+from scipy.special import expit, logsumexp
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -26,11 +26,17 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Indices, Observable, Role, check_random_state
+from ....core.types import AnyArray, Array, Indices, Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, EvolutionInteraction
 
 MAX_LANDSCAPE_BITS = 20
 ORGANISMS = 'organisms'
+MIN_PAYOFF_INDIVIDUALS = 2
+
+
+def _count_mutants(traits: AnyArray) -> float:
+    """Return the number of individuals of trait 1."""
+    return float(np.sum(np.asarray(traits) == 1))
 
 
 class ClimberView(AgentViewProtocol, Protocol):
@@ -369,6 +375,11 @@ class MoranStepInteraction(EvolutionInteraction):
     individual chosen uniformly at random, so the size of the population stays constant. It is the Moran replacement
     of `EvolutionInteraction` with proportional selection and steps of the trait.
 
+    With a payoff matrix `[[a, b], [c, d]]` the fitness depends on the count `i` of individuals of trait 1 among `N`.
+    An individual of trait 1 has the payoff `pi_A = (a (i - 1) + b (N - i)) / (N - 1)` and one of trait 0 the payoff
+    `pi_B = (c i + d (N - i - 1)) / (N - 1)`, and the fitness of either is `1 - w + w pi`. The fitness of every
+    individual is evaluated again after every birth and death.
+
     Args:
         label:
             The label of the interaction.
@@ -382,6 +393,13 @@ class MoranStepInteraction(EvolutionInteraction):
         mutation:
             The probability that an offspring mutates.
 
+        payoff:
+            The 2 by 2 payoff matrix, whose first row and column belong to trait 1 and second to trait 0, or `None`
+            for the fitness `(1 + advantage)^trait`.
+
+        w:
+            The intensity of selection of the payoff matrix.
+
         phase:
             The phase of the step the generation runs in, or `None` for the default phase.
 
@@ -389,6 +407,8 @@ class MoranStepInteraction(EvolutionInteraction):
         >>> from skcomplex.systems.biology.evolution import MoranStepInteraction
         >>> MoranStepInteraction('moran', target='population', advantage=0.1).replacement
         'moran'
+        >>> MoranStepInteraction('moran', target='population', payoff=((3, 0), (5, 1)), w=0.1).evaluation
+        'population'
     """
 
     def __init__(
@@ -398,6 +418,8 @@ class MoranStepInteraction(EvolutionInteraction):
         target: Role,
         advantage: float = 0.0,
         mutation: Annotated[float, RealSet.closed(0, 1)] = 0.0,
+        payoff: Sequence[Sequence[float]] | None = None,
+        w: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         phase: str | None = None,
     ) -> None:
         super().__init__(
@@ -409,12 +431,29 @@ class MoranStepInteraction(EvolutionInteraction):
             mutation=mutation,
             alphabet=None,
             change='step',
+            evaluation='offspring' if payoff is None else 'population',
             phase=phase,
         )
         self.advantage = advantage
+        self.payoff = payoff
+        self.w = w
+
+    @staticmethod
+    def _get_type_fitness(
+        payoff: Sequence[Sequence[float]],
+        w: float,
+        n_individuals: int,
+        mutants: Array,
+    ) -> tuple[Array, Array]:
+        """Return the fitness of an individual of trait 1 and of trait 0 at every count of individuals of trait 1."""
+        (a, b), (c, d) = np.asarray(payoff, dtype=float)
+        others = n_individuals - 1
+        mutant = (a * (mutants - 1) + b * (n_individuals - mutants)) / others
+        resident = (c * mutants + d * (others - mutants)) / others
+        return 1 - w + w * mutant, 1 - w + w * resident
 
     def _evaluate(self, strategies: Array, system: SystemViewProtocol) -> Array:
-        """Return the fitness `(1 + advantage)^trait` of every trait.
+        """Return the fitness `(1 + advantage)^trait`, or the fitness of the payoff matrix, of every trait.
 
         Args:
             strategies:
@@ -427,7 +466,16 @@ class MoranStepInteraction(EvolutionInteraction):
             fitness:
                 The fitness of every trait.
         """
-        return (1 + system.get_parameter('advantage')) ** np.ravel(strategies)
+        traits = np.ravel(strategies)
+        if self.payoff is None:
+            return (1 + system.get_parameter('advantage')) ** traits
+        mutant, resident = self._get_type_fitness(
+            self.payoff,
+            system.get_parameter('w'),
+            len(traits),
+            np.asarray(np.sum(traits == 1), dtype=float),
+        )
+        return np.where(traits == 1, mutant, resident)
 
 
 class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
@@ -586,6 +634,16 @@ class MoranProcessSystem(BaseSystem):
     selection`. With mutation the traits diffuse along the trait axis, in clusters rather than as a spreading Gaussian,
     which distinguishes evolutionary diffusion from a random walk. The system has the group `population`.
 
+    With a payoff matrix the fitness depends on the frequency of the types. The first row and column of the matrix
+    belong to the mutants, of trait 1, and the second to the residents, of trait 0. With `i` mutants among `N`
+    individuals a mutant has the payoff `pi_A = (a (i - 1) + b (N - i)) / (N - 1)` and a resident the payoff
+    `pi_B = (c i + d (N - i - 1)) / (N - 1)` of the matrix `[[a, b], [c, d]]`, and the fitness of either is
+    `1 - w + w pi`, evaluated again after every birth and death.
+
+    The observable `mutants` records the number of individuals of trait 1 at every frame, so a run without mutation
+    has fixed the mutant when it reaches `N` and lost it when it reaches 0. The method `get_fixation_probability`
+    returns the exact probability that the initial mutants fix.
+
     Args:
         n_individuals:
             The number of individuals.
@@ -598,6 +656,13 @@ class MoranProcessSystem(BaseSystem):
 
         mutation:
             The probability that an offspring's trait mutates by one unit.
+
+        payoff:
+            The 2 by 2 payoff matrix of the mutants and the residents, or `None` for the fitness
+            `(1 + selection)^trait`.
+
+        w:
+            The intensity of selection of the payoff matrix, in `[0, 1]`.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -631,8 +696,14 @@ class MoranProcessSystem(BaseSystem):
         backend_params:
             The arguments of the backend a name gives, or `None` for its defaults.
 
+    Raises:
+        ValidationError:
+            The payoff matrix is not 2 by 2, gives a negative fitness, or comes with a nonzero `selection` or
+            `mutation`, or `w` is outside `[0, 1]`, named in the message.
+
     References:
         - Moran 1958
+        - Nowak 2004
         - Nowak 2006
         - Jensen 2023
 
@@ -640,9 +711,13 @@ class MoranProcessSystem(BaseSystem):
         >>> from skcomplex.systems.biology.evolution import MoranProcessSystem
         >>> float(MoranProcessSystem(n_individuals=10, mutants=3).prepare().system_.elements[0].trait.sum())
         3.0
+        >>> dilemma = MoranProcessSystem(n_individuals=10, payoff=((3, 0), (5, 1)), w=0.1)
+        >>> round(dilemma.get_fixation_probability(), 5)
+        0.04315
     """
 
-    _topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation')
+    _topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation', 'evolutionary games')
+    _observables = (Observable('mutants', group='population', variable='trait', kind=_count_mutants),)
 
     def __init__(
         self,
@@ -651,11 +726,13 @@ class MoranProcessSystem(BaseSystem):
         mutants: int = 1,
         selection: float = 0.0,
         mutation: float = 0.0,
+        payoff: Sequence[Sequence[float]] | None = None,
+        w: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100,
         dt: float | None = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
@@ -678,25 +755,120 @@ class MoranProcessSystem(BaseSystem):
         self.mutants = mutants
         self.selection = selection
         self.mutation = mutation
+        self.payoff = payoff
+        self.w = w
+
+    def _check_payoff(self, payoff: Sequence[Sequence[float]]) -> None:
+        """Raise an error for a payoff matrix that is not 2 by 2, gives a negative fitness, or has other selection."""
+        try:
+            matrix = np.asarray(payoff, dtype=float)
+        except (TypeError, ValueError) as error:
+            error_msg = f'MoranProcessSystem {self.label!r}: the payoff {payoff!r} must be a 2 by 2 matrix of numbers.'
+            raise ValidationError(error_msg) from error
+        if matrix.shape != (2, 2) or not np.isfinite(matrix).all():
+            error_msg = f'MoranProcessSystem {self.label!r}: the payoff must be a 2 by 2 matrix, not {payoff!r}.'
+            raise ValidationError(error_msg)
+        if self.selection or self.mutation:
+            error_msg = (
+                f'MoranProcessSystem {self.label!r}: a payoff matrix needs a selection and a mutation of 0, not '
+                f'{self.selection!r} and {self.mutation!r}. Give the intensity of selection by `w`.'
+            )
+            raise ValidationError(error_msg)
+        if self.n_individuals < MIN_PAYOFF_INDIVIDUALS:
+            error_msg = (
+                f'MoranProcessSystem {self.label!r}: a payoff matrix needs n_individuals of at least '
+                f'{MIN_PAYOFF_INDIVIDUALS}, not {self.n_individuals!r}.'
+            )
+            raise ValidationError(error_msg)
+        counts = np.arange(self.n_individuals + 1, dtype=float)
+        mutant, resident = MoranStepInteraction._get_type_fitness(payoff, self.w, self.n_individuals, counts)
+        if (mutant[1:] < 0).any() or (resident[:-1] < 0).any():
+            error_msg = (
+                f'MoranProcessSystem {self.label!r}: the payoff {payoff!r} with w {self.w!r} gives a negative fitness '
+                '`1 - w + w pi`. Give a smaller w or larger payoffs.'
+            )
+            raise ValidationError(error_msg)
+
+    def _check(self) -> None:
+        """Raise an error for an invalid payoff matrix or intensity of selection.
+
+        Raises:
+            ValidationError:
+                The payoff matrix is not 2 by 2, gives a negative fitness, or comes with a nonzero `selection` or
+                `mutation`, or `w` is outside `[0, 1]`, named in the message.
+        """
+        super()._check()
+        if not 0 <= self.w <= 1:
+            error_msg = f'MoranProcessSystem {self.label!r}: w is {self.w!r}. Give an intensity of selection in [0, 1].'
+            raise ValidationError(error_msg)
+        if self.payoff is not None:
+            self._check_payoff(self.payoff)
+
+    def _get_fitness_ratios(self) -> Array:
+        """Return the ratio of the fitness of a resident to that of a mutant at 1 to `N - 1` mutants."""
+        if self.payoff is None:
+            return np.full(self.n_individuals - 1, 1 / (1 + self.selection))
+        counts = np.arange(1, self.n_individuals, dtype=float)
+        mutant, resident = MoranStepInteraction._get_type_fitness(self.payoff, self.w, self.n_individuals, counts)
+        with np.errstate(divide='ignore'):
+            return np.asarray(resident / mutant, dtype=float)
 
     def _build_system(self) -> System:
         """Return the system of the Moran process."""
         traits = np.zeros(self.n_individuals)
         traits[: self.mutants] = 1.0
+        interaction = MoranStepInteraction(
+            'moran',
+            target='population',
+            advantage=self.selection,
+            mutation=self.mutation,
+            payoff=self.payoff,
+            w=self.w,
+        )
+        fitness = (1 + self.selection) ** traits
+        if self.payoff is not None:
+            mutant, resident = MoranStepInteraction._get_type_fitness(
+                self.payoff,
+                self.w,
+                self.n_individuals,
+                np.asarray(_count_mutants(traits)),
+            )
+            fitness = np.where(traits == 1, mutant, resident)
         return System(
             self.label,
-            elements=[
-                IndividualElement(
-                    'population',
-                    trait=traits,
-                    fitness=(1 + self.selection) ** traits,
-                    n_members=self.n_individuals,
-                ),
-            ],
-            interactions=[
-                MoranStepInteraction('moran', target='population', advantage=self.selection, mutation=self.mutation),
-            ],
+            elements=[IndividualElement('population', trait=traits, fitness=fitness, n_members=self.n_individuals)],
+            interactions=[interaction],
         )
+
+    def get_fixation_probability(self) -> float:
+        """Return the exact probability that the initial mutants fix.
+
+        With the ratio `g_j / f_j` of the fitness of a resident to that of a mutant at `j` mutants, it is
+        `(1 + sum_{k<m} prod_{j<=k} g_j / f_j) / (1 + sum_{k<N} prod_{j<=k} g_j / f_j)` for `m` initial mutants.
+
+        Returns:
+            probability:
+                The probability that the mutants fix.
+
+        Raises:
+            ValidationError:
+                The system has a nonzero mutation, so no trait fixes, or an invalid argument, named in the message.
+
+        Examples:
+            >>> from skcomplex.systems.biology.evolution import MoranProcessSystem
+            >>> round(MoranProcessSystem(n_individuals=10, mutants=2).get_fixation_probability(), 6)
+            0.2
+        """
+        self._check()
+        if self.mutation:
+            error_msg = (
+                f'MoranProcessSystem {self.label!r}: the mutation is {self.mutation!r}, so no trait fixes. Give a '
+                'mutation of 0 for a fixation probability.'
+            )
+            raise ValidationError(error_msg)
+        with np.errstate(divide='ignore'):
+            products = np.concatenate([[0.0], np.cumsum(np.log(self._get_fitness_ratios()))])
+        return float(np.exp(logsumexp(products[: self.mutants]) - logsumexp(products)))
 
 
 class TangledNatureSystem(BaseSystem):

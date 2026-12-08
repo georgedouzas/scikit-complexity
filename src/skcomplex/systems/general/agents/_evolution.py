@@ -21,6 +21,7 @@ SELECTIONS = ('tournament', 'roulette', 'proportional', 'rank')
 REPLACEMENTS = ('generational', 'moran', 'death-birth', 'truncation', 'best-mutant')
 CHANGES = ('other', 'any', 'one', 'step', 'new')
 PARENTS = ('survivors', 'all')
+EVALUATIONS = ('offspring', 'population')
 MIN_ALPHABET = 2
 HALF = 0.5
 
@@ -41,7 +42,9 @@ class EvolutionInteraction(Interaction):
 
     Each gene of an offspring mutates with probability `mutation` by the rule `change`, or a function
     `mutation(strategy, random_state)` returns the mutated copy. The fitness is a state of the members, or the function
-    `evaluate(strategies, system)`, which the replacement writes into the fitness state.
+    `evaluate(strategies, system)`, which the replacement writes into the fitness state. The Moran replacement evaluates
+    the offspring of every event when `evaluation` is `'offspring'`, and the whole population after every event when it
+    is `'population'`, so a fitness that depends on the composition of the population stays current.
 
     Unlike `ImitationInteraction`, by which members copy neighbours, it replaces strategies by the offspring of the
     fittest across the group. Choose it when strategies evolve by selection, crossover, and mutation.
@@ -110,6 +113,9 @@ class EvolutionInteraction(Interaction):
             The function `evaluate(strategies, system)` that returns the fitness of every row of strategies, or `None`
             to read the fitness state.
 
+        evaluation:
+            The members the Moran replacement evaluates after every birth and death, `'offspring'` or `'population'`.
+
         reset:
             The values of states that every replaced member takes, or `None` for no reset.
 
@@ -169,6 +175,7 @@ class EvolutionInteraction(Interaction):
         fraction: Annotated[float, RealSet.closed(0, 1)] = 0.1,
         period: int = 1,
         evaluate: Callable[[Array, SystemViewProtocol], Array] | None = None,
+        evaluation: str = 'offspring',
         reset: Mapping[str, float] | None = None,
         phase: str | None = None,
         params: Mapping[str, object] | None = None,
@@ -192,6 +199,7 @@ class EvolutionInteraction(Interaction):
         self.fraction = fraction
         self.period = period
         self.evaluate = evaluate
+        self.evaluation = evaluation
         self.reset = reset
         self.phase = phase
 
@@ -242,6 +250,7 @@ class EvolutionInteraction(Interaction):
         for name, value, variants in (
             ('change', self.change, CHANGES),
             ('parents', self.parents, PARENTS),
+            ('evaluation', self.evaluation, EVALUATIONS),
         ):
             self._check_variant(name, value, variants)
         if (isinstance(self.strategy, str) and not self.strategy) or not isinstance(self.strategy, str | Sequence):
@@ -407,6 +416,26 @@ class EvolutionInteraction(Interaction):
             children[: len(best)] = flat[best]
         return children
 
+    def _get_moran_fitness(
+        self,
+        strategies: Array,
+        fitness: Array,
+        dying: int,
+        genes: tuple[int, ...],
+        system: SystemViewProtocol,
+    ) -> Array:
+        """Return the fitness after an offspring takes the place of the dying member.
+
+        It evaluates the offspring alone, or the whole population by `evaluation`.
+        """
+        if self.evaluation == 'population':
+            evaluated = self._evaluate_rows(strategies, genes, system)
+            return fitness if evaluated is None else evaluated
+        evaluated = self._evaluate_rows(strategies[dying : dying + 1], genes, system)
+        if evaluated is not None:
+            fitness[dying] = evaluated[0]
+        return fitness
+
     def _breed_moran(
         self,
         flat: Array,
@@ -424,9 +453,8 @@ class EvolutionInteraction(Interaction):
             parent = int(self._select(fitness, 1, rng)[0])
             dying = int(rng.integers(len(strategies)))
             child = self._mutate(strategies[parent : parent + 1], probability, rng, strategies)
-            evaluated = self._evaluate_rows(child, genes, system)
-            strategies[dying] = child[0]
-            fitness[dying] = fitness[parent] if evaluated is None else evaluated[0]
+            strategies[dying], fitness[dying] = child[0], fitness[parent]
+            fitness = self._get_moran_fitness(strategies, fitness, dying, genes, system)
         return strategies, fitness
 
     def _breed_death_birth(
