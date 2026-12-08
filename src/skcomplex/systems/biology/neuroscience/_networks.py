@@ -644,14 +644,14 @@ class LegionSystem(BaseSystem):
         W:
             The total excitatory weight into a stimulated site, shared among its stimulated neighbours.
 
+        W_z:
+            The strength of the global inhibition.
+
         I_stimulated:
             The external input of a stimulated oscillator.
 
         I_unstimulated:
             The external input of an unstimulated oscillator.
-
-        W_z:
-            The strength of the global inhibition.
 
         label:
             The label of the system, which names it when it is nested in another one.

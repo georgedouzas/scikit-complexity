@@ -595,6 +595,10 @@ class NetworkAttackSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the network and the removal of its nodes.
 
+        Returns:
+            system:
+                The system of the network and the removal of its nodes.
+
         Raises:
             ValidationError:
                 The kept probabilities lack a degree of the graph, or one that a function gives is no probability.

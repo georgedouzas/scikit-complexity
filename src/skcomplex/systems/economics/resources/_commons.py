@@ -221,6 +221,9 @@ class RegrassingInteraction(Interaction):
         target:
             The pastures whose grass grows.
 
+        phase:
+            The phase the grass grows in, or `None` for the default phase.
+
         regrowth:
             The logistic growth rate of the grass.
 
@@ -229,9 +232,6 @@ class RegrassingInteraction(Interaction):
 
         capacity:
             The most grass every pasture holds.
-
-        phase:
-            The phase the grass grows in, or `None` for the default phase.
 
     Examples:
         >>> from skcomplex.systems.economics.resources import RegrassingInteraction

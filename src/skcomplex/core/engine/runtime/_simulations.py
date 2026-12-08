@@ -250,6 +250,20 @@ class Simulation(BaseConfig[None, float]):
         A number is the end time at the default spacing of the form, and an array gives the frame times, which a
         discrete, learning, or rewriting form takes only at whole steps from the start time.
 
+        Args:
+            problem:
+                The compiled problem, whose form sets the default spacing.
+
+            horizon:
+                The horizon, an end time or an array of frame times.
+
+            origin:
+                The time after which the frames lie.
+
+        Returns:
+            times:
+                The frame times after `origin`, in increasing order.
+
         Raises:
             ValidationError:
                 The horizon is no number or array of numbers, or a frame time of a stepwise form is not a whole step,

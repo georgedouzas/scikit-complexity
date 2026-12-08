@@ -311,6 +311,13 @@ class EdwardsAndersonSystem(systems.BaseSystem):
     def _check_shape(owner: str, shape: object) -> None:
         """Raise an error for a shape that is not a positive side or two positive sides.
 
+        Args:
+            owner:
+                The name of the system, named in the message.
+
+            shape:
+                The shape of the lattice.
+
         Raises:
             ValidationError:
                 The shape is invalid, named in the message.

@@ -285,6 +285,10 @@ class BakSneppenSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the Bak-Sneppen system.
 
+        Returns:
+            system:
+                The Bak-Sneppen system.
+
         Raises:
             ValidationError:
                 The neighbours are neither `'fixed'` nor `'random'`.

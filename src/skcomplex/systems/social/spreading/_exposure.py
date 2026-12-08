@@ -77,14 +77,14 @@ class ExposureInteraction(Interaction):
         target:
             The path of the participants on the network.
 
-        recovery:
-            The probability that an infected participant recovers in a step.
-
         rate:
             The dose of an environment whose other members are all infected.
 
         exponent:
             The exponent of the infection kernel, sublinear below 1 and supralinear above.
+
+        recovery:
+            The probability that an infected participant recovers in a step.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import ExposureInteraction

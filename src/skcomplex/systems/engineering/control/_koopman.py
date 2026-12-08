@@ -558,6 +558,10 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the controller and the plant built from the model parameters.
 
+        Returns:
+            system:
+                The system of the controller and the plant.
+
         Raises:
             ValidationError:
                 The plant is unknown.

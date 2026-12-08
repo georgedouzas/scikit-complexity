@@ -811,6 +811,10 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the epidemic on the network.
 
+        Returns:
+            system:
+                The system of the epidemic on the network.
+
         Raises:
             ValidationError:
                 The compartments are unknown.

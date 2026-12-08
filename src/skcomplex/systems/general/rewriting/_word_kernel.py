@@ -148,6 +148,10 @@ class WordKernel(BaseKernel):
 
         They are checked, with the probabilities of stochastic productions.
 
+        Args:
+            values:
+                The initial parameter values of the run.
+
         Raises:
             RewritingError:
                 A module does not fit the alphabet, a predecessor has repeated or non-symbol parameters, or the

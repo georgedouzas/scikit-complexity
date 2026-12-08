@@ -135,11 +135,11 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         target:
             The path of the group of thinkers.
 
-        decay:
-            The fraction of every valence lost per update of the belief network.
-
         phase:
             The phase of the step the conversations run in, or `None` for the default phase.
+
+        decay:
+            The fraction of every valence lost per update of the belief network.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ConversationsInteraction

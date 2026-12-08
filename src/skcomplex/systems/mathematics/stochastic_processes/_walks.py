@@ -988,6 +988,14 @@ class RandomWalkSystem(BaseSystem):
     def _get_start_nodes(self, graph: nx.Graph) -> list[object]:
         """Return the node every walker on a network starts at.
 
+        Args:
+            graph:
+                The NetworkX graph the walkers walk on.
+
+        Returns:
+            nodes:
+                The start node of every walker.
+
         Raises:
             ValidationError:
                 A sequence of start nodes has not one node per walker.
@@ -1021,6 +1029,14 @@ class RandomWalkSystem(BaseSystem):
 
     def _get_master_system(self, graph: nx.Graph) -> System:
         """Return the master equation `p(t + 1) = p(t) P` of the probability of a walker at every node.
+
+        Args:
+            graph:
+                The NetworkX graph the walkers walk on.
+
+        Returns:
+            system:
+                The system of the probability of a walker at every node.
 
         Raises:
             ValidationError:

@@ -239,6 +239,10 @@ class MotterLaiOverloadSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the loaded nodes of the network after the attack.
 
+        Returns:
+            system:
+                The system of the loaded nodes of the network after the attack.
+
         Raises:
             ValidationError:
                 The attack is unknown.

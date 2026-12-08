@@ -286,6 +286,10 @@ class ChaosGameSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the points and the maps that move them.
 
+        Returns:
+            system:
+                The system of the points and the maps that move them.
+
         Raises:
             ValidationError:
                 The preset is unknown.

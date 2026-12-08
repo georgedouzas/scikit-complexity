@@ -360,6 +360,10 @@ class CantorSetSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the components of the system built from its model parameters.
 
+        Returns:
+            system:
+                The system of the Cantor set.
+
         Raises:
             ValidationError:
                 The ratio is not between 0 and 1/2.
