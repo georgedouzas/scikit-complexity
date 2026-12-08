@@ -1,15 +1,16 @@
-"""Define the types of experiments: systems, rows, scorers, metrics, and runs."""
+"""Define the types of experiments: systems, rows, scorers, metrics, and data."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from typing import Protocol
 
 import numpy as np
 import numpy.typing as npt
 
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime import types as runtime_types
 from ..systems import BaseSystem
 from ..types import Array
 
@@ -19,8 +20,7 @@ type SystemSource = BaseSystem | Callable[..., BaseSystem]
 type Scorer = str | Callable[[TrajectoryResult], object]
 type Scoring = Mapping[str, Scorer]
 type Metric = Callable[[Array, Array], float]
-type Run = TrajectoryResult | npt.ArrayLike
-type Runs = Run | Sequence[Run]
+type Data = runtime_types.Data
 
 
 class ReservoirNodeProtocol(Protocol):

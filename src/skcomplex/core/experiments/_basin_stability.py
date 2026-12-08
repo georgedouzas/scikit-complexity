@@ -13,6 +13,7 @@ import numpy as np
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.problems import Problem
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime.types import Data, Horizon
 from ..enums import DomainKind
 from ..errors import ValidationError
 from ._designs import _get_rows
@@ -69,8 +70,8 @@ def basin_stability(
     classifier: Callable[[TrajectoryResult], object],
     *,
     n: int = 500,
-    until: float | None = None,
-    dt: float | None = None,
+    horizon: Horizon | None = None,
+    data: Data | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     vectorized: bool = False,
@@ -78,10 +79,10 @@ def basin_stability(
 ) -> BasinStabilityResult:
     """Return the share of random initial states that end in each final behaviour.
 
-    It draws initial states at random within `bounds`, runs each one to `until`, and asks `classifier` which final
-    behaviour the run settled into, such as a resting state or a cycle. The share of each behaviour says how well it
-    withstands large disturbances. With `vectorized`, every initial state runs as one member of a single simulation. It
-    measures how often a power grid stays in step after a fault, how often a population survives, and how often a
+    It draws initial states at random within `bounds`, runs each one through `horizon`, and asks `classifier` which
+    final behaviour the run settled into, such as a resting state or a cycle. The share of each behaviour says how well
+    it withstands large disturbances. With `vectorized`, every initial state runs as one member of a single simulation.
+    It measures how often a power grid stays in step after a fault, how often a population survives, and how often a
     genetic switch ends on rather than off.
 
     Read more in the user guide, under Run experiments.
@@ -99,11 +100,12 @@ def basin_stability(
         n:
             The number of initial states.
 
-        until:
-            The end time of every run, or `None` for the tuned end time of the system.
+        horizon:
+            The end time or the frame times of every run, routed to `simulate`, or `None` for the tuned horizon of the
+            system.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+        data:
+            The history routed to `prepare` of every run, such as start values or drivers, or `None` for none.
 
         random_state:
             The seed or the generator of the initial states and the runs.
@@ -138,7 +140,7 @@ def basin_stability(
         >>> from skcomplex.core.experiments import basin_stability
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> bounds = {'population.x': (0.1, 10)}
-        >>> basin_stability(LogisticGrowthSystem(), bounds, lambda run: 'capacity', n=5, until=5).fractions
+        >>> basin_stability(LogisticGrowthSystem(), bounds, lambda run: 'capacity', n=5, horizon=5).fractions
         {'capacity': 1.0}
     """
     with set_verbosity(verbose):
@@ -153,7 +155,7 @@ def basin_stability(
         rows = _get_rows(bounds, 'random', n, random_state, integers)
         if vectorized:
             values = {path: np.asarray([row[path] for row in rows], dtype=float) for path in bounds}
-            trajectory, original = _run_replicated(system, values, until, dt, random_state)
+            trajectory, original = _run_replicated(system, values, horizon, random_state)
             problem = get_problem(original)
             if not isinstance(problem, Problem):
                 error_msg = (
@@ -168,8 +170,8 @@ def basin_stability(
                 [_Scenario()],
                 1,
                 scoring={'label': classifier},
-                until=until,
-                dt=dt,
+                horizon=horizon,
+                data=data,
                 random_state=random_state,
                 executor=executor,
             )

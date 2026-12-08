@@ -85,7 +85,7 @@ def _driven_runs():
             solver=solver,
         )
         .prepare()
-        .simulate(until=20.0, dt=STEP, schedule={'driven.u': _held_input(seed)})
+        .simulate(schedule={'driven.u': _held_input(seed)}, horizon=np.arange(0.0, 20.0 + STEP / 2, STEP))
         for seed, start in enumerate((1.0, -2.0, 0.5))
     ]
 
@@ -107,20 +107,20 @@ def _linear_trajectory():
         interactions=[Interaction('flow', roles={'target': 'linear'}, laws=_linear_laws)],
         solver=solver,
     )
-    return system.prepare().simulate(until=10.0, dt=0.05)
+    return system.prepare().simulate(horizon=np.arange(201) * 0.05)
 
 
 def _lorenz_trajectory():
     """Return a noise-free trajectory of the Lorenz system, sampled every 0.002 for 10 time units."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    return LorenzSystem(solver=solver).prepare().simulate(until=10.0, dt=0.002)
+    return LorenzSystem(solver=solver).prepare().simulate(horizon=np.arange(5001) * 0.002)
 
 
 def _lorenz_samples():
     """Return samples of the Lorenz attractor every 0.025 for 42 Lyapunov times after a transient."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-9, atol=1e-9)
     until = TRANSIENT + 42 * LYAPUNOV_TIME
-    trajectory = LorenzSystem(solver=solver).prepare().simulate(until=until, dt=LORENZ_STEP)
+    trajectory = LorenzSystem(solver=solver).prepare().simulate(horizon=np.arange(0.0, until + LORENZ_STEP / 2, LORENZ_STEP))
     values = np.column_stack([trajectory.get_values(f'lorenz.{name}') for name in 'xyz'])
     return values[round(TRANSIENT / LORENZ_STEP) :]
 
@@ -141,13 +141,13 @@ def _run(result, until, dt=None, initial=None):
     """Return the states of a run of the identified system, one column per state and one row per frame."""
     names = [f'surrogate.{name}' for name in result['states']]
     initial_state = None if initial is None else dict(zip(names, map(float, initial), strict=True))
-    trajectory = result['system'].prepare().simulate(until=until, dt=dt, initial_state=initial_state)
+    trajectory = result['system'].prepare(initial_state).simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.column_stack([np.ravel(trajectory.get_values(name)) for name in names])
 
 
 def _last_values(result, states, until, dt):
     """Return the last values of states of a run of the identified system from its start."""
-    trajectory = result['system'].prepare().simulate(until=until, dt=dt)
+    trajectory = result['system'].prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return [float(np.ravel(trajectory.get_values(f'surrogate.{state}'))[-1]) for state in states]
 
 
@@ -183,7 +183,7 @@ def test_identify_sindy_system_prepares_as_differential_equations():
     prepared = result['system'].prepare()
     assert prepared.form_ == FormKind.ODE
     assert isinstance(prepared.solver_, ScipyODESolver)
-    run = prepared.simulate(until=0.5, dt=0.002)
+    run = prepared.simulate(horizon=np.arange(251) * 0.002)
     assert np.allclose(run.get_values('surrogate.x'), trajectory.get_values('lorenz.x')[:251], atol=0.05)
     assert result['score_r2'] > 0.999
 
@@ -201,7 +201,7 @@ def test_identify_sindy_fits_an_array():
 def test_identify_sindy_system_continues_lotka_volterra():
     """Test that the system of SINDy run from the last sample continues a Lotka-Volterra run for 50 steps."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    trajectory = LotkaVolterraSystem(solver=solver).prepare().simulate(until=20.0, dt=0.01)
+    trajectory = LotkaVolterraSystem(solver=solver).prepare().simulate(horizon=np.arange(2001) * 0.01)
     names = ['prey.x', 'predators.x']
     values = np.column_stack([trajectory.get_values(name) for name in names])
     result = identify(values[:1001], method_params={'threshold': 0.01}, variables=names, dt=0.01)
@@ -240,7 +240,7 @@ def test_identify_dmd_system_prepares_as_differential_equations():
     assert prepared.form_ == FormKind.ODE
     assert isinstance(prepared.solver_, ScipyODESolver)
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    run = result['system'].set_params(solver=solver).prepare().simulate(until=10.0, dt=0.05)
+    run = result['system'].set_params(solver=solver).prepare().simulate(horizon=np.arange(201) * 0.05)
     assert np.allclose(run.get_values('surrogate.y'), trajectory.get_values('linear.y'), atol=1e-6)
 
 
@@ -358,7 +358,7 @@ def test_identify_dmd_system_with_an_input_follows_a_schedule():
     schedule = _held_input(7)
     solver = ScipyODESolver(method='DOP853', rtol=1e-11, atol=1e-11)
     prepared = result['system'].set_params(solver=solver).prepare()
-    run = prepared.simulate(until=5.0, dt=STEP, schedule={'surrogate.u': schedule})
+    run = prepared.simulate(schedule={'surrogate.u': schedule}, horizon=np.arange(0.0, 5.0 + STEP / 2, STEP))
     recorded = run.get_values('surrogate.u')
     assert np.allclose(recorded, [schedule(time) for time in run.times])
     states = np.column_stack([run.get_values('surrogate.x'), run.get_values('surrogate.y')])
@@ -467,7 +467,7 @@ def test_identify_reservoir_runs_under_discrete_time():
     result = identify(_sine_values(), method='reservoir', variables=['x', 'y'])
     prepared = result['system'].prepare()
     assert prepared.form_ == FormKind.DISCRETE
-    run = prepared.simulate(until=10)
+    run = prepared.simulate(horizon=10)
     assert np.allclose(run.get_values('surrogate.x')[1:], np.sin(0.1 * np.arange(600.0, 610.0)), atol=0.01)
 
 

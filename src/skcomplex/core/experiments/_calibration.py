@@ -20,6 +20,7 @@ import numpyro.distributions as dist
 import optax
 import optuna
 import pyabc
+import xarray as xr
 from numpyro.diagnostics import effective_sample_size, split_gelman_rubin
 from numpyro.infer import AIES, MCMC, NUTS, SVI, Trace_ELBO
 from numpyro.infer.autoguide import AutoMultivariateNormal
@@ -37,10 +38,11 @@ from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import Problem
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime.types import Data
 from ..engine.types import TracedArray, TracedFunction
 from ..enums import CalibrationMethodKind, FormKind, LossKind
 from ..errors import SkcomplexError, ValidationError
-from ..systems import BaseSystem
+from ..systems import BaseSystem, as_dataset
 from ..types import Array, check_random_state
 from ._designs import _check_bounds
 from ._runs import _check_count, _check_source
@@ -50,10 +52,12 @@ from ._utils import (
     _get_system_tags,
     build_system,
     check_executor,
+    get_compared,
     get_method_params,
     get_metrics,
     get_seeds,
     map_calls,
+    prepare_system,
     set_verbosity,
     simulate_system,
 )
@@ -146,9 +150,10 @@ class CalibrationResult:
         IndividualCalibrationResult: Holds one calibration per individual.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.experiments import calibrate
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5, until=20, dt=1.0).prepare().simulate()
+        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=np.arange(21.0))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).scores['r2'], 3)
         1.0
@@ -178,16 +183,16 @@ class _CalibrationObjective:
             The system or the factory of systems.
 
         series:
-            The observed `(times, values)` by path.
+            The observed `(times, values)` by path, those the data compare.
+
+        data:
+            The data every candidate is prepared with, which drive it and give its start values, or `None` for none.
 
         priors:
             The prior of every parameter, a frozen SciPy distribution.
 
         seeds:
             The seeds of the runs averaged per evaluation, fixed so the loss is smooth in the parameters.
-
-        dt:
-            The time between frames, or `None` for the tuned one.
 
         random_state:
             The seed of the recorded run that the event likelihood replays.
@@ -208,8 +213,8 @@ class _CalibrationObjective:
         series: Series,
         priors: Mapping[str, stats.rv_continuous],
         *,
+        data: xr.Dataset | None = None,
         seeds: Sequence[int] = (0,),
-        dt: float | None = None,
         random_state: int | np.random.Generator | None = None,
         recorded: TrajectoryResult | None = None,
         summary: Summary | None = None,
@@ -218,8 +223,8 @@ class _CalibrationObjective:
         self.source = source
         self.series = series
         self.priors = priors
+        self.data = data
         self.seeds = seeds
-        self.dt = dt
         self.random_state = random_state
         self.recorded = recorded
         self.summary = summary
@@ -246,13 +251,19 @@ class _CalibrationObjective:
         high = np.asarray([prior.ppf(upper) for prior, (_, upper) in zip(self.priors.values(), quantiles, strict=True)])
         return low.astype(float), high.astype(float)
 
+    @property
+    def times(self) -> Array:
+        """Times of every observed value, sorted and unique."""
+        return np.unique(np.concatenate([times for times, _ in self.series.values()]))
+
     def build(
         self,
         values: Sequence[float] | Array,
         random_state: int | np.random.Generator | None = None,
     ) -> BaseSystem:
-        """Return the candidate system of a parameter vector and a seed."""
-        return build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), random_state)
+        """Return the candidate system of a parameter vector and a seed, prepared with the data."""
+        system = build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), random_state)
+        return prepare_system(system, self.data)
 
     def simulate(self, values: Sequence[float] | Array, seeds: Sequence[int] | None = None) -> dict[str, Array]:
         """Return the simulated values at the data times by path, averaged over runs.
@@ -265,8 +276,7 @@ class _CalibrationObjective:
 
     def _simulate_seeded(self, values: Sequence[float] | Array, seed: int) -> dict[str, Array]:
         """Return the values of one seeded run of a candidate at the data times."""
-        until = max(float(times.max()) for times, _ in self.series.values())
-        trajectory = simulate_system(self.build(values, seed), until, dt=self.dt, random_state=seed)
+        trajectory = simulate_system(self.build(values, seed), self.times, random_state=seed)
         return self._get_at_times(trajectory)
 
     def _get_at_times(self, trajectory: TrajectoryResult) -> dict[str, Array]:
@@ -284,8 +294,7 @@ class _CalibrationObjective:
             raise ValidationError(error_msg)
         return simulate_system(
             self.build(values, self.random_state),
-            float(recorded.times[-1]),
-            dt=self.dt,
+            np.asarray(recorded.times, dtype=float),
             random_state=self.random_state,
             replay=recorded,
         )
@@ -526,7 +535,7 @@ def _check_settings(method: str, loss: str, data: object, bounds: Bounds, replic
     if loss == 'events' and not (isinstance(data, TrajectoryResult) and data.draws is not None):
         error_msg = 'The loss events takes a trajectory recorded with `simulate(..., record_draws=True)` as data.'
         raise ValidationError(error_msg)
-    if loss != 'events' and not data:
+    if loss != 'events' and data is None:
         error_msg = 'Calibration needs at least one observed series.'
         raise ValidationError(error_msg)
     _check_count('replicates', replicates)
@@ -539,22 +548,41 @@ def _check_settings(method: str, loss: str, data: object, bounds: Bounds, replic
         raise ValidationError(error_msg)
 
 
-def _series_of(data: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | TrajectoryResult) -> Series:
-    """Return the observed series by path.
-
-    A recorded trajectory gives its scalar states at its frames.
-    """
-    if isinstance(data, TrajectoryResult):
-        states = data.problem.states
-        return {
-            name: (np.asarray(data.times, dtype=float), np.asarray(data.get_values(name), dtype=float))
-            for name in states.names
-            if states.get_entry(name).size == 1
-        }
+def get_scalar_states(trajectory: TrajectoryResult) -> Series:
+    """Return the series of every scalar state of a trajectory at its frames, by path."""
+    states = trajectory.problem.states
     return {
-        path: (np.asarray(times, dtype=float), np.asarray(values, dtype=float))
-        for path, (times, values) in data.items()
+        name: (np.asarray(trajectory.times, dtype=float), np.asarray(trajectory.get_values(name), dtype=float))
+        for name in states.names
+        if states.get_entry(name).size == 1
     }
+
+
+def _get_observations(
+    source: SystemSource,
+    data: Data | TrajectoryResult,
+    loss: str,
+) -> tuple[Series, xr.Dataset | None]:
+    """Return the observed series by path and the data every candidate is prepared with.
+
+    A trajectory recorded for the loss `'events'` gives its scalar states at its frames. Other data bind to the system
+    as `prepare` binds them, and the variables they compare are the observed series.
+
+    Raises:
+        ValidationError:
+            The data compare no variable of the system.
+    """
+    if loss == 'events' and isinstance(data, TrajectoryResult):
+        return get_scalar_states(data), None
+    dataset = as_dataset(data)
+    series = get_compared(prepare_system(build_system(source, {}), dataset), dataset)
+    if not series:
+        error_msg = (
+            'Calibration needs at least one observed series, a state or observable of the system over `time` in the '
+            'data, or a variable bound with the role compare.'
+        )
+        raise ValidationError(error_msg)
+    return series, dataset
 
 
 def _fit_local(objective: _CalibrationObjective, loss: str, start: Array) -> tuple[Array, bool]:
@@ -900,7 +928,7 @@ def _result(
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def calibrate(
     system: SystemSource,
-    data: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | TrajectoryResult,
+    data: Data | TrajectoryResult,
     bounds: Bounds,
     *,
     method: str = 'local',
@@ -908,20 +936,20 @@ def calibrate(
     loss: str = 'squares',
     scoring: Mapping[str, Metric] | None = None,
     replicates: int = 1,
-    dt: float | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> CalibrationResult:
     """Return the fit of the model parameters of a system to observed time series.
 
-    It searches the parameters within `bounds` for the run that best matches `data`, a mapping from a path such as
-    `'population.x'` to its observed times and values, and returns a copy of the system with them. Every candidate runs
-    the system to the last data time and reads its values at the data times, and a random system averages `replicates`
-    runs with fixed seeds. A point method returns one estimate, and a method that samples the likely values returns
-    their median with the samples. The scores of the fit compare the observed values with those the estimate
-    simulates, as `scoring` of scikit-learn does. It fits the rates of an epidemic to case counts, the constants of a
-    reaction to measured concentrations, and a predator and prey model to the pelts traded by trappers.
+    It searches the parameters within `bounds` for the run that best matches `data`, observed series such as the times
+    and values of `'population.x'`, and returns a copy of the system with them. Every candidate is prepared with the
+    data, so forcing in the data drives it and start values start it, runs through the data times, and is scored on the
+    variables the data compare. A random system averages `replicates` runs with fixed seeds. A point method returns one
+    estimate, and a method that samples the likely values returns their median with the samples. The scores of the fit
+    compare the observed values with those the estimate simulates, as `scoring` of scikit-learn does. It fits the rates
+    of an epidemic to case counts, the constants of a reaction to measured concentrations, and a predator and prey model
+    to the pelts traded by trappers.
 
     Read more in the user guide, under Calibrate.
 
@@ -931,8 +959,9 @@ def calibrate(
             a system class, which takes them as keyword arguments.
 
         data:
-            A mapping from state or observable path to its observed `(times, values)`, or a trajectory recorded with
-            its draws for the loss `'events'`.
+            The observations and forcing, any input `as_dataset` takes, such as a mapping from state or observable
+            path to its observed `(times, values)`, or a trajectory recorded with its draws for the loss `'events'`.
+            States and observables over time compare, parameters drive, and `bindings` of the system change the roles.
 
         bounds:
             A mapping from a parameter of the system, such as `r` or the nested `growth__r`, to its `(low, high)` bounds
@@ -974,9 +1003,6 @@ def calibrate(
         replicates:
             The number of runs averaged per evaluation.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
-
         random_state:
             The seed or the generator of the seeds of the runs and of the method.
 
@@ -1007,9 +1033,10 @@ def calibrate(
         posterior_coverage: Checks the intervals of a method that samples.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.experiments import calibrate
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5, until=20, dt=1.0).prepare().simulate()
+        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=np.arange(21.0))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'], 2)
         0.5
@@ -1026,12 +1053,13 @@ def calibrate(
         priors = _check_priors(bounds)
         LOGGER.info('calibrate fits %s with the method %r.', ', '.join(priors), method)
         *seeds, method_seed, predictive_seed = get_seeds(random_state, replicates + 2)
+        series, dataset = _get_observations(system, data, loss)
         objective = _CalibrationObjective(
             system,
-            _series_of(data),
+            series,
             priors,
+            data=dataset,
             seeds=seeds,
-            dt=dt,
             random_state=random_state,
             recorded=data if loss == 'events' and isinstance(data, TrajectoryResult) else None,
             summary=settings.get('summary'),

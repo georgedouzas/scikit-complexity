@@ -125,7 +125,7 @@ def test_point_fit_searches_the_central_part_of_a_scipy_prior():
 
 def _brock_hommes_data():
     """Return the price deviations of a small Brock-Hommes market."""
-    truth = BrockHommesSystem(n_traders=20, intensity=4.0, strength=1.3, random_state=0).prepare().simulate(until=60)
+    truth = BrockHommesSystem(n_traders=20, intensity=4.0, strength=1.3, random_state=0).prepare().simulate(horizon=60)
     return {'pricing.deviation': (truth.times[1:], truth.get_values('pricing.deviation')[1:])}
 
 
@@ -152,7 +152,7 @@ def test_event_likelihood_recovers_the_confidence_of_deffuant():
     recorded = (
         DeffuantSystem(n_agents=100, confidence=0.25, steepness=50.0, random_state=0)
         .prepare()
-        .simulate(until=50, record_draws=True)
+        .simulate(record_draws=True, horizon=50)
     )
     result = calibrate(
         DeffuantSystem(n_agents=100, steepness=50.0, random_state=0),
@@ -167,7 +167,7 @@ def test_event_likelihood_recovers_the_confidence_of_deffuant():
 
 def test_event_likelihood_recovers_the_rates_of_a_gillespie_run():
     """Test that the event likelihood of one Gillespie run of 1000 people recovers beta and gamma within 10%."""
-    recorded = SIRSystem(mode='jump', random_state=0).prepare().simulate(until=100, record_draws=True)
+    recorded = SIRSystem(mode='jump', random_state=0).prepare().simulate(record_draws=True, horizon=100)
     bounds = {'beta': (0.0001, 0.001), 'gamma': (0.02, 0.5)}
     result = calibrate(SIRSystem(mode='jump'), recorded, bounds, loss='events', random_state=0)
     assert result.estimates['beta'] == pytest.approx(0.0003, rel=0.1)
@@ -244,7 +244,7 @@ def test_mcmc_with_a_normal_prior_narrows_it():
 def test_mcmc_of_the_event_likelihood_runs_the_ensemble_sampler():
     """Test that MCMC of a recorded Gillespie run uses the gradient-free ensemble sampler and recovers the rates."""
     system = SIRSystem(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
-    recorded = system.prepare().simulate(until=60, record_draws=True)
+    recorded = system.prepare().simulate(record_draws=True, horizon=60)
     bounds = {'beta': (0.0003, 0.005), 'gamma': (0.02, 0.4)}
     result = calibrate(
         SIRSystem(susceptible=198, infected=2, mode='jump'),
@@ -275,7 +275,7 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
     The transmission rate 0.3 per day of a well-mixed population of 200 is the mass-action rate 0.3 / 200.
     """
     system = SIRSystem(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
-    truth = system.prepare().simulate(until=60)
+    truth = system.prepare().simulate(horizon=60)
     times = np.arange(0.0, 61.0, 3.0)
     data = {'I.x': (times, np.interp(times, truth.times, truth.get_values('I.x')))}
     bounds = {'beta': (0.0003, 0.005), 'gamma': (0.02, 0.4)}
@@ -299,7 +299,7 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
 
 def test_abc_smc_compares_summary_statistics():
     """Test that ABC-SMC compares the summaries of the series, here the three final counts."""
-    truth = SIRSystem(susceptible=48, infected=2, beta=0.006, mode='jump', random_state=0).prepare().simulate(until=30)
+    truth = SIRSystem(susceptible=48, infected=2, beta=0.006, mode='jump', random_state=0).prepare().simulate(horizon=30)
     times = np.arange(0.0, 31.0, 5.0)
     data = {path: (times, np.interp(times, truth.times, truth.get_values(path))) for path in ('S.x', 'I.x', 'R.x')}
 

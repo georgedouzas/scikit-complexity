@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 
 from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime.types import Data, Horizon
 from ._runs import _check_source, _run_experiment, _Scenario
 from ._utils import _check_experiment, set_verbosity
 from .types import Scoring, SystemSource
@@ -20,8 +21,8 @@ def ensemble(
     *,
     replicates: int = 10,
     scoring: Scoring | None = None,
-    until: float | None = None,
-    dt: float | None = None,
+    horizon: Horizon | None = None,
+    data: Data | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
@@ -50,11 +51,12 @@ def ensemble(
             such as `{'peak': lambda trajectory: trajectory.get_values('I.x').max()}`. `None` scores the last value of
             every observable, or of every state when the system declares none, by its path.
 
-        until:
-            The end time of every run, or `None` for the tuned end time of the system.
+        horizon:
+            The end time or the frame times of every run, routed to `simulate`, or `None` for the tuned horizon of the
+            system.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+        data:
+            The history routed to `prepare` of every run, such as start values or drivers, or `None` for none.
 
         random_state:
             The seed or the generator of the seeds of the runs.
@@ -88,7 +90,7 @@ def ensemble(
     Examples:
         >>> from skcomplex.core.experiments import ensemble
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
-        >>> result = ensemble(SIRSystem(mode='jump'), replicates=3, until=10, random_state=0)
+        >>> result = ensemble(SIRSystem(mode='jump'), replicates=3, horizon=10, random_state=0)
         >>> result['replicate'].tolist()
         [0, 1, 2]
     """
@@ -100,8 +102,8 @@ def ensemble(
             [_Scenario()],
             replicates,
             scoring=scoring,
-            until=until,
-            dt=dt,
+            horizon=horizon,
+            data=data,
             random_state=random_state,
             executor=executor,
         )

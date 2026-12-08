@@ -5,6 +5,7 @@ from typing import Annotated
 import pytest
 from sage.all__sagemath_symbolics import NN
 
+import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
@@ -32,7 +33,7 @@ def side(trajectory):
 
 def test_double_well_basins_are_symmetric():
     """Test that the damped double-well oscillator's two basins hold about half of the initial states each."""
-    result = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, n=80, until=40, dt=0.5, random_state=0)
+    result = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, n=80, random_state=0, horizon=np.arange(81) * 0.5)
     assert set(result.fractions) == {'left', 'right'}
     assert result.fractions['left'] == pytest.approx(0.5, abs=3 * result.errors['left'] + 0.05)
     assert len(result.labels) == 80
@@ -42,7 +43,7 @@ def test_double_well_basins_are_symmetric():
 @pytest.mark.slow
 def test_vectorised_basins_match_the_serial_runs():
     """Test that basin stability over 200 initial states run as one ensemble equals the serial runs."""
-    settings = {'n': 200, 'until': 40, 'dt': 0.5, 'random_state': 0}
+    settings = {'n': 200, 'horizon': np.arange(81) * 0.5, 'random_state': 0}
     serial = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, **settings)
     vectorised = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, vectorized=True, **settings)
     assert vectorised.fractions == serial.fractions
@@ -65,10 +66,8 @@ def test_counting_states_start_from_integers():
         {'queue.count': (0, 5)},
         lambda trajectory: 'long' if trajectory.get_values('queue.count')[-1] > 5 else 'short',
         n=40,
-        until=2,
-        dt=1.0,
         random_state=0,
-    )
+    horizon=np.arange(3.0))
     starts = [row['queue.count'] for row in result.rows]
     assert all(float(start).is_integer() and 0 <= start <= 5 for start in starts)
     assert {0, 5} <= set(starts)
@@ -81,7 +80,7 @@ def test_vectorised_basins_of_a_system_match_separate_runs():
     def phase(trajectory):
         return 'high' if trajectory.get_values('map.x')[-1] > 0.6 else 'low'
 
-    settings = {'n': 20, 'until': 101, 'dt': 1, 'random_state': 0}
+    settings = {'n': 20, 'horizon': np.arange(102.0), 'random_state': 0}
     serial = basin_stability(LogisticMapSystem(r=3.2), {'map.x': (0.05, 0.95)}, phase, **settings)
     vectorised = basin_stability(LogisticMapSystem(r=3.2), {'map.x': (0.05, 0.95)}, phase, vectorized=True, **settings)
     assert serial.labels == vectorised.labels

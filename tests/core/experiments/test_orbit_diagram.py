@@ -12,7 +12,7 @@ from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction,
 
 def _orbit_diagram(rates, **settings):
     """Return the orbit diagram of `map.x` of the logistic map over growth rates."""
-    return orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', dt=1, **settings)
+    return orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', **settings)
 
 
 @pytest.mark.slow

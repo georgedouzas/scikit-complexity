@@ -13,6 +13,7 @@ import pandas as pd
 from scipy import stats
 
 from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime.types import Data, Horizon
 from ..errors import ExperimentError, ValidationError
 from ..types import Array
 from ._calibration import _check_priors
@@ -116,8 +117,8 @@ def virtual_population(
     n: int = 1000,
     target: Mapping[str, npt.ArrayLike] | None = None,
     design: str = 'random',
-    until: float | None = None,
-    dt: float | None = None,
+    horizon: Horizon | None = None,
+    data: Data | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
@@ -155,11 +156,12 @@ def virtual_population(
         design:
             `'random'` or `'latin_hypercube'`.
 
-        until:
-            The end time of every run, or `None` for the tuned end time of the system.
+        horizon:
+            The end time or the frame times of every run, routed to `simulate`, or `None` for the tuned horizon of the
+            system.
 
-        dt:
-            The time between frames, or `None` for the tuned one.
+        data:
+            The history routed to `prepare` of every run, such as start values or drivers, or `None` for none.
 
         random_state:
             The seed or the generator of the rows, and of the seeds of the runs and the selection.
@@ -191,7 +193,7 @@ def virtual_population(
     Examples:
         >>> from skcomplex.core.experiments import virtual_population
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> scoring, run = {'size': 'population.x'}, {'n': 20, 'until': 5.0, 'random_state': 0}
+        >>> scoring, run = {'size': 'population.x'}, {'n': 20, 'horizon': 5.0, 'random_state': 0}
         >>> result = virtual_population(LogisticGrowthSystem(), {'r': (0.1, 1.0)}, scoring, {'size': (50, 100)}, **run)
         >>> result.acceptance
         0.65
@@ -211,8 +213,8 @@ def virtual_population(
             bounds,
             design=design,
             n=n,
-            until=until,
-            dt=dt,
+            horizon=horizon,
+            data=data,
             scoring=scoring,
             random_state=random_state,
             executor=executor,

@@ -13,6 +13,7 @@ from typing import Annotated, Any
 
 import numpy as np
 import numpy.typing as npt
+import xarray as xr
 from sage.all__sagemath_symbolics import Expression, RealSet
 from sklearn.base import TransformerMixin, clone
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
@@ -23,11 +24,12 @@ from ..components.interactions import Interaction
 from ..components.laws import BaseLaw, RateLaw, UpdateLaw
 from ..engine._utils import vector
 from ..engine.runtime import TrajectoryResult
+from ..engine.runtime.types import Data
 from ..errors import ValidationError
-from ..systems import System
+from ..systems import System, as_dataset
 from ..types import Array, Call, ComplexArray
 from ._utils import LOGGER, get_method_params, get_metrics, get_seeds, set_verbosity
-from .types import Metric, ReservoirNodeProtocol, Runs
+from .types import Metric, ReservoirNodeProtocol
 
 METHOD_PARAMS: dict[str, dict[str, object]] = {
     'sindy': {'degree': 2, 'threshold': 0.1, 'alpha': 0.05},
@@ -47,7 +49,6 @@ METHOD_PARAMS: dict[str, dict[str, object]] = {
 }
 RESERVOIR_KINDS = ('next_generation', 'echo_state')
 SCORING: dict[str, Metric] = {'r2': r2_score, 'rmse': root_mean_squared_error, 'mae': mean_absolute_error}
-RUNS_DIMENSIONS = 3
 STEP_TOLERANCE = 1e-6
 DIFFERENCE_POINTS = 3
 ECHO_STATE_WARMUP = 100
@@ -154,14 +155,13 @@ class _ReservoirStep:
 
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def identify(
-    data: Runs,
+    data: Data | Sequence[Data],
     *,
     method: str = 'sindy',
     method_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
     scoring: Mapping[str, Metric] | None = None,
     validation: float = 0.2,
-    dt: float = 1.0,
     label: str = 'surrogate',
     random_state: int | np.random.Generator | None = None,
     verbose: int = 0,
@@ -178,8 +178,9 @@ def identify(
 
     Args:
         data:
-            A trajectory, an array with one row per sample and one column per variable, or several runs as a list or
-            a 3-D array.
+            The series of one run, any input `as_dataset` takes, such as a trajectory, its dataset, or a mapping from
+            variable to `(times, values)`, or a list of them for several runs. The spacing of the samples is that of
+            the `time` coordinate, which must be even.
 
         method:
             How to identify the system. `'sindy'` is the sparse identification of nonlinear dynamics of PySINDy, which
@@ -209,8 +210,8 @@ def identify(
             samples of every run left out of the fit while the memory fills, `None` by default for `delay` or 100.
 
         variables:
-            The variables of trajectories, or `None` for every scalar state, and the names of the columns of arrays.
-            The inputs of `'dmd'` join them when they are not listed.
+            The variables of the data, or `None` for every scalar state of a trajectory and every variable of other
+            data. The inputs of `'dmd'` join them when they are not listed.
 
         scoring:
             The metrics of the one-step predictions on the held-out samples by name, functions of the observed and the
@@ -221,9 +222,6 @@ def identify(
         validation:
             The share of the samples of every run held out at its end for the scores, from 0 to below 1. With 0 every
             sample is fitted and the scores are NaN.
-
-        dt:
-            The time between the rows of an array.
 
         label:
             The label of the element of the identified system. The interaction is labelled `<label>_dynamics`.
@@ -249,9 +247,9 @@ def identify(
 
     Raises:
         ValidationError:
-            The method, a setting, the scoring, the validation share, or `verbose` is not valid, no run is given, the
-            runs differ in variables or step, an input is not a variable, or no training sample is left after the
-            warmup.
+            The method, a setting, the scoring, the validation share, or `verbose` is not valid, no run is given, a run
+            has no even times, the runs differ in variables or step, an input is not a variable, or no training sample
+            is left after the warmup.
 
         TagError:
             The system behind a trajectory does not fit the tags of the experiment.
@@ -262,8 +260,8 @@ def identify(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.experiments import identify
-        >>> times = np.arange(0.0, 2.0, 0.001)
-        >>> result = identify(np.exp(-2 * times), method_params={'degree': 1}, variables=['x'], dt=0.001)
+        >>> times = np.arange(2000) * 0.001
+        >>> result = identify({'x': (times, np.exp(-2 * times))}, method_params={'degree': 1})
         >>> result['features'], result['coefficients'].round(3).tolist()
         (['1', 'x'], [[0.0, -2.0]])
     """
@@ -279,7 +277,7 @@ def identify(
             inputs = list(settings['inputs'] or ())
             added = [name for name in inputs if name not in (variables or ())]
             variables = None if variables is None else [*variables, *added]
-        series, labels, step = _read_series(runs, variables, dt)
+        series, labels, step = _read_series(runs, variables, method)
         LOGGER.info('identify fits %r to %d runs of %d variables.', method, len(series), len(labels))
         if method == 'sindy':
             result, observed, predicted = _identify_sparse(
@@ -323,60 +321,79 @@ def _check_validation(validation: float) -> None:
         raise ValidationError(error_msg)
 
 
-def _get_runs(data: Runs) -> list[TrajectoryResult | Array]:
-    """Return the runs of the data.
+def _get_runs(data: Data | Sequence[Data]) -> list[TrajectoryResult | xr.Dataset]:
+    """Return the runs of the data, each a trajectory or a dataset.
 
-    They are a list of trajectories or arrays, the first axis of a 3-D array, or the data itself.
+    A list or a tuple holds several runs, and any other data is one run.
     """
-    if isinstance(data, TrajectoryResult):
-        return [data]
-    if isinstance(data, list) and all(isinstance(item, TrajectoryResult | np.ndarray) for item in data):
-        return [item if isinstance(item, TrajectoryResult) else np.asarray(item, dtype=float) for item in data]
-    if isinstance(data, list) and any(isinstance(item, TrajectoryResult) for item in data):
-        error_msg = 'A list of runs holds trajectories or arrays, not nested lists beside trajectories.'
+    items = list(data) if isinstance(data, list | tuple) else [data]
+    return [item if isinstance(item, TrajectoryResult) else as_dataset(item) for item in items]
+
+
+def _get_step(times: Array, labels: list[str], index: int, method: str) -> float:
+    """Return the even spacing of the times of a run.
+
+    Raises:
+        ValidationError:
+            The run has fewer than two samples or uneven times, named with the method.
+    """
+    steps = np.diff(times)
+    if steps.size == 0 or not np.allclose(steps, steps[0], rtol=STEP_TOLERANCE, atol=0.0):
+        error_msg = (
+            f'The run {index} of {labels} is not sampled at even times with at least two samples, which the method '
+            f'{method!r} needs. Give data at evenly spaced times, such as a run simulated with `horizon=np.arange(n) '
+            '* step`.'
+        )
         raise ValidationError(error_msg)
-    array = np.asarray(data, dtype=float)
-    return list(array) if array.ndim == RUNS_DIMENSIONS else [array]
+    return float(steps[0])
 
 
 def _read_run(
-    run: TrajectoryResult | Array,
+    run: TrajectoryResult | xr.Dataset,
     variables: Sequence[str] | None,
-    dt: float,
+    index: int,
+    method: str,
 ) -> tuple[Array, list[str], float]:
     """Return the values of a run, their labels, and the time between samples.
 
-    A vector variable of a trajectory gives one column per component, labelled `name[i]`.
+    A vector variable gives one column per component, labelled `name[i]`.
+
+    Raises:
+        ValidationError:
+            The data have no `time` coordinate, lack a variable, or are not sampled at even times.
     """
-    if not isinstance(run, TrajectoryResult):
-        array = np.asarray(run, dtype=float)
-        values = array.reshape(-1, 1) if array.ndim <= 1 else array.reshape(array.shape[0], -1)
-        labels = list(variables) if variables is not None else [str(index) for index in range(values.shape[1])]
-        if len(labels) != values.shape[1]:
-            error_msg = f'The array has {values.shape[1]} columns, but the variables {labels} name {len(labels)}.'
-            raise ValidationError(error_msg)
-        return values, labels, dt
-    states = run.problem.states
-    names = list(variables) if variables is not None else [n for n in states.names if states.get_entry(n).size == 1]
     columns, labels = [], []
-    for name in names:
-        values = np.asarray(run.get_values(name), dtype=float).reshape(len(run.times), -1)
+    if isinstance(run, TrajectoryResult):
+        states = run.problem.states
+        names = list(variables) if variables is not None else [n for n in states.names if states.get_entry(n).size == 1]
+        times = np.asarray(run.times, dtype=float)
+        read = [np.asarray(run.get_values(name), dtype=float) for name in names]
+    else:
+        if 'time' not in run.coords:
+            error_msg = (
+                f'The run {index} has no `time` coordinate. Give its values over time, such as `(times, values)`.'
+            )
+            raise ValidationError(error_msg)
+        names = list(variables) if variables is not None else [str(name) for name in run.data_vars]
+        missing = [name for name in names if name not in run.data_vars]
+        if missing:
+            error_msg = (
+                f'The run {index} has no variable {", ".join(missing)}. It has {", ".join(map(str, run.data_vars))}.'
+            )
+            raise ValidationError(error_msg)
+        times = np.asarray(run['time'].values, dtype=float)
+        read = [np.asarray(run[name].transpose('time', ...).values, dtype=float) for name in names]
+    for name, array in zip(names, read, strict=True):
+        values = array.reshape(len(times), -1)
         columns.append(values)
-        labels.extend([name] if values.shape[1] == 1 else [f'{name}[{index}]' for index in range(values.shape[1])])
-    steps = np.diff(np.asarray(run.times, dtype=float))
-    if steps.size == 0 or not np.allclose(steps, steps[0], rtol=STEP_TOLERANCE, atol=0.0):
-        error_msg = (
-            f'The series of {labels} are not sampled at a uniform step with at least two samples. Record them at a '
-            'fixed interval, such as with the `dt` of the simulation.'
-        )
-        raise ValidationError(error_msg)
-    return np.concatenate(columns, axis=1), labels, float(steps[0])
+        labels.extend([name] if values.shape[1] == 1 else [f'{name}[{column}]' for column in range(values.shape[1])])
+    return np.concatenate(columns, axis=1), labels, _get_step(times, labels, index, method)
 
 
 def _read_series(
     runs: Sequence[TrajectoryResult | Array],
     variables: Sequence[str] | None,
-    dt: float,
+    method: str,
 ) -> tuple[list[Array], list[str], float]:
     """Return the values of every run, their labels, and the step.
 
@@ -384,9 +401,9 @@ def _read_series(
         ValidationError:
             No run is given, or the runs differ in variables or step.
     """
-    read = [_read_run(run, variables, dt) for run in runs]
+    read = [_read_run(run, variables, index, method) for index, run in enumerate(runs)]
     if not read:
-        error_msg = 'No series is given. Pass a trajectory, an array, or a list of them.'
+        error_msg = 'No series is given. Pass a trajectory, a dataset, or a list of them.'
         raise ValidationError(error_msg)
     labels, steps = read[0][1], [step for _, _, step in read]
     if any(found != labels for _, found, _ in read) or not np.allclose(steps, steps[0], rtol=STEP_TOLERANCE):
