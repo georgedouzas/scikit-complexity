@@ -340,6 +340,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             equal = len(old) == len(new) and all(BaseComponent._is_equal(*pair) for pair in zip(old, new, strict=True))
         elif isinstance(old, np.ndarray) and isinstance(new, np.ndarray):
             equal = old.shape == new.shape and BaseComponent._is_equal_array(old, new)
+        elif isinstance(old, float | np.floating) and np.isnan(old):
+            equal = bool(np.isnan(new))
         else:
             try:
                 equal = bool(old == new)
@@ -350,6 +352,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     @staticmethod
     def _is_equal_array(old: np.ndarray, new: np.ndarray) -> bool:
         """Return whether two arrays of the same shape hold equal entries, with NaN equal to NaN."""
+        if np.dtype(object) in (old.dtype, new.dtype):
+            return all(BaseComponent._is_equal(*pair) for pair in zip(old.ravel(), new.ravel(), strict=True))
         try:
             return bool(np.array_equal(old, new, equal_nan=True))
         except TypeError:
