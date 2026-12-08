@@ -23,7 +23,7 @@
   `periodic=False`) and `largest_cluster` (`scipy.ndimage.label` per kind with a 3 by 3 structure) to
   `SchellingSystem` for the rules `'threshold'` and `'big-sort'`, added to the user's observables, and verify "Random
   start", "Segregation grows", and "Same value as the analysis" in `tests/systems/social/segregation/test_schelling.py`
-- [ ] 2.3 Replace the hand-written like share of `tests/systems/social/segregation/test_schelling.py` and of
+- [x] 2.3 Replace the hand-written like share of `tests/systems/social/segregation/test_schelling.py` and of
   `docs/examples/social/segregation/plot_schelling.py` with the recorded `like_share`, and plot `largest_cluster`;
   verify the tests and the gallery check pass
 - [x] 2.4 Document both observables in the docstring of `SchellingSystem`, and verify its doctest lists them in a run
