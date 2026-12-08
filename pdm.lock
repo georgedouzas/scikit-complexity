@@ -5,7 +5,7 @@
 groups = ["default", "changelog", "checks", "docs", "formatting", "gallery", "maintenance", "metabolism", "relativity", "release", "rna", "structures", "tests", "trajectories"]
 strategy = []
 lock_version = "4.6.0"
-content_hash = "sha256:9e3b5f2b976c07390f98a14898e962207820db8ee5ba1184ea29f74822cea423"
+content_hash = "sha256:3562b2061f16af8d91b1ba8d0b918da761c09dbb4e71cadf62973c260b957a84"
 
 [[metadata.targets]]
 requires_python = ">=3.12,!=3.14.1,<3.15"
@@ -2145,6 +2145,24 @@ summary = ""
 files = [
     {file = "jupyterlab_widgets-3.0.17-py3-none-any.whl", hash = "sha256:40ac1e9955acf116c4d995d9bfa082d86ad9ec6d91c4f134827cf5e0a5eb75e0"},
     {file = "jupyterlab_widgets-3.0.17.tar.gz", hash = "sha256:6e61fe21ca8a66039180a5cc52a433e07279d2fee79c8be963e00d55193f17a8"},
+]
+
+[[package]]
+name = "kedm"
+version = "0.10.1"
+summary = ""
+dependencies = [
+    "numpy",
+]
+files = [
+    {file = "kedm-0.10.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:232d6fd2e3448e1bf37ba93debb491ff0aa792c72cf40a8203ab2140f7a0e5fd"},
+    {file = "kedm-0.10.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:8bfa5f48ea349311af6b0ca5dcc930716594c301659bfda00660c9da60e7bfe9"},
+    {file = "kedm-0.10.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:dd20849e2033e2b244b73716016173eee63b6216536ddac761eddab0065bcad2"},
+    {file = "kedm-0.10.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:183ec0b720fd29816553eb56fe47b708e927043e7be15748e5e5c45d5d8cb4e3"},
+    {file = "kedm-0.10.1-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:37eb983bccc7d5611c50b9a898b6d16365682cacace3b0571ec072f516959a62"},
+    {file = "kedm-0.10.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9574f7701685f22a1b4a3401f5442cb3d62fdd103c3f0823d19abad792c9055d"},
+    {file = "kedm-0.10.1-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:af4153882f9c7844a4247c5f69ad1684550721e8edcfc7f79d98ae4c75efd883"},
+    {file = "kedm-0.10.1-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:ccbfe25837127af92647a8aa1725d21a9dee248e96ded57a3c8c8f7e4d319041"},
 ]
 
 [[package]]

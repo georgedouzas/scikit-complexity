@@ -489,6 +489,38 @@ phase. The second series copies the first with a lag of one, so 1.0 bit flows fr
   patterns. Ordinal patterns are coded by the lexicographic rank of their permutation with `ordpy`, with a delay and of
   any length. The Lempel-Ziv parsing comes from `antropy`.
 
+The delay embedding of a series also predicts it and tells which of two series drives the other. The kind
+`'prediction'` of `embedding` predicts the later half of a series from the earlier half by the simplex projection of
+Sugihara and May (1990), and `'cross-mapping'` estimates every series from the embedding of every other, the
+convergent cross mapping of Sugihara et al. (2012). Both come from kEDM. Here a logistic map `x` drives a logistic
+map `y`.
+
+```python continuation
+from skcomplex.core.analysis import embedding
+
+coupled = np.empty((1000, 2))
+coupled[0] = 0.4, 0.2
+for step in range(1, 1000):
+    x, y = coupled[step - 1]
+    coupled[step] = x * (3.8 - 3.8 * x), y * (3.5 - 3.5 * y - 0.1 * x)
+prediction = embedding(coupled[:, 0], kind='prediction', delay=1, kind_params={'dimension': 2, 'horizons': 10})
+mapping = embedding(
+    coupled,
+    kind='cross-mapping',
+    delay=1,
+    kind_params={'dimension': 2, 'library_sizes': [20, 900]},
+    random_state=0,
+)
+prediction.skill[[0, 9]].round(2).tolist(), mapping.skill[0, 1].round(2).tolist(), mapping.skill[1, 0].round(2).tolist()
+```
+
+The chaotic map is predicted almost perfectly one step ahead, and the skill falls to 0.76 ten steps ahead. Entry `[i, j]` of the
+skill of cross mapping is the skill of estimating series `i` from the embedding of series `j`, at every library size.
+The result follows the reading of Sugihara et al., in which a skill that grows with the library size and ends high
+means that `i` drives `j`, since the response carries the drive in its orbit. Here `y` estimates `x` better and better as the library
+grows, while `x` does not estimate `y`, so `x` drives `y`. Strong coupling synchronises the two series, and then both
+directions cross map well.
+
 ## Space and networks
 
 Clusters, fractals, and graphs are measured from grids, point sets, and NetworkX graphs.
