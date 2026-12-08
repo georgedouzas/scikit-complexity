@@ -243,8 +243,10 @@ target-version = ["py312"]
 [tool.pydocstringformatter]
 write = true
 max-line-length = 120
-linewrap-full-docstring = true
-# Wrap a long summary as docformatter did, instead of cutting it mid-sentence into a summary and a body.
+# In pydocstringformatter 1.0 the line wrapper only wraps the summary, and a summary wrapped onto a second line fails
+# ruff D205 and the convention check. A long summary is left on one line for the checks to report and shortened by hand.
+linewrap-full-docstring = false
+# Never cut a long summary at a period into a summary and a body either.
 split-summary-body = false
 # The gallery docstrings open with a Markdown title on their own line, as mkdocs-gallery reads them.
 exclude = ["docs/examples/**", "docs/generated/**"]
