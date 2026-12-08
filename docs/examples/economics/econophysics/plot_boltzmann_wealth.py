@@ -76,10 +76,11 @@ plt.show()
 # %%
 # Sweep and pair exchange
 # -----------------------
-# The run above is a sweep, the update `'random-sequential'`: every step every agent with wealth gives once, so an
-# agent that has just been paid gives at once. Under the pair exchange, the update `'random-site'`, a step is as many
-# exchanges as agents, each between a random ordered pair, and the stationary law is the geometric Boltzmann-Gibbs
-# law `(1/2)^(w+1)` for the mean wealth 1, with exactly half the agents broke. The sweep leaves fewer agents broke.
+# The run above is a sweep, the update `'random-sequential'`: every step every agent with wealth gives once, so even
+# an agent paid earlier in the step gives once more. Under the pair exchange, the update `'random-site'`, a step is as
+# many exchanges as agents, each between a random ordered pair, and the stationary law is the geometric
+# Boltzmann-Gibbs law `(1/2)^(w+1)` for the mean wealth 1, with exactly half the agents broke. The sweep leaves fewer
+# agents broke.
 
 laws = {}
 for update in ('random-sequential', 'random-site'):

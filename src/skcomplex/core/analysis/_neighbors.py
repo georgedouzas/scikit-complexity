@@ -333,7 +333,7 @@ def _radial_distribution(
 
 
 def _shifted_grid(grid: Array, shift: tuple[int, ...], *, periodic: bool) -> tuple[Array, npt.NDArray[np.bool_]]:
-    """Return the state of the neighbour of every cell at an offset, and whether that neighbour lies in the grid.
+    """Return the neighbours of every cell at an offset, and which lie in the grid.
 
     A periodic grid wraps, so every neighbour lies in it.
     """
@@ -350,7 +350,7 @@ def _shifted_grid(grid: Array, shift: tuple[int, ...], *, periodic: bool) -> tup
 
 
 def _grid_like_share(grid: Array, *, empty: float | None, diagonal: bool, periodic: bool) -> float:
-    """Return the mean over the occupied cells with an occupied neighbour of the share of like neighbours."""
+    """Return the mean share of like neighbours of the occupied cells with a neighbour."""
     occupied = np.ones(grid.shape, dtype=bool) if empty is None else grid != empty
     like = np.zeros(grid.shape)
     count = np.zeros(grid.shape)

@@ -22,6 +22,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable
 
 UPDATES = (ScheduleKind.RANDOM_SEQUENTIAL.value, ScheduleKind.RANDOM_SITE.value)
+PAIR = 2
 
 
 class TraderView(AgentViewProtocol, Protocol):
@@ -204,7 +205,7 @@ class BoltzmannWealthSystem(BaseSystem):
         """Let as many random ordered pairs of distinct traders as there are traders exchange one unit in turn."""
         traders = cast(list[TraderView], list(system.get_agents('target')))
         size = len(traders)
-        if size < 2:  # noqa: PLR2004
+        if size < PAIR:
             return
         givers = system.random_state.integers(size, size=size)
         receivers = (givers + system.random_state.integers(1, size, size=size)) % size

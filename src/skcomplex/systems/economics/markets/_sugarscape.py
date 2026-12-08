@@ -215,7 +215,7 @@ class ForagingInteraction(Interaction):
         self.laws_: list[BaseLaw] = [
             UpdateLaw(context.target, self._harvest, phase=self.phase),
             UpdateLaw(context.target, self._burn, phase=self.phase),
-            UpdateLaw(context.target, self._age, phase=self.phase),
+            UpdateLaw(context.target, self._grow_older, phase=self.phase),
         ]
 
     @staticmethod
@@ -235,7 +235,7 @@ class ForagingInteraction(Interaction):
             forager.sugar -= system.get_parameter('metabolism', forager)
 
     @staticmethod
-    def _age(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
+    def _grow_older(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Age a forager by one step."""
         if forager.alive and isinstance(forager, ForagerView):
             forager.age += 1.0

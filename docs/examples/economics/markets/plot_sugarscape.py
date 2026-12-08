@@ -22,6 +22,7 @@ from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.economics.markets import SugarscapeSystem
 
 SYSTEM = 'sugarscape'
+STEPS = 500
 
 whole = rrb.TimeRangeBoundary.infinite()
 landscape = rrb.Spatial2DView(
@@ -88,7 +89,6 @@ plt.show()
 # the survivors: the Gini coefficient should level off, and the distribution of wealth, pooled over the last hundred
 # steps, should keep its shape from one window of a hundred steps to the next.
 
-STEPS = 500
 mortal = SugarscapeSystem(n_foragers=250, lifespan=(60, 100), replace=True, random_state=0)
 replaced = mortal.prepare().simulate(until=STEPS)
 gini = np.asarray(replaced.get_values('gini'), dtype=float)

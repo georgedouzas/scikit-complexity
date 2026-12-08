@@ -292,9 +292,9 @@ class SystemView:
         name: str,
         agent: AgentViewProtocol,
         *,
-        verb: str = 'read',
+        action: str = 'read',
     ) -> tuple[Entry, slice, int | None]:
-        """Return the entry and the slice of a parameter per member, and the place of the agent in it.
+        """Return the entry, slice, and agent place of a parameter per member.
 
         The parameter is of the owner or of another interaction. The place is `None` for a parameter of one value.
 
@@ -308,7 +308,7 @@ class SystemView:
             agent:
                 The agent.
 
-            verb:
+            action:
                 What the rules do with the value, `'read'` or `'set'`, for the messages of errors.
 
         Returns:
@@ -331,7 +331,7 @@ class SystemView:
         elif layout.has(f'{path}.{name}'):
             entry, indices = layout.locate(f'{path}.{name}')
         else:
-            error_msg = f'{path or "The system"} has no parameter {name!r} to {verb} for an agent.'
+            error_msg = f'{path or "The system"} has no parameter {name!r} to {action} for an agent.'
             raise SimulationError(error_msg)
         if entry.size == 1:
             return entry, indices, None
@@ -341,16 +341,16 @@ class SystemView:
         member = agent.member
         if group != agent.group or member is None or member >= entry.rows:
             error_msg = (
-                f'The rules of {self._owner or "the system"} {verb} {shown} for the agent {agent.id} of '
+                f'The rules of {self._owner or "the system"} {action} {shown} for the agent {agent.id} of '
                 f'{agent.group}, but {shown} holds one value per starting member of {group or "no group"}, and the '
-                f'agent has no entry among the starting members of that group. {verb.capitalize()} it for an agent '
+                f'agent has no entry among the starting members of that group. {action.capitalize()} it for an agent '
                 'that group starts with.'
             )
             raise SimulationError(error_msg)
         return entry, indices, member
 
     @staticmethod
-    def _get_member_index(shown: str, bracket: str, index: str, size: int, *, verb: str) -> int:
+    def _get_member_index(shown: str, bracket: str, index: str, size: int, *, action: str) -> int:
         """Return the component `j` of a vector per member named `name[j]`.
 
         Args:
@@ -366,7 +366,7 @@ class SystemView:
             size:
                 The number of components of the vector.
 
-            verb:
+            action:
                 What the rules do with the value, `'read'` or `'set'`, for the message of an error.
 
         Returns:
@@ -379,7 +379,7 @@ class SystemView:
         """
         if not bracket or not index.endswith(']') or not index[:-1].isdigit() or int(index[:-1]) >= size:
             error_msg = (
-                f'{shown} holds a vector of {size} components per member. {verb.capitalize()} one of them for the '
+                f'{shown} holds a vector of {size} components per member. {action.capitalize()} one of them for the '
                 f'agent as {shown}[j], with j below {size}.'
             )
             raise SimulationError(error_msg)
@@ -419,7 +419,7 @@ class SystemView:
         if not entry.member_shape:
             return float(row[0])
         shown = f'{label}.{name}' if label else name
-        return float(row[self._get_member_index(shown, bracket, index, len(row), verb='read')])
+        return float(row[self._get_member_index(shown, bracket, index, len(row), action='read')])
 
     def _set_member_value(self, label: str, name: str, value: float, agent: AgentViewProtocol) -> None:
         """Set the value of a parameter per member for one agent.
@@ -444,14 +444,14 @@ class SystemView:
         """
         name, bracket, index = name.partition('[')
         shown = f'{label}.{name}' if label else name
-        entry, indices, member = self._locate_member(label, name, agent, verb='set')
+        entry, indices, member = self._locate_member(label, name, agent, action='set')
         if member is None:
             error_msg = (
                 f'{shown} holds one value for every agent. Set it without an agent, as set_parameter({shown!r}, value).'
             )
             raise SimulationError(error_msg)
         width = entry.size // entry.rows
-        component = self._get_member_index(shown, bracket, index, width, verb='set') if entry.member_shape else 0
+        component = self._get_member_index(shown, bracket, index, width, action='set') if entry.member_shape else 0
         position = int(indices.start or 0) + member * width + component
         self._stepper._set_parameter_values(slice(position, position + 1), value)
 
@@ -2371,7 +2371,10 @@ class MesaSolver(ExternalSolver):
         self._set_parameter_values(indices, value)
 
     def _set_parameter_values(self, indices: slice, value: float) -> None:
-        """Set a slice of the parameters during a step, which the rules read at once and the trajectory records."""
+        """Set a slice of the parameters during a step.
+
+        The rules read it at once and the trajectory records it.
+        """
         self.parameters_[indices] = value
         if self._live is not None:
             self._live[indices] = value
