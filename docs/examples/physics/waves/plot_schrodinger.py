@@ -33,9 +33,12 @@ simulation = SchrodingerSystem().prepare().simulate(observers=[observer])
 
 spacing = 40.0 / 128
 fields = (
-    SchrodingerSystem(n_sites=128).set_params(solver=SplitSolver(method='etdrk4', dt=0.01)).prepare().simulate(dt=0.5)
+    SchrodingerSystem(n_sites=128)
+    .set_params(solver=SplitSolver(method='etdrk4', dt=0.01))
+    .prepare()
+    .simulate(horizon=np.arange(9) * 0.5)
 )
-operators = SchrodingerSystem(n_sites=128, formulation='operators').prepare().simulate(dt=0.5)
+operators = SchrodingerSystem(n_sites=128, formulation='operators').prepare().simulate(horizon=np.arange(9) * 0.5)
 density = (fields.get_values('packet.u') ** 2 + fields.get_values('packet.w') ** 2) * spacing
 probability = np.abs(operators.get_values('system.state')) ** 2
 positions = spacing * np.arange(128) - 20.0

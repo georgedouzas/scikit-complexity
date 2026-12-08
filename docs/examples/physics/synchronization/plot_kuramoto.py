@@ -22,7 +22,7 @@ SYSTEM = 'kuramoto'
 
 system = KuramotoSystem(n_oscillators=50, K=4.0, sigma=1.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(until=30, dt=0.2, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(151) * 0.2)
 
 # %%
 # Onset of synchronization
@@ -35,7 +35,7 @@ couplings = np.linspace(0.0, 4.0, 17)
 order = []
 for coupling in couplings:
     system_system = KuramotoSystem(n_oscillators=400, K=coupling, sigma=1.0, random_state=1)
-    run = system_system.prepare().simulate(until=60, dt=0.2)
+    run = system_system.prepare().simulate(horizon=np.arange(301) * 0.2)
     order.append(np.mean(np.asarray(run.get_values('order'))[-100:]))
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(couplings, order, 'o-')
@@ -61,7 +61,7 @@ for network in ('erdos_renyi', 'watts_strogatz'):
     order = []
     for coupling in couplings:
         system_system = KuramotoSystem(n_oscillators=200, graph=network, K=coupling, sigma=0.5, random_state=1)
-        run = system_system.prepare().simulate(until=40, dt=0.5)
+        run = system_system.prepare().simulate(horizon=np.arange(81) * 0.5)
         order.append(np.mean(np.asarray(run.get_values('order'))[-20:]))
     ax.plot(couplings, order, 'o-', label=network.replace('_', '-'))
 ax.axvline(2 * 0.5 * np.sqrt(2 / np.pi), linestyle='--', color='black', label='all-to-all K_c')
@@ -89,7 +89,7 @@ for delay in delays:
     run = (
         KuramotoSystem(n_oscillators=5, K=2.0, omega=1.0, sigma=0.06, tau=delay, random_state=0)
         .prepare()
-        .simulate(until=150)
+        .simulate(horizon=150)
     )
     times, phase = np.asarray(run.times), np.ravel(run.get_values('oscillator_0.theta'))
     late = times > 100

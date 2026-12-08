@@ -29,7 +29,7 @@ def _run_van_der_pol(x, mu, A=0.0, omega=1.0):
     damping = ForcedVanDerPolInteraction('damping', target='oscillator', mu=mu, A=A, omega=omega)
     solver = ScipyODESolver(rtol=1e-9, atol=1e-11)
     system = System(elements=[oscillator], interactions=[damping], solver=solver)
-    return system.prepare().simulate(until=100.0, dt=0.05)
+    return system.prepare().simulate(horizon=np.arange(2001) * 0.05)
 
 
 def test_unforced_oscillator_reaches_its_limit_cycle():
@@ -64,7 +64,7 @@ def test_henon_heiles_stays_bounded_below_the_escape_energy():
     """Test that the star started at the energy 1/12 stays bounded to time 1000 within its energy tolerance."""
     y, py = 0.0, 0.0
     px = math.sqrt(2 / 12)
-    trajectory = HenonHeilesSystem(x=0.0, y=y, px=px, py=py).prepare().simulate(until=1000.0)
+    trajectory = HenonHeilesSystem(x=0.0, y=y, px=px, py=py).prepare().simulate(horizon=1000.0)
     x, y = (np.asarray(trajectory.get_values(name)) for name in ('star.x', 'star.y'))
     energy = np.asarray(trajectory.get_values('star.energy'))
     assert energy[0] == pytest.approx(1 / 12)
@@ -160,14 +160,16 @@ def test_impulsive_oscillator_shifts_and_scales_the_dipole_impulses():
 def test_fractional_van_der_pol_keeps_oscillating():
     """Test that the fractional Van der Pol oscillator of order 0.95 keeps oscillating."""
     system = VanDerPolSystem(order=0.95).prepare()
-    late = system.simulate(40.0, dt=0.1).get_values('oscillator.x')[-150:]
+    late = system.simulate(horizon=np.arange(401) * 0.1).get_values('oscillator.x')[-150:]
     assert np.max(late) > 1.0
     assert np.min(late) < -1.0
 
 
 def test_fractional_van_der_pol_of_order_near_one_reaches_a_cycle_of_amplitude_two():
     """Test that the fractional oscillator of order 0.999 started near rest grows to a cycle of amplitude near 2."""
-    late = VanDerPolSystem(x=0.1, order=0.999).prepare().simulate(60.0, dt=0.1).get_values('oscillator.x')
+    late = (
+        VanDerPolSystem(x=0.1, order=0.999).prepare().simulate(horizon=np.arange(601) * 0.1).get_values('oscillator.x')
+    )
     assert np.max(np.abs(late[-200:])) == pytest.approx(2.0, abs=0.1)
 
 

@@ -8,7 +8,7 @@ from skcomplex.systems.physics.fluids import FHPLatticeGasSystem, HPPLatticeGasS
 
 def _channels(system, until):
     """Return the four channels of a run, as arrays of frames, rows, and columns."""
-    trajectory = system.prepare().simulate(until=until, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + 1 / 2, 1))
     shape = (-1, *system.elements[0].space.shape)
     return [
         np.asarray(trajectory.get_values(f'gas.n{direction}'), dtype=float).reshape(shape) for direction in range(4)
@@ -17,7 +17,7 @@ def _channels(system, until):
 
 def test_fhp_lattice_gas_conserves_mass_and_momentum():
     """Test that the FHP gas on a periodic 64 x 64 lattice keeps its particle number and momentum for 500 steps."""
-    trajectory = FHPLatticeGasSystem(shape=(64, 64), random_state=0).prepare().simulate(until=500)
+    trajectory = FHPLatticeGasSystem(shape=(64, 64), random_state=0).prepare().simulate(horizon=500)
     occupations = np.stack(
         [trajectory.get_values(f'gas.n{direction}').astype(float).sum(axis=1) for direction in range(6)],
     )

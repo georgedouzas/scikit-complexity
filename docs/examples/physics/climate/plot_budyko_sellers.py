@@ -21,7 +21,7 @@ SYSTEM = 'budyko_sellers'
 
 system = BudykoSellersSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(until=16, dt=0.25, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(65) * 0.25)
 
 # %%
 # Two climates under one sun

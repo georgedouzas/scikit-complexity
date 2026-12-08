@@ -399,6 +399,8 @@ class ProjectileSystem(systems.BaseSystem):
     The system has the particle `ball` at the position `(ball.x, ball.y)`, with the height `ball.y`, whose mass the
     interaction `inertia` holds.
 
+    `simulate()` runs to time 2 in frames 0.01 apart by default.
+
     Args:
         speed:
             The launch speed.
@@ -418,17 +420,21 @@ class ProjectileSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -449,10 +455,12 @@ class ProjectileSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ProjectileSystem
-        >>> trajectory = ProjectileSystem(speed=5.0, angle=90.0, until=0.1).prepare().simulate()
+        >>> trajectory = ProjectileSystem(speed=5.0, angle=90.0).prepare().simulate(horizon=0.1)
         >>> float(trajectory.get_values("ball.x'")[0]), float(trajectory.get_values("ball.y'")[0])
         (0.0, 5.0)
     """
+
+    _horizon = np.arange(201) * 0.01
 
     _topics = ('mechanics', 'ode')
 
@@ -465,10 +473,11 @@ class ProjectileSystem(systems.BaseSystem):
         drag: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -477,10 +486,11 @@ class ProjectileSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -516,6 +526,8 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
     The system has the particle `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`,
     and the interaction `inertia` holds its mass.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial displacement.
@@ -538,17 +550,21 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -573,6 +589,8 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         4.0
     """
 
+    _horizon = np.arange(401) * 0.05
+
     _topics = ('mechanics', 'ode', 'oscillation')
 
     def __init__(
@@ -585,10 +603,11 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         damping: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -597,10 +616,11 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -630,6 +650,8 @@ class PendulumSystem(systems.BaseSystem):
     The system has the pendulum `bob`, with the angle `bob.theta` and the angular velocity `bob.theta'`, and the
     interaction `swing` holds the mass of the bob and the length of the rod.
 
+    `simulate()` runs to time 10 in frames 0.01 apart by default.
+
     Args:
         theta:
             The initial angle, in radians.
@@ -652,17 +674,21 @@ class PendulumSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -682,11 +708,14 @@ class PendulumSystem(systems.BaseSystem):
         - Newton 1687
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.physics.mechanics import PendulumSystem
-        >>> trajectory = PendulumSystem(theta=0.1, until=1.0, dt=1.0).prepare().simulate()
+        >>> trajectory = PendulumSystem(theta=0.1).prepare().simulate(horizon=np.arange(2.0))
         >>> round(float(trajectory.get_values('bob.theta')[0]), 1)
         0.1
     """
+
+    _horizon = np.arange(1001) * 0.01
 
     _topics = ('mechanics', 'ode', 'second order', 'oscillation')
 
@@ -700,10 +729,11 @@ class PendulumSystem(systems.BaseSystem):
         l: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -712,10 +742,11 @@ class PendulumSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -741,6 +772,8 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
 
     The system has the mass `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`, and
     the interaction `inertia` holds its mass.
+
+    `simulate()` runs to time 50 in frames 0.05 apart by default.
 
     Args:
         x:
@@ -770,17 +803,21 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -805,6 +842,8 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(1001) * 0.05
+
     _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
 
     def __init__(
@@ -819,10 +858,11 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         omega: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -831,10 +871,11 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -871,6 +912,8 @@ class BouncingBallSystem(systems.BaseSystem):
     `sqrt(2 h / g) (1 + e) / (1 - e)` for a ball dropped from rest, so runs should end before it. The system has the
     height `ball.h` and its velocity `ball.h'`.
 
+    `simulate()` runs to time 3 in frames 0.01 apart by default.
+
     Args:
         h:
             The initial height.
@@ -890,17 +933,21 @@ class BouncingBallSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -922,10 +969,12 @@ class BouncingBallSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BouncingBallSystem
-        >>> trajectory = BouncingBallSystem(until=1.0, dt=0.01).prepare().simulate()
+        >>> trajectory = BouncingBallSystem().prepare().simulate(horizon=1.0)
         >>> round(trajectory.events[0].time, 6)
         0.451524
     """
+
+    _horizon = np.arange(301) * 0.01
 
     _topics = ('mechanics', 'events', 'impacts')
 
@@ -938,10 +987,11 @@ class BouncingBallSystem(systems.BaseSystem):
         e: float = 0.8,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 3.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -950,10 +1000,11 @@ class BouncingBallSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -985,6 +1036,8 @@ class NewtonsCradleSystem(systems.BaseSystem):
     are separate events. The first ball starts with a speed towards the others, and equal masses exchange velocities at
     every collision. The system has the horizontal positions `ball_<i>.x` and velocities `ball_<i>.x'`.
 
+    `simulate()` runs to time 5 in frames 0.01 apart by default.
+
     Args:
         n_balls:
             The number of balls.
@@ -1010,17 +1063,21 @@ class NewtonsCradleSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1045,6 +1102,8 @@ class NewtonsCradleSystem(systems.BaseSystem):
         5
     """
 
+    _horizon = np.arange(501) * 0.01
+
     _topics = ('mechanics', 'events', 'impacts', 'momentum')
 
     def __init__(
@@ -1058,10 +1117,11 @@ class NewtonsCradleSystem(systems.BaseSystem):
         g: float = 9.81,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 5.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1070,10 +1130,11 @@ class NewtonsCradleSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1121,6 +1182,8 @@ class CircularBilliardSystem(systems.BaseSystem):
     The angle of incidence is the same at every bounce, so the circular billiard is integrable. The system has the
     position `particle.x`, `particle.y` and the velocity `particle.vx`, `particle.vy`.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial horizontal position.
@@ -1143,17 +1206,21 @@ class CircularBilliardSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1179,6 +1246,8 @@ class CircularBilliardSystem(systems.BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(401) * 0.05
+
     _topics = ('mechanics', 'events', 'billiard', 'integrable')
 
     def __init__(
@@ -1191,10 +1260,11 @@ class CircularBilliardSystem(systems.BaseSystem):
         radius: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1203,10 +1273,11 @@ class CircularBilliardSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

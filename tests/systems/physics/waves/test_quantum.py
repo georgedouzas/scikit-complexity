@@ -18,7 +18,7 @@ from ..conftest import _relative_spread, _series
 
 def test_schrodinger_packet_moves_at_the_group_velocity_and_keeps_its_norm():
     """Test that a free wave packet keeps its norm and its center moves at `2 D k`."""
-    trajectory = SchrodingerSystem().prepare().simulate(dt=0.5)
+    trajectory = SchrodingerSystem().prepare().simulate(np.arange(9) * 0.5)
     u, w = _series(trajectory, 'packet.u', 'packet.w')
     density = u**2 + w**2
     positions = 40.0 / 256 * np.arange(256) - 20.0
@@ -34,9 +34,9 @@ def test_schrodinger_formulations_agree():
         SchrodingerSystem(n_sites=128)
         .set_params(solver=SplitSolver(method='etdrk4', dt=0.01))
         .prepare()
-        .simulate(dt=0.5)
+        .simulate(np.arange(9) * 0.5)
     )
-    operators = SchrodingerSystem(n_sites=128, formulation='operators').prepare().simulate(dt=0.5)
+    operators = SchrodingerSystem(n_sites=128, formulation='operators').prepare().simulate(np.arange(9) * 0.5)
     density = fields.get_values('packet.u') ** 2 + fields.get_values('packet.w') ** 2
     probability = np.abs(operators.get_values('system.state')) ** 2
     assert np.allclose(density * spacing, probability, atol=1e-6)
@@ -46,7 +46,7 @@ def test_schrodinger_dephased_packet_keeps_its_trace(tmp_path):
     """Test that a dephased packet keeps trace 1 while its purity falls, and streams its probability."""
     system = SchrodingerSystem(n_sites=32, length=20.0, formulation='operators', gamma=0.5)
     observer = RerunObserver('dephased', save_path=tmp_path / 'run.rrd')
-    trajectory = system.prepare().simulate(until=2.0, dt=0.5, observers=[observer])
+    trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(5) * 0.5)
     traces = np.trace(trajectory.get_values('system.state'), axis1=1, axis2=2)
     assert np.allclose(traces, 1, atol=1e-10)
     assert np.all(np.diff(operator_measures(trajectory, kind='purity').purity) <= 1e-10)

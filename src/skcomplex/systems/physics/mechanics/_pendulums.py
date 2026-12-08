@@ -882,6 +882,8 @@ class DoublePendulumSystem(systems.BaseSystem):
     `pendulum.theta2`, which wrap around the circle, and their angular velocities `pendulum.theta1'` and
     `pendulum.theta2'`.
 
+    `simulate()` runs to time 20 in frames 0.02 apart by default.
+
     Args:
         theta1:
             The initial angle of the upper rod from the vertical, in radians.
@@ -916,17 +918,21 @@ class DoublePendulumSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -952,6 +958,8 @@ class DoublePendulumSystem(systems.BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(1001) * 0.02
+
     _topics = ('mechanics', 'ode', 'second order', 'chaos', 'lagrangian')
 
     def __init__(
@@ -968,10 +976,11 @@ class DoublePendulumSystem(systems.BaseSystem):
         g: float = 9.81,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.02,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -980,10 +989,11 @@ class DoublePendulumSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1030,6 +1040,8 @@ class CoupledPendulumsSystem(systems.BaseSystem):
     and `right`, their angles `left.theta` and `right.theta`, and their angular velocities `left.theta'` and
     `right.theta'`. The swings `left_swing` and `right_swing` hold the masses and the lengths of the pendulums.
 
+    `simulate()` runs to time 40 in frames 0.05 apart by default.
+
     Args:
         theta1:
             The initial angle of the first pendulum.
@@ -1061,17 +1073,21 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1096,6 +1112,8 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(801) * 0.05
+
     _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'normal modes')
 
     def __init__(
@@ -1111,10 +1129,11 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         g: float = 9.81,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 40.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1123,10 +1142,11 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1173,6 +1193,8 @@ class CartPendulumSystem(systems.BaseSystem):
     conserved, so the cart swings against the pendulum. The system has the cart position `cart.y` and the angle
     `cart.theta`, and their velocities `cart.y'` and `cart.theta'`.
 
+    `simulate()` runs to time 10 in frames 0.02 apart by default.
+
     Args:
         theta:
             The initial angle of the pendulum.
@@ -1201,17 +1223,21 @@ class CartPendulumSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1236,6 +1262,8 @@ class CartPendulumSystem(systems.BaseSystem):
         5.0
     """
 
+    _horizon = np.arange(501) * 0.02
+
     _topics = ('mechanics', 'ode', 'second order', 'lagrangian', 'momentum')
 
     def __init__(
@@ -1250,10 +1278,11 @@ class CartPendulumSystem(systems.BaseSystem):
         F: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.02,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1262,10 +1291,11 @@ class CartPendulumSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1299,6 +1329,8 @@ class ParametricPendulumSystem(systems.BaseSystem):
     and the pendulum starts to swing even from rest. The system has the angle `swing.theta` and the angular velocity
     `swing.theta'`.
 
+    `simulate()` runs to time 30 in frames 0.02 apart by default.
+
     Args:
         theta:
             The initial angle.
@@ -1330,17 +1362,21 @@ class ParametricPendulumSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1365,6 +1401,8 @@ class ParametricPendulumSystem(systems.BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(1501) * 0.02
+
     _topics = ('mechanics', 'ode', 'second order', 'forcing', 'parametric resonance')
 
     def __init__(
@@ -1380,10 +1418,11 @@ class ParametricPendulumSystem(systems.BaseSystem):
         direction: str = 'vertical',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.02,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1392,10 +1431,11 @@ class ParametricPendulumSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1434,6 +1474,8 @@ class MagneticPendulumSystem(systems.BaseSystem):
     The bob follows `x'' = -ω² x - q x' - Σ gamma (x - x_i) / d_i³` with `d_i = sqrt(|x - x_i|² + d²)`. The basins of
     the magnets have fractal boundaries. The system has the bob `bob` and its position `(bob.x, bob.y)`.
 
+    `simulate()` runs to time 50 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial horizontal position of the bob.
@@ -1462,17 +1504,21 @@ class MagneticPendulumSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1497,6 +1543,8 @@ class MagneticPendulumSystem(systems.BaseSystem):
         7
     """
 
+    _horizon = np.arange(1001) * 0.05
+
     _topics = ('mechanics', 'ode', 'multistability', 'fractal basins')
 
     def __init__(
@@ -1511,10 +1559,11 @@ class MagneticPendulumSystem(systems.BaseSystem):
         d: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1523,10 +1572,11 @@ class MagneticPendulumSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1704,6 +1754,8 @@ class BallisticPendulumSystem(systems.BaseSystem):
     / (2 g)`. The bullet position stops at the block after the impact. The system has the bullet position `pendulum.x`
     and the angle `pendulum.theta`, and their velocities `pendulum.x'` and `pendulum.theta'`.
 
+    `simulate()` runs to time 3 in frames 0.01 apart by default.
+
     Args:
         speed:
             The speed of the bullet.
@@ -1729,17 +1781,21 @@ class BallisticPendulumSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1764,6 +1820,8 @@ class BallisticPendulumSystem(systems.BaseSystem):
         -2.0
     """
 
+    _horizon = np.arange(301) * 0.01
+
     _topics = ('mechanics', 'events', 'impacts', 'momentum', 'hybrid')
 
     def __init__(
@@ -1777,10 +1835,11 @@ class BallisticPendulumSystem(systems.BaseSystem):
         g: float = 9.81,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 3.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1789,10 +1848,11 @@ class BallisticPendulumSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1832,6 +1892,8 @@ class HuygensClocksSystem(systems.BaseSystem):
     `clock_<i>.theta` and the support positions `clock_<i>.x`, with their velocities `clock_<i>.theta'` and
     `clock_<i>.x'`.
 
+    `simulate()` runs to time 20 in frames 0.05 apart by default.
+
     Args:
         n_clocks:
             The number of clocks in the row.
@@ -1869,17 +1931,21 @@ class HuygensClocksSystem(systems.BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1906,6 +1972,8 @@ class HuygensClocksSystem(systems.BaseSystem):
         5
     """
 
+    _horizon = np.arange(401) * 0.05
+
     _topics = ('mechanics', 'ode', 'second order', 'synchronization', 'limit cycle')
 
     def __init__(
@@ -1923,10 +1991,11 @@ class HuygensClocksSystem(systems.BaseSystem):
         theta_c: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1935,10 +2004,11 @@ class HuygensClocksSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

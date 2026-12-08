@@ -40,7 +40,7 @@ for colors, betas in couplings.items():
     measured[colors] = [
         LatticeYangMillsSystem(shape=8, dimension=2, colors=colors, beta=beta, random_state=0)
         .prepare()
-        .simulate(until=150)
+        .simulate(horizon=150)
         .get_values('mean_plaquette')[50:]
         .mean()
         for beta in betas
@@ -68,7 +68,7 @@ betas = np.linspace(1.4, 2.6, 5)
 loops = [
     LatticeYangMillsSystem(shape=6, extent=2, beta=beta, random_state=0)
     .prepare()
-    .simulate(until=150)
+    .simulate(horizon=150)
     .get_values('polyakov_loop')
     for beta in betas
 ]
@@ -90,7 +90,7 @@ cold = np.broadcast_to(np.eye(3), (1024, 3, 3))
 fig, ax = plt.subplots(figsize=(6, 4))
 for label, links in (('hot start', None), ('cold start', cold)):
     system = LatticeYangMillsSystem(shape=4, colors=3, beta=5.0, width=0.3, links=links, random_state=0)
-    ax.plot(system.prepare().simulate(until=100).get_values('mean_plaquette'), label=label)
+    ax.plot(system.prepare().simulate(horizon=100).get_values('mean_plaquette'), label=label)
 ax.set_xlabel('sweep')
 ax.set_ylabel('mean plaquette')
 ax.set_title('SU(3) Wilson action at beta = 5')

@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # lattice. On a graph, fire moves along edges, so on a fully forested Watts-Strogatz graph without growth a fire lit
 # at one node should burn, at every step, exactly the nodes at that graph distance from it.
 
-steady = HexagonalForestFireSystem(shape=(64, 64), random_state=1).prepare().simulate(until=5000, dt=1)
+steady = HexagonalForestFireSystem(shape=(64, 64), random_state=1).prepare().simulate(horizon=np.arange(5001.0))
 burning = (steady.get_values('forest.cover')[1000:] == 2).sum(axis=1)
 histogram = distribution(burning[burning > 0], kind='histogram', kind_params={'bins': 15, 'log': True})
 bins, density = histogram.edges, histogram.density
@@ -42,7 +42,9 @@ graph = nx.connected_watts_strogatz_graph(500, 4, 0.1, seed=0)
 start = np.ones(500)
 start[0] = 2
 spread = (
-    HexagonalForestFireSystem(graph=graph, growth=0.0, lightning=0.0, cover=start).prepare().simulate(until=15, dt=1)
+    HexagonalForestFireSystem(graph=graph, growth=0.0, lightning=0.0, cover=start)
+    .prepare()
+    .simulate(horizon=np.arange(16.0))
 )
 front = (spread.get_values('forest.cover') == 2).sum(axis=1)
 distances = np.bincount(list(nx.single_source_shortest_path_length(graph, 0).values()), minlength=len(front))

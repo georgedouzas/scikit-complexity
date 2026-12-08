@@ -481,6 +481,8 @@ class BrownianMotionSystem(BaseSystem):
     diffusive, `<x^2> = 2 kT t / gamma` per axis, above it. Without inertia it is diffusive at every time. The system
     has the positions `beads.x`.
 
+    `simulate()` runs to time 10 in frames 0.1 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -506,17 +508,21 @@ class BrownianMotionSystem(BaseSystem):
         random_state:
             The seed or generator of the thermal initial velocities.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for Euler-Maruyama with the step 0.005, the name of a solver, or a
@@ -543,6 +549,8 @@ class BrownianMotionSystem(BaseSystem):
         'BrownianParticleElement'
     """
 
+    _horizon = np.arange(101) * 0.1
+
     _topics = ('brownian motion', 'sde', 'diffusion', 'inertia')
 
     def __init__(
@@ -556,10 +564,11 @@ class BrownianMotionSystem(BaseSystem):
         n_dim: int = 1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = BROWNIAN_MOTION_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -568,10 +577,11 @@ class BrownianMotionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -622,6 +632,8 @@ class OpticalTrapSystem(BaseSystem):
     In a still trap every coordinate is normal with variance `kT / k` and relaxes in the time `gamma / k`. The system
     has the positions `beads.x`.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         n_particles:
             The number of independent particles.
@@ -653,17 +665,21 @@ class OpticalTrapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -690,6 +706,8 @@ class OpticalTrapSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('brownian motion', 'sde', 'optical tweezers', 'forcing')
 
     def __init__(
@@ -705,10 +723,11 @@ class OpticalTrapSystem(BaseSystem):
         duty: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -717,10 +736,11 @@ class OpticalTrapSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -769,6 +789,8 @@ class KramersEscapeSystem(BaseSystem):
     The particles start in the left well, and they hop between the wells at the Kramers rate `sqrt(U''(-1) |U''(0)|) /
     (2 pi) exp(-1 / (4 D))`, which is `sqrt(2) / (2 pi) exp(-1 / (4 D))`. The system has the positions `particles.x`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_particles:
             The number of independent particles.
@@ -782,17 +804,21 @@ class KramersEscapeSystem(BaseSystem):
         random_state:
             The seed or generator of the small initial spread in the left well.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -819,6 +845,8 @@ class KramersEscapeSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('noise', 'sde', 'escape', 'double well', 'rates')
 
     def __init__(
@@ -828,10 +856,11 @@ class KramersEscapeSystem(BaseSystem):
         D: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -840,10 +869,11 @@ class KramersEscapeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -870,6 +900,8 @@ class MultiplicativeNoiseSystem(BaseSystem):
     Only the anti-Itô convention gives the flat stationary density of particles at thermal equilibrium without forces.
     The particles start at the middle of the box. The system has the positions `particles.x`.
 
+    `simulate()` runs to time 100 in frames 0.05 apart by default.
+
     Args:
         n_particles:
             The number of independent particles.
@@ -892,17 +924,21 @@ class MultiplicativeNoiseSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -928,6 +964,8 @@ class MultiplicativeNoiseSystem(BaseSystem):
         'ito'
     """
 
+    _horizon = np.arange(2001) * 0.05
+
     _topics = ('noise', 'sde', 'multiplicative noise', 'spurious drift')
 
     def __init__(
@@ -940,10 +978,11 @@ class MultiplicativeNoiseSystem(BaseSystem):
         convention: str = 'anti-ito',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -952,10 +991,11 @@ class MultiplicativeNoiseSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -993,6 +1033,8 @@ class ScaledBrownianMotionSystem(BaseSystem):
     rescaled clock `t^alpha`. The offset `t0` keeps the coefficient finite at the start. The system has the positions
     `walkers.x`.
 
+    `simulate()` runs to time 10 in frames 0.1 apart by default.
+
     Args:
         n_particles:
             The number of independent walkers.
@@ -1012,17 +1054,21 @@ class ScaledBrownianMotionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1049,6 +1095,8 @@ class ScaledBrownianMotionSystem(BaseSystem):
         1.5
     """
 
+    _horizon = np.arange(101) * 0.1
+
     _topics = ('anomalous diffusion', 'sde', 'non-ergodic')
 
     def __init__(
@@ -1060,10 +1108,11 @@ class ScaledBrownianMotionSystem(BaseSystem):
         t0: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1072,10 +1121,11 @@ class ScaledBrownianMotionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1108,6 +1158,8 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
     strength of 100 or more traps every particle within the first frames and leaves only the rattling inside one
     hotspot, with a flat mean squared displacement. The system has the positions `beads.x`.
 
+    `simulate()` runs to time 60 in frames 0.5 apart by default.
+
     Args:
         n_particles:
             The number of independent particles.
@@ -1133,17 +1185,21 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         random_state:
             The seed or generator of the hotspots and the initial positions.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1169,6 +1225,8 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         3
     """
 
+    _horizon = np.arange(121) * 0.5
+
     _topics = ('anomalous diffusion', 'sde', 'optical forces', 'disorder')
 
     def __init__(
@@ -1182,10 +1240,11 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         D: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 60.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SDE_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1194,10 +1253,11 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

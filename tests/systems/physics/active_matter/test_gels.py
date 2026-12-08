@@ -41,9 +41,9 @@ def test_active_viscoelastic_gel_velocity_follows_the_stress_after_set_params():
     """Test that the recorded velocity of the gel reads the stiffness of the interaction `stress` after
     `set_params`.
     """
-    system = ActiveViscoelasticGelSystem(n_sites=32, until=0.2, random_state=0).prepare()
+    system = ActiveViscoelasticGelSystem(n_sites=32, random_state=0).prepare()
     built = system.system_.set_params(stress__E=0.5).prepare()
-    trajectory = built.simulate(until=0.2)
+    trajectory = built.simulate(horizon=np.arange(3) * 0.1)
     density = np.asarray(trajectory.get_values('gel.c'))
     displacement = np.asarray(trajectory.get_values('gel.u'))
     velocity = np.asarray(trajectory.get_values('v'))

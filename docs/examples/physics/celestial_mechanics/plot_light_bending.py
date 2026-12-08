@@ -34,7 +34,7 @@ impacts = np.array([10.0, 20.0, 40.0, 80.0])
 deflections = []
 for impact in impacts:
     ray = LightBendingSystem(impact_parameter=impact, distance=2000.0)
-    trajectory = ray.set_params(solver=solver).prepare().simulate(until=4000.0, dt=4.0)
+    trajectory = ray.set_params(solver=solver).prepare().simulate(horizon=np.arange(1001) * 4.0)
     x = np.asarray(trajectory.get_values('photon.x'))[-1]
     u = np.asarray(trajectory.get_values("photon.x'"))[-1]
     vx = u[1] * np.cos(x[3]) - x[1] * np.sin(x[3]) * u[3]

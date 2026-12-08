@@ -237,13 +237,13 @@ class VanDerPolElement(Element):
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ForcedVanDerPolInteraction, VanDerPolElement
         >>> damping = ForcedVanDerPolInteraction('damping', target='oscillator', A=0.0)
         >>> system = System(
-        ...     elements=[VanDerPolElement('oscillator', x=0.1)], interactions=[damping], until=50.0, dt=0.1
-        ... ).prepare()
-        >>> trajectory = system.simulate()
+        ...     elements=[VanDerPolElement('oscillator', x=0.1)], interactions=[damping]).prepare()
+        >>> trajectory = system.simulate(horizon=np.arange(501) * 0.1)
         >>> round(float(abs(trajectory.get_values('oscillator.x')[-300:]).max()), 1)
         2.0
     """
@@ -265,6 +265,8 @@ class DuffingSystem(DynamicalSystem):
     The oscillator is `x'' = -delta x' - alpha x - beta x^3 + gamma cos(omega t)`.
 
     The system has the displacement `duffing.x` of order 2 and its velocity `duffing.x'`.
+
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
 
     Args:
         x:
@@ -294,17 +296,21 @@ class DuffingSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -330,6 +336,8 @@ class DuffingSystem(DynamicalSystem):
         0.3
     """
 
+    _horizon = np.arange(4001) * 0.05
+
     _topics = ('chaos', 'ode', 'second order', 'forcing')
 
     def __init__(
@@ -344,10 +352,11 @@ class DuffingSystem(DynamicalSystem):
         omega: float = 1.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -357,10 +366,11 @@ class DuffingSystem(DynamicalSystem):
             element='duffing',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -414,6 +424,8 @@ class VanDerPolSystem(BaseSystem):
     `D^alpha y = μ (1 - x²) y - x + A cos(ω t)`, with Caputo derivatives, whose memory shrinks the cycle toward the rest
     point as the order falls. It has the states `oscillator.x` and `oscillator.y`, and runs well to 40 at a step of 0.1.
 
+    `simulate()` runs to time 50 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial displacement.
@@ -439,17 +451,21 @@ class VanDerPolSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -482,6 +498,8 @@ class VanDerPolSystem(BaseSystem):
         0.9
     """
 
+    _horizon = np.arange(1001) * 0.05
+
     _topics = (
         'limit cycle',
         'ode',
@@ -504,10 +522,11 @@ class VanDerPolSystem(BaseSystem):
         order: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -516,10 +535,11 @@ class VanDerPolSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -579,6 +599,8 @@ class HenonHeilesSystem(BaseSystem):
     The star moves under the Hamiltonian `H = (px² + py²) / 2 + (x² + y²) / 2 + x² y - y³ / 3`, which is conserved. The
     system has the coordinates `star.x` and `star.y` and their momenta `star.px` and `star.py`.
 
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial first coordinate.
@@ -598,17 +620,21 @@ class HenonHeilesSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -634,6 +660,8 @@ class HenonHeilesSystem(BaseSystem):
         0.3
     """
 
+    _horizon = np.arange(4001) * 0.05
+
     _topics = ('chaos', 'ode', 'hamiltonian')
 
     def __init__(
@@ -645,8 +673,6 @@ class HenonHeilesSystem(BaseSystem):
         py: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (Observable('energy', _get_henon_heiles_energy, element='star'),),
         invariants: Mapping[str, float] | None = {'star.energy': 1e-06},
         solver: BaseSolver | str = SYMPLECTIC_SOLVER,
@@ -657,10 +683,11 @@ class HenonHeilesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -763,6 +790,8 @@ class StuartLandauSystem(BaseSystem):
     on the circle of radius `sqrt(μ)`, turning at the frequency `ω - β μ`. The system has the real part `oscillator.x`
     and the imaginary part `oscillator.y` of the amplitude.
 
+    `simulate()` runs to time 30 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial real part of the amplitude.
@@ -785,17 +814,21 @@ class StuartLandauSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -821,6 +854,8 @@ class StuartLandauSystem(BaseSystem):
         0.5
     """
 
+    _horizon = np.arange(601) * 0.05
+
     _topics = ('limit cycle', 'ode', 'hopf bifurcation', 'oscillation')
 
     def __init__(
@@ -833,10 +868,11 @@ class StuartLandauSystem(BaseSystem):
         beta: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -845,10 +881,11 @@ class StuartLandauSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1035,6 +1072,8 @@ class AdlerEquationSystem(BaseSystem):
     The phase difference locks at a fixed point when `|Δω| < ε`, inside the Arnold tongue. Outside it, the phase slips
     by `2π` every `2π / sqrt(Δω² - ε²)`. The system has the phase difference `difference.phi`.
 
+    `simulate()` runs to time 50 in frames 0.1 apart by default.
+
     Args:
         phi:
             The initial phase difference.
@@ -1051,17 +1090,21 @@ class AdlerEquationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1087,6 +1130,8 @@ class AdlerEquationSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(501) * 0.1
+
     _topics = ('synchronization', 'ode', 'phase', 'oscillation')
 
     def __init__(
@@ -1097,10 +1142,11 @@ class AdlerEquationSystem(BaseSystem):
         epsilon: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1109,10 +1155,11 @@ class AdlerEquationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1206,6 +1253,8 @@ class NuclearQuadrupoleSystem(BaseSystem):
     largely chaotic in between. The system has the coordinates `nucleus.q1` and `nucleus.q2`, their momenta `nucleus.p1`
     and `nucleus.p2`, and the observable `nucleus.energy`.
 
+    `simulate()` runs to time 200 in frames 0.05 apart by default.
+
     Args:
         q1:
             The initial first coordinate.
@@ -1228,17 +1277,21 @@ class NuclearQuadrupoleSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1264,6 +1317,8 @@ class NuclearQuadrupoleSystem(BaseSystem):
         0.3
     """
 
+    _horizon = np.arange(4001) * 0.05
+
     _topics = ('chaos', 'ode', 'hamiltonian', 'nuclear physics')
 
     def __init__(
@@ -1276,8 +1331,6 @@ class NuclearQuadrupoleSystem(BaseSystem):
         B: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (Observable('nucleus.energy', _get_nucleus_energy),),
         invariants: Mapping[str, float] | None = {'nucleus.energy': 1e-06},
         solver: BaseSolver | str = SYMPLECTIC_SOLVER,
@@ -1288,10 +1341,11 @@ class NuclearQuadrupoleSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1380,6 +1434,8 @@ class ForcedTodaSystem(BaseSystem):
     doubling cascades to chaos as the driving period `2π / ω` changes. The system has the displacement `toda.x` and its
     velocity `toda.x'`.
 
+    `simulate()` runs to time 300 in frames 0.05 apart by default.
+
     Args:
         x:
             The initial displacement.
@@ -1402,17 +1458,21 @@ class ForcedTodaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1439,6 +1499,8 @@ class ForcedTodaSystem(BaseSystem):
         1.2
     """
 
+    _horizon = np.arange(6001) * 0.05
+
     _topics = ('chaos', 'ode', 'second order', 'forcing', 'resonance')
 
     def __init__(
@@ -1451,10 +1513,11 @@ class ForcedTodaSystem(BaseSystem):
         omega: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 300.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1463,10 +1526,11 @@ class ForcedTodaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1570,6 +1634,8 @@ class ImpulsiveOscillatorSystem(BaseSystem):
     oscillator `x'' + omega0² x` under the same impulses. The system has the displacement `oscillator.x` and its
     velocity `oscillator.x'`, kicked by the impulses `pull` and `push`.
 
+    `simulate()` runs to time 10 in frames 0.01 apart by default.
+
     Args:
         x:
             The initial displacement.
@@ -1598,17 +1664,21 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1638,6 +1708,8 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         0.25
     """
 
+    _horizon = np.arange(1001) * 0.01
+
     _topics = ('ode', 'second order', 'impulses', 'events', 'forcing')
 
     def __init__(
@@ -1652,10 +1724,11 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         omega0: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = IMPULSIVE_OSCILLATOR_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1664,10 +1737,11 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

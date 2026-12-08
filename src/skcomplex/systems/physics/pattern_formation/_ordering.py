@@ -129,6 +129,8 @@ class AllenCahnSystem(BaseSystem):
     conserved, and a domain shrinks away instead of exchanging material with its neighbours. The system has the field
     `mixture.phi`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -148,17 +150,21 @@ class AllenCahnSystem(BaseSystem):
         random_state:
             The seed or generator of the initial noise of amplitude 0.05.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for exponential steps of 0.5, the name of a solver, or a solver.
@@ -184,6 +190,8 @@ class AllenCahnSystem(BaseSystem):
         >>> AllenCahnSystem(shape=(8, 8), kappa=2.0).prepare().system_.interactions[0].kappa
         2.0
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('field', 'phase ordering', 'coarsening', 'system a', 'spectral', 'pde')
 
@@ -239,10 +247,11 @@ class AllenCahnSystem(BaseSystem):
         kappa: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -251,10 +260,11 @@ class AllenCahnSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -293,6 +303,8 @@ class CahnHilliardSystem(BaseSystem):
     of `phi` as well. The field then uses finite differences, and an SDE solver such as `SDESolver` integrates
     it, with a step below `spacing^4 / (32 kappa)`. The system has the field `mixture.phi`.
 
+    `simulate()` runs to time 1000 in frames 10 apart by default.
+
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -315,17 +327,21 @@ class CahnHilliardSystem(BaseSystem):
         random_state:
             The seed or generator of the initial noise of amplitude 0.05.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for exponential steps of 0.25 without noise, the name of a solver, or a
@@ -356,6 +372,8 @@ class CahnHilliardSystem(BaseSystem):
         ['energy', 'noise']
     """
 
+    _horizon = np.arange(101) * 10.0
+
     _topics = ('field', 'phase separation', 'coarsening', 'conserved', 'system b', 'spectral', 'pde', 'conserved noise')
 
     def __init__(
@@ -368,10 +386,11 @@ class CahnHilliardSystem(BaseSystem):
         temperature: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1000.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -380,10 +399,11 @@ class CahnHilliardSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

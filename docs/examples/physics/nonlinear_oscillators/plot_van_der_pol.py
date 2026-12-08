@@ -31,7 +31,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 4))
 for x, v in [(0.1, 0.0), (4.0, 6.0), (-3.0, -8.0)]:
-    run = VanDerPolSystem(x=x, v=v, mu=3.0).prepare().simulate(until=30, dt=0.02)
+    run = VanDerPolSystem(x=x, v=v, mu=3.0).prepare().simulate(horizon=np.arange(1501) * 0.02)
     ax.plot(
         run.get_values('oscillator.x'),
         run.get_values("oscillator.x'"),
@@ -57,7 +57,7 @@ plt.show()
 
 def response_frequency(omega):
     """Return the mean angular frequency of the response after a transient."""
-    run = VanDerPolSystem(x=2.0, v=0.0, mu=1.0, A=0.3, omega=omega).prepare().simulate(until=400, dt=0.025)
+    run = VanDerPolSystem(x=2.0, v=0.0, mu=1.0, A=0.3, omega=omega).prepare().simulate(horizon=np.arange(16001) * 0.025)
     times, x = np.asarray(run.times), np.ravel(run.get_values('oscillator.x'))
     late = times > 150
     crossings = times[late][1:][(x[late][:-1] < 0) & (x[late][1:] >= 0)]
@@ -86,7 +86,7 @@ plt.show()
 
 def cycle_amplitude(start, order):
     """Return the largest displacement over the last 10 time units of a run of 40."""
-    run = VanDerPolSystem(x=start, order=order).prepare().simulate(until=40, dt=0.1)
+    run = VanDerPolSystem(x=start, order=order).prepare().simulate(horizon=np.arange(401) * 0.1)
     return np.max(np.abs(run.get_values('oscillator.x')[-100:]))
 
 

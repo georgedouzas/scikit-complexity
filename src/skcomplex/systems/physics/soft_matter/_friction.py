@@ -178,6 +178,8 @@ class ShakenSpringBlockSystem(BaseSystem):
     The ends of the chain are free, and the blocks start at rest. The system has the positions `chain.x` and velocities
     `chain.v` of the blocks.
 
+    `simulate()` runs to time 200 in frames 10 apart by default.
+
     Args:
         n_blocks:
             The number of blocks.
@@ -212,17 +214,21 @@ class ShakenSpringBlockSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -245,9 +251,11 @@ class ShakenSpringBlockSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ShakenSpringBlockSystem
-        >>> ShakenSpringBlockSystem(n_blocks=5, until=10.0).prepare().simulate().get_values('chain.x').shape
+        >>> ShakenSpringBlockSystem(n_blocks=5).prepare().simulate(horizon=10.0).get_values('chain.x').shape
         (2, 5)
     """
+
+    _horizon = np.arange(21) * 10.0
 
     _topics = ('field', 'sde', 'friction', 'granular matter', 'blocked states')
 
@@ -265,10 +273,11 @@ class ShakenSpringBlockSystem(BaseSystem):
         v_stick: float = 0.02,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 10.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SHAKEN_SPRING_BLOCK_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -277,10 +286,11 @@ class ShakenSpringBlockSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

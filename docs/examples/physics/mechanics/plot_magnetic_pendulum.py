@@ -20,7 +20,7 @@ SYSTEM = 'magnetic_pendulum'
 
 system = MagneticPendulumSystem(x=1.0, y=1.5, n_magnets=3)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=25, dt=0.1, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(251) * 0.1)
 
 # %%
 # Sensitive dependence on the release point
@@ -34,7 +34,7 @@ magnets = np.column_stack([np.cos(angles), np.sin(angles)])
 starts = np.linspace(-2.0, 2.0, 80)
 winners = []
 for start in starts:
-    run = MagneticPendulumSystem(x=start, y=1.5, n_magnets=3).prepare().simulate(until=40, dt=0.1)
+    run = MagneticPendulumSystem(x=start, y=1.5, n_magnets=3).prepare().simulate(horizon=np.arange(401) * 0.1)
     final = np.array([run.get_values('bob.x')[-1], run.get_values('bob.y')[-1]]).ravel()
     winners.append(np.argmin(np.linalg.norm(magnets - final, axis=1)))
 fig, ax = plt.subplots(figsize=(8, 3))

@@ -29,7 +29,7 @@ controls = np.zeros(40)
 controls[0] = 1.2
 system = TippingCascadeNetworkSystem(graph=graph, c=controls, d=0.2)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = system.prepare().simulate(until=18, observers=[observer])
+simulation = system.prepare().simulate(observers=[observer], horizon=18)
 
 # %%
 # Tipping order and the role of the coupling
@@ -51,7 +51,7 @@ for d in (0.0, 0.2):
     counts[d] = []
     for first in sweep:
         controls[0] = first
-        final = TippingCascadeNetworkSystem(graph=graph, c=controls, d=d).prepare().simulate(until=200, dt=1.0)
+        final = TippingCascadeNetworkSystem(graph=graph, c=controls, d=d).prepare().simulate(horizon=np.arange(201.0))
         counts[d].append(int((final.get_values('elements.x')[-1] > 0).sum()))
 
 fig, (order, cascade) = plt.subplots(1, 2, figsize=(10, 4))

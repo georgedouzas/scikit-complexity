@@ -323,6 +323,8 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
     `particles.x`, `particles.y`, `particles.z`, the axes `particles.ux`, `particles.uy`, `particles.uz`, and the spins
     `particles.psi`.
 
+    `simulate()` runs to time 10 in frames 0.05 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -348,17 +350,21 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         random_state:
             The seed or generator of the initial axes.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -390,6 +396,8 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         0.8
     """
 
+    _horizon = np.arange(201) * 0.05
+
     _topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
 
     def __init__(
@@ -403,10 +411,11 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         D_c: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = ANISOTROPIC_BROWNIAN_PARTICLES_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -415,10 +424,11 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -488,6 +498,8 @@ class RigidDimersSystem(BaseSystem):
     the centres `dimers.c`, the rod angles `dimers.phi`, and the orientations `dimers.theta1` and `dimers.theta2`. The
     spheres sit at `c ± (L / 2) (cos phi, sin phi)`.
 
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
+
     Args:
         n_dimers:
             The number of dimers.
@@ -510,17 +522,21 @@ class RigidDimersSystem(BaseSystem):
         random_state:
             The seed or generator of the initial angles and orientations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -545,6 +561,8 @@ class RigidDimersSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
 
     def __init__(
@@ -557,10 +575,11 @@ class RigidDimersSystem(BaseSystem):
         D_r: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = RIGID_DIMERS_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -569,10 +588,11 @@ class RigidDimersSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

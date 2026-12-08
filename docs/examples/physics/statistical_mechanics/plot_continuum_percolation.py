@@ -20,7 +20,7 @@ SYSTEM = 'continuum_percolation'
 
 system = ContinuumPercolationSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=1.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=1.0)
 
 # %%
 # Spanning probability against the filling factor
@@ -41,8 +41,8 @@ for side in (20.0, 50.0):
     result = sweep(
         ContinuumPercolationSystem(),
         {'side': [side], 'filling': fillings, 'random_state': seeds},
-        until=1.0,
         scoring={'spanning': spanning},
+        horizon=1.0,
     )
     spans = result['score_spanning'].astype(float)
     ax.plot(fillings, spans.reshape(len(fillings), len(seeds)).mean(axis=1), 'o-', label=f'side {side:.0f}')

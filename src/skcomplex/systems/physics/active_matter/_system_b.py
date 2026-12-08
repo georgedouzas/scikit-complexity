@@ -134,6 +134,8 @@ class ActiveSystemBSystem(BaseSystem):
     conserves the total of `phi`, so its mean stays fixed. The lattice has unit spacing, and an explicit step must stay
     below about 1/32. The system has the field `fluid.phi`.
 
+    `simulate()` runs to time 1500 in frames 30 apart by default.
+
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -159,17 +161,21 @@ class ActiveSystemBSystem(BaseSystem):
         random_state:
             The seed or generator of the initial noise of amplitude 0.05 around the mean.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -196,6 +202,8 @@ class ActiveSystemBSystem(BaseSystem):
         0.0
     """
 
+    _horizon = np.arange(51) * 30.0
+
     _topics = (
         'field',
         'active matter',
@@ -217,10 +225,11 @@ class ActiveSystemBSystem(BaseSystem):
         D: float = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 1500.0,
-        dt: float | None = 30.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = ACTIVE_SYSTEM_B_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -229,10 +238,11 @@ class ActiveSystemBSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

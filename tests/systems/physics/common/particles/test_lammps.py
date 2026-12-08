@@ -33,6 +33,6 @@ def test_lammps_fixes_match_the_force_and_damping(solver):
         space=ContinuousSpace(n_dim=2),
         solver=solver,
     )
-    velocities = system.prepare().simulate(until=1, dt=0.1).get_values("gas.x'")
+    velocities = system.prepare().simulate(horizon=np.arange(11) * 0.1).get_values("gas.x'")
     assert velocities[-1, 0, 0] == pytest.approx(0.5 / 0.3 * (1 - np.exp(-0.15)), rel=1e-3)
     assert velocities[-1, 1, 1] == pytest.approx(-0.2 / 0.3 * (1 - np.exp(-0.15)), rel=1e-3)

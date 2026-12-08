@@ -14,7 +14,9 @@ def test_periodic_force_moves_a_free_mass_as_a_cosine():
     force = PeriodicForceInteraction('drive', target='ball', F=3.0, omega=2.0)
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
     trajectory = (
-        System(elements=[ball], interactions=[inertia, force], solver=solver).prepare().simulate(until=3.0, dt=0.1)
+        System(elements=[ball], interactions=[inertia, force], solver=solver)
+        .prepare()
+        .simulate(horizon=np.arange(31) * 0.1)
     )
     expected = 3.0 * (1 - np.cos(2.0 * trajectory.times)) / (2.0 * 4.0)
     np.testing.assert_allclose(trajectory.get_values('ball.x'), expected, atol=1e-8)

@@ -259,6 +259,8 @@ class EnergyBalanceSystem(BaseSystem):
     default parameters a warm climate near 286 K and a frozen climate near 232 K are both stable. The system has the
     temperature `earth.T`.
 
+    `simulate()` runs to time 500 in frames 5 apart by default.
+
     Args:
         T:
             The initial global mean temperature in kelvin.
@@ -290,17 +292,21 @@ class EnergyBalanceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -324,10 +330,12 @@ class EnergyBalanceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import EnergyBalanceSystem
-        >>> trajectory = EnergyBalanceSystem(T=230.0, until=5.0).prepare().simulate()
+        >>> trajectory = EnergyBalanceSystem(T=230.0).prepare().simulate(horizon=5.0)
         >>> float(trajectory.get_values('earth.T')[0])
         230.0
     """
+
+    _horizon = np.arange(101) * 5.0
 
     _topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
 
@@ -344,10 +352,11 @@ class EnergyBalanceSystem(BaseSystem):
         width: float = 4.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -356,10 +365,11 @@ class EnergyBalanceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -401,6 +411,8 @@ class BudykoSellersSystem(BaseSystem):
     `x = (i + 1/2) / n_bands`, with no heat flux across the equator or the pole. Present insolation keeps both a climate
     with polar ice caps and a snowball Earth. The system has the temperatures `bands.T` from the equator to the pole.
 
+    `simulate()` runs to time 100 in frames 2 apart by default.
+
     Args:
         n_bands:
             The number of latitude bands.
@@ -429,17 +441,21 @@ class BudykoSellersSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -463,10 +479,12 @@ class BudykoSellersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import BudykoSellersSystem
-        >>> trajectory = BudykoSellersSystem(n_bands=10, until=2.0).prepare().simulate()
+        >>> trajectory = BudykoSellersSystem(n_bands=10).prepare().simulate(horizon=2.0)
         >>> trajectory.get_values('bands.T').shape
         (2, 10)
     """
+
+    _horizon = np.arange(51) * 2.0
 
     _topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
 
@@ -482,10 +500,11 @@ class BudykoSellersSystem(BaseSystem):
         C: float = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 2.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -494,10 +513,11 @@ class BudykoSellersSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -551,6 +571,8 @@ class DaisyworldSystem(DynamicalSystem):
     `sigma T^4 = S L (1 - A)`, and is recorded as the observable `temperature`. The system has the areas `planet.white`
     and `planet.black` and the observable `temperature`.
 
+    `simulate()` runs to time 100 in frames 0.5 apart by default.
+
     Args:
         white:
             The initial area fraction of white daisies.
@@ -570,17 +592,21 @@ class DaisyworldSystem(DynamicalSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -606,6 +632,8 @@ class DaisyworldSystem(DynamicalSystem):
         1.2
     """
 
+    _horizon = np.arange(201) * 0.5
+
     _topics = ('ode', 'regulation', 'Gaia', 'vegetation')
 
     def __init__(
@@ -617,10 +645,11 @@ class DaisyworldSystem(DynamicalSystem):
         gamma: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (Observable('temperature', _get_daisyworld_temperature),),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -630,10 +659,11 @@ class DaisyworldSystem(DynamicalSystem):
             element='planet',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

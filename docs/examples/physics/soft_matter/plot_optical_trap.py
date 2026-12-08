@@ -25,7 +25,7 @@ SYSTEM = 'optical_trap'
 system = OpticalTrapSystem(n_particles=500, k=(1.0, 0.25), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=25, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=25)
 
 # %%
 # Equipartition calibrates the trap

@@ -17,12 +17,12 @@ def _decay_rate(times, values, start):
 
 def test_oscillator_death_follows_lorentzian_threshold():
     """Test that oscillations die at the rate `ω0 - 1` above the critical width 1 and persist below it."""
-    dying = OscillatorDeathSystem(n_oscillators=100, K=3.0, width=1.5).prepare().simulate(dt=0.5)
+    dying = OscillatorDeathSystem(n_oscillators=100, K=3.0, width=1.5).prepare().simulate(np.arange(41) * 0.5)
     amplitude = np.asarray(dying.get_values('amplitude'))
     rate = _decay_rate(np.asarray(dying.times), amplitude, start=8.0)
     assert amplitude[-1] < 1e-3
     assert rate == pytest.approx(1 - 1.5, rel=0.1)
-    living = OscillatorDeathSystem(n_oscillators=100, K=3.0, width=0.5).prepare().simulate(dt=0.5)
+    living = OscillatorDeathSystem(n_oscillators=100, K=3.0, width=0.5).prepare().simulate(np.arange(41) * 0.5)
     assert living.get_values('amplitude')[-1] > 0.3
 
 
@@ -31,8 +31,8 @@ def test_oscillator_death_follows_quartic_threshold():
     critical = (1 + math.sqrt(2 * 2.0 - 1)) / math.sqrt(2)
     above = OscillatorDeathSystem(n_oscillators=100, K=2.0, width=1.2 * critical, distribution='quartic').prepare()
     below = OscillatorDeathSystem(n_oscillators=100, K=2.0, width=0.8 * critical, distribution='quartic').prepare()
-    assert above.simulate(until=40, dt=0.5).get_values('amplitude')[-1] < 1e-3
-    assert below.simulate(until=40, dt=0.5).get_values('amplitude')[-1] > 0.3
+    assert above.simulate(horizon=np.arange(81) * 0.5).get_values('amplitude')[-1] < 1e-3
+    assert below.simulate(horizon=np.arange(81) * 0.5).get_values('amplitude')[-1] > 0.3
 
 
 def test_oscillator_death_rejects_unknown_distribution():
@@ -47,7 +47,7 @@ def test_heterogeneous_global_coupling_restabilizes_fixed_point():
     amplitudes = {
         k: HeterogeneousGlobalCouplingSystem(n_systems=100, k=k)
         .prepare()
-        .simulate(until=60, dt=0.5)
+        .simulate(horizon=np.arange(121) * 0.5)
         .get_values('amplitude')[-1]
         for k in (0.0, 2.0, 15.0)
     }
@@ -63,7 +63,7 @@ def test_heterogeneous_global_coupling_decays_as_order_parameters_predict():
     nu, variance = complex(0.1, 2.0), float(np.var(taus))
     roots = [nu - 2.0 + sign * np.sqrt(4.0 + variance * nu**2) for sign in (1, -1)]
     predicted = max(root.real for root in roots)
-    trajectory = system.simulate(until=60, dt=0.5)
+    trajectory = system.simulate(horizon=np.arange(121) * 0.5)
     rate = _decay_rate(np.asarray(trajectory.times), np.asarray(trajectory.get_values('amplitude')), start=20.0)
     assert predicted < 0
     assert rate == pytest.approx(predicted, rel=0.15)

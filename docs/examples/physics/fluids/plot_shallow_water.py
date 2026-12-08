@@ -25,7 +25,7 @@ SYSTEM = 'shallow_water'
 
 system = ShallowWaterSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=0.6, dt=0.005, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(121) * 0.005)
 
 # %%
 # Stoker's exact solution

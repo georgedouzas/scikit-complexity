@@ -41,6 +41,7 @@ class LinearDragInteraction(Interaction):
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, LinearDragInteraction
@@ -51,10 +52,8 @@ class LinearDragInteraction(Interaction):
         ...         InertiaInteraction('inertia', target='ball'),
         ...         LinearDragInteraction('air', target='ball', gamma=0.5),
         ...     ],
-        ...     until=2.0,
-        ...     dt=1.0,
         ... )
-        >>> trajectory = system.prepare().simulate(initial_state={"ball.x'": 1.0})
+        >>> trajectory = system.prepare({"ball.x'": 1.0}).simulate(horizon=np.arange(3.0))
         >>> round(float(trajectory.get_values("ball.x'")[-1]), 3)
         0.368
     """

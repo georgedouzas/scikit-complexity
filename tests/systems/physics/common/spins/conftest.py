@@ -22,4 +22,4 @@ def _run(
     sites = Element('sites', values={**SITES, **values}, space=LatticeSpace((12, 12)))
     solver = solver or MetropolisSolver(moves={f'sites.{state}': 'flip'})
     system = System(elements=[sites], interactions=[interaction], solver=solver, random_state=0).prepare()
-    return np.asarray(system.simulate(until=100).get_values(f'sites.{state}'))
+    return np.asarray(system.simulate(horizon=100).get_values(f'sites.{state}'))

@@ -24,7 +24,7 @@ SYSTEM = 'burgers'
 
 system = BurgersSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=2.99, dt=0.01, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=2.99)
 
 # %%
 # Shock formation and conservation

@@ -42,7 +42,9 @@ def test_abelian_sandpile_mean_size_agrees_with_a_simulated_pile():
     size.
     """
     system = SandpileSystem(shape=(16, 16), random_state=0).prepare()
-    events = system.simulate(until=TRANSIENT + GRAINS, dt=TRANSIENT + GRAINS).events
+    events = system.simulate(
+        horizon=np.arange(0.0, TRANSIENT + GRAINS + TRANSIENT + GRAINS / 2, TRANSIENT + GRAINS)
+    ).events
     topplings = sum(event.size for event in events if event.time >= TRANSIENT) / GRAINS
     assert topplings == pytest.approx(abelian_sandpile(system, kind='mean-size').mean_size, rel=0.05)
 

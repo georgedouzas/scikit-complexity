@@ -21,7 +21,7 @@ SYSTEM = 'coupled_map_lattices_on_networks'
 
 system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, degree=20, epsilon=0.9, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='maps/x', interval=1)
-trajectory = system.prepare().simulate(until=60, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=60)
 
 # %%
 # Synchronization window
@@ -38,7 +38,7 @@ couplings = np.linspace(0.05, 1.0, 20)
 variances = []
 for coupling in couplings:
     system_system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, degree=20, epsilon=coupling, random_state=0)
-    run = system_system.prepare().simulate(until=200)
+    run = system_system.prepare().simulate(horizon=200)
     variances.append(np.mean(np.asarray(run.get_values('spread'))[-20:]))
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.semilogy(couplings, np.maximum(variances, 1e-32), 'o-', label='late variance of the states')

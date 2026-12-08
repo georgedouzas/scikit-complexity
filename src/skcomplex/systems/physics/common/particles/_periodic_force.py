@@ -44,12 +44,13 @@ class PeriodicForceInteraction(Interaction):
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, PeriodicForceInteraction
         >>> ball, inertia = PointElement('ball'), InertiaInteraction('inertia', target='ball', mass=2.0)
         >>> force = PeriodicForceInteraction('drive', target='ball', F=2.0, omega=1.0)
-        >>> trajectory = System(elements=[ball], interactions=[inertia, force], until=1.0, dt=1.0).prepare().simulate()
+        >>> trajectory = System(elements=[ball], interactions=[inertia, force]).prepare().simulate(horizon=np.arange(2.0))
         >>> round(float(trajectory.get_values('ball.x')[-1]), 3)
         0.46
     """

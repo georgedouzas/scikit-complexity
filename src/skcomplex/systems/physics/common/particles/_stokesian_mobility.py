@@ -290,6 +290,7 @@ class StokesianMobilityInteraction(Interaction):
             definite.
 
     Examples:
+        >>> import numpy as np
         >>> import math
         >>> from sage.all__sagemath_symbolics import vector
         >>> from skcomplex.core.components.elements import Element
@@ -299,7 +300,7 @@ class StokesianMobilityInteraction(Interaction):
         >>> pull = StokesianMobilityInteraction('stokes', target='spheres', force=lambda s: vector([1.0, 0.0, 0.0]))
         >>> space = ContinuousSpace(n_dim=3)
         >>> spheres = Element('spheres', values={'x': [[0, 0, 0], [0, 4, 0]]}, n_members=2, space=space)
-        >>> trajectory = System(elements=[spheres], interactions=[pull], until=1.0, dt=1.0).prepare().simulate()
+        >>> trajectory = System(elements=[spheres], interactions=[pull]).prepare().simulate(horizon=np.arange(2.0))
         >>> (trajectory.get_values('spheres.x')[-1, :, 0] * 6 * math.pi).round(4).tolist()
         [1.1953, 1.1953]
     """

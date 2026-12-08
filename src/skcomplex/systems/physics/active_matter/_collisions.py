@@ -232,6 +232,8 @@ class BinaryCollisionFlockingSystem(BaseSystem):
     needs `sigma < sqrt(2 ln(3/2))`, about 0.90, at any density. The system has the agent group `birds` and the
     observables `mean_cos`, `mean_sin`, and `polarization`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_particles:
             The number of particles.
@@ -260,17 +262,21 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         random_state:
             The seed or generator of the uniform initial positions and headings.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -297,6 +303,8 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         0.3
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
 
     def __init__(
@@ -311,14 +319,15 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         substeps: int = 10,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (
             Observable('mean_cos', _get_cosine, group='birds'),
             Observable('mean_sin', _get_sine, group='birds'),
             Observable('polarization', _get_polarization),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -327,10 +336,11 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

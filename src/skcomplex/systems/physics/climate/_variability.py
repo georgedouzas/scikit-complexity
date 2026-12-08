@@ -109,6 +109,8 @@ class HasselmannSystem(BaseSystem):
     weather noise, with the stationary variance `sigma^2 / (2 lam)`. The system runs with `SDESolver(dt=0.01)`
     and has the anomaly `ocean.T`.
 
+    `simulate()` runs to time 100 in frames 0.1 apart by default.
+
     Args:
         T:
             The initial temperature anomaly.
@@ -125,17 +127,21 @@ class HasselmannSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -161,6 +167,8 @@ class HasselmannSystem(BaseSystem):
         0.1
     """
 
+    _horizon = np.arange(1001) * 0.1
+
     _topics = ('sde', 'Ornstein-Uhlenbeck', 'red noise', 'stochastic climate')
 
     def __init__(
@@ -171,10 +179,11 @@ class HasselmannSystem(BaseSystem):
         sigma: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = HASSELMANN_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -183,10 +192,11 @@ class HasselmannSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -260,6 +270,8 @@ class ENSOSystem(BaseSystem):
     states lose stability to an oscillation between El Niño and La Niña. The history before the start is the initial
     anomaly. The system has the anomaly `pacific.T`.
 
+    `simulate()` runs to time 200 in frames 0.5 apart by default.
+
     Args:
         T:
             The initial temperature anomaly, also its history.
@@ -276,17 +288,21 @@ class ENSOSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -313,6 +329,8 @@ class ENSOSystem(BaseSystem):
         4.0
     """
 
+    _horizon = np.arange(401) * 0.5
+
     _topics = ('delay', 'oscillation', 'El Niño', 'ENSO')
 
     def __init__(
@@ -323,10 +341,11 @@ class ENSOSystem(BaseSystem):
         delta: float = 6.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -335,10 +354,11 @@ class ENSOSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

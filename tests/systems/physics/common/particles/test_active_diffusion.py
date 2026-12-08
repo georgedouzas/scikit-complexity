@@ -19,7 +19,7 @@ def test_position_and_orientation_diffuse_and_the_orientation_turns():
         solver=SDESolver(dt=0.1),
         random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=2.0, dt=2.0)
+    trajectory = system.simulate(horizon=np.arange(2) * 2.0)
     positions, angles = trajectory.get_values('swimmers.x')[-1], trajectory.get_values('swimmers.theta')[-1]
     assert (positions**2).sum(axis=1).mean() == pytest.approx(4 * 0.5 * 2.0, rel=0.05)
     assert angles.mean() == pytest.approx(2.0, abs=0.05)

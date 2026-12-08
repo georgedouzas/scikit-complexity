@@ -24,7 +24,7 @@ SYSTEM = 'decaying_turbulence'
 
 system = DecayingTurbulenceSystem(shape=(128, 128), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=40, dt=0.2, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.2)
 
 # %%
 # Energy survives, enstrophy decays

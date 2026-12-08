@@ -14,6 +14,8 @@ def test_restoring_force_oscillates_about_its_center():
     trap = RestoringForceInteraction('trap', target='ball', k=8.0, center=1.0)
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
     trajectory = (
-        System(elements=[ball], interactions=[inertia, trap], solver=solver).prepare().simulate(until=3.0, dt=0.1)
+        System(elements=[ball], interactions=[inertia, trap], solver=solver)
+        .prepare()
+        .simulate(horizon=np.arange(31) * 0.1)
     )
     np.testing.assert_allclose(trajectory.get_values('ball.x'), 1.0 + np.cos(2.0 * trajectory.times), atol=1e-6)

@@ -307,6 +307,8 @@ class DiscreteMasterEquationSystem(BaseSystem):
     moves to neighbouring states with Glauber probabilities, which satisfy detailed balance. The system has the
     probabilities `states.P`, and the interaction `moves` holds the potentials `moves.U`.
 
+    `simulate()` runs to time 500 in frames 10 apart by default.
+
     Args:
         n_states:
             The number of states.
@@ -326,17 +328,21 @@ class DiscreteMasterEquationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -358,9 +364,11 @@ class DiscreteMasterEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiscreteMasterEquationSystem
-        >>> DiscreteMasterEquationSystem(n_states=10, until=0).prepare().simulate().get_values('states.P').shape[1]
+        >>> DiscreteMasterEquationSystem(n_states=10).prepare().simulate(horizon=0).get_values('states.P').shape[1]
         10
     """
+
+    _horizon = np.arange(51) * 10.0
 
     _topics = ('master equation', 'probability', 'detailed balance', 'lattice')
 
@@ -373,10 +381,11 @@ class DiscreteMasterEquationSystem(BaseSystem):
         w: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500,
-        dt: float | None = 10,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -385,10 +394,11 @@ class DiscreteMasterEquationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -417,6 +427,8 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
     The zones start empty and their numbers of particles settle on the binomial distribution of mean `Na p` and variance
     `Na p (1 - p)`. The system has the numbers `zones.N`.
 
+    `simulate()` runs to time 20 in frames 0.5 apart by default.
+
     Args:
         n_zones:
             The number of independent zones.
@@ -436,17 +448,21 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -471,6 +487,8 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         5
     """
 
+    _horizon = np.arange(41) * 0.5
+
     _topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
 
     def __init__(
@@ -482,10 +500,11 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         k: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -494,10 +513,11 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -524,6 +544,8 @@ class LandauRelaxationSystem(BaseSystem):
 
     The relaxation time `1 / (Gamma a |T - Tc|)` diverges at the critical temperature, which is critical slowing down.
     The system has the order parameter `magnet.phi`.
+
+    `simulate()` runs to time 20 in frames 0.1 apart by default.
 
     Args:
         phi:
@@ -553,17 +575,21 @@ class LandauRelaxationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -589,6 +615,8 @@ class LandauRelaxationSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(201) * 0.1
+
     _topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
 
     def __init__(
@@ -603,10 +631,11 @@ class LandauRelaxationSystem(BaseSystem):
         Gamma: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -615,10 +644,11 @@ class LandauRelaxationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

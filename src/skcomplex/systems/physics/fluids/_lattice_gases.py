@@ -393,6 +393,8 @@ class FHPLatticeGasSystem(BaseSystem):
     of the lattice, so the excess density spreads as a sound wave and then diffuses. The system has the channels
     `gas.n0` to `gas.n5` and the particle numbers `gas.density`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the triangular lattice.
@@ -412,17 +414,21 @@ class FHPLatticeGasSystem(BaseSystem):
         random_state:
             The seed or generator of the initial occupations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -444,10 +450,12 @@ class FHPLatticeGasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import FHPLatticeGasSystem
-        >>> trajectory = FHPLatticeGasSystem(shape=(8, 8), random_state=0, until=2).prepare().simulate()
+        >>> trajectory = FHPLatticeGasSystem(shape=(8, 8), random_state=0).prepare().simulate(horizon=2)
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
+
+    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
 
@@ -460,10 +468,11 @@ class FHPLatticeGasSystem(BaseSystem):
         radius: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -472,10 +481,11 @@ class FHPLatticeGasSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -524,6 +534,8 @@ class HPPLatticeGasSystem(BaseSystem):
     particles start only in full cells, which hold all four directions, placed at random with probability `density`. The
     system has the channels `gas.n0` to `gas.n3` and the particle numbers `gas.density`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -546,17 +558,21 @@ class HPPLatticeGasSystem(BaseSystem):
         random_state:
             The seed or generator of the initial occupations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -578,10 +594,12 @@ class HPPLatticeGasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import HPPLatticeGasSystem
-        >>> trajectory = HPPLatticeGasSystem(shape=(8, 8), until=2).prepare().simulate()
+        >>> trajectory = HPPLatticeGasSystem(shape=(8, 8)).prepare().simulate(horizon=2)
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
+
+    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
 
@@ -595,10 +613,11 @@ class HPPLatticeGasSystem(BaseSystem):
         full: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -607,10 +626,11 @@ class HPPLatticeGasSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

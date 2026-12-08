@@ -12,6 +12,6 @@ def test_free_flight_moves_a_particle_along_a_straight_line():
     particle = Element('particle', values={'x': 1.0, 'y': -1.0, 'vx': 0.5, 'vy': 2.0})
     flight = FreeFlightInteraction('flight', target='particle')
     system = System(elements=[particle], interactions=[flight]).prepare()
-    trajectory = system.simulate(until=2.0, dt=0.5)
+    trajectory = system.simulate(horizon=np.arange(5) * 0.5)
     np.testing.assert_allclose(trajectory.get_values('particle.x'), 1.0 + 0.5 * trajectory.times, rtol=1e-6)
     np.testing.assert_allclose(trajectory.get_values('particle.y'), -1.0 + 2.0 * trajectory.times, rtol=1e-6)

@@ -40,13 +40,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 def measure(temperature):
     """Return the vortex density and the energy per spin over the last 100 of 400 sweeps from random angles."""
-    run = (
-        XYSystem(shape=32, temperature=temperature, random_state=1)
-        .prepare()
-        .simulate(
-            until=400,
-        )
-    )
+    run = XYSystem(shape=32, temperature=temperature, random_state=1).prepare().simulate(horizon=400)
     theta = np.asarray(run.get_lattice('spins.theta'))[-100:]
     right, down = np.roll(theta, -1, axis=-1), np.roll(theta, -1, axis=-2)
     energy = -(np.cos(theta - right) + np.cos(theta - down)).mean()

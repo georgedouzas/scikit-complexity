@@ -22,7 +22,7 @@ SYSTEM = 'lennard_jones_fluid'
 
 system = LennardJonesFluidSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=2.5, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=2.5)
 
 # %%
 # Structure of a gas and a liquid
@@ -37,7 +37,7 @@ fig, ax = plt.subplots(figsize=(7, 4))
 for density in (0.2, 0.8):
     side = np.sqrt(400 / density)
     fluid = LennardJonesFluidSystem(density=density, temperature=1.0, random_state=1).prepare()
-    run = fluid.simulate(until=20, dt=0.05)
+    run = fluid.simulate(horizon=np.arange(401) * 0.05)
     positions = np.mod(run.get_values('fluid.x')[100:], side)
     settings = {'box': [side, side], 'bins': 120, 'r_max': 5.0}
     pairs = neighbors(positions, kind='radial-distribution', kind_params=settings)

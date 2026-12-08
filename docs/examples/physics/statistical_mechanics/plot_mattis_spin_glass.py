@@ -21,7 +21,7 @@ SYSTEM = 'mattis_spin_glass'
 
 system = MattisSpinGlassSystem(shape=48, temperature=1.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = system.prepare().simulate(until=400, observers=[observer])
+simulation = system.prepare().simulate(observers=[observer], horizon=400)
 
 # %%
 # Hidden order and the gauge transformation
@@ -39,10 +39,7 @@ for temperature in temperatures:
     trajectory = (
         MattisSpinGlassSystem(shape=32, temperature=temperature, random_state=0)
         .prepare()
-        .simulate(
-            until=1000,
-            dt=10,
-        )
+        .simulate(horizon=np.arange(101) * 10.0)
     )
     overlaps.append(np.abs(trajectory.get_values('overlap')[-30:]).mean())
     magnetizations.append(np.abs(trajectory.get_values('magnetization')[-30:]).mean())

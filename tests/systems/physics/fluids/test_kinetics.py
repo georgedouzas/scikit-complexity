@@ -8,7 +8,7 @@ from skcomplex.systems.physics.fluids import DiscreteVelocityBoltzmannSystem, Wa
 
 def test_wave_breaking_steepens_after_the_breaking_time():
     """Test that the wave number stays smooth before the breaking time, steepens after it, and is conserved."""
-    trajectory = WaveBreakingSystem().prepare().simulate(until=12)
+    trajectory = WaveBreakingSystem().prepare().simulate(horizon=12)
     numbers = trajectory.get_values('train.k')
     jumps = np.abs(np.diff(numbers, axis=1)).max(axis=1)
     centers = (np.arange(200) + 0.5) * 2 * np.pi / 200

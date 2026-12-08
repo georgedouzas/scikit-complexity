@@ -21,7 +21,7 @@ SYSTEM = 'lattice_gauge_fields'
 
 system = LatticeGaugeFieldsSystem(shape=16, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = system.prepare().simulate(until=400, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=400)
 series = trajectory.get_values('mean_plaquette')
 
 # %%

@@ -20,7 +20,7 @@ SYSTEM = 'random_energy'
 
 system = RandomEnergySystem(n_spins=12, temperature=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=1.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=1.0)
 
 # %%
 # Entropy against temperature
@@ -32,7 +32,7 @@ temperatures = np.array([0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0, 1.5, 2.0])
 seeds = list(range(5))
 bounds = {'n_spins': [16], 'temperature': temperatures.tolist(), 'random_state': seeds}
 scoring = {'entropy': lambda trajectory: float(trajectory.get_values('ensemble.entropy')[0])}
-result = sweep(RandomEnergySystem(), bounds, until=1.0, scoring=scoring)
+result = sweep(RandomEnergySystem(), bounds, scoring=scoring, horizon=1.0)
 entropies = result['score_entropy']
 grid = np.linspace(1 / (2 * np.sqrt(np.log(2))), 2.1, 100)
 fig, ax = plt.subplots(figsize=(7, 4))

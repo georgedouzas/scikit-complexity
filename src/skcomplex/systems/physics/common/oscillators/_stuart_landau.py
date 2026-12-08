@@ -50,14 +50,15 @@ class StuartLandauInteraction(Interaction):
             The time scale of every member, or one number for all.
 
     Examples:
+        >>> import numpy as np
         >>> import math
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import StuartLandauInteraction
         >>> values = {'x': 0.1, 'y': 0.0}
         >>> flow = StuartLandauInteraction('flow', target='oscillator', mu=4.0)
-        >>> system = System(elements=[Element('oscillator', values=values)], interactions=[flow], until=10.0, dt=0.5)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=[Element('oscillator', values=values)], interactions=[flow])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.5)
         >>> round(math.hypot(trajectory.get_values('oscillator.x')[-1], trajectory.get_values('oscillator.y')[-1]), 4)
         2.0
     """

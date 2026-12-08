@@ -53,7 +53,9 @@ def test_lagrangian_interaction_damps_and_forces_a_spring():
     """Test that a damped spring under a constant force follows the exact solution about its shifted rest point."""
     mass = Element('mass', values={'x': 0.0, 'm': 1.0, 'k': 4.0})
     motion = DampedSpringInteraction('motion', target='mass', c=0.4, F=2.0)
-    trajectory = System(elements=[mass], interactions=[motion], solver=SOLVER).prepare().simulate(until=5.0, dt=0.1)
+    trajectory = (
+        System(elements=[mass], interactions=[motion], solver=SOLVER).prepare().simulate(horizon=np.arange(51) * 0.1)
+    )
     t = trajectory.times
     omega = np.sqrt(4.0 - 0.2**2)
     expected = 0.5 - 0.5 * np.exp(-0.2 * t) * (np.cos(omega * t) + 0.2 / omega * np.sin(omega * t))
@@ -64,7 +66,7 @@ def test_lagrangian_interaction_conserves_the_energy_of_coupled_velocities():
     """Test that coordinates with coupled velocities keep the energy `u² + u v + v² + (x² + y²) / 2`."""
     body = Element('body', values={'x': 1.0, 'y': 0.0})
     system = System(elements=[body], interactions=[CartesianPairInteraction('motion', target='body')], solver=SOLVER)
-    trajectory = system.prepare().simulate(until=10.0, dt=0.1, initial_state={"body.y'": 0.5})
+    trajectory = system.prepare({"body.y'": 0.5}).simulate(horizon=np.arange(101) * 0.1)
     x, y, u, v = (trajectory.get_values(name) for name in ('body.x', 'body.y', "body.x'", "body.y'"))
     energy = u**2 + u * v + v**2 + (x**2 + y**2) / 2
     assert np.ptp(energy) < 1e-8

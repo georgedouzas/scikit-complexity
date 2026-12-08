@@ -581,6 +581,8 @@ class Q2rSystem(BaseSystem):
     The spins start uncorrelated with a fraction `up` of spins up, and the sites of even coordinate sum update first.
     The system has the spins `spins.spin` and phases `spins.phase`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of sites along each axis, all even.
@@ -594,17 +596,21 @@ class Q2rSystem(BaseSystem):
         random_state:
             The seed or generator of the initial spins.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -627,10 +633,12 @@ class Q2rSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import Q2rSystem
-        >>> trajectory = Q2rSystem(shape=(8,), until=1).prepare().simulate()
+        >>> trajectory = Q2rSystem(shape=(8,)).prepare().simulate(horizon=1)
         >>> trajectory.get_values('spins.spin').shape
         (2, 8)
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
 
@@ -641,10 +649,11 @@ class Q2rSystem(BaseSystem):
         up: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -653,10 +662,11 @@ class Q2rSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -691,6 +701,8 @@ class SitePercolationSystem(BaseSystem):
     Sites are occupied with probability `p`, and the fire burns the clusters connected to the top row, one layer of
     sites per step. The system has the covers `lattice.cover`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -704,17 +716,21 @@ class SitePercolationSystem(BaseSystem):
         random_state:
             The seed or generator of the occupations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -737,10 +753,12 @@ class SitePercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SitePercolationSystem
-        >>> trajectory = SitePercolationSystem(shape=(10, 10), until=1).prepare().simulate()
+        >>> trajectory = SitePercolationSystem(shape=(10, 10)).prepare().simulate(horizon=1)
         >>> trajectory.get_values('lattice.cover').shape
         (2, 100)
     """
+
+    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'percolation', 'phase transition', 'fire')
 
@@ -751,10 +769,11 @@ class SitePercolationSystem(BaseSystem):
         p: float = 0.6,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -763,10 +782,11 @@ class SitePercolationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -797,6 +817,8 @@ class ContactProcessSystem(BaseSystem):
     time, `t^(-0.451)` in two dimensions, while it bends down below that rate and levels off above it. Fit the
     exponents of the transition with that rate. The system has the infections `lattice.infected`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -816,17 +838,21 @@ class ContactProcessSystem(BaseSystem):
         random_state:
             The seed or generator of the initial infections.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -853,6 +879,8 @@ class ContactProcessSystem(BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
 
     def __init__(
@@ -864,10 +892,11 @@ class ContactProcessSystem(BaseSystem):
         infected: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -876,10 +905,11 @@ class ContactProcessSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -915,6 +945,8 @@ class TASEPSystem(BaseSystem):
     maximal-current phase. The system has the occupations `lane.occupied`, and on an open line the expected entries
     `lane.entry` and exits `lane.exit` of every step.
 
+    `simulate()` runs to time 500 in frames 1 apart by default.
+
     Args:
         n_sites:
             The number of sites.
@@ -940,17 +972,21 @@ class TASEPSystem(BaseSystem):
         random_state:
             The seed or generator of the initial occupations.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -977,6 +1013,8 @@ class TASEPSystem(BaseSystem):
         ['hops', 'entry', 'exit']
     """
 
+    _horizon = np.arange(501.0)
+
     _topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
 
     def __init__(
@@ -990,10 +1028,11 @@ class TASEPSystem(BaseSystem):
         density: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1002,10 +1041,11 @@ class TASEPSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -1042,6 +1082,8 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
     Walkers that touch the aggregate join it, so the tips of the aggregate catch most walkers and it grows into a
     branched fractal of dimension about 1.7. The system has the agent group `walkers`.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         n_walkers:
             The number of walkers, the seed included.
@@ -1055,17 +1097,21 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         random_state:
             The seed or generator of the initial cells of the walkers.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -1091,6 +1137,8 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         10
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('agents', 'aggregation', 'fractal', 'random walk')
 
     def __init__(
@@ -1100,10 +1148,11 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         shape: int = 41,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -1112,10 +1161,11 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

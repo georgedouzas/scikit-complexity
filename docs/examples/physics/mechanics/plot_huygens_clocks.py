@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = HuygensClocksSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=8)
-trajectory = system.prepare().simulate(until=100, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Antiphase synchronization

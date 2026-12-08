@@ -24,7 +24,7 @@ def test_logistic_coupling_mixes_the_map_with_the_mean_map_of_the_neighbours():
     maps = LogisticNodeElement('maps', x=x, space=NetworkSpace(graph))
     coupling = LogisticCouplingInteraction('coupling', target='maps', r=3.7, epsilon=0.3)
     system = System(elements=[maps], interactions=[coupling])
-    values = system.prepare().simulate(until=1).get_values('maps.x')[-1]
+    values = system.prepare().simulate(horizon=1).get_values('maps.x')[-1]
     f = 3.7 * x * (1 - x)
     neighbours = np.array([f[1], (f[0] + f[2]) / 2, f[1], 0.0])
     np.testing.assert_allclose(values, 0.7 * f + 0.3 * neighbours, atol=1e-12)

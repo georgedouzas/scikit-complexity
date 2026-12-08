@@ -84,8 +84,8 @@ class KuramotoCouplingInteraction(Interaction):
         >>> from skcomplex.systems.physics.synchronization import KuramotoCouplingInteraction
         >>> phases = PhaseOscillatorElement('phases', theta=[0.0, 1.0, 2.0, 3.0], n_members=4)
         >>> coupling = KuramotoCouplingInteraction('coupling', target='phases', K=2.0, reduce='mean')
-        >>> system = System(elements=[phases], interactions=[coupling], until=20.0, dt=1.0).prepare()
-        >>> theta = system.simulate().get_values('phases.theta')
+        >>> system = System(elements=[phases], interactions=[coupling]).prepare()
+        >>> theta = system.simulate(horizon=np.arange(21.0)).get_values('phases.theta')
         >>> round(float(np.ptp(theta[-1])), 6)
         0.0
     """
@@ -305,6 +305,8 @@ class KuramotoSystem(BaseSystem):
     The rotation holds the natural frequencies, `rotation.omega`, or `rotation_<i>.omega` with a delay. It records
     the order parameter `order`.
 
+    `simulate()` runs to time 50 in frames 0.5 apart by default.
+
     Args:
         n_oscillators:
             The number of oscillators.
@@ -337,17 +339,21 @@ class KuramotoSystem(BaseSystem):
         random_state:
             The seed or the generator of the network, the frequencies, and the phases, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the order parameter.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -387,6 +393,8 @@ class KuramotoSystem(BaseSystem):
         9
     """
 
+    _horizon = np.arange(101) * 0.5
+
     _topics = ('synchronization', 'oscillators', 'phase', 'mean field', 'network', 'delay')
 
     def __init__(
@@ -402,10 +410,11 @@ class KuramotoSystem(BaseSystem):
         tau: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -414,10 +423,11 @@ class KuramotoSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -619,6 +629,8 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
     for `A = 0.2`. Which population ends up coherent depends on the initial phases. The system has the phases
     `first.theta` and `second.theta` and the order parameters `first_order` and `second_order`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_oscillators:
             The number of oscillators of every population.
@@ -638,17 +650,21 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         random_state:
             The seed or the generator of the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -674,6 +690,8 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         4
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('synchronization', 'oscillators', 'phase', 'chimera')
 
     def __init__(
@@ -685,13 +703,14 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         spread: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (
             *order_parameter('first_order', 'first'),
             *order_parameter('second_order', 'second'),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -700,10 +719,11 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -754,6 +774,8 @@ class NonlocalRingChimeraSystem(BaseSystem):
     chimera state, which is a long transient on small rings. The system has the phases `ring.theta` and the places of
     the oscillators `ring.x`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         n_oscillators:
             The number of oscillators on the ring.
@@ -773,17 +795,21 @@ class NonlocalRingChimeraSystem(BaseSystem):
         random_state:
             The seed or the generator of the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -810,6 +836,8 @@ class NonlocalRingChimeraSystem(BaseSystem):
         3.5
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('synchronization', 'oscillators', 'phase', 'chimera', 'nonlocal coupling')
 
     def __init__(
@@ -821,10 +849,11 @@ class NonlocalRingChimeraSystem(BaseSystem):
         omega: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = tuple(order_parameter('order', 'ring')),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -833,10 +862,11 @@ class NonlocalRingChimeraSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -881,6 +911,8 @@ class OttAntonsenSystem(BaseSystem):
     above the critical coupling `K_c = 2 Delta`, and at 0 below it. The system has the real part `field.x` and the
     imaginary part `field.y` of the order parameter.
 
+    `simulate()` runs to time 30 in frames 0.1 apart by default.
+
     Args:
         r:
             The initial modulus of the order parameter.
@@ -900,17 +932,21 @@ class OttAntonsenSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -936,6 +972,8 @@ class OttAntonsenSystem(BaseSystem):
         1.5
     """
 
+    _horizon = np.arange(301) * 0.1
+
     _topics = ('synchronization', 'ode', 'mean field', 'dimension reduction')
 
     def __init__(
@@ -947,10 +985,11 @@ class OttAntonsenSystem(BaseSystem):
         omega: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -959,10 +998,11 @@ class OttAntonsenSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

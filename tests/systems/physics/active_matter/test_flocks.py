@@ -26,7 +26,7 @@ def test_heading_alignment_takes_the_circular_mean_within_the_unit_distance(nema
     flock = VicsekParticleElement('flock', x=x, theta=theta, n_members=4, space=space)
     alignment = HeadingAlignmentInteraction('alignment', target='flock', nematic=nematic, eta=0.0)
     system = System(elements=[flock], interactions=[alignment], random_state=0).prepare()
-    values = system.simulate(until=1).get_values('flock.theta')[-1]
+    values = system.simulate(horizon=1).get_values('flock.theta')[-1]
     close = np.linalg.norm(x[None, :, :] - x[:, None, :], axis=2) <= 1.0
     side = np.where(np.cos(theta[None, :] - theta[:, None]) >= 0, 1, -1) if nematic else 1
     weights = close * side
@@ -66,7 +66,7 @@ def test_ginelli_nematics_orders_an_axis_without_a_direction():
 
 def _neighbors_within_unit_distance(system, until):
     """Return the mean number of other particles within the unit distance over the last frames of a run."""
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=until, dt=50.0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(0.0, until + 50.0 / 2, 50.0))
     size = system.size
     counts = []
     for positions in np.asarray(trajectory.get_values('flock.x'))[-5:]:
@@ -138,6 +138,6 @@ def test_vicsek_refuses_delays_beyond_its_memory_and_combined_variants():
 def test_vicsek_runs_repeat_with_both_seeds():
     """Test that a Vicsek flock with a system seed and a run seed repeats its run exactly."""
     system = VicsekSystem(n_particles=100, size=10, eta=0.1, random_state=4).prepare()
-    first = system.set_params(random_state=1).prepare().simulate(until=10).get_values('flock.x')
-    second = system.set_params(random_state=1).prepare().simulate(until=10).get_values('flock.x')
+    first = system.set_params(random_state=1).prepare().simulate(horizon=10).get_values('flock.x')
+    second = system.set_params(random_state=1).prepare().simulate(horizon=10).get_values('flock.x')
     np.testing.assert_array_equal(first, second)

@@ -40,7 +40,7 @@ simulation = system.prepare().simulate(observers=[observer])
 # should follow it to 303 K while a fast ramp at `rho = 0.2` should lose it and tip. Fang et al. put the critical
 # rate near 0.175.
 
-bifurcation = SuteraFraedrichTippingSystem(tipping='bifurcation').prepare().simulate(until=720, dt=1.0)
+bifurcation = SuteraFraedrichTippingSystem(tipping='bifurcation').prepare().simulate(horizon=720)
 fold = 4 * 0.2 / (9.7137e9 * 1.04e-5**2)
 fig, (ramped, rates) = plt.subplots(1, 2, figsize=(10, 4))
 ramped.plot(bifurcation.get_values('earth.mu'), bifurcation.get_values('earth.T'))
@@ -52,7 +52,7 @@ ramped.set_ylabel('temperature (K)')
 ramped.set_title('B-tipping past the fold')
 ramped.legend()
 for rho in (0.16, 0.2):
-    trajectory = SuteraFraedrichTippingSystem(tipping='rate', rho=rho).prepare().simulate(until=150)
+    trajectory = SuteraFraedrichTippingSystem(tipping='rate', rho=rho).prepare().simulate(horizon=150)
     rates.plot(trajectory.times, trajectory.get_values('earth.T'), label=f'rho = {rho}')
 rates.set_ylim(240, 310)
 rates.set_xlabel('time (years)')

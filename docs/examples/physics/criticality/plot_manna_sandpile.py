@@ -24,7 +24,7 @@ SYSTEM = 'manna_sandpile'
 
 system = MannaSandpileSystem(shape=(32, 32), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=8970, dt=30, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(300) * 30.0)
 
 # %%
 # Self-organized criticality

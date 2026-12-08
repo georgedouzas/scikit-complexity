@@ -285,6 +285,8 @@ class IsingSystem(systems.BaseSystem):
     graph. The system has the spins `spins.spin`, in node order on a graph, and records the observable `energy`, the
     total energy `-J sum s_i s_j - h sum s_i` over the neighbour pairs.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         shape:
             The side of the square lattice, or its shape, when no graph is given.
@@ -313,17 +315,21 @@ class IsingSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the random initial spins, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the energy.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the Metropolis sweeps of the sampler, the name of a solver, or a
@@ -355,9 +361,11 @@ class IsingSystem(systems.BaseSystem):
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> IsingSystem(shape=8, temperature=1.5).prepare().system_.interactions[0].temperature
         1.5
-        >>> IsingSystem(graph=nx.cycle_graph(10), until=0).prepare().simulate().get_values('spins.spin').shape[1]
+        >>> IsingSystem(graph=nx.cycle_graph(10)).prepare().simulate(horizon=0).get_values('spins.spin').shape[1]
         10
     """
+
+    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'network', 'Monte Carlo', 'phase transition', 'spins')
 
@@ -373,10 +381,11 @@ class IsingSystem(systems.BaseSystem):
         sampler: str = 'metropolis',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -385,10 +394,11 @@ class IsingSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -514,6 +524,8 @@ class PottsSystem(systems.BaseSystem):
     The system has the states `spins.color` and records the observable `energy`, the total energy
     `-J sum delta(s_i, s_j)` over the neighbour pairs of the lattice.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         shape:
             The side of the square lattice, or its shape.
@@ -536,17 +548,21 @@ class PottsSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the random initial states, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the energy.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the Metropolis sweeps of the sampler, the name of a solver, or a
@@ -576,6 +592,8 @@ class PottsSystem(systems.BaseSystem):
         4
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
 
     def __init__(
@@ -588,10 +606,11 @@ class PottsSystem(systems.BaseSystem):
         sampler: str = 'heat-bath',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -600,10 +619,11 @@ class PottsSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -672,6 +692,8 @@ class XYSystem(systems.BaseSystem):
     The system has the angles `spins.theta` and records the observable `energy`, the total energy
     `-J sum cos(theta_i - theta_j)` over the neighbour pairs of the lattice.
 
+    `simulate()` runs to time 200 in frames 1 apart by default.
+
     Args:
         shape:
             The side of the square lattice, or its shape.
@@ -691,17 +713,21 @@ class XYSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the random initial angles, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the energy.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the Metropolis rotations of `width`, the name of a solver, or a
@@ -731,6 +757,8 @@ class XYSystem(systems.BaseSystem):
         1.0
     """
 
+    _horizon = np.arange(201.0)
+
     _topics = ('lattice', 'Monte Carlo', 'vortices', 'spins')
 
     def __init__(
@@ -742,10 +770,11 @@ class XYSystem(systems.BaseSystem):
         width: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -754,10 +783,11 @@ class XYSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

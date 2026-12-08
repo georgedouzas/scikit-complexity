@@ -122,6 +122,8 @@ class StochasticResonanceSystem(BaseSystem):
     The forcing alone is too weak to move the particle between the wells, but noise of the right intensity makes the
     hops follow the forcing. The system has the position `particle.x`.
 
+    `simulate()` runs to time 500 in frames 0.5 apart by default.
+
     Args:
         x:
             The initial position.
@@ -141,17 +143,21 @@ class StochasticResonanceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -177,6 +183,8 @@ class StochasticResonanceSystem(BaseSystem):
         0.2
     """
 
+    _horizon = np.arange(1001) * 0.5
+
     _topics = ('noise', 'sde', 'forcing', 'resonance')
 
     def __init__(
@@ -188,10 +196,11 @@ class StochasticResonanceSystem(BaseSystem):
         D: float = 0.12,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 500.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -200,10 +209,11 @@ class StochasticResonanceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -236,6 +246,8 @@ class BrownianNearWallSystem(BaseSystem):
     multiplicative, and the anti-Itô convention gives the equilibrium of physical particles. The laws are symmetric
     about the wall at `z = 0`, which reflects the particle at every frame. The system has the distance `particle.z`.
 
+    `simulate()` runs to time 10 in frames 0.1 apart by default.
+
     Args:
         z:
             The initial distance from the wall.
@@ -258,17 +270,21 @@ class BrownianNearWallSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -294,6 +310,8 @@ class BrownianNearWallSystem(BaseSystem):
         'ito'
     """
 
+    _horizon = np.arange(101) * 0.1
+
     _topics = ('brownian motion', 'sde', 'multiplicative noise', 'hydrodynamics')
 
     def __init__(
@@ -306,10 +324,11 @@ class BrownianNearWallSystem(BaseSystem):
         convention: str = 'anti-ito',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 10.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -318,10 +337,11 @@ class BrownianNearWallSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

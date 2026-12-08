@@ -388,6 +388,8 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
     integer, such as 1.5, keeps the chaos. The system has the values `first.x` and `second.x`, and their past values
     `first.x[-<j>]` and `second.x[-<j>]` for a delay.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         x1:
             The initial value of the first map.
@@ -413,17 +415,21 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -444,10 +450,12 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import AggregateAveragingSynchronizationSystem
-        >>> trajectory = AggregateAveragingSynchronizationSystem(kappa=0.5, until=2).prepare().simulate()
+        >>> trajectory = AggregateAveragingSynchronizationSystem(kappa=0.5).prepare().simulate(horizon=2)
         >>> bool(trajectory.get_values('first.x')[-1] == trajectory.get_values('second.x')[-1])
         True
     """
+
+    _horizon = np.arange(51.0)
 
     _topics = ('synchronization', 'chaos', 'map', 'logistic map', 'bernoulli map', 'delay')
 
@@ -462,10 +470,11 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         delay: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -474,10 +483,11 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -529,6 +539,8 @@ class RosslerDrivenLorenzSystem(BaseSystem):
     method. The system has the drive `drive.x1`, `drive.x2`, `drive.x3`, the response `response.x`, `response.y`,
     `response.z`, and with `auxiliary` the copy `auxiliary.x`, `auxiliary.y`, `auxiliary.z`.
 
+    `simulate()` runs to time 100 in frames 0.01 apart by default.
+
     Args:
         k:
             The strength of the coupling.
@@ -545,17 +557,21 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -577,11 +593,14 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         - Datseris and Parlitz 2022
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.physics.synchronization import RosslerDrivenLorenzSystem
-        >>> trajectory = RosslerDrivenLorenzSystem(auxiliary=False, until=1.0, dt=0.5).prepare().simulate()
+        >>> trajectory = RosslerDrivenLorenzSystem(auxiliary=False).prepare().simulate(horizon=np.arange(3) * 0.5)
         >>> [round(float(value), 1) for value in trajectory.get_values('response.x')]
         [1.0, -0.1, -8.9]
     """
+
+    _horizon = np.arange(10001) * 0.01
 
     _topics = ('chaos', 'generalized synchronization', 'drive-response', 'ode')
 
@@ -593,10 +612,11 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         p: float = 1 / 6,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -605,10 +625,11 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

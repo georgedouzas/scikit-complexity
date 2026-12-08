@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = GinelliNematicsSystem(n_particles=400, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-simulation = system.prepare().simulate(until=150, observers=[observer])
+simulation = system.prepare().simulate(observers=[observer], horizon=150)
 
 # %%
 # Nematic and polar order
@@ -48,7 +48,7 @@ noises = np.linspace(0.04, 0.4, 10)
 nematic, polar = [], []
 for noise in noises:
     system_system = GinelliNematicsSystem(n_particles=400, eta=noise, random_state=1)
-    trajectory = system_system.prepare().simulate(until=150, dt=5.0)
+    trajectory = system_system.prepare().simulate(horizon=np.arange(31) * 5.0)
     nematic.append(np.mean(np.asarray(trajectory.get_values('nematic_order'), dtype=float)[-10:]))
     polar.append(np.mean(np.asarray(trajectory.get_values('polarization'), dtype=float)[-10:]))
 fig, ax = plt.subplots(figsize=(6, 4))

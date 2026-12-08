@@ -35,14 +35,15 @@ class InertiaInteraction(Interaction):
             The mass of every member, or one number for all.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, RestoringForceInteraction
         >>> ball = PointElement('ball', x=1.0)
         >>> inertia = InertiaInteraction('inertia', target='ball', mass=4.0)
         >>> spring = RestoringForceInteraction('spring', target='ball', k=1.0)
-        >>> system = System(elements=[ball], interactions=[inertia, spring], until=3.0, dt=3.0).prepare()
-        >>> round(float(system.simulate().get_values('ball.x')[-1]), 3)
+        >>> system = System(elements=[ball], interactions=[inertia, spring]).prepare()
+        >>> round(float(system.simulate(horizon=np.arange(2) * 3.0).get_values('ball.x')[-1]), 3)
         0.071
     """
 

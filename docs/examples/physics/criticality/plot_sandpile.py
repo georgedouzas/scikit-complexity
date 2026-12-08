@@ -23,7 +23,7 @@ SYSTEM = 'sandpile'
 
 system = SandpileSystem(shape=(48, 48), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=14950, dt=50, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(300) * 50.0)
 
 # %%
 # Self-organized criticality

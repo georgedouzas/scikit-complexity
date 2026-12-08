@@ -19,7 +19,7 @@ def polarization_change(density: float, transition: float) -> float:
         interaction_range=0.5,
         noise=0.5,
     )
-    trajectory = system.prepare().simulate(until=2.0, dt=2.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2) * 2.0)
     values = np.asarray(trajectory.get_values('flock.x'))
     theta = 2 * np.pi * (np.arange(angles) + 0.5) / angles
     return float((values[-1] @ np.cos(theta)) / (values[0] @ np.cos(theta)))

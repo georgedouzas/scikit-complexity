@@ -159,6 +159,8 @@ class BiasedTrapWalkSystem(BaseSystem):
     lattice `traps` of shape `(n_walkers, n_sites)` and the mean displacement `position`, and the interaction `hops`
     holds the trapping times `hops.tau`.
 
+    `simulate()` runs to time 2000 in frames 10 apart by default.
+
     Args:
         n_walkers:
             The number of walkers, each in its own landscape.
@@ -178,17 +180,21 @@ class BiasedTrapWalkSystem(BaseSystem):
         random_state:
             The seed or generator of the trapping times.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -210,11 +216,13 @@ class BiasedTrapWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BiasedTrapWalkSystem
-        >>> BiasedTrapWalkSystem(n_walkers=4, n_sites=10, until=0).prepare().simulate().get_values(
+        >>> BiasedTrapWalkSystem(n_walkers=4, n_sites=10).prepare().simulate(horizon=0).get_values(
         ...     'traps.occupied'
         ... ).shape[1]
         40
     """
+
+    _horizon = np.arange(201) * 10.0
 
     _topics = ('lattice', 'anomalous diffusion', 'disorder', 'traps', 'subdiffusion')
 
@@ -227,14 +235,15 @@ class BiasedTrapWalkSystem(BaseSystem):
         tau0: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 2000,
-        dt: float | None = 10,
         observables: Sequence[Observable] = (
             Observable('visits', group='traps', variable='visited', kind='sum'),
             Observable('walkers', group='traps', variable='occupied', kind='sum'),
             Observable('position', _get_mean_position),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -243,10 +252,11 @@ class BiasedTrapWalkSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

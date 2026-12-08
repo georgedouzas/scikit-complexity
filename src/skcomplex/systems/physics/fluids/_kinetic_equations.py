@@ -96,9 +96,8 @@ class RelaxationTimeInteraction(RelaxationInteraction):
         >>> from skcomplex.systems.physics.fluids import RelaxationTimeInteraction
         >>> relaxation = RelaxationTimeInteraction('relaxation', target='stock', goal=10.0, time=0.5)
         >>> system = System(
-        ...     elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation], until=5.0, dt=0.01
-        ... ).prepare()
-        >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
+        ...     elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation]).prepare()
+        >>> round(float(system.simulate(horizon=5.0).get_values('stock.x')[-1]), 3)
         10.0
     """
 
@@ -155,6 +154,8 @@ class BoltzmannEquationSystem(BaseSystem):
     Free streaming moves a density wave along the periodic position axis, and binary collisions redistribute the density
     over the velocities at every position, by the fast spectral method. The system has the density `gas.x`.
 
+    `simulate()` runs to time 0.5 in frames 0.1 apart by default.
+
     Args:
         positions:
             The number of positions.
@@ -174,17 +175,21 @@ class BoltzmannEquationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
@@ -205,11 +210,13 @@ class BoltzmannEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
-        >>> BoltzmannEquationSystem(positions=4, velocities=8, until=0).prepare().simulate().get_values('gas.x').shape[
+        >>> BoltzmannEquationSystem(positions=4, velocities=8).prepare().simulate(horizon=0).get_values('gas.x').shape[
         ...     1
         ... ]
         256
     """
+
+    _horizon = np.arange(6) * 0.1
 
     _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
 
@@ -253,10 +260,11 @@ class BoltzmannEquationSystem(BaseSystem):
         half_width: float = 6.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 0.5,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = KINETIC_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -265,10 +273,11 @@ class BoltzmannEquationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -316,6 +325,8 @@ class EnskogSystem(BaseSystem):
     partners sit at one position, so the shift of one diameter of the full Enskog collision is left out. The system has
     the density `gas.x`.
 
+    `simulate()` runs to time 0.5 in frames 0.1 apart by default.
+
     Args:
         positions:
             The number of positions.
@@ -338,17 +349,21 @@ class EnskogSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
@@ -369,9 +384,11 @@ class EnskogSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import EnskogSystem
-        >>> EnskogSystem(positions=4, velocities=8, until=0).prepare().simulate().get_values('gas.x').shape[1]
+        >>> EnskogSystem(positions=4, velocities=8).prepare().simulate(horizon=0).get_values('gas.x').shape[1]
         256
     """
+
+    _horizon = np.arange(6) * 0.1
 
     _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
 
@@ -385,10 +402,11 @@ class EnskogSystem(BaseSystem):
         half_width: float = 6.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 0.5,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = KINETIC_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -397,10 +415,11 @@ class EnskogSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -453,6 +472,8 @@ class BGKEquationSystem(BaseSystem):
     the Knudsen number falls the density moment tends to the Euler solution with the adiabatic index 3 of one velocity
     dimension. The system has the density `gas.x`.
 
+    `simulate()` runs to time 0.2 in frames 0.05 apart by default.
+
     Args:
         positions:
             The number of positions.
@@ -472,17 +493,21 @@ class BGKEquationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
@@ -504,9 +529,11 @@ class BGKEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BGKEquationSystem
-        >>> BGKEquationSystem(positions=8, velocities=16, until=0).prepare().simulate().get_values('gas.x').shape[1]
+        >>> BGKEquationSystem(positions=8, velocities=16).prepare().simulate(horizon=0).get_values('gas.x').shape[1]
         128
     """
+
+    _horizon = np.arange(5) * 0.05
 
     _topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
 
@@ -519,10 +546,11 @@ class BGKEquationSystem(BaseSystem):
         half_width: float = 6.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 0.2,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = BGK_EQUATION_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -531,10 +559,11 @@ class BGKEquationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -597,6 +626,8 @@ class VlasovEquationSystem(BaseSystem):
     set-up `'two-stream'` starts from two beams of temperature 0.25 at the velocities -1.5 and 1.5, which are unstable
     at the wave number 0.5. The system has the density `gas.x`.
 
+    `simulate()` runs to time 30 in frames 0.25 apart by default.
+
     Args:
         positions:
             The number of positions.
@@ -619,17 +650,21 @@ class VlasovEquationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for semi-Lagrangian steps of 0.25, the name of a solver, or a solver.
@@ -654,9 +689,11 @@ class VlasovEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
-        >>> VlasovEquationSystem(positions=8, velocities=16, until=0).prepare().simulate().get_values('gas.x').shape[1]
+        >>> VlasovEquationSystem(positions=8, velocities=16).prepare().simulate(horizon=0).get_values('gas.x').shape[1]
         128
     """
+
+    _horizon = np.arange(121) * 0.25
 
     _topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
 
@@ -670,10 +707,11 @@ class VlasovEquationSystem(BaseSystem):
         half_width: float = 6.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.25,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = VLASOV_EQUATION_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -682,10 +720,11 @@ class VlasovEquationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

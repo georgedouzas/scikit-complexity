@@ -28,11 +28,12 @@ def coupling_at(time):
     return 0.0 if time < 15.0 else 2.0
 
 
+frames = np.arange(201) * 0.2
+coupling = (frames, np.array([coupling_at(time) for time in frames]))
 trajectory = system.prepare().simulate(
-    until=40,
-    dt=0.2,
+    horizon=frames,
+    data={'coupling_x.K': coupling, 'coupling_y.K': coupling},
     observers=[observer],
-    schedule={'coupling_x.K': coupling_at, 'coupling_y.K': coupling_at},
 )
 
 # %%
@@ -56,7 +57,7 @@ couplings = [0.1, 0.3, 0.6, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0]
 rates = []
 for k in couplings:
     system_system = HeterogeneousGlobalCouplingSystem(n_systems=50, k=k)
-    run = system_system.prepare().simulate(until=100, dt=0.5)
+    run = system_system.prepare().simulate(horizon=np.arange(201) * 0.5)
     times, amplitude = np.asarray(run.times), np.asarray(run.get_values('amplitude'))
     late = (times >= 10.0) & (amplitude > 1e-8)
     rates.append(np.polyfit(times[late], np.log(amplitude[late]), 1)[0])

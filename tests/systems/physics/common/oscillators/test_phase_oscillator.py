@@ -2,6 +2,7 @@
 
 import math
 
+import numpy as np
 import pytest
 
 from skcomplex.core.systems import System
@@ -12,7 +13,7 @@ def _turn(clock, omega, until):
     """Return the phases of a clock turned at a natural frequency."""
     rotation = PhaseRotationInteraction('turn', target='clock', omega=omega)
     system = System(elements=[clock], interactions=[rotation]).prepare()
-    return system.simulate(until=until, dt=0.5).get_values('clock.theta')
+    return system.simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5)).get_values('clock.theta')
 
 
 def test_phase_turns_at_the_natural_frequency():

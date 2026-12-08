@@ -41,7 +41,7 @@ trajectory = (
     system.set_params(backend=NumbaBackend())
     .set_params(random_state=0)
     .prepare()
-    .simulate(until=250, observers=[observer])
+    .simulate(observers=[observer], horizon=250)
 )
 
 # %%

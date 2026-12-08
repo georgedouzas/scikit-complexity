@@ -56,6 +56,7 @@ class ElasticLinkInteraction(Interaction):
             The labels of the interactions that hold the masses of the first and of the second mass.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import InertiaInteraction
@@ -64,8 +65,8 @@ class ElasticLinkInteraction(Interaction):
         >>> inertias = [InertiaInteraction(f'{name}_inertia', target=name) for name in ('left', 'right')]
         >>> labels = ('left_inertia', 'right_inertia')
         >>> link = ElasticLinkInteraction('bond', first='left', second='right', k=1.0, length=1.0, inertia=labels)
-        >>> system = System(elements=[left, right], interactions=[*inertias, link], until=1.0, dt=1.0)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=[left, right], interactions=[*inertias, link])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(2.0))
         >>> round(float(trajectory.get_values('left.x')[-1] + trajectory.get_values('right.x')[-1]), 6)
         2.0
     """
@@ -117,6 +118,8 @@ class TwoMassSpringDamperSystem(BaseSystem):
     - x1) - (x02 - x01)) - b1 x1' + F1 cos(ω1 t)` and `m2 x2'' = -k ((x2 - x1) - (x02 - x01)) - k2 (x2 - x02) - b2 x2' +
     F2 cos(ω2 t)`. The system has the masses `first` and `second` and their positions `first.x` and `second.x`, and
     the interactions `first_inertia` and `second_inertia` hold their masses.
+
+    `simulate()` runs to time 30 in frames 0.05 apart by default.
 
     Args:
         x1:
@@ -170,17 +173,21 @@ class TwoMassSpringDamperSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -205,6 +212,8 @@ class TwoMassSpringDamperSystem(BaseSystem):
         2.0
     """
 
+    _horizon = np.arange(601) * 0.05
+
     _topics = ('mechanics', 'ode', 'oscillation', 'normal modes', 'forcing')
 
     def __init__(
@@ -227,10 +236,11 @@ class TwoMassSpringDamperSystem(BaseSystem):
         omega2: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -239,10 +249,11 @@ class TwoMassSpringDamperSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
