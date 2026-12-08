@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import pytest
@@ -25,7 +25,7 @@ from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
 class MeadowSystem(BaseSystem):
     """System of one Lotka-Volterra meadow whose prey grow at the rate `r`."""
 
-    _horizon = 4.0
+    _horizon: ClassVar[float | np.ndarray | None] = 4.0
 
     def __init__(
         self,
@@ -368,7 +368,7 @@ def test_prepare_rejects_start_data_of_the_wrong_number_of_members():
 
 def test_prepare_compiles_once_across_new_data(monkeypatch: pytest.MonkeyPatch):
     """Test that preparing again with other start values does not compile again, and each run follows its data."""
-    calls = []
+    calls: list[object] = []
     prepare = MeadowSystem._prepare
 
     def count(self: MeadowSystem, context: None = None) -> None:

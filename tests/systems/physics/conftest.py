@@ -38,7 +38,7 @@ def _run(
 ) -> TrajectoryResult:
     """Return the trajectory of a system run to a time, or of its components under a schedule of their parameters."""
     configured = _configured(system.set_params(solver=solver), observables=observables)
-    horizon = _horizon(until, dt)
+    horizon = np.asarray(_horizon(until, dt), dtype=float)
     return configured.prepare().simulate(horizon, data=_drive(schedule, horizon))
 
 

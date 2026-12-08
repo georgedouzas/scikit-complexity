@@ -340,7 +340,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             equal = len(old) == len(new) and all(BaseComponent._is_equal(*pair) for pair in zip(old, new, strict=True))
         elif isinstance(old, np.ndarray) and isinstance(new, np.ndarray):
             equal = old.shape == new.shape and BaseComponent._is_equal_array(old, new)
-        elif isinstance(old, float | np.floating) and np.isnan(old):
+        elif isinstance(old, float | np.floating) and isinstance(new, float | np.floating) and np.isnan(old):
             equal = bool(np.isnan(new))
         else:
             try:

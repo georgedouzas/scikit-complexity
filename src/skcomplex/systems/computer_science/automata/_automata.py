@@ -609,7 +609,7 @@ class LangtonsAntSystem(BaseSystem):
             raise ValidationError(error_msg)
         return frozenset((row, column) for row, column in cells.tolist())
 
-    def _get_start(self) -> tuple[int, int]:
+    def _get_start_cell(self) -> tuple[int, int]:
         """Return the row and column of the initial cell of the ant.
 
         Returns:
@@ -632,7 +632,7 @@ class LangtonsAntSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the ant on the coloured cells of a torus or of the plane."""
-        row, column = self._get_start()
+        row, column = self._get_start_cell()
         ant = AntElement('ant', row=row, column=column, heading=int(self.heading), colors=self._get_colors())
         return System(
             self.label,

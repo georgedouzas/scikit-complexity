@@ -203,6 +203,7 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     built = system()
     observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
     tuned = system._horizon
+    horizon: float | np.ndarray
     if tuned is None:
         horizon = float(CONFORMANCE_FRAMES)
     elif np.ndim(tuned):

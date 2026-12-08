@@ -451,7 +451,7 @@ class InsiderSabotageSystem(BaseSystem):
         return float(system.get_parameter('alpha_unseen') * (system.get_parameter('lambda_unseen') - agent.stress))
 
     @staticmethod
-    def _learn(agent: EmployeeView, system: SystemViewProtocol) -> float:
+    def _get_skill_growth(agent: EmployeeView, system: SystemViewProtocol) -> float:
         """Return the growth of the skill of an employee in a day."""
         growth, variance = system.get_parameter('skill_growth'), system.get_parameter('skill_variance')
         return float(system.random_state.normal(growth, np.sqrt(variance)))
@@ -477,7 +477,7 @@ class InsiderSabotageSystem(BaseSystem):
         agent.mean_feeling = agent.mean_feeling + float(self._average(agent, system))
         agent.expectation = float(self._expect(agent, system))
         agent.stress = agent.stress + float(self._get_stress(agent, system))
-        agent.skill = agent.skill + float(self._learn(agent, system))
+        agent.skill = agent.skill + float(self._get_skill_growth(agent, system))
 
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""
