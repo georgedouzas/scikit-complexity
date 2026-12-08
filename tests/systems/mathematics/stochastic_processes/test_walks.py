@@ -11,6 +11,7 @@ from scipy import stats
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.mathematics.stochastic_processes import (
     AgeingRandomWalkSystem,
+    OrnsteinUhlenbeckSystem,
     PersistentRandomWalkSystem,
     RandomWalkSystem,
     RandomWalkWithMemorySystem,
@@ -196,3 +197,18 @@ def test_random_walk_rejects_settings_of_another_walk(settings, message):
     """Test that a setting of another walk or time, or a bias out of range, raises an error that names it."""
     with pytest.raises(ValidationError, match=message):
         RandomWalkSystem(**settings).prepare()
+
+
+def test_ornstein_uhlenbeck_reaches_its_stationary_variance_at_a_coarse_step():
+    """Test that 2000 particles sampled every 5 time units end with the variance D / k within 5%."""
+    system = OrnsteinUhlenbeckSystem(n_particles=2000, k=1.0, D=0.25, random_state=2, until=50, dt=5)
+    positions = system.prepare().simulate().get_values('particles.x')
+    assert float(np.var(positions[-1])) == pytest.approx(0.25, rel=0.05)
+
+
+def test_ornstein_uhlenbeck_mean_relaxes_exponentially():
+    """Test that the mean of particles started at 1 decays as e^-kt to the mean 0 at every frame."""
+    system = OrnsteinUhlenbeckSystem(n_particles=10000, k=1.0, mu=0.0, random_state=0, until=5, dt=0.5).prepare()
+    trajectory = system.simulate(initial_state={'particles.x': 1.0})
+    means = trajectory.get_values('particles.x').mean(axis=1)
+    np.testing.assert_allclose(means, np.exp(-trajectory.times), rtol=0, atol=0.02)
