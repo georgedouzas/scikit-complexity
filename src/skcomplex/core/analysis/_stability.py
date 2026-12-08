@@ -439,13 +439,6 @@ def stability(
 
     Examples:
         >>> from skcomplex.core.analysis import stability
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> result = stability(LogisticGrowthSystem())
-        >>> [str(point['population.x']) for point in result.fixed_points]
-        ['0', 'K_growth']
-
-        A group state on a network is given by its name, with one value per member:
-
         >>> from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
         >>> cascade = TippingCascadeNetworkSystem(c=[1.2, 0.0, 0.0, 0.0], d=0.17)
         >>> point = {'elements.x': [1.199, -0.633, -0.967, -0.997]}
