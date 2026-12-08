@@ -4,7 +4,7 @@
 # License: MIT
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from types import SimpleNamespace
@@ -399,6 +399,8 @@ def stability(
             What to return. `'fixed-points'` gives the fixed points of a flow or a map, their linear stability, and the
             Jacobian, nullclines, and divergence. Sage solves the equations symbolically, and when it finds no closed
             form, roots are searched numerically from a grid of starting points with the parameters at their values.
+            The fixed points found are those real at the parameter values, so a root whose imaginary part there exceeds
+            `1e-9` relative to its size is dropped, and the given `points` are analysed as given.
             `'dispersion'` gives the growth rate of every Fourier mode of a system of one field, a site group on a
             periodic lattice whose laws are rate laws. The laws are linearised symbolically around a uniform state,
             and every Laplacian, nested ones included, becomes its eigenvalue on a Fourier mode of the lattice,
@@ -544,7 +546,7 @@ def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Exp
     found = [
         {name: solution[item] for name, item in zip(dynamics.names, dynamics.symbols, strict=True)}
         for solution in solutions
-        if _is_point(solution, dynamics.symbols)
+        if _is_point(solution, dynamics.symbols) and _is_real(solution.values(), dynamics.parameters)
     ]
     return found or _numeric_points(dynamics)
 
@@ -605,6 +607,18 @@ def _is_point(solution: Mapping[Expression, Expression], symbols: list[Expressio
     """
     free = {str(item) for value in solution.values() for item in SR(value).variables()}
     return all(item in solution for item in symbols) and not any(re.fullmatch(r'r\d+', name) for name in free)
+
+
+def _is_real(values: Iterable[Expression], parameters: Mapping[Expression, float]) -> bool:
+    """Check that values are real within `ZERO` at the parameter values, or symbolic."""
+    for value in values:
+        try:
+            number = complex(SR(value).subs(parameters))
+        except TypeError:
+            continue
+        if abs(number.imag) > ZERO * max(1.0, abs(number)):
+            return False
+    return True
 
 
 def _get_bezout_bound(rates: list[Expression], symbols: list[Expression]) -> int | None:

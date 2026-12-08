@@ -21,7 +21,7 @@ from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem, Lo
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
 from skcomplex.systems.general.dynamics import DynamicalSystem
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
+from skcomplex.systems.mathematics.dynamical_systems import CuspFormSystem, LogisticMapSystem, LorenzSystem
 from skcomplex.systems.physics.climate import (
     TippingCascadeInteraction,
     TippingCascadeNetworkSystem,
@@ -454,3 +454,30 @@ def test_stability_rejects_a_wrong_number_of_member_values():
     system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
     with pytest.raises(AnalysisError, match=r'3 values of elements\.x, which has 4 components'):
         stability(system, kind_params={'points': [{'elements.x': [1.0, 0.0, -1.0]}]})
+
+
+@pytest.mark.parametrize(
+    ('beta1', 'beta2', 'expected'),
+    [(0.5, 1.0, pytest.approx(1.191487883)), (0.0, -1.0, pytest.approx(0.0, abs=1e-12))],
+)
+def test_stability_drops_complex_roots(beta1, beta2, expected):
+    """Test that the cusp keeps its one real fixed point and drops the two complex roots of its cubic."""
+    result = stability(CuspFormSystem(beta1=beta1, beta2=beta2))
+    values = {SR.var('beta1_cusp_form'): beta1, SR.var('beta2_cusp_form'): beta2}
+    assert [complex(SR(point['form.x']).subs(values)).real for point in result.fixed_points] == [expected]
+    assert result.classifications == ['stable node']
+
+
+def test_stability_keeps_real_roots_written_with_complex_numbers():
+    """Test that the three real roots of the cusp in its bistable region are kept, though Cardano writes them with I."""
+    result = stability(CuspFormSystem(beta1=0.1, beta2=1.0))
+    assert len(result.fixed_points) == 3
+    assert result.classifications == ['stable node', 'unstable node', 'stable node']
+
+
+def test_stability_returns_no_fixed_points_when_every_root_is_complex():
+    """Test that `x' = a + x^2` with `a > 0`, whose roots are `±i sqrt(a)`, has no fixed points."""
+    system = DynamicalSystem(states={'x': 0.0}, equations={'x': lambda s: s.a + s.target.x**2}, parameters={'a': 1.0})
+    result = stability(system)
+    assert result.fixed_points == []
+    assert result.classifications == []
