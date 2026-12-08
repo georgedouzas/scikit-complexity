@@ -851,6 +851,26 @@ them around a uniform state, and turns every Laplacian into its eigenvalue on ea
 returns the growth rate and frequency of every mode, exact for the discretization of the system. A band of growing
 modes is a Turing instability, and a growing mode with a nonzero frequency travels.
 
+`defects` reads the topological charges of a field of angles. With the default kind `'points'` it finds the point
+defects of a two-dimensional field, such as the vortices of a superfluid, and `kind_params={'periodic': False}` keeps
+only the plaquettes between the sites of a lattice whose edges do not join. With `kind='winding'` it reads the winding
+of the angles along a closed ring, the number of whole turns the angle makes around it, one value per frame.
+
+```python
+import numpy as np
+
+from skcomplex.core.analysis import defects
+
+sites = np.arange(50)
+twisted = np.stack([np.mod(2 * np.pi * q * sites / 50, 2 * np.pi) for q in (0, 2, -3)])
+defects(twisted, period=2 * np.pi, kind='winding').windings.tolist()
+```
+
+The twisted states `2 pi q k / 50` of phase oscillators on a ring wind 0, 2, and -3 times. The winding stays the same
+until two pulses of opposite charge meet, or neighbouring angles of the ring differ by half a turn. It is a whole
+number for vectors (`period=2 * np.pi`) and a multiple of `1/2` for axes (`period=np.pi`), in the unit of the charges
+of `'points'`. Read along a closed contour of a two-dimensional field, the winding is the sum of the charges inside it.
+
 ## Agent populations
 
 Agents align, spread in [space](glossary.md#space), and segregate into groups, and each has a measure.
