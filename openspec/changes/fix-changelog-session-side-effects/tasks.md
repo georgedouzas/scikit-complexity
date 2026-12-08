@@ -15,4 +15,4 @@
 ## 3. Verification
 
 - [x] 3.1 Run `nox -s changelog` on a clean tree and verify `git status` shows no change
-- [ ] 3.2 Commit as a conventional `fix` commit and verify the preview lists it
+- [x] 3.2 Commit as a conventional `fix` commit and verify the preview lists it
