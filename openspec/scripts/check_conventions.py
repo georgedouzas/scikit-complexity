@@ -124,6 +124,7 @@ FIELD_TERMS = (
     'Worker',
 )
 RUN_SETTINGS = ('until', 'dt', 'observables', 'invariants')
+HORIZON_SETTINGS = ('until', 'dt')
 MOLECULAR_TERMS = ('rna', 'protein', 'genotype', 'hydrophobicity', 'residue', 'nucleotide')
 ALLOWED_MAGIC_READS = frozenset(
     [
@@ -2323,6 +2324,43 @@ def check_systems_take_run_settings_as_parameters(root: Path) -> list[str]:
     ]
 
 
+def _horizon_faults(path: Path) -> list[tuple[int, str, str]]:
+    """Return every system class of a module that takes a run setting or leaves its default horizon unstated.
+
+    A system takes no `until` or `dt` in its constructor, since `simulate` takes the horizon, and a system that sets
+    the class attribute `_horizon` states it in a sentence of its docstring that names `simulate()`.
+    """
+    found = []
+    for node in _read_tree(path).body:
+        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
+            continue
+        for item in node.body:
+            if isinstance(item, ast.FunctionDef) and item.name == '__init__':
+                arguments = [*item.args.args, *item.args.kwonlyargs]
+                found += [
+                    (item.lineno, node.name, f'takes the run setting {argument.arg}')
+                    for argument in arguments
+                    if argument.arg in HORIZON_SETTINGS
+                ]
+        horizons = [
+            item
+            for item in node.body
+            if isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == '_horizon' for target in item.targets)
+        ]
+        if horizons and '`simulate()`' not in (ast.get_docstring(node) or ''):
+            found.append((horizons[0].lineno, node.name, 'sets _horizon without stating it with `simulate()`'))
+    return found
+
+
+def check_systems_state_default_horizon(root: Path) -> list[str]:
+    """Return every ready-made system that takes `until` or `dt`, or sets `_horizon` without stating it."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} {fault}'
+        for path in sorted((root / SOURCE / 'systems').rglob('*.py'))
+        for line, name, fault in _horizon_faults(path)
+    ]
+
+
 def _system_builds(path: Path) -> list[tuple[int, str, str]]:
     """Return every system class of a module that defines `prepare` or sets `system_`, with its line and the fault.
 
@@ -3131,6 +3169,7 @@ CHECKS = (
     check_components_prepare_and_never_apply,
     check_systems_prepare_and_simulate,
     check_systems_take_run_settings_as_parameters,
+    check_systems_state_default_horizon,
     check_systems_build_only_in_build_system,
 )
 
