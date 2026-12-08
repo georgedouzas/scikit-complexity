@@ -604,8 +604,42 @@ They take the `'plugin'` estimator of `dit` for symbols, `'gaussian'` for the cl
   synergistic parts, with a redundancy measure of `dit`.
 - `local_information` returns the entropy, the mutual information, or the transfer entropy at every sample. Their
   means equal the global measures.
-- `surrogate_test` compares the attribute of any of these analyses with its values on copies of the data whose
-  variables are shuffled independently.
+- `surrogate_test` compares the attribute of any of these analyses with its values on surrogates, copies of the data
+  that keep some of its properties and break the rest. The `kind` of surrogate states the null hypothesis:
+  - `'shuffle'`, the default, permutes every variable on its own, which keeps its values and breaks its
+    autocorrelation and its links to the others.
+  - `'fourier'` keeps the amplitude of every Fourier coefficient and draws its phase, so a surrogate keeps the power
+    spectrum and the autocorrelation, as a linear Gaussian process does (Theiler et al., 1992).
+  - `'aaft'` puts the values of the data in the order of a phase-randomised Gaussian copy, so a surrogate keeps the
+    values exactly and the spectrum approximately.
+  - `'iaaft'` alternates the exact spectrum and the exact values `n_iterations` times, so a surrogate keeps both
+    closely (Schreiber and Schmitz, 1996).
+
+  The setting `joint=True` of the Fourier kinds draws one set of phases for every variable, which keeps their
+  cross-spectra, so a test of coupling keeps the autocorrelation of each variable. The Fourier kinds assume a
+  stationary series, and a large jump between its first and last value adds spurious power at high frequencies.
+
+IAAFT surrogates test a series for nonlinearity. The logistic map runs forward differently from backward, and its mean
+cubed increment measures that asymmetry, which no linear Gaussian process has.
+
+```python continuation
+from types import SimpleNamespace
+
+logistic = [0.3]
+for _ in range(999):
+    logistic.append(4 * logistic[-1] * (1 - logistic[-1]))
+
+
+def asymmetry(values):
+    return SimpleNamespace(value=float(np.mean(np.diff(values[:, 0]) ** 3)))
+
+
+nonlinearity = surrogate_test(logistic, analysis=asymmetry, attribute='value', kind='iaaft', random_state=0)
+nonlinearity.p_value
+```
+
+The asymmetry of the logistic map lies outside all 99 surrogates, which share its values and its spectrum, so the
+p-value is 0.01, the smallest that 99 surrogates allow, and the series is nonlinear.
 
 A macro feature, such as the parity of several bits, may have a life of its own, predicting its own future beyond what
 the bits predict.
