@@ -1,5 +1,6 @@
 """Test the `_evolution` module of `skcomplex.systems.general.agents`."""
 
+import itertools
 from types import SimpleNamespace
 
 import numpy as np
@@ -306,6 +307,7 @@ def test_evolution_interaction_one_gene_changes_and_parents_include_the_dead():
         ({'fraction': 1.5}, 'fraction probability'),
         ({'period': 0}, 'period'),
         ({'evaluate': 'sum'}, 'evaluation'),
+        ({'evaluation': 'everyone'}, 'Unknown evaluation'),
     ],
 )
 def test_check_rejects_invalid_arguments(arguments, message):
@@ -348,3 +350,65 @@ def test_evolution_interaction_evaluate_reads_the_parameters_of_the_interaction(
     assert system.prepare().simulate(1).get_agents('agents', 1).values['fitness'].tolist() == [4.0] * 3
     system.set_params(evolution__weight=2.0)
     assert system.prepare().simulate(1).get_agents('agents', 1).values['fitness'].tolist() == [8.0] * 3
+
+
+def _count_ones(strategies, system):
+    """Return the count of ones of every strategy."""
+    return strategies.sum(axis=1)
+
+
+def test_evolution_interaction_moran_offspring_evaluation_keeps_its_trajectory():
+    """Test that a seeded Moran run with the default evaluation ends on the strategies and fitness it reached before."""
+    evolution = EvolutionInteraction(
+        'evolution',
+        target='agents',
+        selection='roulette',
+        replacement='moran',
+        mutation=0.1,
+        evaluate=_count_ones,
+    )
+    initial = np.random.default_rng(1).integers(0, 2, size=(8, 4)).astype(float)
+    group = TypeElement('agents', strategy=initial, n_members=8)
+    values = (
+        System(elements=[group], interactions=[evolution], random_state=3)
+        .prepare()
+        .simulate(5)
+        .get_agents('agents', 5)
+        .values
+    )
+    assert np.array(values['strategy'].tolist()).sum(axis=1).tolist() == [4.0, 3.0, 3.0, 4.0, 2.0, 3.0, 4.0, 4.0]
+    assert values['fitness'].tolist() == [4.0, 3.0, 3.0, 4.0, 2.0, 3.0, 4.0, 4.0]
+
+
+def test_evolution_interaction_moran_population_evaluation_follows_the_composition():
+    """Test that the population evaluation gives every member the current share of its strategy after every event."""
+    calls = []
+
+    def share(strategies: np.ndarray, system: SystemView) -> np.ndarray:
+        """Return the share of the members with the strategy of every member, and record the strategies."""
+        calls.append(strategies.ravel().copy())
+        types = strategies.ravel()
+        return np.array([np.mean(types == value) for value in types])
+
+    evolution = EvolutionInteraction(
+        'evolution',
+        target='agents',
+        selection='roulette',
+        replacement='moran',
+        mutation=0.0,
+        evaluate=share,
+        evaluation='population',
+    )
+    group = TypeElement('agents', strategy=(np.arange(10) < 4).astype(float)[:, None], n_members=10)
+    values = (
+        System(elements=[group], interactions=[evolution], random_state=0)
+        .prepare()
+        .simulate(1)
+        .get_agents('agents', 1)
+        .values
+    )
+    assert all(len(strategies) == 10 for strategies in calls)
+    assert len(calls) >= 10 + 2
+    assert all(np.sum(before != after) <= 1 for before, after in itertools.pairwise(calls))
+    strategies = np.asarray(values['strategy'].tolist(), dtype=float).ravel()
+    np.testing.assert_allclose(values['fitness'], [np.mean(strategies == value) for value in strategies])
