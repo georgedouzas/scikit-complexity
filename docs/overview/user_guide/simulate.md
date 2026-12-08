@@ -326,6 +326,37 @@ The jumps make 43, 58, 65, 68, and 69 molecules of `C` after one to five time un
 56.9, 64.3, 68.8, and 71.7. With a hundred molecules the two agree within a few, and the fewer the molecules, the more
 chance decides what happens.
 
+### Exact samples of linear noise
+
+`SDESolver` steps a system with noise by Euler-Maruyama, Heun, or Milstein steps, so a sample at a coarse time step
+carries the error of the scheme. A linear system, whose drift is `A x + c` with constant coefficients and whose noise
+amplitudes are constant, has an exact Gaussian transition over any step. `ExactLinearSDESolver` draws every frame
+interval from it in one step, so the recorded states carry no discretisation error whatever the time between frames.
+It is chosen explicitly, by `solver=ExactLinearSDESolver()` or `solver='exact_linear_sde'`, and it refuses a system that
+is not linear with a `SolverError` that names the state and suggests `SDESolver`. Its draws differ from those of
+`SDESolver` for the same seed. `OrnsteinUhlenbeckSystem`, particles pulled back to a mean with noise, takes it by
+default. With a step of one time unit and a return rate of 1, the exact samples keep the autocorrelation `e^(-1)` of
+the process from one frame to the next, while Euler-Maruyama at the same step forgets the past entirely.
+
+```python continuation
+from skcomplex.core.engine.solvers import SDESolver
+from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
+
+
+def lag_one(series):
+    centred = series - series.mean()
+    return float((centred[:-1] * centred[1:]).sum() / (centred * centred).sum())
+
+
+process, frames = OrnsteinUhlenbeckSystem(n_particles=1, random_state=0), np.arange(5001.0)
+exact = process.prepare().simulate(frames).get_values('particles.x')[:, 0]
+stepped = process.set_params(solver=SDESolver(dt=1.0)).prepare().simulate(frames).get_values('particles.x')[:, 0]
+round(lag_one(exact), 2), round(lag_one(stepped), 2)
+```
+
+The exact samples give a lag-one autocorrelation near `e^(-1) = 0.37`, and the Euler-Maruyama steps of the same length
+give one near 0, since a step of `x' = -x` of length 1 sets the state to its noise alone.
+
 ### Backends
 
 The library has three backends.

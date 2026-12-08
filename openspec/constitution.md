@@ -350,7 +350,9 @@ to fill in as the project takes shape.
   ratios, `pydtmc` for Markov state models, `dit` for discrete
   multivariate information and partial information decomposition, `igraph` for network motif counts, `pydmd` for
   dynamic mode decomposition, `pysindy` for sparse identification of nonlinear dynamics, `reservoirpy` for
-  reservoir computing, and `passagemath-polyhedra` for exact enumeration of the generators of a cone. `pysd` reads Vensim and
+  reservoir computing, `passagemath-polyhedra` for exact enumeration of the generators of a cone, and `kedm` 0.10.1,
+  of 2026-01-14, for simplex prediction and convergent cross mapping, required with the marker
+  `platform_machine != 'aarch64' or sys_platform != 'linux'` since it publishes no Linux aarch64 wheel. `pysd` reads Vensim and
   XMILE files for the translators of the engine. The experiments add `optuna` for global point fits of calibration,
   `pyabc` for ABC-SMC calibration, `numpyro` for MCMC and variational calibration, and `pypesto` for profile
   likelihoods of identifiability. Rerun is a core dependency,

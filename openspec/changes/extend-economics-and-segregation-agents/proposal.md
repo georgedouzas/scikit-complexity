@@ -29,8 +29,9 @@ All four still hold on the current code (2026-12-07, after `simplify-user-specs`
 
 ## What Changes
 
-- `BoltzmannWealthSystem` gains `schedule`, spelled in the one vocabulary of schedules, `ScheduleKind`:
-  `'random-sequential'`, the default, is the present sweep, in which every agent with wealth gives one unit in a new
+- `BoltzmannWealthSystem` gains `update`, a schedule spelled in the one vocabulary of schedules, `ScheduleKind` (the
+  name `schedule` already holds the scheduled parameter values of every system, as `VoterSystem` names its schedule
+  `update`): `'random-sequential'`, the default, is the present sweep, in which every agent with wealth gives one unit in a new
   random order; `'random-site'` is the pair exchange the issue asks for, in which a step is `n_agents` exchanges, each
   from an agent drawn at random to another random agent, the first giving one unit when it has any. The pair exchange
   gives the geometric stationary law. The issue's words `'sweep'` and `'pair'` name the same two schedules, and the
@@ -48,7 +49,8 @@ All four still hold on the current code (2026-12-07, after `simplify-user-specs`
 - The view of the agent rules can set a parameter per member of one agent, so a replaced forager takes a new vision,
   metabolism, and lifespan.
 - `RatsSystem` documents its model, a mean-field contagion of nervousness, and states that the comfort-zone rats of
-  Gros (Sec. 4.3.4) are another model, which this change does not add.
+  Gros (Sec. 4.3.1 of the 2015 edition; the issue cites 4.3.4, which is Opinion Dynamics) are another model, which
+  this change does not add.
 
 ## Capabilities
 
@@ -74,4 +76,7 @@ None.
   and `tests/core/engine/solvers`.
 - Docs: the gallery examples of the Boltzmann wealth, Schelling, and Sugarscape systems, and their inventory entries.
 - Not breaking: every new parameter defaults to the present behaviour. Schelling runs record two more observables.
+  The like share of a grid becomes the mean over agents that its docstring states, so a wrapped grid with empty cells
+  gives a slightly different value than the former mean over neighbour pairs; a full wrapped grid and a network are
+  unchanged.
 - No new dependencies. SciPy's `ndimage.label` gives the clusters.

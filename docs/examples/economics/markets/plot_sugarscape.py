@@ -22,6 +22,7 @@ from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.economics.markets import SugarscapeSystem
 
 SYSTEM = 'sugarscape'
+STEPS = 500
 
 whole = rrb.TimeRangeBoundary.infinite()
 landscape = rrb.Spatial2DView(
@@ -76,5 +77,39 @@ lorenz_axis.set_xlabel('share of foragers')
 lorenz_axis.set_ylabel('share of wealth')
 lorenz_axis.set_title('Lorenz curve')
 lorenz_axis.legend()
+fig.tight_layout()
+plt.show()
+
+# %%
+# Finite lifespans and replacement
+# --------------------------------
+# Downey's foragers also age: each lives an integer lifespan drawn from 60 to 100 steps, and a forager that dies of
+# age or hunger is replaced by a new random one, with its own vision, metabolism, sugar, and lifespan, on a random free
+# cell. The population then stays at 250, and the wealth reaches a stationary distribution instead of piling up with
+# the survivors: the Gini coefficient should level off, and the distribution of wealth, pooled over the last hundred
+# steps, should keep its shape from one window of a hundred steps to the next.
+
+mortal = SugarscapeSystem(n_foragers=250, lifespan=(60, 100), replace=True, random_state=0)
+replaced = mortal.prepare().simulate(horizon=STEPS)
+gini = np.asarray(replaced.get_values('gini'), dtype=float)
+fig, (census_axis, gini_axis, cdf_axis) = plt.subplots(1, 3, figsize=(13, 4))
+census_axis.plot(replaced.times, replaced.get_values('population'))
+census_axis.set_xlabel('step')
+census_axis.set_ylabel('foragers')
+census_axis.set_title('Replacement keeps the population')
+gini_axis.plot(replaced.times, gini)
+gini_axis.set_xlabel('step')
+gini_axis.set_ylabel('Gini coefficient of wealth')
+gini_axis.set_title(f'Stationary Gini {gini[STEPS - 100 :].mean():.2f}')
+for start, style in ((STEPS - 200, ':'), (STEPS - 100, '-')):
+    pooled = np.sort(
+        np.concatenate([replaced.get_agents('foragers', frame).values['sugar'] for frame in range(start, start + 100)]),
+    )
+    cdf_axis.plot(pooled, np.linspace(0, 1, len(pooled)), style, label=f'steps {start} to {start + 100}')
+cdf_axis.set_xscale('log')
+cdf_axis.set_xlabel('wealth')
+cdf_axis.set_ylabel('share of foragers with less')
+cdf_axis.set_title('A stationary distribution of wealth')
+cdf_axis.legend()
 fig.tight_layout()
 plt.show()

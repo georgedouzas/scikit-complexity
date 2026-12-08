@@ -72,3 +72,31 @@ lorenz.set_title(f'Final Gini coefficient {gini(final):.2f}')
 lorenz.legend()
 fig.tight_layout()
 plt.show()
+
+# %%
+# Sweep and pair exchange
+# -----------------------
+# The run above is a sweep, the update `'random-sequential'`: every step every agent with wealth gives once, so even
+# an agent paid earlier in the step gives once more. Under the pair exchange, the update `'random-site'`, a step is as
+# many exchanges as agents, each between a random ordered pair, and the stationary law is the geometric
+# Boltzmann-Gibbs law `(1/2)^(w+1)` for the mean wealth 1, with exactly half the agents broke. The sweep leaves fewer
+# agents broke.
+
+laws = {}
+for update in ('random-sequential', 'random-site'):
+    run = BoltzmannWealthSystem(n_agents=300, update=update, random_state=0).prepare().simulate(horizon=STEPS)
+    pooled = np.concatenate(
+        [run.get_agents('traders', frame).values['wealth'] for frame in range(STEPS // 2, STEPS + 1)],
+    ).astype(int)
+    laws[update] = np.bincount(pooled, minlength=8)[:8] / len(pooled)
+units = np.arange(8)
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.semilogy(units, laws['random-sequential'], 'o', label=f'sweep, broke {laws["random-sequential"][0]:.3f}')
+ax.semilogy(units, laws['random-site'], 's', label=f'pair exchange, broke {laws["random-site"][0]:.3f}')
+ax.semilogy(units, 0.5 ** (units + 1), 'k--', lw=0.8, label='geometric (1/2)^(w+1)')
+ax.set_xlabel('wealth w')
+ax.set_ylabel('probability P(w)')
+ax.set_title('The pair exchange reaches the geometric law')
+ax.legend()
+fig.tight_layout()
+plt.show()

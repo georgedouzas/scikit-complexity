@@ -263,10 +263,11 @@ class SystemViewProtocol(Protocol):
     def parameters(self) -> dict[str, float]:
         """Current values of every parameter by dotted name."""
 
-    def set_parameter(self, name: str, value: float) -> None:
+    def set_parameter(self, name: str, value: float, agent: AgentViewProtocol | None = None) -> None:
         """Set a parameter of any group or interaction during the run.
 
-        The change is recorded in the trajectory.
+        The change is recorded in the trajectory. Given an agent, it sets the value of that agent of a parameter per
+        member, and one component of a vector per member is set as `name[j]`.
         """
 
     @property

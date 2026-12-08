@@ -131,7 +131,9 @@ pip install scikit-complexity
 ```
 
 The installation includes Sage through the [passagemath](https://github.com/passagemath/passagemath) distributions,
-LAMMPS, Mesa, Numba, JAX, and Rerun. Windows has no passagemath wheels, so on Windows the package runs in WSL.
+LAMMPS, Mesa, Numba, JAX, and Rerun. Windows has no passagemath wheels, so on Windows the package runs in WSL. The
+kinds `'prediction'` and `'cross-mapping'` of `embedding` need kEDM, which has no wheel for Linux on aarch64, such as
+a container on Apple silicon. There the installation leaves kEDM out, and those two kinds raise an error.
 
 For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm),
 which installs through [uv](https://github.com/astral-sh/uv), so both must be installed:

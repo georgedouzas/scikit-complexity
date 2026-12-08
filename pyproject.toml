@@ -154,6 +154,7 @@ dependencies = [
     "numpyro>=0.22.0",
     "pypesto>=0.8.0",
     "xarray>=2025.11.0",
+    "kedm>=0.10.1; platform_machine != \"aarch64\" or sys_platform != \"linux\"",
 ]
 
 [project.optional-dependencies]
@@ -423,6 +424,7 @@ DEP002 = [
     "pysindy",
     "pydmd",
     "reservoirpy",
+    "kedm",
 ]
 
 [tool.importlinter]

@@ -24,8 +24,10 @@ current code `0.2 0`, `0.3 20`, `0.7 20`, `0.8 0`: the window at `r = 4` contain
 
 For the delayed case, the Bernoulli shift has the constant slope `r`, so its root condition on
 `z^(T + 1) - r (1 - kappa) z^T + r kappa` is exact, both sufficient and sharp. The delayed logistic coupling has no
-closed-form window. A probe on the current code at `r = 4`, 10 initial conditions per coupling from `0.05` to `0.95`,
-synchronized 2 of 10 at `kappa = 0.5` and 4 of 10 at `kappa = 0.55` for `T = 1`, and none for `T = 2`.
+closed-form window. A probe on the current code at `r = 4`, with the first 10 of the seeded initial conditions above
+per coupling from `0.05` to `0.95` in steps of `0.05`, until 2000, synchronized 5 of 10 at `kappa = 0.5` and 3 of 10 at
+`kappa = 0.55` for `T = 1`, no run at any other coupling, and no run at all for `T = 2`. The same reproduction at
+`kappa = 0.24` and `0.76` gives 0 of 20 and at `0.26` and `0.74` gives 20 of 20, so the sharp ends hold to `0.01`.
 
 ## What Changes
 
@@ -35,7 +37,7 @@ synchronized 2 of 10 at `kappa = 0.5` and 4 of 10 at `kappa = 0.55` for `T = 1`,
   `lambda` of the map, `1/4 < kappa < 3/4` at `r = 4`.
 - For the delay, it states that the root condition of the Bernoulli shift is exact because its slope is constant, and
   that the window of the delayed logistic coupling has no closed form and follows from the transverse Lyapunov exponent
-  of the delayed linearization, which at `r = 4` leaves almost no synchronizing coupling for `T >= 1`.
+  of the delayed linearization, which at `r = 4` synchronizes only some initial states near `kappa = 1 / 2` for `T = 1` and none for `T = 2`.
 - Tests pin both ends of the sharp window at `r = 4` without delay.
 - No behaviour of the system changes.
 

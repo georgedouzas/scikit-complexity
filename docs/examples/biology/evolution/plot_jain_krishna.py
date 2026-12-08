@@ -48,3 +48,24 @@ ax.set_xlabel('step')
 ax.set_title('An autocatalytic set forms and spans the network')
 ax.legend()
 plt.show()
+
+# %%
+# A given fixed network
+# ---------------------
+# A catalytic matrix `M`, nonzero at `(i, j)` when species `j` catalyses species `i`, replaces the random network, and
+# `network='fixed'` keeps it. Species 0 and 1 catalyse each other, species 1 catalyses species 2, and species 3 has no
+# catalyst. Without graph updates the populations should approach the Perron eigenvector of `M`, `(1/3, 1/3, 1/3, 0)`,
+# so the species outside the autocatalytic set die out.
+
+catalysis = np.array([[0, 1, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]], dtype=float)
+fixed = JainKrishnaSystem(n_species=4, matrix=catalysis, network='fixed').prepare().simulate(horizon=np.arange(31.0))
+eigenvalues, eigenvectors = np.linalg.eig(catalysis)
+perron = np.abs(np.real(eigenvectors[:, np.argmax(np.real(eigenvalues))]))
+fig, ax = plt.subplots(figsize=(8, 4))
+for index in range(4):
+    ax.plot(fixed.times, fixed.get_values('species.x')[:, index], label=f'species {index}')
+ax.scatter(np.full(4, fixed.times[-1]), perron / perron.sum(), color='black', zorder=3, label='Perron eigenvector')
+ax.set_xlabel('step')
+ax.set_title('On a fixed network the populations reach the Perron eigenvector')
+ax.legend()
+plt.show()

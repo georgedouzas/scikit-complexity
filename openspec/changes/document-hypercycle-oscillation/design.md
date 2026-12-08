@@ -22,8 +22,12 @@ proposal.md - Why, with the reproduction).
 - **Docstring wording.** The cyclic paragraph becomes, in the house style: "In a `'cycle'`, every molecule catalyses
   the next one. Up to four molecules the interior fixed point is stable. From five, with equal rates (`alpha = 0`), the
   interior fixed point `x_i = 1 / n` is a saddle whose leading eigenvalue has real part `omega cos(2 pi / n) / n`, and
-  all molecules oscillate on a stable limit cycle without dying out. With rates that differ (`alpha > 0`), some
-  molecules die out and the others settle at a fixed point." The complete-network sentence stays.
+  all molecules oscillate on a stable limit cycle without dying out. Rates that differ (`alpha > 0`) can break the
+  cycle: with `alpha = 0.1` five molecules lose one member and the others settle at a fixed point, while six with
+  `alpha = 0.01` keep oscillating." The complete-network sentence stays. A run during implementation showed that
+  `alpha > 0` alone does not decide the outcome: six molecules with `alpha = 0.01`, the gallery's setting, still
+  oscillate at `t = 20000`, every member returning to above `0.84`, so the docstring says that differing rates can
+  break the cycle and gives one case of each, instead of saying that they always do.
 - **The eigenvalue is stated, not derived.** For `alpha = 0` the Jacobian of the cyclic hypercycle at `1 / n`
   restricted to the simplex is a circulant matrix with eigenvalues `(omega / n) exp(2 pi i k / n)`, `k = 1 ... n - 1`.
   The docstring gives the result, the test checks its sign through the behaviour, and Eigen and Schuster 1977 stays the

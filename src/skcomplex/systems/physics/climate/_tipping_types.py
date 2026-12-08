@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
-from ....core.components.laws.utils import ramp
+from ....core.components.laws.utils import maximum, ramp
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
@@ -29,12 +29,37 @@ C0 = 1.10869e-8
 C1 = 9.7137e9
 REAL_TOLERANCE = 1e-9
 TIPPING_TYPES = {
-    'bifurcation': {'drift': 4e-4, 'b_ini': 1.04e-5, 'b_fin': 1.04e-5, 'a_ini': 0.2, 'nu': 0.0, 'lam': 0.0},
-    'noise': {'drift': 0.0, 'b_ini': 1.69e-5, 'b_fin': 1.69e-5, 'a_ini': 0.6927, 'nu': 1.0, 'lam': 0.0},
-    'rate': {'drift': 0.0, 'b_ini': 1.69e-5, 'b_fin': 1.835e-5, 'a_ini': 0.6927, 'nu': 0.0, 'lam': 1e-6},
+    'bifurcation': {
+        'drift': 4e-4,
+        'b_ini': 1.04e-5,
+        'b_fin': 1.04e-5,
+        'a_ini': 0.2,
+        'nu': 0.0,
+        'lam': 0.0,
+        'ice_coalbedo': 0.05,
+    },
+    'noise': {
+        'drift': 0.0,
+        'b_ini': 1.69e-5,
+        'b_fin': 1.69e-5,
+        'a_ini': 0.6927,
+        'nu': 1.0,
+        'lam': 0.0,
+        'ice_coalbedo': 0.4,
+    },
+    'rate': {
+        'drift': 0.0,
+        'b_ini': 1.69e-5,
+        'b_fin': 1.835e-5,
+        'a_ini': 0.6927,
+        'nu': 0.0,
+        'lam': 1e-6,
+        'ice_coalbedo': 0.4,
+    },
 }
 FOLLOWERS = ('fold', 'hopf')
 NONNEGATIVE = RealSet.closed_open(0, oo)
+POSITIVE = RealSet.open(0, oo)
 SUTERA_FRAEDRICH_TIPPING_SOLVER = SDESolver(dt=0.05)
 SDE_SOLVER = SDESolver(dt=0.01)
 
@@ -248,7 +273,8 @@ class RampedFoldInteraction(Interaction):
     """Stochastic fold `dx = (a x^3 + b x + phi(t)) dt + sigma dW` whose control rises from `phi0` to `phi1`.
 
     For `a < 0 < b` the fold has two stable branches for `|phi| < phi_c = sqrt(-4 b^3 / (27 a))`, and the lower
-    branch vanishes at `phi = phi_c`. The control rises at the rate `rate` and stays at `phi1` once it reaches it.
+    branch vanishes at `phi = phi_c`. The control rises at the rate `rate` and stays at `phi1` once it reaches it, so
+    `phi1 = phi0` gives the constant control `phi0`.
 
     Args:
         label:
@@ -273,7 +299,7 @@ class RampedFoldInteraction(Interaction):
             The final control.
 
         rate:
-            The rate at which the control rises.
+            The rate at which the control rises, positive.
 
     Examples:
         >>> from skcomplex.systems.physics.climate import RampedFoldInteraction
@@ -293,7 +319,7 @@ class RampedFoldInteraction(Interaction):
         sigma: Annotated[float, NONNEGATIVE] = 0.02,
         phi0: float = -1.0,
         phi1: float = 1.0,
-        rate: float = 0.004,
+        rate: Annotated[float, POSITIVE] = 0.004,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -320,9 +346,11 @@ class RampedFoldInteraction(Interaction):
 class StochasticEnergyBalanceInteraction(Interaction):
     """Stochastic energy balance of Sutera and Fraedrich, with a drifting and a ramped control.
 
-    The temperature `T` of the target follows `dT = c0 [-T^4 + c1 mu (b2 T^2 - a2)] dt + sqrt(nu) dW`, the control `mu`
-    decreases at the rate `drift`, and the ramp progress `lam` grows logistically at the rate `rho`, with `b2 = b_ini +
-    lam (b_fin - b_ini)` and `a2 = a_ini + c1 mu (b2^2 - b_ini^2) / 4`, so the equilibria are kept along the ramp.
+    The temperature `T` of the target follows `dT = c0 [-T^4 + c1 mu max(b2 T^2 - a2, ice_coalbedo)] dt + sqrt(nu) dW`,
+    the control `mu` decreases at the rate `drift`, and the ramp progress `lam` grows logistically at the rate `rho`,
+    with `b2 = b_ini + lam (b_fin - b_ini)` and `a2 = a_ini + c1 mu (b2^2 - b_ini^2) / 4`, so the equilibria are kept
+    along the ramp. The coalbedo `b2 T^2 - a2` is bounded from below by `ice_coalbedo`, the coalbedo of an ice-covered
+    planet.
 
     Args:
         label:
@@ -349,6 +377,9 @@ class StochasticEnergyBalanceInteraction(Interaction):
         nu:
             The variance of the noise per unit of time.
 
+        ice_coalbedo:
+            The coalbedo of an ice-covered planet, the floor of the coalbedo.
+
         c0:
             The inverse heat capacity.
 
@@ -374,8 +405,9 @@ class StochasticEnergyBalanceInteraction(Interaction):
         b_fin: Annotated[float, NONNEGATIVE] = 1.69e-5,
         a_ini: Annotated[float, NONNEGATIVE] = 0.6927,
         nu: Annotated[float, NONNEGATIVE] = 0.0,
-        c0: Annotated[float, RealSet.open(0, oo)] = C0,
-        c1: Annotated[float, RealSet.open(0, oo)] = C1,
+        ice_coalbedo: Annotated[float, NONNEGATIVE] = 0.0,
+        c0: Annotated[float, POSITIVE] = C0,
+        c1: Annotated[float, POSITIVE] = C1,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -385,6 +417,7 @@ class StochasticEnergyBalanceInteraction(Interaction):
         self.b_fin = b_fin
         self.a_ini = a_ini
         self.nu = nu
+        self.ice_coalbedo = ice_coalbedo
         self.c0 = c0
         self.c1 = c1
 
@@ -399,8 +432,9 @@ class StochasticEnergyBalanceInteraction(Interaction):
         T, mu, lam, t = context.target.T, context.target.mu, context.target.lam, context.t
         b2 = context.b_ini + lam * (context.b_fin - context.b_ini)
         a2 = context.a_ini + context.c1 * mu * (b2**2 - context.b_ini**2) / 4
+        coalbedo = maximum(b2 * T**2 - a2, context.ice_coalbedo)
         self.laws_ = [
-            RateLaw(T.diff(t), context.c0 * (-(T**4) + context.c1 * mu * (b2 * T**2 - a2))),
+            RateLaw(T.diff(t), context.c0 * (-(T**4) + context.c1 * mu * coalbedo)),
             RateLaw(mu.diff(t), -context.drift),
             RateLaw(lam.diff(t), context.rho * lam * (1 - lam)),
             NoiseLaw(T, context.nu**0.5),
@@ -412,14 +446,16 @@ class SuteraFraedrichTippingSystem(BaseSystem):
 
     The tipping is bifurcation-, noise-, or rate-induced.
 
-    The temperature follows `dT = c0 [-T^4 + c1 mu (b2 T^2 - a2)] dt + sqrt(nu) dW` with the parameters of Table 1 of
-    Fang et al. and starts at its warm stable equilibrium. In bifurcation-induced tipping, `mu` decreases at `4e-4` per
-    year until the warm equilibrium meets the unstable one in a fold near `mu = 0.76`. In noise-induced tipping, the
-    controls are fixed and noise of variance `nu = 1` carries the state over the unstable equilibrium. In rate-induced
-    tipping, `b2` and `a2` ramp logistically at the rate `rho` with the equilibria preserved, and the state fails to
-    track the moving warm equilibrium when `rho` exceeds about 0.175. A tipped state leaves the warm branch and falls to
-    the other stable root of the quartic. The system has the temperature `earth.T`, the control `earth.mu`, and the ramp
-    progress `earth.lam`.
+    The temperature follows `dT = c0 [-T^4 + c1 mu max(b2 T^2 - a2, ice_coalbedo)] dt + sqrt(nu) dW` with the parameters
+    of Table 1 of Fang et al. and starts at its warm stable equilibrium. In bifurcation-induced tipping, `mu` decreases
+    at `4e-4` per year until the warm equilibrium meets the unstable one in a fold near `mu = 0.76`. In noise-induced
+    tipping, the controls are fixed and noise of variance `nu = 1` carries the state over the unstable equilibrium. In
+    rate-induced tipping, `b2` and `a2` ramp logistically at the rate `rho` with the equilibria preserved, and the state
+    fails to track the moving warm equilibrium when `rho` exceeds about 0.175. A tipped state leaves the warm branch and
+    falls to the cold equilibrium `T_c = (c1 mu ice_coalbedo)^(1/4)` of the ice-covered planet, where the coalbedo meets
+    its floor `ice_coalbedo`. The floor lies below the coalbedo at the unstable equilibrium, so it leaves the warm and
+    unstable equilibria unchanged. The model holds for `mu > 0`. The system has the temperature `earth.T`, the control
+    `earth.mu`, and the ramp progress `earth.lam`.
 
     `simulate()` runs to time 300 in frames 0.5 apart by default.
 
@@ -433,6 +469,10 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         nu:
             The variance of the noise per year, or `None` for the value of the type, 1 for noise-induced tipping and
             0 otherwise.
+
+        ice_coalbedo:
+            The coalbedo of an ice-covered planet, the floor of the coalbedo, or `None` for the value of the type,
+            0.05 for bifurcation-induced tipping and 0.4 otherwise.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -496,6 +536,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         tipping: str = 'noise',
         rho: float = 0.18,
         nu: float | None = None,
+        ice_coalbedo: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
@@ -524,6 +565,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         self.tipping = tipping
         self.rho = rho
         self.nu = nu
+        self.ice_coalbedo = ice_coalbedo
 
     @staticmethod
     def _warm_state(mu: float, b2: float, a2: float) -> float:
@@ -564,6 +606,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
             b_fin=values['b_fin'],
             a_ini=values['a_ini'],
             nu=values['nu'] if self.nu is None else self.nu,
+            ice_coalbedo=values['ice_coalbedo'] if self.ice_coalbedo is None else self.ice_coalbedo,
         )
         return System(self.label, elements=[earth], interactions=[balance])
 

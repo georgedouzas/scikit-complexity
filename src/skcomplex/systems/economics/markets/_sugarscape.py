@@ -7,6 +7,7 @@ Foragers live on a landscape of regrowing sugar.
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
@@ -37,10 +38,11 @@ DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 class ForagerView(AgentViewProtocol, Protocol):
     """Forager as the rules see it.
 
-    It holds its wealth `sugar`.
+    It holds its wealth `sugar` and its `age` in steps.
     """
 
     sugar: float
+    age: float
 
 
 class ForagerElement(Element):
@@ -49,8 +51,9 @@ class ForagerElement(Element):
     It burns its metabolism, and may starve. In its own activation, a forager sees as many cells as its vision along
     each of the four lattice directions and moves to the free cell with the most sugar, the nearest among equals, or
     stays when no cell in sight beats its own, by a `MovementInteraction` of the best step with a vision. A
-    `ForagingInteraction`, which holds the vision and the metabolism of every forager, then harvests the sugar of its
-    cell and burns its metabolism, and a `BirthDeathInteraction` removes it when its wealth falls below zero.
+    `ForagingInteraction`, which holds the vision, the metabolism, and the lifespan of every forager, then harvests the
+    sugar of its cell, burns its metabolism, and ages it by one, and a `BirthDeathInteraction` removes or replaces it
+    when its wealth falls below zero or its age exceeds its lifespan.
 
     Args:
         label:
@@ -58,6 +61,9 @@ class ForagerElement(Element):
 
         sugar:
             The wealth of the forager.
+
+        age:
+            The age of the forager in steps.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -81,12 +87,14 @@ class ForagerElement(Element):
         label: str,
         *,
         sugar: object = 10.0,
+        age: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.sugar = sugar
+        self.age = age
 
 
 @runtime_checkable
@@ -142,9 +150,10 @@ class SugarPatchElement(Element):
 class ForagingInteraction(Interaction):
     """Harvest and metabolism of foragers on a landscape of patches.
 
-    Every forager takes the whole resource of the patch of its cell and then burns its metabolism. The foraging holds
-    the metabolism and the vision of every forager, which the movement that searches for the richest cell reads as
-    `foraging.vision`. It feeds the foragers of Sugarscape on their sugar.
+    Every forager takes the whole resource of the patch of its cell, burns its metabolism, and ages by one step. The
+    foraging holds the metabolism, the vision, and the lifespan of every forager, which the movement that searches for
+    the richest cell reads as `foraging.vision` and the death by age as `foraging.lifespan`. It feeds the foragers of
+    Sugarscape on their sugar.
 
     Args:
         label:
@@ -161,6 +170,9 @@ class ForagingInteraction(Interaction):
 
         metabolism:
             The sugar every forager burns in a step.
+
+        lifespan:
+            The largest age of every forager, `inf` for an immortal one.
 
         phase:
             The phase of the step the foraging runs in, or `None` for the default phase.
@@ -181,6 +193,7 @@ class ForagingInteraction(Interaction):
         patches: Role,
         vision: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
         metabolism: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+        lifespan: Annotated[npt.ArrayLike, PerMember('target')] = float('inf'),
         phase: str | None = None,
     ) -> None:
         super().__init__(label)
@@ -188,10 +201,11 @@ class ForagingInteraction(Interaction):
         self.patches = patches
         self.vision = vision
         self.metabolism = metabolism
+        self.lifespan = lifespan
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the harvest and then the metabolism of every forager as its rules.
+        """Set the harvest, the metabolism, and then the ageing of every forager as its rules.
 
         Args:
             context:
@@ -201,6 +215,7 @@ class ForagingInteraction(Interaction):
         self.laws_: list[BaseLaw] = [
             UpdateLaw(context.target, self._harvest, phase=self.phase),
             UpdateLaw(context.target, self._burn, phase=self.phase),
+            UpdateLaw(context.target, self._grow_older, phase=self.phase),
         ]
 
     @staticmethod
@@ -218,6 +233,12 @@ class ForagingInteraction(Interaction):
         """Burn the sugar a forager needs in a step."""
         if forager.alive and isinstance(forager, ForagerView):
             forager.sugar -= system.get_parameter('metabolism', forager)
+
+    @staticmethod
+    def _grow_older(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
+        """Age a forager by one step."""
+        if forager.alive and isinstance(forager, ForagerView):
+            forager.age += 1.0
 
 
 def _get_gini(wealth: object) -> float:
@@ -242,6 +263,13 @@ class SugarscapeSystem(BaseSystem):
     rises from its initial value. The system has the groups `patches` and `foragers`, whose catalog observables are the
     population `population` and the Gini coefficient of wealth `gini`.
 
+    Foragers are immortal by default. With a `lifespan`, such as Downey's `(60, 100)`, every forager draws an integer
+    lifespan uniformly within the bounds, ages by one every step, and dies when its age exceeds its lifespan, so without
+    replacement the population dies out within the upper bound. With `replace`, a forager that dies of age or hunger is
+    replaced in place by a new random forager of age 0 on a random cell no forager holds, with its vision, metabolism,
+    sugar, and lifespan drawn anew from the ranges of the system, so the population stays constant and the wealth
+    reaches a stationary distribution.
+
     `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
 
     Args:
@@ -265,6 +293,12 @@ class SugarscapeSystem(BaseSystem):
 
         growback:
             The sugar that grows back on every patch in a step.
+
+        lifespan:
+            The smallest and the largest lifespan of a forager in steps, or `None` for immortal foragers.
+
+        replace:
+            Whether a forager that dies is replaced by a new random forager.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -311,6 +345,12 @@ class SugarscapeSystem(BaseSystem):
         >>> system = SugarscapeSystem(shape=(10, 10), n_foragers=20).prepare().system_
         >>> [group.n_members for group in system.elements]
         [100, 20]
+
+        Downey's foragers live from 60 to 100 steps and are replaced when they die, so the population stays constant:
+
+        >>> mortal = SugarscapeSystem(shape=(10, 10), n_foragers=20, lifespan=(60, 100), replace=True, random_state=0)
+        >>> {int(size) for size in mortal.prepare().simulate(horizon=20).get_values('population')}
+        {20}
     """
 
     _horizon = 100.0
@@ -347,9 +387,43 @@ class SugarscapeSystem(BaseSystem):
         return system.get_parameter('foraging.vision', agent)
 
     @staticmethod
-    def _is_starved(forager: AgentViewProtocol, system: SystemViewProtocol) -> bool:
-        """Return whether the wealth of a forager has fallen below zero."""
-        return isinstance(forager, ForagerView) and forager.sugar < 0
+    def _is_dead(forager: AgentViewProtocol, system: SystemViewProtocol) -> bool:
+        """Return whether the wealth of a forager has fallen below zero or its age exceeds its lifespan."""
+        if not isinstance(forager, ForagerView):
+            return False
+        return forager.sugar < 0 or forager.age > system.get_parameter('foraging.lifespan', forager)
+
+    @staticmethod
+    def _get_free_cell(system: SystemViewProtocol, shape: tuple[int, int]) -> tuple[int, int]:
+        """Return a random cell of the grid that no forager holds.
+
+        Every cell holds a patch, so the empty cells of the grid are none.
+        """
+        held = {SugarscapeSystem._get_cell_of(forager.location) for forager in system.get_agents('target')}
+        free = [(x, y) for x in range(shape[0]) for y in range(shape[1]) if (x, y) not in held]
+        return free[int(system.random_state.integers(len(free)))]
+
+    @staticmethod
+    def _get_newcomer(
+        forager: AgentViewProtocol | None,
+        system: SystemViewProtocol,
+        *,
+        traits: Mapping[str, tuple[float, float]],
+        sugar: tuple[float, float],
+        shape: tuple[int, int],
+    ) -> dict[str, object]:
+        """Replace a dead forager in place by a new random one, and return its sugar and age.
+
+        It moves the forager to a random free cell and draws the traits the foraging holds anew within their bounds,
+        integers for the vision and the lifespan.
+        """
+        rng = system.random_state
+        if forager is not None:
+            forager.move_to(SugarscapeSystem._get_free_cell(system, shape))
+            for name, (low, high) in traits.items():
+                value = rng.uniform(low, high) if name == 'metabolism' else rng.integers(int(low), int(high) + 1)
+                system.set_parameter(f'foraging.{name}', float(value), forager)
+        return {'sugar': float(rng.uniform(*sugar)), 'age': 0.0}
 
     @staticmethod
     def _get_landscape(width: int, height: int) -> Array:
@@ -374,6 +448,8 @@ class SugarscapeSystem(BaseSystem):
         low_sugar: float = 5.0,
         high_sugar: float = 25.0,
         growback: float = 1.0,
+        lifespan: tuple[int, int] | None = None,
+        replace: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = OBSERVABLES,
@@ -406,13 +482,29 @@ class SugarscapeSystem(BaseSystem):
         self.low_sugar = low_sugar
         self.high_sugar = high_sugar
         self.growback = growback
+        self.lifespan = lifespan
+        self.replace = replace
 
-    @staticmethod
-    def _get_foraging(vision: Array, metabolism: Array) -> list[MovementInteraction | Interaction]:
-        """Return the member interactions of the foragers of a vision and a metabolism each.
+    def _get_replacement(self) -> partial[dict[str, object]] | None:
+        """Return the values function of the replacement of a dead forager, or `None` without replacement."""
+        if not self.replace:
+            return None
+        traits = {'vision': (1.0, float(self.max_vision)), 'metabolism': (1.0, float(self.max_metabolism))}
+        if self.lifespan is not None:
+            traits['lifespan'] = (float(self.lifespan[0]), float(self.lifespan[1]))
+        return partial(
+            SugarscapeSystem._get_newcomer,
+            traits=traits,
+            sugar=(self.low_sugar, self.high_sugar),
+            shape=(int(self.shape[0]), int(self.shape[1])),
+        )
 
-        They move to the best cell in sight, harvest, burn, and starve.
+    def _get_foraging(self, vision: Array, metabolism: Array, lifespan: Array | float) -> list[Interaction]:
+        """Return the member interactions of the foragers of a vision, a metabolism, and a lifespan each.
+
+        They move to the best cell in sight, harvest, burn, age, and die of hunger or age, replaced or not.
         """
+        replacement = self._get_replacement()
         return [
             MovementInteraction(
                 'search',
@@ -430,14 +522,17 @@ class SugarscapeSystem(BaseSystem):
                 patches='patches',
                 vision=vision,
                 metabolism=metabolism,
+                lifespan=lifespan,
                 phase='foraging',
             ),
             BirthDeathInteraction(
                 'starvation',
                 target='foragers',
-                death=SugarscapeSystem._is_starved,
+                death=SugarscapeSystem._is_dead,
                 schedule='member',
                 phase='foraging',
+                values=replacement,
+                renew=replacement is not None,
             ),
         ]
 
@@ -463,14 +558,18 @@ class SugarscapeSystem(BaseSystem):
             n_members=len(occupied),
             space=space,
         )
+        vision = rng.integers(1, self.max_vision + 1, len(occupied)).astype(float)
+        metabolism = rng.uniform(1.0, self.max_metabolism, len(occupied))
+        lifespan = (
+            float('inf')
+            if self.lifespan is None
+            else rng.integers(int(self.lifespan[0]), int(self.lifespan[1]) + 1, len(occupied)).astype(float)
+        )
         return System(
             self.label,
             elements=[patches, foragers],
             interactions=[
-                *self._get_foraging(
-                    rng.integers(1, self.max_vision + 1, len(occupied)).astype(float),
-                    rng.uniform(1.0, self.max_metabolism, len(occupied)),
-                ),
+                *self._get_foraging(vision, metabolism, lifespan),
                 RegrowthInteraction(
                     'growback',
                     target='patches',

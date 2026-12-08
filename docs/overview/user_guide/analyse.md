@@ -128,7 +128,10 @@ The model has two fixed points.
 
 The imaginary part 0.663 is an angular frequency. Small cycles around the centre last `2 pi / 0.663`, about 9.5 years.
 The result also holds the Jacobian, the nullclines, where one rate is zero, and the divergence of the vector field.
-The fixed points come sorted by their values, so the order is the same in every run.
+The fixed points come sorted by their values, so the order is the same in every run. Only real fixed points are
+returned: a root of the equations whose value has an imaginary part at the parameter values is dropped, while a real
+root that Sage writes with complex numbers, such as the three real roots of a cubic by Cardano's formula, is kept.
+Points given through `points` are analysed as given.
 
 A plain equation needs no system class of its own. The normal form `dm/dt = a m - b m^3` of a pitchfork bifurcation
 is a `DynamicalSystem` of one line:
@@ -148,6 +151,22 @@ normal = stability(pitchfork)
 
 The origin is unstable and the two branches `±sqrt(a / b)` are stable, as for the magnetisation of a magnet below its
 critical temperature.
+
+A state that the rates read only through periodic functions, such as a phase, has its fixed points listed over one
+period. A state is periodic when its declaration gives a period, or when every rate is unchanged by a shift of `2 pi`.
+Sage solves `Δω + ε sin φ = 0` of the Adler equation for its principal branch alone, and `stability` adds the other
+branch of the period:
+
+```python continuation
+from skcomplex.core.analysis import stability
+from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
+
+locked = stability(AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0))
+[str(point['difference.phi']) for point in locked.fixed_points], locked.classifications
+```
+
+The phase difference locks at `π + arcsin(Δω / ε)`, `7π / 6` here, a stable node, while `-arcsin(Δω / ε)` is unstable.
+Points that differ by whole periods are reported once. When `|Δω| > ε` there is no fixed point, and the phases drift.
 
 A group on a fixed network is written out one equation per member, with every sum, mean, or count over the neighbours
 written out too, so the Jacobian holds the coupling. A point gives a group state by its name, with one value per
@@ -196,6 +215,54 @@ The Lorenz system has the exponents 0.9, 0.0, and -14.57. The positive one makes
 `x -> r x (1 - x)` settles on a cycle of period 1, 2, and 4 at `r` of 2.9, 3.2, and 3.5, the start of its cascade of
 period doublings. The experiments `orbit_diagram` and `basin_stability` run a system over parameters or initial
 conditions, as the tutorial [Run experiments](run_experiments.md) shows.
+
+### Rotation numbers
+
+`rotation_number` gives the mean frequency of a phase, the slope of the unwrapped phase against time, and its winding
+number, the turns per unit time or per iteration. The sine circle map `θ -> θ + Ω - K / (2π) sin 2πθ (mod 1)` locks
+its winding number to rational values over intervals of `Ω`, the Arnold tongues.
+
+```python continuation
+from skcomplex.core.analysis import rotation_number
+from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
+
+windings = []
+for Omega in (0.1, 0.3, 0.5):
+    circle = CircleMapSystem(theta=0.1, Omega=Omega, K=0.9).prepare().simulate(horizon=1000)
+    settings = {'period': 1.0, 'expected_step': Omega}
+    windings.append(rotation_number(circle, variables=['map.theta'], kind_params=settings).winding_numbers[0])
+np.round(windings, 3).tolist()
+```
+
+The map locks at the winding numbers 0 and 1/2 for `Ω` of 0.1 and 0.5, and winds 0.276 turns per iteration for `Ω`
+of 0.3, between those two tongues. The angle wraps around the period 1, so the
+setting `period` gives it, and `expected_step` tells the unwrapping that the map turns by about `Ω` per iteration.
+The kind `'phase'` reads the period of a phase state from the state itself, `2π` for the phases of a Kuramoto
+population, one frequency per oscillator. The kind `'plane'` measures the angle of a pair `(x, v)`, such as a state
+and its derivative, around its mean, clockwise, so an oscillator turning in its phase plane has a positive frequency.
+
+### Master stability function
+
+Identical systems coupled on a network synchronise when the synchronised orbit is stable against differences
+between the copies. The master stability function of Pecora and Carroll (1998), the kind `'master-stability'` of
+`lyapunov`, gives the largest exponent of those differences for every value `alpha` of the coupling strength times an
+eigenvalue of the Laplacian of the network. Here Rössler flows are coupled through `x` on a ring of six.
+
+```python continuation
+import networkx as nx
+
+from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
+
+alphas = 0.4 * nx.laplacian_spectrum(nx.cycle_graph(6))[1:]
+settings = {'coupling': ['rossler.x'], 'alphas': alphas, 'until': 200, 'transient': 20}
+master = lyapunov(RosslerSystem(), kind='master-stability', kind_params=settings)
+master.alphas.round(1).tolist(), bool((master.exponents < 0).all())
+```
+
+All five nonzero eigenvalues of the ring, times the coupling 0.4, fall where the function is negative, so the ring
+synchronises. The function of the Rössler flow is negative only on a bounded interval of `alpha`, so a much stronger
+coupling desynchronises the ring again. Exponents near zero need long runs, since their error falls as one over the
+square root of `until`.
 
 ## Sections
 
@@ -364,6 +431,21 @@ identification finds `dx/dt = -0.1 x - y` and `dy/dt = x - 0.1 y`. The reservoir
 its law is an update, and its run from the end of the spiral forecasts 50 samples of both variables after the first
 frame.
 
+A map, such as the logistic map, has no rates. The setting `discrete` of `'sindy'` fits the next sample of every
+variable as a sparse sum of monomials of the current one.
+
+```python continuation
+logistic = [0.3]
+for _ in range(299):
+    logistic.append(3.7 * logistic[-1] * (1 - logistic[-1]))
+fitted_map = identify({'x': (list(range(300)), logistic)}, method_params={'discrete': True})
+iterates = fitted_map['system'].prepare().simulate(horizon=3).get_values('surrogate.x')
+fitted_map['coefficients'][0, 1:].round(3).tolist(), fitted_map['system'].prepare().form_, iterates.round(4).tolist()
+```
+
+The fit finds the map `x_(t+1) = 3.7 x_t - 3.7 x_t^2`, with no constant term, its system prepares as a discrete map, and
+its run repeats the iterates 0.3, 0.777, 0.6411, and 0.8513.
+
 `identify` takes the [data](glossary.md#data) of one run, such as a trajectory or a dict of `name: (times, values)`,
 or a list of them for several runs, and the settings of its method in `method_params`. The step between samples is
 that of their times, which must be even, and uneven times raise a `ValidationError`. It returns a dict, as
@@ -388,7 +470,11 @@ The three methods differ in what they fit and add:
   takes every input as a parameter whose allowed values are its range in the samples, which drive data of
   `simulate` set. The system `koopman_model_predictive_control` uses these matrices to predict.
 - `'sindy'` fits sparse identification of nonlinear dynamics with PySINDy. It adds the monomials of the variables in
-  `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable.
+  `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable. With the
+  setting `discrete` it fits a map with the `DiscreteSINDy` of PySINDy, and its system holds one update law per
+  variable that steps once per sample. The setting `threshold` drops every coefficient below it in absolute value, so
+  the default 0.1 drops terms of 0.1, such as the damping of the examples of Brunton et al. (2016), and a smaller
+  threshold keeps them.
 - `'reservoir'` fits a next-generation reservoir or an echo state network from ReservoirPy, with a ridge readout of
   the increments over one sample. It works on standardized variables unless the setting `standardize` is false, and
   adds the fitted `node` and `readout`. Its system is an update law that steps once per sample, holds the memory of the
@@ -489,10 +575,67 @@ phase. The second series copies the first with a lag of one, so 1.0 bit flows fr
   market crashes, a climate shifts, or a seizure starts.
 - `information` measures structure and information flow by its `kind`, such as `'mutual'` and `'transfer'`, as
   in Lindgren's information theory of complex systems.
+- The setting `conditions` of `'transfer'` names series whose past the transfer entropy also conditions on, the
+  conditional transfer entropy of Jensen. A flow that a common driver or an intermediate series explains then drops
+  to zero, while a direct link keeps its value.
 - `entropy` gives the Shannon, block, rate, excess, permutation, and Lempel-Ziv entropies by its `kind`. Its
   setting `symbols` turns real series into symbols first: bins of equal width, equally populated bins, or ordinal
   patterns. Ordinal patterns are coded by the lexicographic rank of their permutation with `ordpy`, with a delay and of
   any length. The Lempel-Ziv parsing comes from `antropy`.
+
+Two series that follow a common driver one step late seem to pass information to each other, until the driver is
+named as a condition.
+
+```python continuation
+import math
+
+rng = np.random.default_rng(3)
+z = np.zeros(5000)
+for t in range(1, 5000):
+    z[t] = 0.9 * z[t - 1] + rng.standard_normal()
+lagged = np.concatenate([[0.0], z[:-1]])
+followers = np.column_stack([lagged + 0.5 * rng.standard_normal(5000) for _ in range(2)])
+driven = np.column_stack([followers, z])
+settings = {'kind': 'transfer', 'variables': ['x', 'y', 'z'], 'base': math.e}
+plain = information(driven, kind_params={'method': 'knn'}, **settings).information[0, 1]
+direct = information(driven, kind_params={'method': 'knn', 'conditions': ['z']}, **settings).information[0, 1]
+round(plain, 2), bool(abs(direct) < 0.01)
+```
+
+About 0.04 nats seem to flow from `x` to `y`, since the past of `x` tells about the driver that `y` follows. Once the
+past of `z` is a condition, the flow is within 0.01 of zero, the error of the nearest-neighbour estimate on 5000 samples.
+
+The delay embedding of a series also predicts it and tells which of two series drives the other. The kind
+`'prediction'` of `embedding` predicts the later half of a series from the earlier half by the simplex projection of
+Sugihara and May (1990), and `'cross-mapping'` estimates every series from the embedding of every other, the
+convergent cross mapping of Sugihara et al. (2012). Both come from kEDM. Here a logistic map `x` drives a logistic
+map `y`.
+
+```python continuation
+from skcomplex.core.analysis import embedding
+
+coupled = np.empty((1000, 2))
+coupled[0] = 0.4, 0.2
+for step in range(1, 1000):
+    x, y = coupled[step - 1]
+    coupled[step] = x * (3.8 - 3.8 * x), y * (3.5 - 3.5 * y - 0.1 * x)
+prediction = embedding(coupled[:, 0], kind='prediction', delay=1, kind_params={'dimension': 2, 'horizons': 10})
+mapping = embedding(
+    coupled,
+    kind='cross-mapping',
+    delay=1,
+    kind_params={'dimension': 2, 'library_sizes': [20, 900]},
+    random_state=0,
+)
+prediction.skill[[0, 9]].round(2).tolist(), mapping.skill[0, 1].round(2).tolist(), mapping.skill[1, 0].round(2).tolist()
+```
+
+The chaotic map is predicted almost perfectly one step ahead, and the skill falls to 0.76 ten steps ahead. Entry `[i, j]` of the
+skill of cross mapping is the skill of estimating series `i` from the embedding of series `j`, at every library size.
+The result follows the reading of Sugihara et al., in which a skill that grows with the library size and ends high
+means that `i` drives `j`, since the response carries the drive in its orbit. Here `y` estimates `x` better and better as the library
+grows, while `x` does not estimate `y`, so `x` drives `y`. Strong coupling synchronises the two series, and then both
+directions cross map well.
 
 ## Space and networks
 
@@ -567,6 +710,95 @@ The kind `'active-storage'` of `information` measures the information that the p
 next value. The kind `'transfer'` estimates the flow from every series to every other, by plug-in counts of symbols or
 by the nearest-neighbour estimator of `ennemi` on continuous values.
 
+### Entropies of growing phase spaces
+
+A system whose phase space grows slower or faster than exponentially with its size, such as a walker whose steps
+depend on its age, has an entropy of its own class `(c, d)`, from Hanel and Thurner. The kind `'cd'` of `entropy`
+gives this entropy in nats. The Shannon entropy is the class `(1, 1)`, and the Tsallis entropy the class `(q, 0)`. The
+kind `'entropy-class'` of `scaling` reads the exponents from how the logarithm of the phase-space volume `W` grows with
+the size `N`.
+
+```python continuation
+from skcomplex.core.analysis import scaling
+
+dyadic = [0.5, 0.25, 0.125, 0.125]
+shannon_class = entropy(dyadic, kind='cd', kind_params={'probabilities': True, 'c': 1, 'd': 1})
+growth = {
+    'exponential': (np.arange(10, 1001), lambda size: size * np.log(2)),
+    'algebraic': (np.geomspace(10, 1e6, 200), lambda size: 3 * np.log(size)),
+    'stretched exponential': (np.geomspace(100, 1e6, 200), np.sqrt),
+}
+classes = {
+    name: scaling(log_volume(sizes), kind='entropy-class', kind_params={'sizes': sizes})
+    for name, (sizes, log_volume) in growth.items()
+}
+(
+    round(float(shannon_class.entropy[0]) - 1, 4),
+    {name: result.exponent[0].round(2).tolist() for name, result in classes.items()},
+)
+```
+
+The class `(1, 1)` of a dyadic law gives 1 plus its Shannon entropy of 1.75 bits, or 1.2130 nats. The exponential
+growth `W = 2^N` is the Shannon class `(1, 1)`. The algebraic growth `W = N^3` is the class `(2/3, 0)` of the Tsallis
+entropy, and the stretched exponential growth `W = e^(N^(1/2))` is the class `(1, 2)`.
+
+The kind fits a line. As `N` grows, the ratio `W / (N W')`, which the result holds in `ratios`, tends to
+`(1 - c) + d / ln W`, so the kind fits it against `1 / ln W`, with the intercept `1 - c` and the slope `d`. A plot of
+the ratios against `1 / ln W` shows whether the sizes are large enough for the line. It uses the Agg backend of
+matplotlib, which draws to memory and opens no window.
+
+```python continuation
+import matplotlib
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(6, 4))
+for name, result in classes.items():
+    sizes, log_volume = growth[name]
+    ax.plot(1 / log_volume(sizes), result.ratios[0], label=name)
+ax.set_xlabel('1 / ln W')
+ax.set_ylabel("W / (N W')")
+ax.legend()
+plt.close(fig)
+[text.get_text() for text in ax.get_legend().get_texts()]
+```
+
+Each growth law draws a straight line. A slow correction of `ln W`, such as a power of `ln N`, bends the line at small
+sizes, and `fit_sizes` then keeps the fit to the largest sizes.
+
+### Rényi entropy rates
+
+The block kinds `'block'`, `'rate'`, and `'excess'` read the Shannon or the Rényi `measure` of the words of a
+sequence, with the Rényi `order`. The Rényi rates of a Markov chain differ with the order, and their exact values are
+`log2(lambda) / (1 - alpha)` for the largest eigenvalue `lambda` of the matrix of `P_ij^alpha`. The rate of order 0 is
+the topological entropy, which counts the allowed words, and the rate of order 2 is the collision entropy rate.
+
+```python continuation
+transition = np.array([[0.9, 0.1], [0.4, 0.6]])
+chain = [0]
+draws = rng.random(200_000)
+for draw in draws[1:]:
+    chain.append(int(draw < transition[chain[-1], 1]))
+spectrum = {}
+for order in (0, 1, 2):
+    settings = {'dimension': 6, 'measure': 'renyi', 'order': order}
+    rate = float(entropy(chain, kind='rate', kind_params=settings).entropy[0])
+    weights = transition**order
+    exact = (
+        -np.sum(np.array([0.8, 0.2])[:, None] * transition * np.log2(transition))
+        if order == 1
+        else np.log2(max(abs(np.linalg.eigvals(weights)))) / (1 - order)
+    )
+    spectrum[order] = (round(rate, 2), round(float(exact), 2))
+spectrum
+```
+
+The estimates match the exact rates, 1 bit for order 0, 0.57 bit for the Shannon rate of order 1, and 0.30 bit for
+order 2. Order 1 gives the Shannon values exactly. The rate of order 0 counts every word seen once, so it needs every
+allowed word of length `dimension` to appear, and it falls when long words go unseen. The rate of order `inf` reads the
+frequency of the most common word alone, so it is noisy.
+
 ### Higher-order information and emergence
 
 Many variables may share information redundantly, when each tells the same, or synergistically, when only their
@@ -603,14 +835,50 @@ Among the kinds of `information`:
 - `'o-information-gradients'` gives the share of every variable.
 
 They take the `'plugin'` estimator of `dit` for symbols, `'gaussian'` for the closed form of a fitted Gaussian, or
-`'knn'` for chains of `ennemi` estimates.
+`'knn'` for chains of `ennemi` estimates. The kind `'mutual'` takes the same `method`, and on real series gives the
+total correlation of every pair. The information of a real series with itself is infinite, so the diagonal holds `inf`
+for `'gaussian'` and `'knn'`.
 
 - `partial_information` splits what two sources of symbols tell about a target into redundant, unique, and
   synergistic parts, with a redundancy measure of `dit`.
 - `local_information` returns the entropy, the mutual information, or the transfer entropy at every sample. Their
   means equal the global measures.
-- `surrogate_test` compares the attribute of any of these analyses with its values on copies of the data whose
-  variables are shuffled independently.
+- `surrogate_test` compares the attribute of any of these analyses with its values on surrogates, copies of the data
+  that keep some of its properties and break the rest. The `kind` of surrogate states the null hypothesis:
+  - `'shuffle'`, the default, permutes every variable on its own, which keeps its values and breaks its
+    autocorrelation and its links to the others.
+  - `'fourier'` keeps the amplitude of every Fourier coefficient and draws its phase, so a surrogate keeps the power
+    spectrum and the autocorrelation, as a linear Gaussian process does (Theiler et al., 1992).
+  - `'aaft'` puts the values of the data in the order of a phase-randomised Gaussian copy, so a surrogate keeps the
+    values exactly and the spectrum approximately.
+  - `'iaaft'` alternates the exact spectrum and the exact values `n_iterations` times, so a surrogate keeps both
+    closely (Schreiber and Schmitz, 1996).
+
+  The setting `joint=True` of the Fourier kinds draws one set of phases for every variable, which keeps their
+  cross-spectra, so a test of coupling keeps the autocorrelation of each variable. The Fourier kinds assume a
+  stationary series, and a large jump between its first and last value adds spurious power at high frequencies.
+
+IAAFT surrogates test a series for nonlinearity. The logistic map runs forward differently from backward, and its mean
+cubed increment measures that asymmetry, which no linear Gaussian process has.
+
+```python continuation
+from types import SimpleNamespace
+
+logistic = [0.3]
+for _ in range(999):
+    logistic.append(4 * logistic[-1] * (1 - logistic[-1]))
+
+
+def asymmetry(values):
+    return SimpleNamespace(value=float(np.mean(np.diff(values[:, 0]) ** 3)))
+
+
+nonlinearity = surrogate_test(logistic, analysis=asymmetry, attribute='value', kind='iaaft', random_state=0)
+nonlinearity.p_value
+```
+
+The asymmetry of the logistic map lies outside all 99 surrogates, which share its values and its spectrum, so the
+p-value is 0.01, the smallest that 99 surrogates allow, and the series is nonlinear.
 
 A macro feature, such as the parity of several bits, may have a life of its own, predicting its own future beyond what
 the bits predict.
@@ -645,7 +913,19 @@ compares how well the macro past and the micro past predict the macro future. A 
 coarse-graining is closed.
 
 `epsilon_machine` reconstructs the causal states of a discrete series by causal-state splitting, with their
-transitions, statistical complexity, and entropy rate.
+transitions, statistical complexity, and entropy rate. A past that never fixes the causal state is dropped. The even
+process, whose runs of 0 between two 1s have even lengths, has such a past, the run of zeros that does not reveal its
+parity. Its machine has two causal states and a statistical complexity of `H(1/3)`, 0.918 bits, for every longest
+history from 2 on.
+
+```python continuation
+hidden = [0]
+for _ in range(20_000):
+    hidden.append({0: int(rng.random() < 0.5), 1: 2, 2: int(rng.random() < 0.5)}[hidden[-1]])
+even = [int(state == 0) for state in hidden]
+machine = epsilon_machine(even, max_length=4)
+len(machine.histories), round(machine.statistical_complexity, 2)
+```
 
 ## Invariants of dynamics
 
@@ -855,6 +1135,26 @@ in a disordered phase.
 them around a uniform state, and turns every Laplacian into its eigenvalue on each Fourier mode of the lattice. It
 returns the growth rate and frequency of every mode, exact for the discretization of the system. A band of growing
 modes is a Turing instability, and a growing mode with a nonzero frequency travels.
+
+`defects` reads the topological charges of a field of angles. With the default kind `'points'` it finds the point
+defects of a two-dimensional field, such as the vortices of a superfluid, and `kind_params={'periodic': False}` keeps
+only the plaquettes between the sites of a lattice whose edges do not join. With `kind='winding'` it reads the winding
+of the angles along a closed ring, the number of whole turns the angle makes around it, one value per frame.
+
+```python
+import numpy as np
+
+from skcomplex.core.analysis import defects
+
+sites = np.arange(50)
+twisted = np.stack([np.mod(2 * np.pi * q * sites / 50, 2 * np.pi) for q in (0, 2, -3)])
+defects(twisted, period=2 * np.pi, kind='winding').windings.tolist()
+```
+
+The twisted states `2 pi q k / 50` of phase oscillators on a ring wind 0, 2, and -3 times. The winding stays the same
+until two pulses of opposite charge meet, or neighbouring angles of the ring differ by half a turn. It is a whole
+number for vectors (`period=2 * np.pi`) and a multiple of `1/2` for axes (`period=np.pi`), in the unit of the charges
+of `'points'`. Read along a closed contour of a two-dimensional field, the winding is the sum of the charges inside it.
 
 ## Agent populations
 

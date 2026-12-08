@@ -13,10 +13,22 @@ from ..conftest import _series
 
 @pytest.mark.parametrize(('kappa', 'synchronized'), [(0.45, True), (0.1, False)])
 def test_aggregate_averaging_synchronizes_chaotic_maps(kappa, synchronized):
-    """Test that logistic maps synchronize above the coupling `3 / 8` and stay apart well below it."""
+    """Test that logistic maps synchronize inside the window `1 / 4 < kappa < 3 / 4` and stay apart well below it."""
     trajectory = AggregateAveragingSynchronizationSystem(kappa=kappa).prepare().simulate(horizon=100)
     first, second = _series(trajectory, 'first.x', 'second.x')
     assert (np.abs(first - second)[-20:].max() < 1e-9) == synchronized
+
+
+@pytest.mark.parametrize(('kappa', 'synchronized'), [(0.2, 0), (0.3, 20), (0.7, 20), (0.8, 0)])
+def test_aggregate_averaging_synchronizes_inside_the_sharp_window(kappa, synchronized):
+    """Test that every typical orbit synchronizes just inside both ends of `1 / 4 < kappa < 3 / 4` and none outside."""
+    system = AggregateAveragingSynchronizationSystem(kappa=kappa)
+    count = 0
+    for x1, x2 in np.random.default_rng(0).uniform(0.05, 0.95, size=(20, 2)):
+        trajectory = system.prepare({'first.x': x1, 'second.x': x2}).simulate(horizon=2000)
+        first, second = _series(trajectory, 'first.x', 'second.x')
+        count += int(np.abs(first - second)[-200:].max() < 1e-6)
+    assert count == synchronized
 
 
 @pytest.mark.parametrize(
@@ -24,9 +36,7 @@ def test_aggregate_averaging_synchronizes_chaotic_maps(kappa, synchronized):
     [(0.4, 0, True), (0.4, 1, True), (0.1, 1, False), (0.7, 1, False), (0.3, 2, True), (0.5, 2, False)],
 )
 def test_delay_coupled_bernoulli_maps_synchronize_inside_the_linear_window(kappa, delay, synchronized):
-    """Test that the Bernoulli maps synchronize when every root of `z^(T+1) - r (1 - kappa) z^T + r kappa` is
-    stable.
-    """
+    """Test that the Bernoulli maps synchronize when every root of `z^(T+1) - r (1 - kappa) z^T + r kappa` is stable."""
     coefficients = np.zeros(delay + 2)
     coefficients[0], coefficients[1] = 1.0, -1.5 * (1 - kappa)
     coefficients[-1] += 1.5 * kappa

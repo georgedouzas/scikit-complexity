@@ -9,6 +9,7 @@ from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.mathematics.stochastic_processes import OnOffIntermittencySystem, PoissonProcessSystem
 from skcomplex.systems.physics.active_matter import VicsekSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem, QuantumHeisenbergSystem
+from skcomplex.systems.physics.synchronization import KuramotoSystem
 
 
 def _discover(source: object) -> ApplicableAnalysesResult:
@@ -107,3 +108,9 @@ def test_discovery_of_an_array_of_series_lists_the_correlation_network():
     """Test that the series of a plain array offer the correlation network."""
     analyses = _discover(np.random.default_rng(0).standard_normal((100, 4))).analyses['series']
     assert ('correlation_network', 'significance') in _names(analyses)
+
+
+def test_discovery_of_kuramoto_phases_lists_the_rotation_number():
+    """Test that a Kuramoto trajectory offers the rotation number of its phases."""
+    trajectory = KuramotoSystem(n_oscillators=5, random_state=0).prepare().simulate(horizon=5.0)
+    assert ('rotation_number', 'phase') in _names(_discover(trajectory).analyses['series'])

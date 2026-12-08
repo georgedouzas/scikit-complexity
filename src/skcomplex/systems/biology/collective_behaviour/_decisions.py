@@ -409,13 +409,23 @@ class BinaryAntDecisionSystem(BaseSystem):
 
 
 class RatsSystem(BaseSystem):
-    """A colony of calm and nervous rats.
+    """A colony of calm and nervous rats, a mean-field contagion of nervousness.
 
-    Nervousness spreads by contact and fades on its own.
+    Nervousness spreads by contact and fades on its own, by three reactions of single rats among `N` well-mixed rats:
+    a calm rat turns nervous on its own at the rate `spontaneous`, the spontaneous alarm, and by contagion at the rate
+    `contagion * nervous / N`, proportional to the nervous share, and a nervous rat calms down at the rate `calming`.
+    The reactions are rate equations, or random events of single rats in the mode `'jump'`.
 
     Without spontaneous alarm the colony has a phase transition at `contagion = calming`: below it every rat calms down,
     and above it a share `1 - calming / contagion` of the rats stays nervous. The system has the numbers `calm.x` and
     `nervous.x`.
+
+    It is not the nervous rats of Gros (2015, Sec. 4.3.1), whose rats keep a comfort zone of area `a` in an area `A`:
+    there a calm rat turns nervous when any nervous rat enters its comfort zone, at the probability
+    `1 - exp(-n a)` for the density `n` of nervous rats, and a nervous rat calms down only when its comfort zone is
+    empty, at the probability `exp(-rho a)` for the density `rho` of all rats, so the transition sits at the critical
+    number of rats per comfort zone `rho a = 0.567`, not at a ratio of rates. This system keeps only the contagion and
+    the calming of that model.
 
     `simulate()` runs to time 20 in frames 0.1 apart by default.
 

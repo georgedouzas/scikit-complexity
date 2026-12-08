@@ -1,23 +1,23 @@
 ## ADDED Requirements
 
 ### Requirement: Boltzmann wealth exchange has a pair schedule
-`BoltzmannWealthSystem` SHALL take the schedule `'random-sequential'`, the default sweep, in which every agent with
+`BoltzmannWealthSystem` SHALL take the update `'random-sequential'`, the default sweep, in which every agent with
 wealth gives one unit to a random agent in random order, or `'random-site'`, the pair exchange, in which a step is
 `n_agents` exchanges, each between a random ordered pair of distinct agents where the first gives one unit to the
 second when it has any. Both SHALL conserve the
-total wealth, and an unknown schedule SHALL raise a `ValidationError`.
+total wealth, and an unknown update SHALL raise a `ValidationError`.
 
 #### Scenario: Geometric stationary law
-- **WHEN** 500 agents with one unit each exchange under `schedule='random-site'` until 2000
+- **WHEN** 500 agents with one unit each exchange under `update='random-site'` until 2000
 - **THEN** the share of agents with no wealth, averaged over frames 1000 to 2000, lies within 0.02 of 0.5, and the
   share with one unit within 0.02 of 0.25
 
 #### Scenario: Sweeps unchanged
-- **WHEN** the same agents exchange under the default schedule with the seed of a run made before this change
+- **WHEN** the same agents exchange under the default update with the seed of a run made before this change
 - **THEN** the trajectory equals that run, whose broke share is about 0.46
 
-#### Scenario: Unknown schedule
-- **WHEN** `BoltzmannWealthSystem(schedule='pair')` is prepared
+#### Scenario: Unknown update
+- **WHEN** `BoltzmannWealthSystem(update='pair')` is prepared
 - **THEN** a `ValidationError` names the schedules `'random-sequential'` and `'random-site'`
 
 ### Requirement: Schelling segregation records its segregation index

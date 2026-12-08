@@ -27,6 +27,7 @@ from ..engine.runtime.types import Data, Horizon
 from ..engine.solvers import (
     BaseSolver,
     CoSimulationSolver,
+    ExactLinearSDESolver,
     FractionalEulerMaruyamaSolver,
     FractionalSolver,
     GillespieSolver,
@@ -58,6 +59,7 @@ from ._data import TIME, as_dataset
 AUTO = 'auto'
 SOLVERS: dict[str, type[BaseSolver]] = {
     'co_simulation': CoSimulationSolver,
+    'exact_linear_sde': ExactLinearSDESolver,
     'fractional': FractionalSolver,
     'fractional_euler_maruyama': FractionalEulerMaruyamaSolver,
     'gillespie': GillespieSolver,

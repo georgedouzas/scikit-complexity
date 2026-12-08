@@ -2,8 +2,8 @@
 # Charbonneau traffic
 
 Cars on a one-way road speed up to the limit while the road ahead is clear and brake hard when they come too close.
-Now and then one driver brakes for no reason, and the cars behind brake in turn: a jam forms and travels backwards
-along the road while the cars themselves keep moving forwards.
+Every step each driver brakes for no reason with a probability of 0.1, and the cars behind brake in turn: jams form and
+travel backwards along the road while the cars themselves keep moving forwards.
 """
 
 # %%
@@ -26,7 +26,8 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=200)
 # Jams travel backwards
 # ---------------------
 # In the space-time diagram every car is a line rising to the right, and slow cars are dark. Jams should show as dark
-# bands that drift to the left, against the traffic, as cars leave a jam at its front and join it at its back.
+# bands that drift to the left, against the traffic, as cars leave a jam at its front and join it at its back. Since
+# every driver brakes at random, the mean speed over the second half of the run stays well below the limit of 10.
 
 frames = range(len(trajectory.times))
 positions = np.array([trajectory.get_agents('cars', frame).values['x'] for frame in frames])
@@ -36,6 +37,6 @@ fig, ax = plt.subplots(figsize=(8, 5))
 points = ax.scatter(positions, times, c=speeds, s=0.5, cmap='viridis')
 ax.set_xlabel('position along the road')
 ax.set_ylabel('step')
-ax.set_title('Jams drift backwards while the cars drive on')
+ax.set_title(f'Jams drift backwards while the cars drive on, mean speed {speeds[100:].mean():.2f}')
 fig.colorbar(points, label='speed')
 plt.show()

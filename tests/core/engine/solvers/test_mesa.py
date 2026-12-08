@@ -364,6 +364,45 @@ def test_get_parameter_raises_for_an_agent_created_during_the_run():
         _levied_system([0.25, 0.5], breed=True).prepare().simulate(horizon=2)
 
 
+def _raise_first_fee(agent, system):
+    """Raise the fee of the first agent to 0.5, then pay the own fee."""
+    if agent.member == 0:
+        system.set_parameter('fee', 0.5, agent)
+    agent.wealth -= system.get_parameter('fee', agent)
+
+
+def _breed_and_set_fee(agent, system):
+    """Let the first agent breed, then set the own fee."""
+    if agent.member == 0:
+        agent.create()
+    system.set_parameter('levy.fee', 0.5, agent)
+
+
+def _fee_system(rule):
+    """Return two agents with a fee per member of 0.25 that a rule reads and sets."""
+    levy = Interaction(
+        'levy',
+        roles={'target': 'agents'},
+        params={'fee': [0.25, 0.25]},
+        per_member={'fee': 'target'},
+        laws=lambda s: [UpdateLaw(s.target, rule)],
+    )
+    return System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[levy])
+
+
+def test_set_parameter_sets_the_value_of_one_agent():
+    """Test that a rule sets the value per member of one agent, which it reads from then on, and the other keeps."""
+    trajectory = _fee_system(_raise_first_fee).prepare().simulate(horizon=2)
+    assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.75]
+    assert trajectory.get_agents('agents', 2).values['wealth'].tolist() == [0.0, 0.5]
+
+
+def test_set_parameter_raises_for_an_agent_created_during_the_run():
+    """Test that setting a value per member of an agent the group does not start with raises a `SimulationError`."""
+    with pytest.raises(SimulationError, match=r'has no entry among the starting members of that group'):
+        _fee_system(_breed_and_set_fee).prepare().simulate(horizon=2)
+
+
 class Culler(Interaction):
     """System rule that removes the agent with the smallest id once."""
 

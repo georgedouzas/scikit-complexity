@@ -358,7 +358,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
 sorted(tank.get_tags().system_tags.domains)
-trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(until=2)
+trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(horizon=2)
 round(trajectory.get_values('tank.x')[-1], 2)
 ```
 
@@ -443,7 +443,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
 sorted(decay.get_tags().system_tags.laws), sorted(decay.get_tags().system_tags.time)
-trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(until=2)
+trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(horizon=2)
 round(trajectory.get_values('tank.x')[-1], 2)
 ```
 
@@ -513,7 +513,7 @@ queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
 sorted(arrive.get_tags().system_tags.laws)
 system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
-system.simulate(until=5).get_values('queue.x')[-1]
+system.simulate(horizon=5).get_values('queue.x')[-1]
 ```
 
 The law kind is `jump`, and with the seed 0 the queue holds 11 after five time units, near the mean of 10.
@@ -531,8 +531,8 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 
 queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
-system = System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver(method='euler'), until=5, dt=0.1)
-round(float(system.prepare().simulate().get_values('queue.x')[-1]), 2)
+system = System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver(method='euler'))
+round(float(system.prepare().simulate(horizon=5).get_values('queue.x')[-1]), 2)
 ```
 
 The queue holds 10 after five time units, the mean of the jump process above.
@@ -655,7 +655,7 @@ laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 system = System(elements=[tank], interactions=[decay], solver=SDESolver(), random_state=0).prepare()
 system.form_, sorted(SDESolver().get_tags().solver_tags.law_forms)
-round(system.simulate(until=1).get_values('tank.x')[-1], 2)
+round(system.simulate(horizon=1).get_values('tank.x')[-1], 2)
 ```
 
 The system is a stochastic differential equation, and the solver runs the law forms `boundary`, `constraint`, `event`,
@@ -715,7 +715,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
 system = System(elements=[tank], interactions=[decay], backend=NumbaBackend()).prepare()
-round(system.simulate(until=1).get_values('tank.x')[-1], 2)
+round(system.simulate(horizon=1).get_values('tank.x')[-1], 2)
 ```
 
 The tank holds 6.07 after one time unit, which is `10 exp(-0.5)`.
@@ -850,7 +850,7 @@ from skcomplex.core.analysis import network_measures
 from skcomplex.core.errors import TagError
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-trajectory = SIRSystem().prepare().simulate(until=10)
+trajectory = SIRSystem().prepare().simulate(horizon=10)
 try:
     network_measures(trajectory)
 except TagError as error:
@@ -893,7 +893,7 @@ The stochastic SIR epidemic draws its events at random, so `ensemble` runs it on
 from skcomplex.core.experiments import ensemble
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-result = ensemble(SIRSystem(mode='jump'), replicates=3, until=10, random_state=0)
+result = ensemble(SIRSystem(mode='jump'), replicates=3, horizon=10, random_state=0)
 result['replicate'].tolist()
 ```
 
@@ -909,7 +909,7 @@ from skcomplex.core.experiments import ensemble
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 try:
-    ensemble(SIRSystem(), replicates=3, until=10)
+    ensemble(SIRSystem(), replicates=3, horizon=10)
 except TagError as error:
     message = str(error)
 message
@@ -1035,7 +1035,7 @@ queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
 system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
 system.form_
-system.simulate(until=5).get_values('queue.x')[-1]
+system.simulate(horizon=5).get_values('queue.x')[-1]
 ```
 
 The system is a jump process, and with the seed 0 the queue holds 11 after five time units.

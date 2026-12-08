@@ -24,9 +24,9 @@ from ._utils import load_module
 from .types import DataSource
 
 KINDS: dict[str, dict[str, object]] = {
-    'mutual': {},
+    'mutual': {'method': 'plugin', 'n_neighbors': 3},
     'auto-mutual': {'max_delay': 100},
-    'transfer': {'history': 1, 'lag': 1, 'method': 'plugin', 'n_neighbors': 3},
+    'transfer': {'history': 1, 'lag': 1, 'method': 'plugin', 'n_neighbors': 3, 'conditions': None},
     'active-storage': {'history': 1},
     'correlation-information': {'dimension': 8},
     'total-correlation': {'method': 'plugin', 'n_neighbors': 3},
@@ -63,9 +63,10 @@ class InformationResult:
 
         information:
             A matrix with the measure from the series of every row to the series of every column for `'mutual'`,
-            `'transfer'`, and `'kl-divergence'`, `nan` from a series to itself for `'transfer'`. One value per series,
-            with one column per delay or block length for `'auto-mutual'` and `'correlation-information'`. One value
-            per series for `'o-information-gradients'`. A single value for the other kinds of all series together.
+            `'transfer'`, and `'kl-divergence'`, `nan` from a series to itself and from or to a condition for
+            `'transfer'`. One value per series, with one column per delay or block length for `'auto-mutual'` and
+            `'correlation-information'`. One value per series for `'o-information-gradients'`. A single value for the
+            other kinds of all series together.
 
         symbols:
             The symbols the series were turned into, one column per series, or `None` when the series are read as
@@ -75,10 +76,12 @@ class InformationResult:
         information: Returns this result.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.analysis import information
-        >>> xor = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]]
-        >>> round(information(xor, kind='o-information').information, 6)
-        -1.0
+        >>> z = np.random.default_rng(0).integers(0, 2, 20000)
+        >>> settings = {'kind': 'transfer', 'kind_params': {'conditions': ['z']}, 'variables': ['x', 'y', 'z']}
+        >>> information(np.column_stack([z, np.roll(z, 1), z]), **settings).information.round(1).tolist()
+        [[nan, 0.0, nan], [0.0, nan, nan], [nan, nan, nan]]
     """
 
     labels: list[str]
@@ -111,9 +114,12 @@ def information(
             The trajectory, or an array with one row per time and one column per series.
 
         kind:
-            What to return. `'mutual'` gives the mutual information `H(X) + H(Y) - H(X, Y)` of every pair of series, by
-            counts of symbols. `'transfer'` gives the transfer entropy `H(Y_t | Y_past) - H(Y_t | Y_past, X_{t-lag})`
-            from every series to every series, the target conditioned on `history` past values. `'kl-divergence'`
+            What to return. `'mutual'` gives the mutual information `H(X) + H(Y) - H(X, Y)` of every pair of series,
+            the entropy of a series with itself on the diagonal for `'plugin'`, and `inf` for the real methods.
+            `'transfer'` gives the transfer entropy `H(Y_t | Y_past) - H(Y_t | Y_past, X_{t-lag})`
+            from every series to every series, the target conditioned on `history` past values, and with
+            `conditions` the conditional transfer entropy `H(Y_t | Y_past, Z_past) - H(Y_t | Y_past, Z_past,
+            X_{t-lag})`, which also conditions on the `history` past values of the named series `Z`. `'kl-divergence'`
             gives the Kullback-Leibler divergence of every series, a probability vector, from every series.
             `'auto-mutual'` gives the mutual information of every series with itself delayed by 0 to `max_delay`
             steps. `'active-storage'` gives the information the past `history` values of every series hold about its
@@ -129,8 +135,12 @@ def information(
             the delay of the source of the transfer entropy, `max_delay` the largest delay of the auto mutual
             information, and `dimension` the largest block length of the correlation information. `method` is
             `'plugin'` for counts of symbols, `'gaussian'` for the closed form of a fitted Gaussian, or `'knn'` for the
-            Kraskov, Stögbauer, and Grassberger estimate of `n_neighbors` neighbours, and the transfer entropy takes
-            `'plugin'` or `'knn'`.
+            Kraskov, Stögbauer, and Grassberger estimate of `n_neighbors` neighbours. The mutual information takes the
+            three methods, and its real methods give the total correlation of every pair. The transfer entropy takes
+            `'plugin'` or `'knn'`, and `conditions`, a list of labels of series to condition on, or `None` for none.
+            Plug-in counts of the conditional transfer entropy fill `n^(2 history + n_conditions + 1)` cells of `n`
+            symbols, so they are biased upward on short series with many conditions, and nearest neighbours lose
+            precision with many conditioning columns. `'knn'` suits continuous values.
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series.
@@ -152,7 +162,8 @@ def information(
 
     Raises:
         AnalysisError:
-            A choice is unknown, a setting the kind or the symbols do not read is given, or a setting is out of range.
+            A choice is unknown, a setting the kind or the symbols do not read is given, a setting is out of range,
+            or a condition is no label of the series.
 
     See Also:
         partial_information: Splits the information of two sources into unique, shared, and synergistic parts.
@@ -162,10 +173,10 @@ def information(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import information
-        >>> x = np.random.default_rng(0).integers(0, 2, 10000)
-        >>> transfer = information(np.column_stack([x, np.roll(x, 1)]), kind='transfer')
-        >>> transfer.information.round(1).tolist()
-        [[nan, 1.0], [0.0, nan]]
+        >>> x, noise = np.random.default_rng(0).normal(size=(2, 20000))
+        >>> pair = np.column_stack([x, 0.6 * x + 0.8 * noise])
+        >>> information(pair, kind='mutual', kind_params={'method': 'gaussian'}).information.round(2).tolist()
+        [[inf, 0.32], [0.32, inf]]
     """
     _validate_source(information, source)
     params = _get_kind_params('information', kind, kind_params, KINDS)
@@ -198,10 +209,20 @@ def information(
         columns = coded
     measure: float | Array
     if kind in PAIRWISE:
+        conditioned = _get_conditions(params.get('conditions'), series.labels)
+        given = columns[:, conditioned]
         measure = np.asarray(
             [
                 [
-                    _compute_pair(kind, first, second, params, base, same=row == column)
+                    _compute_pair(
+                        kind,
+                        first,
+                        second,
+                        params,
+                        base,
+                        given=given,
+                        same=row == column or row in conditioned or column in conditioned,
+                    )
                     for column, second in enumerate(columns.T)
                 ]
                 for row, first in enumerate(columns.T)
@@ -244,6 +265,19 @@ def _get_symbols_params(
     return {**SYMBOLS[symbols], **given}
 
 
+def _get_conditions(conditions: object, labels: Sequence[str]) -> list[int]:
+    """Return the columns of the conditions of the transfer entropy, none for `None`."""
+    if conditions is None:
+        return []
+    if isinstance(conditions, str) or not isinstance(conditions, Sequence) or not set(conditions) <= set(labels):
+        error_msg = (
+            f'information has conditions={conditions!r}. Give a list of labels of the series, from '
+            f'{", ".join(map(repr, labels))}, or None.'
+        )
+        raise AnalysisError(error_msg)
+    return [list(labels).index(label) for label in conditions]
+
+
 def _compute_pair(
     kind: str,
     first: AnyArray,
@@ -251,16 +285,22 @@ def _compute_pair(
     params: dict[str, Any],
     base: float,
     *,
+    given: AnyArray,
     same: bool,
 ) -> float:
     """Return the mutual information, transfer entropy, or divergence of two series.
 
-    They go from one series to another.
+    They go from one series to another, and the transfer entropy is conditioned on the columns of `given`. It is NaN
+    when `same` marks a series with itself or a condition.
     """
     if kind == 'transfer' and same:
         return math.nan
-    if kind == 'mutual':
+    if kind == 'mutual' and params['method'] == 'plugin':
         return _mutual_information(first, second, base=base)
+    if kind == 'mutual':
+        if same:
+            return math.inf
+        return _total(np.column_stack([first, second]), params['method'], params['n_neighbors']) / math.log(base)
     if kind == 'transfer':
         return _transfer_entropy(
             first,
@@ -270,6 +310,7 @@ def _compute_pair(
             base=base,
             method=params['method'],
             n_neighbors=params['n_neighbors'],
+            given=given,
         )
     return _kl_divergence(first, second, base=base)
 
@@ -354,8 +395,11 @@ def _joint_entropy(*columns: Sequence[Hashable], base: float) -> float:
 
 
 def _histories(values: npt.NDArray[np.generic], history: int, start: int) -> list[tuple[object, ...]]:
-    """Return the `history` values before every time from `start` on."""
-    return [tuple(values[t - history : t]) for t in range(start, values.size)]
+    """Return the `history` values before every time from `start` on.
+
+    The values are one series, or one row per time with the series side by side.
+    """
+    return [tuple(values[t - history : t].ravel()) for t in range(start, len(values))]
 
 
 def _kl_divergence(p: npt.ArrayLike, q: npt.ArrayLike, *, base: float = 2.0) -> float:
@@ -411,13 +455,15 @@ def _active_information_storage(symbols: npt.ArrayLike, history: int = 1, *, bas
     )
 
 
-def _knn_transfer(x: Array, y: Array, history: int, lag: int, k: int) -> float:
-    """Return the transfer entropy in nats.
+def _knn_transfer(x: Array, y: Array, given: Array, *, history: int, lag: int, k: int) -> float:
+    """Return the transfer entropy in nats, conditioned on the past of `given`.
 
     It uses the nearest-neighbour conditional mutual information.
     """
     start = max(history, lag)
-    past = np.column_stack([y[start - step : y.size - step] for step in range(1, history + 1)])
+    past = np.column_stack(
+        [np.column_stack([y, given])[start - step : y.size - step] for step in range(1, history + 1)],
+    )
     estimate = ennemi.estimate_mi(y[start:], x[start - lag : x.size - lag], cond=past, k=k)
     return float(np.asarray(estimate).item())
 
@@ -431,18 +477,26 @@ def _transfer_entropy(
     base: float = 2.0,
     method: str = 'plugin',
     n_neighbors: int = 3,
+    given: AnyArray | None = None,
 ) -> float:
     """Return the transfer entropy by plug-in counts or nearest neighbours.
 
-    It is `H(Y_t | Y_past) - H(Y_t | Y_past, X_{t-lag})`.
+    It is `H(Y_t | Y_past, Z_past) - H(Y_t | Y_past, Z_past, X_{t-lag})`, with `Z` the columns of `given`.
     """
-    if method == 'knn':
-        x, y = np.asarray(source, dtype=float).ravel(), np.asarray(target, dtype=float).ravel()
-        return _knn_transfer(x, y, history, lag, n_neighbors) / math.log(base)
     x, y = np.asarray(source).ravel(), np.asarray(target).ravel()
+    conditions = np.empty((y.size, 0)) if given is None else np.asarray(given).reshape(y.size, -1)
+    if method == 'knn':
+        return _knn_transfer(
+            x.astype(float),
+            y.astype(float),
+            conditions.astype(float),
+            history=history,
+            lag=lag,
+            k=n_neighbors,
+        ) / math.log(base)
     start = max(history, lag)
     future = [(value,) for value in y[start:]]
-    past = _histories(y, history, start)
+    past = _histories(np.column_stack([y, conditions]) if conditions.shape[1] else y, history, start)
     driver = [(x[t - lag],) for t in range(start, y.size)]
     return float(
         _joint_entropy(future, past, base=base)

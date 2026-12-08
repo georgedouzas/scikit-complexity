@@ -11,6 +11,8 @@ from scipy import stats
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.mathematics.stochastic_processes import (
     AgeingRandomWalkSystem,
+    OrnsteinUhlenbeckSystem,
+    PersistentAgeingWalkSystem,
     PersistentRandomWalkSystem,
     RandomWalkSystem,
     RandomWalkWithMemorySystem,
@@ -54,6 +56,28 @@ def test_ageing_random_walk_slows_its_up_steps():
     assert ups.mean() == pytest.approx(50, rel=0.05)
     ups = _run(AgeingRandomWalkSystem(n_walkers=200, nu=1.0), 100).get_agents('walkers', 100).values['ups']
     assert ups.mean() == pytest.approx(math.sqrt(100) - 1, rel=0.2)
+
+
+@pytest.mark.slow
+def test_ageing_random_walk_up_steps_grow_as_the_square_root():
+    """Test that 2000 walkers with `p = 0.5` and `nu = 1` take about `sqrt(1000)` up steps in 1000 steps."""
+    ups = _final(AgeingRandomWalkSystem(n_walkers=2000, p=0.5, nu=1.0), 1000).get_agents('walkers', 1).values['ups']
+    assert ups.mean() == pytest.approx(math.sqrt(1000), rel=0.05)
+
+
+@pytest.mark.slow
+def test_persistent_ageing_walk_shares_its_decision_times():
+    """Test that walkers with `beta = 0.5` share about 200 decisions, `t^(1 - beta) / (1 - beta)`, in 10,000 steps."""
+    walkers = _final(PersistentAgeingWalkSystem(n_walkers=5, beta=0.5), 10_000).get_agents('walkers', 1).values
+    assert np.unique(walkers['decisions']).size == 1
+    assert walkers['decisions'][0] == pytest.approx(200, abs=2)
+
+
+@pytest.mark.slow
+def test_persistent_ageing_walk_without_ageing_is_a_simple_random_walk():
+    """Test that walkers with `beta = 0` have a mean squared displacement of `t`."""
+    positions = _final(PersistentAgeingWalkSystem(n_walkers=4000, beta=0.0), 100).get_agents('walkers', 1).values['x']
+    assert np.mean(positions**2) == pytest.approx(100, rel=0.05)
 
 
 def test_persistent_random_walk_diffuses_faster():
@@ -196,3 +220,18 @@ def test_random_walk_rejects_settings_of_another_walk(settings, message):
     """Test that a setting of another walk or time, or a bias out of range, raises an error that names it."""
     with pytest.raises(ValidationError, match=message):
         RandomWalkSystem(**settings).prepare()
+
+
+def test_ornstein_uhlenbeck_reaches_its_stationary_variance_at_a_coarse_step():
+    """Test that 2000 particles sampled every 5 time units end with the variance D / k within 5%."""
+    system = OrnsteinUhlenbeckSystem(n_particles=2000, k=1.0, D=0.25, random_state=2)
+    positions = system.prepare().simulate(horizon=np.arange(11) * 5.0).get_values('particles.x')
+    assert float(np.var(positions[-1])) == pytest.approx(0.25, rel=0.05)
+
+
+def test_ornstein_uhlenbeck_mean_relaxes_exponentially():
+    """Test that the mean of particles started at 1 decays as e^-kt to the mean 0 at every frame."""
+    system = OrnsteinUhlenbeckSystem(n_particles=10000, k=1.0, mu=0.0, random_state=0)
+    trajectory = system.prepare({'particles.x': 1.0}).simulate(horizon=np.arange(11) * 0.5)
+    means = trajectory.get_values('particles.x').mean(axis=1)
+    np.testing.assert_allclose(means, np.exp(-trajectory.times), rtol=0, atol=0.02)

@@ -348,10 +348,13 @@ class HypercyclesSystem(BaseSystem):
     The catalysis of the network keeps a set of them alive.
 
     The growth rates rise as `lambda_i = alpha i`. In a `'cycle'`, every molecule catalyses the next one. Up to four
-    molecules the hypercycle keeps all of them at a fixed point, and from five some members die out and the others
-    settle at a fixed point. In a `'complete'` network every molecule catalyses every other, and about `sqrt(2 omega /
-    alpha)` of the fastest replicators survive while the others die out. The system has the concentrations `soup.x` of
-    the molecules, members of the group `soup`.
+    molecules the interior fixed point is stable. From five, with equal rates (`alpha = 0`), the interior fixed point
+    `x_i = 1 / n` is a saddle whose leading eigenvalue has real part `omega cos(2 pi / n) / n`, and all molecules
+    oscillate on a stable limit cycle without dying out. Rates that differ (`alpha > 0`) can break the cycle: with
+    `alpha = 0.1` five molecules lose one member and the others settle at a fixed point, while six with `alpha = 0.01`
+    keep oscillating. In a `'complete'` network every molecule catalyses every other, and about `sqrt(2 omega / alpha)`
+    of the fastest replicators survive while the others die out. The system has the concentrations `soup.x` of the
+    molecules, members of the group `soup`.
 
     `simulate()` runs to time 50 in frames 0.5 apart by default.
 
