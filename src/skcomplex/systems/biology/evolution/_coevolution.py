@@ -116,9 +116,10 @@ class ExtinctionInteraction(Interaction):
         following = np.array(fitness, dtype=float)
         flat = following.reshape(-1)
         least = int(np.argmin(flat))
-        others = random.choice(flat.size - 1, size=min(self.k - 1, flat.size - 1), replace=False)
+        generator = random
+        others = generator.choice(flat.size - 1, size=min(self.k - 1, flat.size - 1), replace=False)
         renewed = np.append(others + (others >= least), least)
-        flat[renewed] = random.random(renewed.size)
+        flat[renewed] = generator.random(renewed.size)
         return following
 
     def _prepare(self, context: SimpleNamespace) -> None:

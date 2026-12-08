@@ -4,11 +4,12 @@
 # License: MIT
 
 import functools
-import pickle
+from _pickle import PicklingError
 from collections import Counter
 from collections.abc import Callable, Mapping
 from concurrent.futures import Executor, ProcessPoolExecutor
 from dataclasses import dataclass
+from multiprocessing.reduction import ForkingPickler
 
 import numpy as np
 import numpy.typing as npt
@@ -94,8 +95,8 @@ def _check_picklable(classifier: Callable[[TrajectoryResult], object], executor:
     if executor != 'process' and not isinstance(executor, ProcessPoolExecutor):
         return
     try:
-        pickle.dumps(classifier)
-    except (pickle.PicklingError, AttributeError, TypeError) as error:
+        ForkingPickler.dumps(classifier)
+    except (PicklingError, AttributeError, TypeError) as error:
         name = getattr(classifier, '__qualname__', repr(classifier))
         error_msg = (
             f'The classifier {name} cannot be pickled, so it cannot run on processes. Define it at module level, or '

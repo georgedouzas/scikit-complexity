@@ -21,7 +21,7 @@ a solver keeps outside the state vector.
 import functools
 import math
 import numbers
-import pickle
+from _pickle import PicklingError
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from multiprocessing.reduction import ForkingPickler
@@ -626,7 +626,7 @@ class Observable:
         for name, value in (('expression', self.expression), ('reduction', self.kind), ('function', self.function)):
             try:
                 ForkingPickler.dumps(value)
-            except (pickle.PicklingError, AttributeError, TypeError) as error:
+            except (PicklingError, AttributeError, TypeError) as error:
                 error_msg = (
                     f'The {name} of the observable {self.label!r} cannot be pickled: {error}. Use a module-level '
                     'function or a symbolic expression instead of a lambda or a local function.'
