@@ -360,7 +360,8 @@ def test_chair_tiling_covers_its_chair():
         ('chair', {'scale': 0.5, 'rotation': -90, 'translation': (0, 2)}),
     ]
     trajectory = _simulate(
-        _rewritten(PatchElement('chairs', prototiles=chair), [SubstitutionLaw('chair', pieces)]), horizon=3,
+        _rewritten(PatchElement('chairs', prototiles=chair), [SubstitutionLaw('chair', pieces)]),
+        horizon=3,
     )
     patch = trajectory.get_structure('chairs', 3)
     assert patch.parts == 64

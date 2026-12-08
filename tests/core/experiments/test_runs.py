@@ -86,7 +86,10 @@ def test_paths_of_states_and_parameters_change_one_run():
     """Test that a dotted state path changes the initial value and a parameter path the value for the whole run."""
     system = logistic_map()
     result = sweep(
-        system, [{'map.x': 0.5, 'map.r': 2.0}], scoring={'x': lambda run: run.get_values('map.x')}, horizon=3,
+        system,
+        [{'map.x': 0.5, 'map.r': 2.0}],
+        scoring={'x': lambda run: run.get_values('map.x')},
+        horizon=3,
     )
     assert result['score_x'][0].tolist() == [0.5, 0.5, 0.5, 0.5]
 

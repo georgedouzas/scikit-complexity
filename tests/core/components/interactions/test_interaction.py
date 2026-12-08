@@ -589,7 +589,8 @@ def test_an_interaction_without_a_class_reads_its_params_as_parameters():
     system.set_params(growth__r=1.0)
     assert growth.params == {'r': 1.0}
     assert system.prepare().simulate(horizon=np.arange(3) * 0.5).get_values('fish.n')[-1] == pytest.approx(
-        np.exp(1.0), rel=1e-3,
+        np.exp(1.0),
+        rel=1e-3,
     )
 
 
@@ -631,7 +632,8 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
     )
     system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
     assert system.prepare().simulate(horizon=np.arange(3) * 0.5).get_values('fish.n')[-1] == pytest.approx(
-        np.exp(1.0), rel=1e-3,
+        np.exp(1.0),
+        rel=1e-3,
     )
 
 

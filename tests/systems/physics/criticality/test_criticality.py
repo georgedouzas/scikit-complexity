@@ -25,7 +25,8 @@ def test_sandpile_avalanches_follow_power_law():
     """
     observer = EventsObserver(lambda frame: (frame.get_lattice('pile.height') < 4).all())
     SandpileSystem(shape=(40, 40), random_state=0).prepare().simulate(
-        observers=[observer], horizon=np.arange(31) * 1000,
+        observers=[observer],
+        horizon=np.arange(31) * 1000,
     )
     sizes = np.asarray([event.size for event in observer.events_ if event.time > 8_000])
     assert observer.passed_

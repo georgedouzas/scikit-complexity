@@ -38,7 +38,12 @@ def test_morris_and_one_at_a_time_rank_parameters(method):
     """Test that Morris screening and one-at-a-time effects rank the carrying capacity first for the final size."""
     bounds = {'growth.r': (0.5, 1.0), 'growth.K': (50.0, 150.0)}
     analysis = sensitivity(
-        LogisticGrowthSystem(), bounds, scoring='population.x', method=method, random_state=0, horizon=20,
+        LogisticGrowthSystem(),
+        bounds,
+        scoring='population.x',
+        method=method,
+        random_state=0,
+        horizon=20,
     )
     assert analysis.ranking[0] == 'growth.K'
     assert analysis.inputs.shape == (len(analysis.outputs), 2)
